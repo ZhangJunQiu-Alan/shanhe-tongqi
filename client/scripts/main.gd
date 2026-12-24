@@ -84,8 +84,13 @@ func _process(delta: float) -> void:
 	bg.position = _sway + Vector2(sin(t * 0.07) * 9, 0)
 	fx.position = _sway * -1.8
 
+var _back_at := 0
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if Time.get_ticks_msec() - _back_at < 250:
+			return
+		_back_at = Time.get_ticks_msec()
 		if UI.has_modal():
 			UI.close_modal()
 		elif current != "" and current != "city":
@@ -265,7 +270,8 @@ func go(tab: String) -> void:
 	dim.color.a = {"city": 0.0, "heroes": 0.62, "recruit": 0.1, "campaign": 0.2, "world": 1.0}[tab]
 	for b in nav.get_children():
 		var on: bool = b.get_meta("tab") == tab
-		b.add_theme_color_override("font_color", Color("f4e2b8") if on else UI.DIM)
+		for k in ["font_color", "font_hover_color", "font_focus_color"]:
+			b.add_theme_color_override(k, Color("f4e2b8") if on else UI.DIM)
 		for k in ["normal", "hover"]:
 			b.add_theme_stylebox_override(k, UI.skin("tab_on" if on else "tab"))
 
@@ -291,6 +297,8 @@ func _refresh() -> void:
 	for b in nav.get_children():
 		if b.get_meta("tab") == "world":
 			b.modulate.a = 1.0 if G.map_open() else 0.45
+		elif b.get_meta("tab") == "recruit":
+			b.modulate.a = 0.45 if G.quest().get("id", "") == "q1-1" else 1.0
 	var unread := 0
 	for m in p.mail:
 		if not m.read or (not m.claimed and m.rewards.size() > 0):
@@ -367,7 +375,8 @@ func _quest() -> void:
 func goto_quest(q: Dictionary) -> void:
 	var m: String = q.metric
 	if G.player.buildings.has(m):
-		go("city")
+		await go("city")
+		screen.focus(m)
 		panels.building(m)
 		return
 	match m:
@@ -381,9 +390,9 @@ func goto_quest(q: Dictionary) -> void:
 			screen.show_teams()
 		"level", "cultivate", "skill": go("heroes")
 		"stage": go("campaign")
-		"train": go("city"); panels.barracks()
-		"research": go("city"); panels.academy()
-		"forgeCount": go("city"); panels.forge()
+		"train": await go("city"); panels.barracks()
+		"research": await go("city"); panels.academy()
+		"forgeCount": await go("city"); panels.forge()
 		"enter", "scout", "occupy", "garrison": go("world")
 		"join", "donate", "rally": panels.alliance()
 
