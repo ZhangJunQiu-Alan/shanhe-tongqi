@@ -686,6 +686,38 @@ func _speaker(channel: String, x: Dictionary) -> void:
 func alliance() -> void:
 	await guild.open()
 
+const TERMS := "https://github.com/ZhangJunQiu-Alan/shanhe-tongqi/blob/main/docs/PRIVACY.md"
+
+func _transfer() -> void:
+	var d = await G.req("account.code")
+	if d == null:
+		return
+	UI.modal("换机迁移", func(b):
+		b.add_child(UI.label("在新设备的登录画面选「凭迁移码登录」，填入下面的迁移码。请勿告诉他人，得到它的人就能接管你的账号。", 28, UI.DIM, true))
+		var l := UI.title(d.code, 64, UI.BRONZE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(l)
+		b.add_child(UI.label("%d 分钟内有效，只能使用一次" % int(d.seconds / 60), 28, UI.DIM))
+		b.add_child(UI.button("复制", func():
+			DisplayServer.clipboard_set(d.code)
+			UI.toast("已复制"), true)), 0.5)
+
+func _erase() -> void:
+	UI.modal("注销账号", func(b):
+		b.add_child(UI.label("角色、武将、装备、领地与聊天记录会立即删除，无法恢复。请输入当前名号以确认。", 30, UI.TEXT, true))
+		var who := UI.label(G.player.name, 34, UI.BRONZE)
+		b.add_child(who)
+		var e := LineEdit.new()
+		e.max_length = 16
+		e.custom_minimum_size.y = 88
+		b.add_child(e)
+		b.add_child(UI.button("永久注销", func():
+			# 默认名号在英文界面显示为译名，照所见输入亦可
+			var typed := e.text.strip_edges()
+			if await G.req("account.erase", {"name": G.player.name if typed == Lang.say(G.player.name) else typed}) != null:
+				UI.close_all()
+				G.forget(), true)), 0.55)
+
 func more() -> void:
 	UI.modal("更多", func(b):
 		var s := G.season
@@ -695,7 +727,7 @@ func more() -> void:
 		b.add_child(UI.amounts(G.player.items))
 		var r := UI.row(b)
 		var e := LineEdit.new()
-		e.text = G.player.name
+		e.text = Lang.say(G.player.name)
 		e.max_length = 16
 		e.custom_minimum_size.y = 88
 		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -752,6 +784,12 @@ func more() -> void:
 		for x in [hb, gb]:
 			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			two.add_child(x)
+		b.add_child(UI.label("账号", 34))
+		var ar := UI.row(b)
+		for x in [["换机迁移", _transfer], ["隐私与条款", func(): OS.shell_open(TERMS)], ["注销账号", _erase]]:
+			var ab := UI.button(x[0], x[1])
+			ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ar.add_child(ab)
 		if float(s.timeScale) > 1:
 			b.add_child(UI.title("试玩工具（仅测试服有效）", 36))
 			b.add_child(UI.label("当前时间流速 %d 倍" % int(s.timeScale), 28, UI.DIM))

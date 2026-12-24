@@ -1,0 +1,21 @@
+[Unit]
+Description=Shanhe game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=slg
+WorkingDirectory=/srv/slg/server
+Environment=HOST=127.0.0.1 PORT=8787 PROXY=1 NODE_ENV=production
+ExecStart=/usr/bin/node src/main.ts
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/slg/server/data
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

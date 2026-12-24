@@ -72,7 +72,7 @@ function remove(c:Context,m:March){
  delete c.w.marches[m.id]
  c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to],[m.playerId])
 }
-function returnHome(c:Context,m:March){
+export function returnHome(c:Context,m:March){
  const p=c.player(m.playerId),start=c.now,from=m.to
  // 要塞若已失守，便直接回主城
  const to=m.base&&c.w.builds[key(m.base)]?.allianceId===p.allianceId?m.base:p.home!

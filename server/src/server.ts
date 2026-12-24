@@ -1,4 +1,6 @@
-import {createServer} from 'node:http'
+import {createServer,type IncomingMessage} from 'node:http'
+import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
 import {WebSocket,WebSocketServer} from 'ws'
 import {cfg,check,Failure,str,object} from './config.ts'
 import {Game,type Session} from './game.ts'
@@ -13,7 +15,7 @@ function limiter(capacity:number,rate:number){
   left--;return true
  }
 }
-export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean}={}){
+export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false,proxy=false}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean}={}){
  const sockets=new Map<WebSocket,Session|null>()
  function send(ws:WebSocket,msg:unknown){
   if(ws.readyState!==WebSocket.OPEN)return
@@ -24,7 +26,9 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
   for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})
- const config=JSON.stringify({...cfg,lang:undefined})
+ const config=JSON.stringify({...cfg,lang:undefined}),packed=gzipSync(config),tag='"'+createHash('sha1').update(config).digest('hex')+'"'
+ // 置于反向代理之后时，真实来源是代理添上的最后一段
+ const from=(req:IncomingMessage)=>proxy&&String(req.headers['x-forwarded-for']??'').split(',').at(-1)!.trim()||req.socket.remoteAddress
  const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,at:number}>()
  function ip(addr=''){
   let l=limits.get(addr)
@@ -34,19 +38,24 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
  const http=createServer((req,res)=>{
   res.setHeader('Content-Type','application/json; charset=utf-8')
   res.setHeader('Access-Control-Allow-Origin','*')
-  if(!ip(req.socket.remoteAddress).http()){res.writeHead(429);res.end('{}');return}
-  if(req.method==='GET'&&req.url==='/config')res.end(config)
+  if(!ip(from(req)).http()){res.writeHead(429);res.end('{}');return}
+  if(req.method==='GET'&&req.url==='/config'){
+   res.setHeader('ETag',tag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding')
+   if(req.headers['if-none-match']===tag){res.writeHead(304);res.end()}
+   else if(/\bgzip\b/.test(String(req.headers['accept-encoding'])))res.setHeader('Content-Encoding','gzip').end(packed)
+   else res.end(config)
+  }
   else if(req.method==='GET'&&req.url==='/health')res.end(JSON.stringify({ok:true,now:now(),timeScale:scale}))
   else{res.writeHead(404);res.end('{}')}
  })
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
  http.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/ws'||!trust&&!ip(req.socket.remoteAddress).http()){socket.destroy();return}
+  if(req.url!=='/ws'||!trust&&!ip(from(req)).http()){socket.destroy();return}
   wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))
  })
  const pending=new Set<WebSocket>()
  wss.on('connection',(ws,req)=>{
-  const allow=limiter(45,12)
+  const allow=limiter(45,12),source=from(req)
   sockets.set(ws,null)
   ws.on('error',()=>ws.terminate())
   ws.on('close',()=>{const s=sockets.get(ws);if(s)game.forget(s);sockets.delete(ws);pending.delete(ws)})
@@ -54,7 +63,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   ws.on('message',(bytes,binary)=>{
    let id:unknown=null
    try{
-    const l=ip(req.socket.remoteAddress)
+    const l=ip(source)
     const allowed=trust||allow()&&l.requests() // trust 只供压力测试：众多玩家共用一个地址
     check(!binary)
     let msg:unknown

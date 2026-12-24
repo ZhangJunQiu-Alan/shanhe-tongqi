@@ -24,7 +24,7 @@ function applyMembership(c:Context,p:Player,a:Alliance,role:string){
  p.allianceId=a.id;a.roles[p.id]=role;record(p,'join')
  for(const other of values(c.w.alliances))other.applications=other.applications.filter(id=>id!==p.id)
 }
-function leave(c:Context,a:Alliance,id:string){
+export function leave(c:Context,a:Alliance,id:string){
  const p=c.player(id)
  check(!values(c.w.marches).some(m=>m.playerId===id),'请先召回全部队伍')
  if(a.roles[id]==='leader'){

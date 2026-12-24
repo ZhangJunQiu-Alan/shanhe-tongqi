@@ -8,7 +8,8 @@
 | `server/` | Node + TypeScript 权威服务器（所有数值由服务器结算） |
 | `shared/` | 游戏数据，由 `server/scripts/catalog.ts` 生成，请勿手改 |
 | `art/` | 原画与贴图裁切脚本 |
-| `docs/` | [策划案](docs/GDD.md) · [通信协议](docs/PROTOCOL.md) · [品质标准](docs/QUALITY.md) |
+| `docs/` | [策划案](docs/GDD.md) · [通信协议](docs/PROTOCOL.md) · [品质标准](docs/QUALITY.md) · [上线部署](docs/DEPLOY.md) · [隐私与条款](docs/PRIVACY.md) |
+| `deploy/` | 服务器一键安装脚本 |
 
 ## 运行
 ```bash
@@ -17,6 +18,7 @@ npm run dev      # 测试服：60 倍速，开放试玩工具
 npm test         # 自动化测试
 node scripts/load.ts 200 15   # 压力测试：人数 秒数
 node scripts/gm.ts list       # 管理员：举报、禁言、改名
+node scripts/extract.ts       # 列出缺英文的文字
 godot --path ../client
 ```
 手机与电脑需在同一网络，登录页填写 `电脑IP:8787`。

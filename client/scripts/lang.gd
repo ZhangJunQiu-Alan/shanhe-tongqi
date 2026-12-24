@@ -51,7 +51,7 @@ class Book extends Translation:
 			seen[s] = _build(s)
 		return seen[s]
 
-	## 候选依次为：去掉首尾数字符号后的整句、由具体到宽泛的模板、按标点拆分；
+	## 候选依次为：由具体到宽泛的模板、去掉首尾数字符号后的整句、按标点拆分；
 	## 取第一个译尽的，都译不尽则取残留最少者。
 	func _build(s: String) -> String:
 		var best := s
@@ -63,8 +63,6 @@ class Book extends Translation:
 		while tail > lead and not han.search(s[tail - 1]):
 			tail -= 1
 		var core := s.substr(lead, tail - lead)
-		if core != s and words.has(core) and core.length() > 1:
-			return s.left(lead) + words[core] + s.substr(tail)
 		var fits := []
 		for key in rules:
 			if s.contains(key):
@@ -85,6 +83,8 @@ class Book extends Translation:
 			if rest < left:
 				best = out
 				left = rest
+		if core != s and words.has(core) and core.length() > 1:
+			return s.left(lead) + words[core] + s.substr(tail)
 		for cut in ["\n", "    ", "  ", " · ", "。", "；", "，", "、", " "]:
 			if s.contains(cut):
 				var joint: String = {"。": ". ", "；": "; ", "，": ", ", "、": ", "}.get(cut, cut)

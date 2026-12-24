@@ -146,13 +146,19 @@ func _login() -> void:
 	var b := UI.button("进入游戏", start, true)
 	b.custom_minimum_size.y = 108
 	p.add_child(b)
+	var foot := UI.row(p)
+	for x in [["凭迁移码登录", func(): _redeem(edit.text, box)], ["中文 / English", func():
+		Lang.use("zh" if Lang.en else "en")]]:
+		var fb := UI.button(x[0], x[1])
+		fb.size_flags_horizontal = SIZE_EXPAND_FILL
+		foot.add_child(fb)
 	if "--auto" in OS.get_cmdline_user_args():
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--host="):
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -160,6 +166,23 @@ func _login() -> void:
 				d.out = a.trim_prefix("--drive=")
 				add_child(d)
 		start.call_deferred()
+
+func _redeem(address: String, box: Control) -> void:
+	UI.modal("凭迁移码登录", func(b):
+		b.add_child(UI.label("在旧设备的「更多」里取得迁移码，填在这里。登录后旧设备会自动退出。", 28, UI.DIM, true))
+		var e := LineEdit.new()
+		e.placeholder_text = "XXXX-XXXX-XXXX"
+		e.max_length = 14
+		e.custom_minimum_size.y = 88
+		b.add_child(e)
+		b.add_child(UI.button("登录", func():
+			var r := await G.login(address, e.text.strip_edges())
+			if r != "":
+				UI.toast(r)
+				return
+			UI.close_all()
+			box.queue_free()
+			_build(), true)), 0.5)
 
 func _build() -> void:
 	content = Control.new()

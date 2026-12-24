@@ -1,0 +1,37 @@
+# Privacy and Terms · 隐私与条款
+
+Applies to The Covenant (山河同契). Draft for the test period; it will be reviewed before commercial release. Last updated 25 December 2026.
+
+## What we store
+- **A random device code.** The game makes it up on first launch. It is not your phone number, advertising ID or hardware ID. The server keeps only a hash of it.
+- **Your play record.** The name you choose, your city, heroes, battles, mail and alliance.
+- **What you say in chat**, up to the most recent messages in each channel. If another player reports a message, a copy is kept so a moderator can review it.
+- **Your network address**, in memory only, for about two minutes after your last request, to stop floods.
+
+We do not ask for your real name, email, contacts, location or photos. There are no ads and no third-party trackers. We do not sell or share data.
+
+## How long
+Until you delete your account. Hourly backups are kept for 48 hours and then overwritten, so a deleted account disappears from backups within two days.
+
+## Deleting your account
+In the game: **More → Delete account**. It takes effect at once and cannot be undone. If you cannot open the game, open an issue at https://github.com/ZhangJunQiu-Alan/shanhe-tongqi/issues with your in-game name. Issues are public, so please leave out personal details.
+
+## Moving to a new device
+**More → Move device** gives you a one-time code valid for 15 minutes. Anyone holding the code can take over the account, so keep it to yourself.
+
+## Terms
+- You must be at least 13, or the age your country requires.
+- Do not cheat, automate play, harass other players, advertise or impersonate anyone. Breaking these rules may lead to a mute, a forced rename or a ban.
+- Recruiting is random. The odds and your progress to the guaranteed result are always shown on the recruiting screen. Nothing in the game is sold for money at present.
+- During the test period the game may stop, change or be reset without notice.
+
+---
+
+适用于《山河同契》。此为测试期草案，商业上线前会再经审定。更新于 2026 年 12 月 25 日。
+
+- **存什么**：首次启动时随机生成的设备码（服务器只存散列，与手机号、广告标识、硬件标识无关）；你起的名号、城池、武将、战斗、邮件与同盟记录；各频道最近的聊天，被举报的言论另存一份供管理员复核；网络地址只在内存里停留约两分钟，用来防洪。
+- **不存什么**：真实姓名、邮箱、通讯录、定位、照片。没有广告，没有第三方追踪，不出售也不分享数据。
+- **存多久**：直到你注销。每小时备份一次，保留四十八小时，因此注销后两日内备份中也不再有你的数据。
+- **注销**：游戏内「更多 → 注销账号」，立即生效，无法恢复。打不开游戏时，可在上面的 GitHub 地址留言并写明游戏内名号；该处公开可见，请勿填写个人信息。
+- **换机**：「更多 → 换机迁移」取得一次性迁移码，十五分钟内有效，请勿外泄。
+- **约定**：须年满十三岁或所在地规定的年龄；不得作弊、使用脚本、骚扰他人、发布广告或冒充他人，违者可能被禁言、改名或封停。招募为随机，概率与保底进度始终在招募界面公示；目前不出售任何东西。测试期内可能停服、改动或清档。

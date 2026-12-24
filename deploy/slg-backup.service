@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the game database
+
+[Service]
+Type=oneshot
+User=slg
+WorkingDirectory=/srv/slg/server
+ExecStart=/usr/bin/node scripts/backup.ts /var/backups/slg 48

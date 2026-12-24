@@ -143,7 +143,7 @@ func saved_host() -> String:
 	return f.get_value("net", "host", "")
 
 ## 连接并登录，返回错误文字；成功返回空串。
-func login(address: String) -> String:
+func login(address: String, code := "") -> String:
 	host = address.strip_edges().trim_suffix("/")
 	secure = host.begins_with("https://") or host.begins_with("wss://")
 	for x in ["https://", "http://", "wss://", "ws://"]:
@@ -164,14 +164,22 @@ func login(address: String) -> String:
 	if OS.is_debug_build() and "--fresh" in OS.get_cmdline_user_args():
 		f.clear()
 	var device: String = f.get_value("account", "device", "")
-	if device == "":
+	if device == "" or code != "":
 		device = Crypto.new().generate_random_bytes(16).hex_encode()
 	var args := {"deviceId": device}
 	var section := "secret:" + host
 	var secret: String = f.get_value(section, "value", "")
-	if secret != "":
+	var d = null
+	if code != "":
+		# 凭迁移码接管旧设备上的账号
+		args.code = code
+		d = await req("auth.redeem", args)
+		if d == null:
+			return "迁移码无效或已过期"
+	elif secret != "":
 		args.secret = secret
-	var d = await req("auth.guest", args, args.has("secret"))
+	if d == null:
+		d = await req("auth.guest", args, args.has("secret"))
 	if d == null and args.has("secret"):
 		# 服务器上已无此账号（例如测试服重置）时，按新玩家注册；账号仍在则会被服务器拒绝
 		args.erase("secret")
@@ -192,6 +200,20 @@ func _after_login() -> void:
 	if s != null:
 		season = s.season
 	connection_changed.emit(true)
+
+## 注销后抹去本机凭据，回到登录画面。
+func forget() -> void:
+	online = false
+	_token = ""
+	_ws.close()
+	var f := ConfigFile.new()
+	f.load(SAVE)
+	f.erase_section("account")
+	if f.has_section("secret:" + host):
+		f.erase_section("secret:" + host)
+	f.save(SAVE)
+	player = {}
+	get_tree().reload_current_scene()
 
 func _reconnect() -> void:
 	var token := _token

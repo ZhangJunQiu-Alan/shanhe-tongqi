@@ -1,4 +1,3 @@
-import {randomBytes,createHash} from 'node:crypto'
 import type {Storage} from './storage.ts'
 import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
 import {newRealm,newPlayer,refitRealm,seasonInfo,type Player,type Realm} from './model.ts'
@@ -12,13 +11,11 @@ import {strategy} from './war.ts'
 import {distance,type Point} from './hex.ts'
 import {clean} from './moderation.ts'
 import {phase} from './season.ts'
+import {erase,hash,issue,random,redeem,type Account} from './account.ts'
 
-const hash=(key:string)=>createHash('sha256').update(key).digest('hex')
-const random=()=>randomBytes(32).toString('base64url')
-type Account={id:string,realmId:string,secretHash:string,tokenHash:string}
 export type Session={id:string,realmId:string}
 const shapes:Record<string,string>={
- 'auth.guest':'deviceId secret','auth.resume':'token','player.rename':'name','state.get':'',
+ 'auth.guest':'deviceId secret','auth.resume':'token','auth.redeem':'code deviceId','account.code':'','account.erase':'name','player.rename':'name','state.get':'',
  'city.upgrade':'building','city.cancel':'queueId','city.speedup':'queueId','city.collect':'',
  'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
@@ -42,6 +39,9 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
    p.name=clean(str(d.name,16));return {player:p}
   }
+ case 'account':
+  if(type==='account.code')return issue(c.db,p.id,c.now)
+  erase(c,p,d.name);return {erased:true}
  case 'state':return {player:p}
  case 'city':case 'troop':case 'tech':return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
@@ -128,6 +128,11 @@ export class Game {
   this.tick(t)
   const result=this.db.transaction(()=>{
    let auth:Data={},p:Player|undefined,w:Realm|undefined
+   const enter=(k:string,secret:string,token:string)=>{
+    this.db.put(k,{...session!,secretHash:hash(secret),tokenHash:hash(token)} satisfies Account)
+    this.db.put('token:'+hash(token),session);this.db.put('owner:'+session!.id,k)
+    auth={secret,token}
+   }
    if(type==='auth.guest'){
     const device=str(input.deviceId,128)
     const k='device:'+hash(device)
@@ -147,9 +152,11 @@ export class Game {
      p=newPlayer(w,t);session={id:p.id,realmId:w.id}
     }
     const token=random()
-    this.db.put(k,{...session,secretHash:hash(secret),tokenHash:hash(token)})
-    this.db.put('token:'+hash(token),session)
-    auth={secret,token}
+    enter(k,secret,token)
+   }else if(type==='auth.redeem'){
+    const {account,to}=redeem(this.db,str(input.code,24),str(input.deviceId,128),t)
+    session={id:account.id,realmId:account.realmId}
+    enter(to,random(),random())
    }else if(type==='auth.resume'){
     session=this.db.get<Session>('token:'+hash(str(input.token,128,16)))??null
    }
