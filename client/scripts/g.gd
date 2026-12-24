@@ -329,6 +329,25 @@ func save_team(team_id: String, ids: Array, formation: String) -> bool:
 		return false
 	return await req("team.save", {"teamId": team_id, "heroIds": ids, "formation": formation, "troops": troops}) != null
 
+## 武将体力：服务器只记何时恢复满，当前值由此推算。
+func vigor(id: String) -> int:
+	var v: Dictionary = cfg.rules.vigor
+	return maxi(0, floori(float(v.cap) - maxf(0, float(player.heroes[id].get("rest", 0)) - now()) / ms(v.seconds)))
+
+func team_vigor(t: Dictionary) -> int:
+	return t.heroIds.map(vigor).min()
+
+func hour(at: float) -> String:
+	var z := int(Time.get_time_zone_from_system().bias) * 60
+	var t := Time.get_datetime_dict_from_unix_time(int(at / 1000) + z)
+	return "%02d:%02d" % [t.hour, t.minute]
+
+func town(at: Vector2i) -> Dictionary:
+	for c in cfg.map.cities:
+		if int(c.q) == at.x and int(c.r) == at.y:
+			return c
+	return {}
+
 ## 出征前自动补满；兵力没变就不发请求。
 func refill(team_id: String) -> bool:
 	var t: Dictionary = player.teams[team_id]

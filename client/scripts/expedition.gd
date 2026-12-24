@@ -75,8 +75,6 @@ func legend(x: Dictionary) -> void:
 		b.add_child(go), 0.86)
 
 func _legend_fight(x: Dictionary, team: String) -> void:
-	if not await G.refill(team):
-		return
 	var fresh: bool = not G.player.legends.has(x.id)
 	var d = await G.req("legend.fight", {"legendId": x.id, "teamId": team})
 	if d == null:

@@ -61,8 +61,10 @@ static func hero_tile(id: String, action: Callable, size := Vector2(326, 470)) -
 
 func _teams() -> void:
 	var e := G.effect("drill")
-	list.add_child(UI.label("校场可编 %d 队，单队统御上限 %d，单将带兵上限 %d。" % [int(e.teams), int(e.command), int(G.effect("keep").unitCap)], 28, UI.DIM, true))
-	for i in int(e.teams):
+	var n := int(G.player.get("caps", {}).get("teams", e.teams))
+	list.add_child(UI.label("校场可编 %d 队，单队统御上限 %d，单将带兵上限 %d。" % [n, int(e.command), int(G.effect("keep").unitCap)], 28, UI.DIM, true))
+	list.add_child(UI.button("沙盘推演", func(): main.panels.lab.open()))
+	for i in n:
 		var id := str(i + 1)
 		var v := UI.card(list)
 		var t: Dictionary = G.player.teams.get(id, {})

@@ -5,10 +5,12 @@ import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
 import {heroes} from './heroes.ts'
 import {arena,campaign,legend,tower} from './campaign.ts'
-import {alliance,block,social} from './social.ts'
+import {alliance,block,coordinate,social} from './social.ts'
 import {world,arrivals} from './world.ts'
 import {strategy} from './war.ts'
-import {distance,type Point} from './hex.ts'
+import {trends} from './trend.ts'
+import {lab} from './lab.ts'
+import {distance,key,type Point} from './hex.ts'
 import {clean} from './moderation.ts'
 import {phase} from './season.ts'
 import {erase,hash,issue,random,redeem,type Account} from './account.ts'
@@ -23,19 +25,22 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
- 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action from','march.recall':'marchId','march.plan':'q r from',
+ 'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds',
+ 'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b','lab.meta':'',
+ 'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
- 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text','order.heed':'orderId','order.cancel':'orderId',
+ 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text strike','order.heed':'orderId','order.cancel':'orderId',
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
- 'rally.create':'q r teamId engine from','rally.join':'rallyId teamId from','chat.send':'channel text','chat.history':'channel','chat.report':'channel messageId reason','player.block':'playerId','player.unblock':'playerId',
+ 'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
- 'dev.grant':'resources items','dev.skipChapter':'chapter'
+ 'dev.grant':'resources items','dev.skipChapter':'chapter','dev.land':'q r'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  switch(type.split('.')[0]){
  case 'player':
   {
+   if(type==='player.find')return social(c,p,type,d)
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
    p.name=clean(str(d.name,16));return {player:p}
   }
@@ -43,14 +48,19 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   if(type==='account.code')return issue(c.db,p.id,c.now)
   erase(c,p,d.name);return {erased:true}
  case 'state':return {player:p}
- case 'city':case 'troop':case 'tech':return city(p,c.w,c.now,type,d)
+ case 'hold':case 'vassal':return world(c,p,type,d)
+ case 'trend':return trends(c,p,type,d)
+ case 'lab':return lab(c,p,type,d)
+ case 'city':case 'troop':case 'tech':
+  if(type==='city.brace'||type==='troop.muster')return world(c,p,type,d)
+  return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
  case 'campaign':return campaign(c,p,type,d)
  case 'legend':return legend(c,p,d)
  case 'tower':return tower(c,p,d)
  case 'arena':return arena(c,p,type,d)
- case 'war':case 'group':case 'order':case 'pact':case 'build':return strategy(c,p,type,d)
- case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':return claim(p,c.w,type,d)
+ case 'war':case 'group':case 'order':case 'pact':case 'build':case 'route':return strategy(c,p,type,d)
+ case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
  case 'map':case 'march':case 'rally':return world(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
@@ -65,6 +75,11 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
      earn(p,c.w,{[key]:integer(n,1)})
     }
    }
+  }else if(type==='dev.land'){
+   const pt=coordinate(d)
+   check(!c.w.owners[key(pt)]&&!c.w.homes[key(pt)])
+   c.w.owners[key(pt)]=p.id;delete c.w.camps[key(pt)];p.lands.push(pt)
+   c.local('map.update',{...pt,owner:p.id,ownerName:p.name},[pt],[p.id])
   }else{
    const n=integer(d.chapter,1,cfg.questChapters.length)
    p.quests=cfg.quests.filter(q=>q.chapter<=n||p.quests.includes(q.id)).map(q=>q.id)
@@ -95,6 +110,14 @@ export class Game {
   if(e.to.length)this.send(e)
  }
  // 各区中每人正在看的地图范围
+ // 手机在后台凭令牌来取的急报；中文原文与英文译文都带上
+ alerts(token:string,since:number){
+  const s=this.db.get<Session>('token:'+hash(token)),p=s&&this.db.get<Player>('player:'+s.id)
+  check(p,'请先登录','AUTH')
+  const en=cfg.lang.en as Record<string,string>
+  const fill=(text:string,args:(string|number)[],f=(x:string)=>x)=>f(text).replace(/\{(\d)\}/g,(_,i)=>f(String(args[+i])))
+  return {now:this.now(),alerts:(p.alerts??[]).filter(a=>a.at>since).map(a=>({at:a.at,zh:fill(a.text,a.args),en:fill(a.text,a.args,x=>en[x]??x)}))}
+ }
  private rooms=new Map<string,Map<string,Point&{radius:number}>>()
  private watchers(realmId:string){
   let r=this.rooms.get(realmId)
@@ -105,6 +128,7 @@ export class Game {
  forget(s:Session){this.watchers(s.realmId).delete(s.id)}
  tick(t=this.now()){
   for(const key of this.db.due(t)){
+   if(!key.startsWith('realm:')){this.db.remove(key);continue} // 到期的分享战报
    const events=this.db.transaction(()=>{
     const w=refitRealm(this.db.get<Realm>(key)!)
     const c=new Context(this.db,w,t)
@@ -178,7 +202,9 @@ export class Game {
    const v=d as {q:number,r:number,radius:number}
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
-  for(const e of result.pushes)if(!(own&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
+  // 只是查看，不必回推自己的近况，免得界面因此反复重画
+  const mute=own||/^(map\.(view|home|powers)|march\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
+  for(const e of result.pushes)if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }
 }

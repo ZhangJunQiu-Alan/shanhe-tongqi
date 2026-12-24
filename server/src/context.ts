@@ -1,21 +1,23 @@
 import type {Storage} from './storage.ts'
 import {cfg,values,check,type Amounts} from './config.ts'
 import {uid,ms,refit,type Realm,type Player,type Mail} from './model.ts'
-import {settle} from './economy.ts'
+import {landCap,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
 import {key,type Point} from './hex.ts'
+import {deadline} from './trend.ts'
 
 // near 有值时，只发给 to 中的人和正在看这片地方的人
 export type Push={push:string,data:unknown,to:string[],near?:Point[]}
 export function nextWake(w:Realm){
  const phase=cfg.season.phases[w.phase+1]
  let next=w.start+ms(w,86400*(phase?phase.day-1:cfg.season.days))
- for(const m of values(w.marches))if(m.status!=='stationed'&&m.status!=='waiting')next=Math.min(next,m.end)
+ for(const m of values(w.marches))if(m.status!=='stationed'&&m.status!=='waiting')next=Math.min(next,m.hush?m.start:m.end)
  for(const r of values(w.rallies))next=Math.min(next,r.end)
  for(const b of values(w.builds))if(b.end)next=Math.min(next,b.end)
+ for(const h of values(w.holds))if(h.end)next=Math.min(next,h.end)
  for(const x of w.pacts)if(x.state==='ending')next=Math.min(next,x.end)
  for(const x of w.wars)next=Math.min(next,x.end)
- return Math.min(next,w.campsAt)
+ return Math.min(next,w.campsAt,deadline(w))
 }
 export class Context {
  db:Storage
@@ -55,6 +57,10 @@ export class Context {
   p.mail.unshift(mail)
   this.push('mail.new',mail,[p.id])
  }
+ // 离线也要知道的急报，由手机在后台来取
+ alert(p:Player,text:string,...args:(string|number)[]){
+  p.alerts.unshift({at:this.now,text,args});p.alerts.length=Math.min(p.alerts.length,20)
+ }
  report(p:Player,title:string,b:Report,side=0){
   // result 为攻方视角；won 为收信人视角
   const won=side===0||b.result==='draw'?b.result:b.result==='win'?'loss':'win'
@@ -69,6 +75,7 @@ export class Context {
  }
  flush(){
   for(const [id,p] of this.players){
+   p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w)}
    this.db.put('player:'+id,p)
    this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId}
    this.push('player.update',p,[id])

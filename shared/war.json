@@ -102,7 +102,8 @@
       "id": "defend",
       "name": "驻防",
       "actions": [
-        "garrison"
+        "garrison",
+        "relieve"
       ]
     },
     {
@@ -110,7 +111,9 @@
       "name": "会合",
       "actions": [
         "garrison",
-        "occupy"
+        "occupy",
+        "farm",
+        "drill"
       ]
     },
     {
@@ -161,7 +164,7 @@
       "note": "前朝的营垒，地下还埋着没来得及带走的东西。"
     }
   ],
-  "campCount": 110,
+  "campCount": 200,
   "campHours": 8,
   "campStamina": 5,
   "groups": 5,
@@ -175,6 +178,7 @@
   "maxPacts": 3,
   "maxWars": 3,
   "supplyRange": 12,
+  "cityRange": 12,
   "supplyStep": 2,
   "supplyMax": 30,
   "slow": 3,
@@ -182,13 +186,17 @@
     0,
     40,
     120,
-    400
+    240,
+    400,
+    900
   ],
   "pointsHour": [
     0,
     1,
     3,
-    12
+    7,
+    14,
+    36
   ],
   "grandEvery": 3,
   "score": {
@@ -203,5 +211,146 @@
     "rally": 30,
     "capture": 80
   },
-  "rallyCap": 20
+  "rallyCap": 30,
+  "suburbs": [
+    0,
+    1,
+    2,
+    3,
+    3,
+    4
+  ],
+  "waveMinutes": 30,
+  "cityRegen": 8,
+  "home": {
+    "base": 4000,
+    "perLevel": 600,
+    "regen": 6,
+    "loot": 10,
+    "vassalHours": 24,
+    "calmHours": 8,
+    "levy": 10,
+    "tribute": 500,
+    "ransom": 1500,
+    "relieveLevel": 5
+  },
+  "brace": {
+    "prepMinutes": 30,
+    "hours": 4,
+    "restHours": 20
+  },
+  "move": {
+    "coin": 300,
+    "hours": 24
+  },
+  "wander": {
+    "days": 7,
+    "relief": 800
+  },
+  "holds": [
+    {
+      "id": "branch",
+      "name": "分城",
+      "keep": [
+        10,
+        15
+      ],
+      "level": 3,
+      "maxLevel": 5,
+      "cost": {
+        "wood": 9000,
+        "stone": 9000,
+        "iron": 6000,
+        "coin": 3000
+      },
+      "seconds": 7200,
+      "hp": 4000,
+      "range": 12,
+      "land": 5,
+      "coin": 300,
+      "guard": 6,
+      "note": "第二座家。可驻兵补员，每级领地上限+5、每时铜钱+300，并多带一支队伍。"
+    },
+    {
+      "id": "stockade",
+      "name": "营寨",
+      "keep": [
+        7,
+        9,
+        12,
+        16
+      ],
+      "level": 1,
+      "maxLevel": 1,
+      "cost": {
+        "wood": 1800,
+        "stone": 1500,
+        "iron": 900
+      },
+      "seconds": 900,
+      "hp": 1800,
+      "range": 8,
+      "land": 0,
+      "coin": 0,
+      "guard": 4,
+      "note": "前线落脚处。队伍可在此驻扎、补员、再出发，八格之内不愁粮草。"
+    }
+  ],
+  "work": {
+    "farm": {
+      "seconds": 1800,
+      "hours": 3
+    },
+    "drill": {
+      "seconds": 1200,
+      "xp": 150
+    },
+    "maxTimes": 5
+  },
+  "maxDelayHours": 12,
+  "routes": {
+    "limit": 8,
+    "points": 12,
+    "hours": 24
+  },
+  "valor": [
+    {
+      "need": 100,
+      "rewards": {
+        "tokens": 1,
+        "elixir": 5
+      }
+    },
+    {
+      "need": 400,
+      "rewards": {
+        "tokens": 2,
+        "shards": 15
+      }
+    },
+    {
+      "need": 1200,
+      "rewards": {
+        "tokens": 3,
+        "steel": 3,
+        "shards": 20
+      }
+    },
+    {
+      "need": 3000,
+      "rewards": {
+        "tokens": 4,
+        "steel": 5,
+        "shards": 30
+      }
+    },
+    {
+      "need": 8000,
+      "rewards": {
+        "tokens": 6,
+        "steel": 8,
+        "shards": 50
+      }
+    }
+  ]
 }

@@ -46,6 +46,10 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
    else res.end(config)
   }
   else if(req.method==='GET'&&req.url==='/health')res.end(JSON.stringify({ok:true,now:now(),timeScale:scale}))
+  else if(req.method==='GET'&&req.url?.startsWith('/alerts')){
+   try{res.end(JSON.stringify(game.alerts(String(req.headers.authorization??'').replace(/^Bearer /,''),Number(new URL(req.url,'http://x').searchParams.get('since'))||0)))}
+   catch{res.writeHead(401);res.end('{}')}
+  }
   else{res.writeHead(404);res.end('{}')}
  })
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})

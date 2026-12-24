@@ -13,6 +13,11 @@ export function bonus(p:Player,w:Realm,stat:string){
  const shared=cfg.season.allianceTechs.find(t=>t.id===stat)
  return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
 }
+// 分城扩充领地、收税，并多带一支队伍
+const branches=(p:Player,w:Realm)=>values(w.holds).filter(h=>h.playerId===p.id&&h.kind==='branch'&&!h.end)
+const branch=byId(cfg.war.holds,'branch')
+export const landCap=(p:Player,w:Realm)=>effect(p,'keep').landCap+sum(branches(p,w).map(h=>h.level*branch.land))
+export const teamCap=(p:Player,w:Realm)=>effect(p,'drill').teams+branches(p,w).length
 export const capacity=(p:Player,w:Realm)=>Math.floor(effect(p,'store').capacity*(1+bonus(p,w,'capacity')/100))
 export function earn(p:Player,w:Realm,rewards:Amounts){
  const cap=capacity(p,w)
@@ -43,14 +48,14 @@ function calendar(p:Player,w:Realm,t:number){
  if(p.day!==day){p.day=day;p.daily={};p.freeUsed=false;p.claimed=[]}
  if(p.eventIndex!==event){p.eventIndex=event;p.eventStats={};p.eventClaimed=0}
  const week=weekOf(w,t)
- if(p.week!==week){p.week=week;p.weekly={};p.weekClaimed=[]}
+ if(p.week!==week){p.week=week;p.weekly={};p.weekClaimed=[];p.valorClaimed=0}
 }
 export function production(p:Player,w:Realm){
- const rates:Amounts={}
+ const rates:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
  for(const id of resources){
   const base=sum(cfg.buildings.map(b=>effect(p,b.id)[id]??0))
   const land=sum(p.lands.map(pt=>cfg.map.tiles[index(pt)]).map(t=>t.resource===id?cfg.map.guards[t.level-1].hourly:0))
-  rates[id]=Math.floor((base+land)*(1+(bonus(p,w,id)+bonus(p,w,'harvest'))/100))
+  rates[id]=Math.floor((base+land+(id==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0))*levy*(1+(bonus(p,w,id)+bonus(p,w,'harvest'))/100))
  }
  return rates
 }
@@ -177,6 +182,10 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
   const task=byId(cfg.weekly,d.id)
   check(!p.weekClaimed.includes(task.id)&&p.weekly[task.metric]>=task.target,'本周任务未达成或已领取')
   p.weekClaimed.push(task.id);p.pass.points+=task.points;rewards=task.rewards
+ }else if(type==='valor.claim'){
+  const x=cfg.war.valor[p.valorClaimed]
+  check(x&&(p.weekly.valor??0)>=x.need,'武勋未足或已领完')
+  p.valorClaimed++;rewards=x.rewards
  }else if(type==='pass.claim'){
   const next=cfg.pass.levels[p.pass.claimed]
   check(next&&p.pass.points>=next.level*cfg.pass.step,'岁功未满')

@@ -181,8 +181,6 @@ func _script(i: int) -> Dictionary:
 	return G.cfg.story.chapters[i / 8].stages[i % 8]
 
 func _fight(s: Dictionary, team: String) -> void:
-	if not await G.refill(team):
-		return
 	var i: int = G.cfg.campaign.find(s)
 	var fresh := int(G.player.stages.get(s.id, 0)) == 0
 	var scene := "story%d" % int(s.chapter)

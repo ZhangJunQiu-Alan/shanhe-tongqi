@@ -1,5 +1,5 @@
 import {cfg,values} from './config.ts'
-import {ms,newPlayer,newRealm,seasonInfo,type Player} from './model.ts'
+import {freshTowns,ms,newPlayer,seasonInfo,type Player} from './model.ts'
 import {effect} from './economy.ts'
 import {tally} from './war.ts'
 import type {Context} from './context.ts'
@@ -15,19 +15,19 @@ function rollover(c:Context){
   const tokens=(at?cfg.season.places.find(x=>at<=x.rank)!.tokens:0)+1+Math.floor(p.merit/cfg.season.meritPerToken)+cities*cfg.season.tokensPerCity
   c.mail(p,`第${w.season}赛季战功簿`,`个人功勋${p.merit}，同盟占城${cities}座，州郡积分第${at||'—'}位。请查收本季犒赏。`,{tokens})
  }
- w.season++;w.start=c.now;w.phase=0;w.cities=newRealm(c.now,w.scale).cities
+ w.season++;w.start=c.now;w.phase=0;w.cities=freshTowns()
  w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={}
- w.builds={};w.pacts=[];w.wars=[];w.camps={};w.campsAt=c.now;w.chronicle=[];w.arena=[]
+ w.builds={};w.pacts=[];w.wars=[];w.camps={};w.campsAt=c.now;w.chronicle=[];w.arena=[];w.holds={};w.trend={i:0,done:{}};w.tally={}
  for(const a of values(w.alliances)){
-  a.cities=[];a.marks=[];a.orders=[];a.points=0;a.pointsAt=c.now;a.funds=0;a.applications=[]
+  a.cities=[];a.marks=[];a.orders=[];a.routes=[];a.points=0;a.pointsAt=c.now;a.funds=0;a.applications=[]
   for(const id in a.techs)a.techs[id]=0
  }
  for(const p of members){
-  for(const h of values(p.heroes)){h.level=1;h.talents={}}
+  for(const h of values(p.heroes)){h.level=1;h.talents={};delete h.rest}
   const fresh=newPlayer(w,c.now)
   const kept:Partial<Player>={id:p.id,name:p.name,createdAt:p.createdAt,heroes:p.heroes,tactics:p.tactics,equipment:p.equipment,
    items:{...fresh.items,tokens:p.items.tokens,shards:p.items.shards,manual:p.items.manual,elixir:p.items.elixir,ore:p.items.ore,steel:p.items.steel,whet:p.items.whet,honor:p.items.honor,laurel:p.items.laurel},
-   library:p.library,legends:p.legends,tower:p.tower,pity:p.pity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,mutedUntil:p.mutedUntil,mail:p.mail,reports:p.reports,signDays:p.signDays}
+   library:p.library,legends:p.legends,tower:p.tower,pity:p.pity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,friends:p.friends,peers:p.peers,muster:p.muster,wandered:0,mutedUntil:p.mutedUntil,mail:p.mail,reports:p.reports,signDays:p.signDays}
   Object.assign(p,fresh,kept)
   if(p.allianceId){
    p.stats.join=1

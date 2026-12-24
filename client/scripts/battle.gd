@@ -385,12 +385,12 @@ func _play() -> void:
 			var u: Dictionary = units[a.actor]
 			var skill: bool = a.type == "tactic"
 			# 开阵、追击与反击也是战法，只是不出全屏特写
-			var minor: bool = a.type in ["open", "follow", "riposte"]
+			var minor: bool = a.type in ["open", "follow", "riposte", "tide", "brink", "slay"]
 			var hitting: bool = skill or minor or a.type in ["normal", "combo"]
 			var tactic: Dictionary = G.get_cfg("tactics", a.tacticId) if skill or minor else {}
 			match a.type:
 				"tactic": log_label.text = "%s 发动「%s」" % [u.name, tactic.name]
-				"open", "follow", "riposte": log_label.text = "%s %s「%s」" % [u.name, {"open": "开阵", "follow": "追击", "riposte": "反击"}[a.type], tactic.name]
+				"open", "follow", "riposte", "tide", "brink", "slay": log_label.text = "%s %s「%s」" % [u.name, {"open": "开阵", "follow": "追击", "riposte": "反击", "tide": "循环", "brink": "背水", "slay": "乘胜"}[a.type], tactic.name]
 				"burn": log_label.text = "%s 受灼烧所困" % u.name
 				"poison": log_label.text = "%s 毒发" % u.name
 				"bleed": log_label.text = "%s 血流不止" % u.name

@@ -1,5 +1,5 @@
 // 同盟战争：外交、宣战、军令、分组、军事建筑、断粮与州郡积分。
-import {byId,cfg,check,own,str,sum,values,type Amounts,type Data} from './config.ts'
+import {byId,cfg,check,integer,object,own,str,sum,values,type Amounts,type Data} from './config.ts'
 import {distance,index,key,type Point} from './hex.ts'
 import {dayOf,ms,uid,type Alliance,type Build,type March,type Player,type Realm} from './model.ts'
 import {need,record} from './economy.ts'
@@ -28,13 +28,15 @@ export function tally(w:Realm,a:Alliance,t:number){
 }
 // ---- 断粮：离最近的粮源越远，战力越低 ----
 export function hunger(w:Realm,p:Player,pt:Point){
- const sources:Point[]=p.home?[p.home]:[]
+ const sources:[Point,number][]=p.home?[[p.home,W.supplyRange]]:[]
  if(p.allianceId){
-  for(const b of values(w.builds))if(b.allianceId===p.allianceId&&!b.end&&(b.kind==='fort'||b.kind==='depot'))sources.push(b)
-  for(const id of w.alliances[p.allianceId].cities)sources.push(byId(cfg.map.cities,id))
+  for(const b of values(w.builds))if(b.allianceId===p.allianceId&&!b.end&&(b.kind==='fort'||b.kind==='depot'))sources.push([b,kindOf(b).range])
+  for(const id of w.alliances[p.allianceId].cities)sources.push([byId(cfg.map.cities,id),W.cityRange])
  }
- const far=Math.min(...sources.map(s=>distance(s,pt)))
- return Math.min(W.supplyMax,Math.max(0,far-W.supplyRange)*W.supplyStep)
+
+ for(const h of values(w.holds))if(!h.end&&(h.playerId===p.id||!!p.allianceId&&allianceOf(w,h.playerId)===p.allianceId))sources.push([h,byId(W.holds,h.kind).range])
+ const far=Math.min(...sources.map(([s,n])=>Math.max(0,distance(s,pt)-n)))
+ return Math.min(W.supplyMax,far*W.supplyStep)
 }
 export const starved=(n:number):Amounts=>n?{force:-n,mind:-n,guard:-n,speed:-n}:{}
 export const near=(w:Realm,allianceId:string|null,kind:string,pt:Point)=>values(w.builds).find(b=>b.allianceId===allianceId&&b.kind===kind&&!b.end&&distance(b,pt)<=byId(W.structures,kind).range)
@@ -144,7 +146,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
   const pt=coordinate(d),kind=byId(W.orders,d.type)
   a.orders=a.orders.filter(o=>o.until>c.now)
   check(a.orders.length<W.maxOrders,'军令过多，请先撤回旧令')
-  const o={...pt,id:uid(),type:kind.id,group:group?.id??null,text:clean(str(d.text??'',48,0)),by:p.id,at:c.now,until:c.now+ms(w,W.orderHours*3600),heeded:[p.id],done:[]}
+  const o={...pt,...(d.strike===undefined||d.strike===null?{}:{strike:integer(d.strike,c.now,c.now+ms(w,W.orderHours*3600))}),id:uid(),type:kind.id,group:group?.id??null,text:clean(str(d.text??'',48,0)),by:p.id,at:c.now,until:c.now+ms(w,W.orderHours*3600),heeded:[p.id],done:[]}
   a.orders.unshift(o)
   c.push('order',{order:o,name:p.name},group?group.members:Object.keys(a.roles))
   break
@@ -158,6 +160,19 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  case 'order.cancel':{
   const o=byId(a.orders,d.orderId)
   check(level<=2||o.by===p.id,'无权撤回此令');a.orders=a.orders.filter(x=>x!==o);break
+ }
+ // 作战路线：官员在舆图上落笔，全盟可见
+ case 'route.draw':{
+  check(level<=2,'请由官员以上绘制路线')
+  a.routes=a.routes.filter(x=>x.until>c.now)
+  check(a.routes.length<W.routes.limit,'路线过多，请先擦去旧的')
+  check(Array.isArray(d.points)&&d.points.length>=2&&d.points.length<=W.routes.points,'路线须有二至十二个点')
+  const points=d.points.map(x=>{object(x);return coordinate(x)})
+  a.routes.unshift({id:uid(),by:p.id,name:p.name,text:clean(str(d.text??'',24,0)),color:integer(d.color??0,0,4),points,at:c.now,until:c.now+ms(w,W.routes.hours*3600)});break
+ }
+ case 'route.erase':{
+  const x=byId(a.routes,d.routeId)
+  check(level<=1||x.by===p.id,'无权擦去此路线');a.routes=a.routes.filter(y=>y!==x);break
  }
  // 外交
  case 'pact.offer':{
@@ -209,7 +224,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  case 'build.raise':{
   check(level<=2,'请由官员以上筹建')
   const pt=coordinate(d),kind=byId(W.structures,d.kind),k=key(pt)
-  check(mayBuild(cfg.map.tiles[index(pt)])&&w.owners[k]&&allianceOf(w,w.owners[k])===a.id&&!w.builds[k]&&!w.homes[k],'须建在本盟成员的领地上')
+  check(mayBuild(cfg.map.tiles[index(pt)])&&w.owners[k]&&allianceOf(w,w.owners[k])===a.id&&!w.builds[k]&&!w.homes[k]&&!w.holds[k],'须建在本盟成员的领地上')
   const all=values(w.builds)
   check(all.filter(b=>b.allianceId===a.id&&b.kind===kind.id).length<kind.limit,'此类建筑已达上限')
   check(a.funds>=kind.cost,'同盟资金不足')

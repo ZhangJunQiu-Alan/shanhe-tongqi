@@ -1,16 +1,28 @@
 extends Control
-## 舆图画面：由地图数据生成一张小图，叠加城池、领地与视野位置。
+## 舆图画面：由地图数据生成一张小图，叠加势力、城池、路线、军令与视野位置。可缩放拖动，官员可落笔画路线。
 var world
+var powers := {}
+var s := {}
 static var _paper: ImageTexture
+static var _centers := {}
+var _tint: ImageTexture
+var _down := Vector2.ZERO
+var _moved := false
+var _pinch := 0.0
+var _touches := {}
 const RAMP := ["55603d", "66693f", "7d7443", "957b43", "a87742", "b0683a", "ab5332", "a13e2b"]
+const INK := [Color("d2452f"), Color("e6b25a"), Color("7fa66b"), Color("6fa3b5"), Color("c58bb0")]
+const CLANS := [Color("a13a2e"), Color("41708a"), Color("8a5a9c"), Color("b5652c"), Color("4d8a7c"), Color("9c4766"), Color("6a6fb0"), Color("8c8c3e")]
 
 func _ready() -> void:
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	clip_contents = true
 	resized.connect(func(): custom_minimum_size.y = size.x * 0.866; queue_redraw())
+	var n: int = world.wide
 	if _paper == null:
 		# 奇数行错开半格，故横向取两倍精度
-		var im := Image.create(201, 100, false, Image.FORMAT_RGB8)
+		var im := Image.create(n * 2 + 1, n, false, Image.FORMAT_RGB8)
 		im.fill(Color("2b2622"))
 		var i := 0
 		for t in G.cfg.map.tiles:
@@ -21,53 +33,247 @@ func _ready() -> void:
 				_: c = Color(RAMP[maxi(int(t.level), 1) - 1])
 			if t.terrain == "forest":
 				c = c.darkened(0.2)
-			elif t.terrain == "pass" and t.cityId == null:
-				c = Color("e0c481")
-			var y := i / 100
-			var x := (i % 100) * 2 + (y & 1)
+			var y := i / n
+			var x := (i % n) * 2 + (y & 1)
 			im.set_pixel(x, y, c)
 			im.set_pixel(x + 1, y, c)
+			var m: Array = _centers.get_or_add(int(t.region), [Vector2.ZERO, 0])
+			m[0] += Vector2(x / 2.0 / n, float(y) / n)
+			m[1] += 1
 			i += 1
 		# 放大后柔化，像绢本设色而非色块
-		im.resize(1005, 870, Image.INTERPOLATE_CUBIC)
+		im.resize(n * 10, roundi(n * 8.7), Image.INTERPOLATE_CUBIC)
 		_paper = ImageTexture.create_from_image(im)
+	if s.mode == "power":
+		var im := Image.create(n * 2 + 1, n, false, Image.FORMAT_RGBA8)
+		for id in powers.lands:
+			var c := clan(id)
+			for i in powers.lands[id]:
+				var y := int(i) / n
+				var x := (int(i) % n) * 2 + (y & 1)
+				im.set_pixel(x, y, c)
+				im.set_pixel(x + 1, y, c)
+		_tint = ImageTexture.create_from_image(im)
+
+## 我盟金、友盟绿、散人灰，其余各取一色。
+func clan(id: String) -> Color:
+	if id == "":
+		return Color("9a9288")
+	if id == G.player.allianceId:
+		return Color("e6b25a")
+	for i in powers.alliances.size():
+		if powers.alliances[i].id == id:
+			return Color("7fa66b") if powers.alliances[i].friend else CLANS[i % CLANS.size()]
+	return CLANS[0]
+
+func legend(b: Node) -> void:
+	var rows: Array = powers.alliances.duplicate()
+	rows.sort_custom(func(x, y): return powers.lands.get(x.id, []).size() > powers.lands.get(y.id, []).size())
+	if rows.is_empty():
+		b.add_child(UI.label("天下未有同盟立旗。", 30, UI.DIM))
+	for x in rows:
+		var r := UI.row(UI.card(b), 16)
+		var dot := ColorRect.new()
+		dot.color = clan(x.id)
+		dot.custom_minimum_size = Vector2(40, 40)
+		dot.size_flags_vertical = SIZE_SHRINK_CENTER
+		r.add_child(dot)
+		r.add_child(UI.label(x.name, 32))
+		UI.spacer(r)
+		var towns: int = powers.cities.values().count(x.id)
+		r.add_child(UI.label("领地 %d   城关 %d" % [powers.lands.get(x.id, []).size(), towns], 28, UI.DIM))
+
+func _full() -> Vector2:
+	return size * float(s.zoom)
 
 func _at(q: float, r: float) -> Vector2:
-	return Vector2((q + r / 2.0 + 0.5) / 100.5, (r + 0.5) / 100.0) * size
+	var n: float = world.wide
+	return Vector2((q + r / 2.0 + 0.5) / (n + 0.5), (r + 0.5) / n) * _full() - s.off
+
+func _hex(p: Vector2) -> Vector2i:
+	var n: int = world.wide
+	var u: Vector2 = (p + s.off) / _full()
+	var r := clampi(int(u.y * n), 0, n - 1)
+	var x := clampf(u.x * (n + 0.5) - 0.5 - (r & 1) * 0.5, 0, n - 1)
+	return Vector2i(roundi(x) - floori(r / 2.0), r)
+
+func _word(o: Vector2, text: String, fs: int, color: Color, center := true) -> void:
+	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if center else 0.0
+	if center:
+		o.x = clampf(o.x, w / 2 + 6, maxf(w / 2 + 6, size.x - w / 2 - 6)) if Rect2(Vector2.ZERO, size).has_point(o) else o.x
+	draw_string_outline(UI.title_font, o - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(0.08, 0.05, 0.03, 0.85))
+	draw_string(UI.title_font, o - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+
+func _line(points: Array, color: Color) -> void:
+	var pts := PackedVector2Array(points.map(func(p): return _at(p.q, p.r)))
+	for p in pts:
+		draw_circle(p, 8, color)
+	if pts.size() < 2:
+		return
+	draw_polyline(pts, Color(0.08, 0.05, 0.03, 0.7), 13, true)
+	draw_polyline(pts, color, 7, true)
+	var tip := pts[pts.size() - 1]
+	var dir := (tip - pts[pts.size() - 2]).normalized()
+	draw_colored_polygon(PackedVector2Array([tip + dir * 22, tip + dir.orthogonal() * 15, tip - dir.orthogonal() * 15]), color)
 
 func _draw() -> void:
-	draw_texture_rect(_paper, Rect2(Vector2.ZERO, size), false)
+	var box := Rect2(-s.off, _full())
+	draw_texture_rect(_paper, box, false, Color(0.62, 0.6, 0.58) if s.mode == "power" else Color.WHITE)
+	if _tint != null:
+		draw_texture_rect(_tint, box, false, Color(1, 1, 1, 0.8))
 	for g in G.cfg.map.regions:
-		var i := int(g.id) - 1
-		var o: Vector2 = Vector2([16, 44, 80, 14, 40, 82, 15, 48, 82][i], [33, 33, 33, 66, 63, 63, 87, 87, 87][i]) / 100.0 * size
-		var name_ := Lang.say(g.name)
-		var w := UI.title_font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		draw_string_outline(UI.title_font, o - Vector2(w / 2, 0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 10, Color(0.08, 0.05, 0.03, 0.75))
-		draw_string(UI.title_font, o - Vector2(w / 2, 0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("f0e2c0"))
+		var m: Array = _centers.get(int(g.id), [Vector2.ZERO, 1])
+		_word(m[0] / m[1] * _full() - s.off - Vector2(0, 46 if g.kind == "heart" else 0), Lang.say(g.name), 46, Color(0.94, 0.89, 0.75, 0.9))
 	for c in G.cfg.map.cities:
 		var o := _at(c.q, c.r)
-		var s := 6.0 + 4.0 * int(c.tier)
-		draw_rect(Rect2(o - Vector2(s, s), Vector2(s, s) * 2), Color("1b120c"))
-		draw_rect(Rect2(o - Vector2(s, s) * 0.68, Vector2(s, s) * 1.36), Color("d8c49a"))
+		var own = powers.cities.get(c.id)
+		var tone := Color("d8c49a") if own == null else clan(own)
+		var k := 5.0 + 2.6 * int(c.tier) * minf(s.zoom, 1.6)
+		if c.kind == "gate":
+			var d := PackedVector2Array([o + Vector2(0, -13), o + Vector2(13, 0), o + Vector2(0, 13), o + Vector2(-13, 0)])
+			draw_colored_polygon(d, Color("1b120c"))
+			draw_colored_polygon(PackedVector2Array(Array(d).map(func(p): return o + (p - o) * 0.62)), tone)
+		else:
+			draw_rect(Rect2(o - Vector2(k, k), Vector2(k, k) * 2), Color("1b120c"))
+			draw_rect(Rect2(o - Vector2(k, k) * 0.68, Vector2(k, k) * 1.36), tone)
+		if s.zoom >= 2 or int(c.tier) == 5:
+			_word(o + Vector2(0, k + 28), Lang.say(c.name), 25, tone.lightened(0.35))
 	for p in G.player.lands:
-		draw_circle(_at(p.q, p.r), 6, Color("ffd37a"))
+		draw_circle(_at(p.q, p.r), 4 + s.zoom, Color("ffd37a"))
+	var a: Dictionary = world.main.panels.guild.info.get("alliance", {}) if G.player.allianceId != null else {}
+	for x in a.get("routes", []):
+		if float(x.until) > G.now():
+			_line(x.points, INK[int(x.color)])
+			if x.text != "":
+				_word(_at(x.points[0].q, x.points[0].r) + Vector2(0, -18), x.text, 26, INK[int(x.color)].lightened(0.35))
+	for x in a.get("orders", []):
+		if float(x.until) > G.now():
+			var o := _at(x.q, x.r)
+			draw_line(o, o + Vector2(0, -34), Color("1b120c"), 5)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -36), o + Vector2(28, -27), o + Vector2(0, -16)]), Color("d2452f"))
+	if s.draw != null:
+		_line(s.draw, INK[int(s.color)])
 	if G.player.home != null:
 		var o := _at(G.player.home.q, G.player.home.r)
 		draw_circle(o, 15, Color("1b120c"))
 		draw_circle(o, 11, Color("d2452f"))
-		draw_string_outline(UI.title_font, o + Vector2(18, 10), Lang.say("主城"), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 8, Color(0.08, 0.05, 0.03, 0.9))
-		draw_string(UI.title_font, o + Vector2(18, 10), Lang.say("主城"), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffe6b0"))
+		_word(o + Vector2(18, 10), Lang.say("主城"), 30, Color("ffe6b0"), false)
 	var h: Vector2i = world.at(world.cam)
-	var span: Vector2 = world.size / world.zoom / Vector2(world.S * sqrt(3.0) * 100.5, world.S * 150.0) * size
+	var n: float = world.wide
+	var span: Vector2 = world.size / world.zoom / Vector2(world.S * sqrt(3.0) * (n + 0.5), world.S * 1.5 * n) * _full()
 	draw_rect(Rect2(_at(h.x, h.y) - span / 2, span), Color("f2e3bd"), false, 4)
 
-var _down := Vector2.ZERO
+func _magnify(f: float, about: Vector2) -> void:
+	var was: float = s.zoom
+	s.zoom = clampf(was * f, 1.0, 5.0)
+	_pan((s.off + about) * s.zoom / was - about)
+
+func _pan(to: Vector2) -> void:
+	s.off = to.clamp(Vector2.ZERO, _full() - size)
+	queue_redraw()
+
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch = 0.0
+	elif e is InputEventScreenDrag:
+		_touches[e.index] = e.position
+		if _touches.size() == 2:
+			var v: Array = _touches.values()
+			var d: float = v[0].distance_to(v[1])
+			if _pinch > 0:
+				_magnify(d / _pinch, (v[0] + v[1]) / 2)
+			_pinch = d
+			_moved = true
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_magnify(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.87, e.position)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_down = e.position
-		elif e.position.distance_to(_down) < 20:
-			var r := clampi(int(e.position.y / size.y * 100), 0, 99)
-			var x := clampf(e.position.x / size.x * 100.5 - 0.5 - (r & 1) * 0.5, 0, 99)
-			UI.close_all()
-			world._center({"q": roundi(x) - floori(r / 2.0), "r": r})
+			_moved = false
+		elif not _moved:
+			var h := _hex(e.position)
+			if s.draw != null:
+				if s.draw.size() < int(G.cfg.war.routes.points):
+					s.draw.append({"q": h.x, "r": h.y})
+					Sfx.play("tab")
+					queue_redraw()
+			else:
+				UI.close_all()
+				world._center({"q": h.x, "r": h.y})
+	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and _touches.size() < 2:
+		if e.position.distance_to(_down) > 14:
+			_moved = true
+		if _moved and s.zoom > 1:
+			_pan(s.off - e.relative)
+	else:
+		return
+	# 放大后拖动舆图；未放大时让弹窗照常滚动
+	if s.zoom > 1 or not e is InputEventMouseMotion:
+		accept_event()
+
+func tools(b: Node) -> void:
+	var r := UI.row(b, 8)
+	for x in [["缩小", func(): _magnify(1 / 1.6, size / 2)], ["放大", func(): _magnify(1.6, size / 2)]]:
+		r.add_child(UI.button(x[0], x[1]))
+	UI.spacer(r)
+	var g = world.main.panels.guild
+	if G.player.allianceId == null:
+		return
+	var routes: Array = g.info.alliance.routes.filter(func(x): return float(x.until) > G.now())
+	if s.draw == null:
+		if g.rank() <= 2:
+			r.add_child(UI.button("画作战路线", func():
+				s.draw = []
+				UI.refresh_modal(true), true))
+		for x in routes:
+			var h := UI.row(b, 12)
+			var dot := ColorRect.new()
+			dot.color = INK[int(x.color)]
+			dot.custom_minimum_size = Vector2(36, 12)
+			dot.size_flags_vertical = SIZE_SHRINK_CENTER
+			h.add_child(dot)
+			h.add_child(UI.label("%s  %s 绘" % [x.text if x.text != "" else "作战路线", x.name], 28, UI.TEXT, true))
+			if g.rank() <= 1 or x.by == G.player.id:
+				h.add_child(UI.button("擦去", func(): await _send("route.erase", {"routeId": x.id})))
+		return
+	r.add_child(UI.button("退一步", func():
+		s.draw.pop_back()
+		queue_redraw()))
+	r.add_child(UI.button("作罢", func():
+		s.draw = null
+		UI.refresh_modal(true)))
+	b.add_child(UI.label("在图上依次点出行军所经之处，至多 %d 点。放大后落笔更准。" % int(G.cfg.war.routes.points), 27, UI.DIM, true))
+	var inks := UI.row(b, 12)
+	for i in INK.size():
+		var k := Button.new()
+		k.custom_minimum_size = Vector2(96, 64)
+		for st in ["normal", "hover", "pressed"]:
+			k.add_theme_stylebox_override(st, UI.box(INK[i], Color("f2e3bd") if i == int(s.color) else UI.EDGE, 5 if i == int(s.color) else 2))
+		k.pressed.connect(func():
+			s.color = i
+			UI.refresh_modal(true))
+		UI.juice(k, "tab")
+		inks.add_child(k)
+	var e := LineEdit.new()
+	e.placeholder_text = "写明用意，如：先取关口"
+	e.max_length = 24
+	e.custom_minimum_size.y = 84
+	b.add_child(e)
+	b.add_child(UI.button("传示全盟", func():
+		if s.draw.size() < 2:
+			UI.toast("请至少点出两处")
+			return
+		if await _send("route.draw", {"points": s.draw, "text": e.text.strip_edges(), "color": int(s.color)}):
+			s.draw = null
+			UI.refresh_modal(true), true))
+
+func _send(type: String, args: Dictionary) -> bool:
+	if await G.req(type, args) == null:
+		return false
+	await world.main.panels.guild._load()
+	UI.refresh_modal(true)
+	return true

@@ -1,45 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
-import {distance,key,type Point} from '../src/hex.ts'
+import {distance,key,neighbors} from '../src/hex.ts'
 import {hunger} from '../src/war.ts'
-import {refit,refitRealm,type Player,type Realm} from '../src/model.ts'
+import {refit,refitRealm,type Player} from '../src/model.ts'
 import {catalog} from '../scripts/catalog.ts'
-import {setup,team} from './support.ts'
+import {rivals,setup,strong,team} from './support.ts'
 
 const HOUR=3600000,en=catalog.lang.en as Record<string,string>
-type Env=ReturnType<typeof setup>
-type Seat=ReturnType<Env['join']>
-const strong=(env:Env,p:Seat)=>{
- const s=p.state()
- for(const h of values(s.heroes)){h.level=60;h.stars=3}
- for(const k in s.troops)s.troops[k]=9000
- for(const k in s.items)s.items[k]=9999
- for(const k in s.buildings)s.buildings[k]=15
- for(const k in s.resources)s.resources[k]=200000
- s.stamina=120
- env.db.put('player:'+p.id,s)
-}
-// 两个同盟，各两人；领地直接指派
-function rivals(t:Parameters<typeof setup>[0]){
- const env=setup(t,true),seats=['a','b','c','d'].map(env.join),[a,b,c,d]=seats
- for(const p of seats)p.high()
- for(const p of seats)strong(env,p)
- const ids=[[a,b,'长风'],[c,d,'临江']].map(([x,y,name])=>{
-  const id=(x as Seat).call('alliance.create',{name}).alliance.id
-  ;(y as Seat).call('alliance.apply',{allianceId:id});(x as Seat).call('alliance.approve',{playerId:(y as Seat).id})
-  return id as string
- })
- const w=a.realm()
- for(const id of ids)w.alliances[id].funds=90000
- env.db.put('realm:'+w.id,w)
- const change=(f:(w:Realm)=>void)=>{const w=a.realm();f(w);env.db.put('realm:'+w.id,w,env.now()+1)}
- const own=(p:Seat,pt:Point)=>{
-  const s=p.state();s.lands.push(pt);env.db.put('player:'+p.id,s);change(w=>{w.owners[key(pt)]=p.id;delete w.camps[key(pt)]})
- }
- const free=(near:Point,min=1,max=4)=>{const w=a.realm();return cfg.map.tiles.filter(n=>n.level>0&&!n.cityId&&n.terrain!=='mountain'&&distance(n,near)>=min&&distance(n,near)<=max&&!w.owners[key(n)]&&!w.homes[key(n)]).sort((x,y)=>distance(x,near)-distance(y,near)).map(n=>({q:n.q,r:n.r}))[0]}
- return {...env,a,b,c,d,ids,own,free,change}
-}
 test('装备：词条、强化、洗练、四件换穿与熔炼',t=>{
  const env=setup(t,true),a=env.join('a');a.high();strong(env,a)
  const item=a.call('equip.forge',{recipeId:'gear49'}).item
@@ -137,20 +105,24 @@ test('外交：宣战、友盟互斥，战争按战绩分胜负，盟约须提�
  assert.ok(a.call('chronicle.list').rows.length>=4)
 })
 test('工事：要塞出兵、粮道、拒马迟滞、拔寨',t=>{
- const {a,b,c,ids,advance,own,free,change}=rivals(t)
+ const {a,b,c,ids,advance,own,free,change,db}=rivals(t)
  const front=free(c.state().home!,2,5);own(a,front)
  assert.throws(()=>b.call('build.raise',{kind:'fort',...front}))
  const far=hunger(a.realm(),a.state(),front)
  a.call('build.raise',{kind:'fort',...front})
  const next=cfg.map.tiles.filter(n=>distance(n,front)<=3&&distance(n,front)>0&&n.terrain!=='mountain')[0]
- assert.throws(()=>b.call('march.start',{teamId:'1',action:'scout',q:next.q,r:next.r,from:front}))
  advance(cfg.war.structures[0].seconds*1000)
  assert.equal(hunger(a.realm(),a.state(),front),0);assert.ok(far>=0)
- const m=b.call('march.start',{teamId:'1',action:'scout',q:next.q,r:next.r,from:front}).march
+ // 驻入要塞便以要塞为营：侦察归来仍在要塞
+ const g=b.call('march.start',{teamId:'1',action:'garrison',...front}).march;advance(g.end-g.start)
+ b.call('team.save',{...team,troops:[1500,1500,1500]})
+ const m=b.call('march.start',{teamId:'1',action:'scout',q:next.q,r:next.r}).march
  assert.deepEqual(m.from,front)
  advance(m.end-m.start);assert.deepEqual(values(b.realm().marches)[0].to,front);advance(m.end-m.start)
+ assert.equal(values(b.realm().marches)[0].status,'stationed')
+ b.call('march.recall',{marchId:m.id});advance(HOUR);assert.equal(values(b.realm().marches).length,0)
  // 拒马只迟滞外人
- const trip=()=>{const m=c.call('march.start',{teamId:'1',action:'raze',...front}).march;c.call('march.recall',{marchId:m.id});advance(2);return m.end-m.start}
+ const trip=()=>{const m=c.call('march.start',{teamId:'1',action:'raze',...front}).march;c.call('march.recall',{marchId:m.id});advance(2);change(()=>{});const p=c.state();for(const h of values(p.heroes))delete h.rest;db.put('player:'+c.id,p);return m.end-m.start}
  const plain=trip()
  change(w=>{w.builds['x']={...front,id:'x',kind:'barricade',allianceId:ids[0],by:a.id,start:0,end:0,hp:99}})
  assert.ok(trip()>plain)
@@ -174,15 +146,18 @@ test('军令与分组：组长号令本组，按令行事记盟勋',t=>{
  assert.ok(a.realm().alliances[ids[0]].orders[0].done.includes(b.id))
 })
 test('城池：器械加成、守城驻军、贡赋与州郡积分随时间累积',t=>{
- const {a,b,ids,advance,change}=rivals(t)
+ const {a,b,ids,advance,change,own,now}=rivals(t)
  const city=cfg.map.cities[0],pt={q:city.q,r:city.r}
  a.call('team.save',{...team,troops:[1500,1500,1500]});b.call('team.save',{...team,troops:[1500,1500,1500]})
- change(w=>{w.cities[city.id].hp=1})
+ // 城郊未占则城门不开
+ assert.throws(()=>a.call('rally.create',{...pt,teamId:'1'}),/城郊/)
+ own(a,neighbors(pt)[0])
+ change(w=>{Object.assign(w.cities[city.id],{hp:1,at:now(),broken:1,brokenAt:now()})})
  const funds=a.realm().alliances[ids[0]].funds
  const {rally}=a.call('rally.create',{...pt,teamId:'1',engine:'ram'})
  assert.equal(a.realm().alliances[ids[0]].funds,funds-900)
  b.call('rally.join',{rallyId:rally.id,teamId:'1'})
- advance(cfg.map.rallySeconds*1000);advance(values(a.realm().rallies)[0].end-a.realm().start-(cfg.map.rallySeconds*1000)-1+1)
+ advance(cfg.map.rallyWaits[0]*1000);advance(values(a.realm().rallies)[0].end-a.realm().start-(cfg.map.rallyWaits[0]*1000)-1+1)
  assert.equal(a.realm().cities[city.id].allianceId,ids[0])
  const {points}=a.call('alliance.info').alliance
  advance(10*HOUR)

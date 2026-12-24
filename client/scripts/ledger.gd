@@ -39,6 +39,8 @@ func ready(which: String) -> bool:
 				if not c.id in p.claimed and int(p.daily.get("points", 0)) >= int(c.points):
 					return true
 		"week":
+			if main.panels.trend.ready():
+				return true
 			for t in G.cfg.weekly:
 				if G.keep() >= 4 and not t.id in p.weekClaimed and int(p.weekly.get(t.metric, 0)) >= int(t.target):
 					return true
@@ -64,7 +66,7 @@ func _claim(type: String, args: Dictionary) -> void:
 	if d != null:
 		UI.reward_toast(d.rewards)
 
-const TASK_ART := {"collect": "icons/food", "draw": "icons/tokens", "train": "troops/spear", "trainCount": "troops/spear", "build": "map/scaffold", "fight": "map/flag", "level": "icons/xp", "research": "icons/manual", "forgeCount": "icons/ore", "donate": "icons/coin", "occupy": "map/post", "camp": "map/c_bandit", "tower": "map/b_watch", "arena": "icons/laurel", "enhance": "icons/steel", "heed": "icons/arrows", "legend": "icons/book"}
+const TASK_ART := {"collect": "icons/food", "draw": "icons/tokens", "train": "troops/spear", "trainCount": "troops/spear", "build": "map/scaffold", "fight": "map/flag", "level": "icons/xp", "research": "icons/manual", "forgeCount": "icons/ore", "donate": "icons/coin", "occupy": "map/post", "camp": "map/c_bandit", "tower": "map/b_watch", "arena": "icons/laurel", "enhance": "icons/steel", "heed": "icons/arrows", "legend": "icons/book", "farm": "map/cart", "drill": "map/b_drum"}
 
 func _goal(b: Node, name_: String, n: int, goal: int, rewards: Dictionary, claimed: bool, type: String, args: Dictionary, extra := "", art := "") -> void:
 	var r := UI.row(UI.card(b, UI.BRONZE if not claimed and n >= goal else UI.EDGE))
@@ -143,6 +145,7 @@ func _chest(i: int, got: bool, rewards: Dictionary) -> String:
 
 func _week(b: Node) -> void:
 	var p := G.player
+	main.panels.trend.valor(b)
 	b.add_child(UI.label("每七日一轮。完成周务可得岁功 %d 点。" % int(G.cfg.weekly[0].points), 28, UI.DIM, true))
 	for t in _todo(G.cfg.weekly, func(x): return x.id in p.weekClaimed, func(x): return int(p.weekly.get(x.metric, 0)) >= int(x.target)):
 		_goal(b, t.name, int(p.weekly.get(t.metric, 0)), int(t.target), t.rewards, t.id in p.weekClaimed, "week.claim", {"id": t.id}, "岁功 +%d" % int(t.points), TASK_ART.get(t.metric, ""))

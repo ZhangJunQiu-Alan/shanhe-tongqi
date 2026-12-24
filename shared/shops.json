@@ -322,6 +322,28 @@
       },
       "limit": 1,
       "period": "week"
+    },
+    {
+      "id": "bookskill206",
+      "shop": "guild",
+      "gives": {},
+      "tactic": "skill206",
+      "cost": {
+        "honor": 1800
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "bookskill207",
+      "shop": "guild",
+      "gives": {},
+      "tactic": "skill207",
+      "cost": {
+        "honor": 1800
+      },
+      "limit": 1,
+      "period": "week"
     }
   ]
 }

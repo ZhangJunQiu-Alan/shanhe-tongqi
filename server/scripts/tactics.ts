@@ -38,7 +38,8 @@ function say(f:Fx):[string,string]{
   }
 }
 const parse=(s:string):Fx=>{const [type,w,value,rounds]=s.split(':');return {type:type as FxType,who:who[w as 't'],value:+(value??0),rounds:+(rounds??0)}}
-export type Mode='active'|'open'|'follow'|'riposte'
+// 发动时机：战意满、开阵、普攻数次后、受击数次后、每逢数回合、兵力首次过半折损、击溃敌队
+export type Mode='active'|'open'|'follow'|'riposte'|'tide'|'brink'|'slay'
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1)
 export function tactic(id:string,name:string,english:string,kind:'force'|'mind'|'heal',power:number,targets:number,list:string,more:{exclusive:boolean,mode?:string,grade?:string,source?:string}){
   t(name,english)
@@ -52,7 +53,8 @@ export function tactic(id:string,name:string,english:string,kind:'force'|'mind'|
     [`以${s[0]}打击${targets}支敌军，强度${power}%`,`strike ${targets} ${targets>1?'enemies':'enemy'} with ${s[1]} (${power}%)`])
   if(cond)parts.push([`对${conds[cond.type][0]}目标伤害+${cond.bonus}%`,`+${cond.bonus}% damage to a target ${conds[cond.type][1]}`])
   parts.push(...fx.map(say))
-  const lead=({active:['',''],open:['开战时发动：','At the start of battle: '],follow:[`每普攻${every}次后追击：`,`After every ${every} normal attacks: `],riposte:[`每受击${every}次后反制：`,`After being hit ${every} times: `]} as Record<string,string[]>)[mode]
+  const lead=({active:['',''],open:['开战时发动：','At the start of battle: '],follow:[`每普攻${every}次后追击：`,`After every ${every} normal attacks: `],riposte:[`每受击${every}次后反制：`,`After being hit ${every} times: `],
+    tide:[`每逢${every}回合：`,`Every ${every} rounds: `],brink:['兵力首次不足半数时：','The first time troops fall below half: '],slay:['我军每击溃一支敌军：','Whenever your side routs an enemy: ']} as Record<string,string[]>)[mode]
   const zh=lead[0]+parts.map(p=>p[0]).join('；')+'。'
   const text=lead[1]?lead[1]+parts.map(p=>p[1]).join('; ')+'.':cap(parts.map(p=>p[1]).join('; '))+'.'
   if(en[zh]===undefined)t(zh,text)
@@ -123,4 +125,46 @@ export const general=`暮鼓分营|Dusk Drums|force|140|1||良||start
 万夫|Match for Ten Thousand|force|235|1||绝||t100
 合纵|Vertical Alliance|heal|50|3|amp:a:8:2|优||shop
 连横|Horizontal Alliance|mind|75|2|silence:t:0:1|绝||shop
-胜负手|Winning Move|mind|175|1|if:low:40|绝||arena`
+胜负手|Winning Move|mind|175|1|if:low:40|绝||arena
+先登|First Over the Wall|force|0|0|force:s:20:3 speed:s:15:3|良|open|s4
+结营|Pitched Camp|heal|0|0|shield:a:12|良|open|s7
+望气|Reading the Sky|mind|0|0|mind:a:12:3|优|open|s10
+衔枚|Gags Between Teeth|force|0|0|speed:a:18:2 dodge:a:8:2|优|open|s14
+斩旗|Cut Down the Flag|force|60|1|morale:t:-20|优|open|s18
+死志|Resolved to Die|force|0|0|amp:s:26:4 guard:s:-12:4|优|open|s21
+伏路|Men in the Grass|mind|40|2|speed:e:-10:2|优|open|s26
+铁壁|Iron Ramparts|heal|0|0|reduce:s:22:4 taunt:s:0:2|绝|open|l2
+檄文|Call to Arms|mind|0|0|amp:a:8:4 morale:a:6|绝|open|l4
+金城汤池|Metal Walls, Boiling Moat|heal|0|0|guard:a:16:4|绝|open|t25
+补射|Second Volley|force|42|2||良|follow:2|s29
+截喉|To the Throat|force|58|1|silence:t:0:1|优|follow:3|s34
+啮足|Hamstring|force|50|1|speed:t:-18:2 bleed:t:12:2|优|follow:2|s37
+借势|Ride the Momentum|force|48|1|morale:s:16|优|follow:2|s42
+夜火|Fires After Dark|mind|34|2|burn:t:14:2|优|follow:2|s46
+离间|Seeds of Doubt|mind|46|1|steal:t:10|优|follow:2|s50
+饮马|Water the Horses|force|62|1|leech:s:35|绝|follow:2|l5
+穿云|Through the Clouds|force|92|1|if:high:35|绝|follow:3|t40
+以牙还牙|Tooth for Tooth|force|58|1|bleed:t:18:2|良|riposte:3|s54
+避锋|Give Ground|heal|0|0|dodge:s:30:2|优|riposte:3|s58
+裹创|Bind the Wound|heal|62|1||优|riposte:3|s62
+激将|Goad|mind|0|0|morale:s:14 force:s:10:2|优|riposte:2|s68
+逆鳞|Reversed Scale|force|84|1|vulner:t:10:2|绝|riposte:3|l7
+回火|Backfire|mind|54|2|burn:t:20:2|绝|riposte:3|l10
+玄甲|Black Armour|heal|0|0|shield:s:58|绝|riposte:3|t15
+金蝉|Shed the Shell|mind|0|0|cleanse:s:0 dodge:s:32:2|绝|riposte:3|t50
+击鼓|Beat the Drums|force|0|0|morale:a:9|良|tide:2|s76
+轮戍|Changing the Watch|heal|30|1||良|tide:2|s84
+潮头|Crest of the Tide|force|62|2||优|tide:3|s92
+天时|The Hour of Heaven|mind|56|3||绝|tide:3|l14
+星火|Sparks on the Plain|mind|0|0|burn:e:20:2|绝|tide:2|t20
+更漏|Water Clock|mind|0|0|cleanse:a:0 morale:a:5|绝|tide:3|t70
+困兽|Cornered Beast|force|0|0|amp:s:38:3 combo:s:0:1|优|brink|t5
+断后|Rearguard|heal|0|0|shield:a:52 taunt:s:0:1|优|brink|t10
+破釜|Smash the Cauldrons|force|150|1|morale:s:30|绝|brink|t45
+还魂|Called Back|heal|185|1|immune:s:0:1|绝|brink|t75
+玉碎|Jade Broken|mind|95|3||绝|brink|t85
+乘胜|Press the Victory|force|165|2||优|slay|t80
+枭首|Heads on Poles|force|110|3|morale:e:-30|绝|slay|t90
+论功|Honours Read Aloud|force|0|0|morale:a:40 amp:a:45:4|绝|slay|t95
+收兵|Gather the Fallen|heal|170|3||绝|slay|shop
+长驱|Drive Deep|force|0|0|amp:s:75:4 speed:s:40:3 combo:s:0:2|绝|slay|shop`

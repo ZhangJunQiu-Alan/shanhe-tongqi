@@ -1,8 +1,9 @@
 import {randomInt} from 'node:crypto'
 import {byId,cfg,check,integer,own,str,sum,values,type Data,type Amounts} from './config.ts'
-import {newHero,type Realm,type Player,type Team} from './model.ts'
-import {need,effect,pay,record} from './economy.ts'
+import {ms,newHero,type Realm,type Player,type Team} from './model.ts'
+import {need,effect,pay,record,teamCap} from './economy.ts'
 import {gear,talent,wear} from './gear.ts'
+import {key} from './hex.ts'
 
 // roll 取 0–999。先看运气，再看保底：保底只抬到该品，不顶替更高的手气
 const ranks=cfg.gacha.ranks.map(r=>r.id)
@@ -41,6 +42,18 @@ function draw(p:Player,d:Data){
 export function busy(p:Player,w:Realm,teamId:string){
  return values(w.marches).some(m=>m.playerId===p.id&&m.teamId===teamId)
 }
+// 武将体力：只记何时恢复满，随时可推算当前值
+const V=cfg.rules.vigor
+export const vigor=(w:Realm,h:{rest?:number},now:number)=>Math.max(0,Math.floor(V.cap-Math.max(0,(h.rest??0)-now)/ms(w,V.seconds)))
+export function tire(p:Player,w:Realm,team:Team,cost:number,now:number){
+ for(const id of team.heroIds){
+  const h=p.heroes[id]
+  check(vigor(w,h,now)>=cost,'武将体力不足，歇息片刻再战')
+  h.rest=Math.max(now,h.rest??0)+cost*ms(w,V.seconds)
+ }
+}
+// 在外的队伍只有扎在可补给之处，才能就地补员
+export const posted=(p:Player,w:Realm,teamId:string)=>values(w.marches).find(m=>m.playerId===p.id&&m.teamId===teamId&&m.status==='stationed'&&!!m.base&&key(m.base)===key(m.to))
 export function ready(p:Player,w:Realm,id:unknown){
  const team=own(p.teams,str(id))
  check(!busy(p,w,team.teamId)&&team.troops.every(n=>n>0),'队伍在外或需要补兵')
@@ -48,13 +61,14 @@ export function ready(p:Player,w:Realm,id:unknown){
 }
 export function saveTeam(p:Player,w:Realm,d:Data){
  const teamId=typeof d.teamId==='number'?String(integer(d.teamId,1,6)):str(d.teamId,24)
- check(/^[a-zA-Z0-9-]+$/.test(teamId)&&!(teamId in Object.prototype)&&!busy(p,w,teamId),'队伍编号无效或正在出征')
+ check(/^[a-zA-Z0-9-]+$/.test(teamId)&&!(teamId in Object.prototype)&&(!busy(p,w,teamId)||!!posted(p,w,teamId)),'队伍编号无效或正在出征')
  const drill=effect(p,'drill')
  const others=values(p.teams).filter(team=>team.teamId!==teamId)
- check(others.length<drill.teams,'请先扩建校场')
+ check(others.length<teamCap(p,w),'请先扩建校场')
  check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&Array.isArray(d.troops)&&d.troops.length===3)
  const heroIds=d.heroIds.map(x=>str(x)),formation=byId(cfg.formations,d.formation).id
  check(new Set(heroIds).size===3&&!others.some(t=>t.heroIds.some(h=>heroIds.includes(h))),'武将不可重复上阵')
+ check(!busy(p,w,teamId)||heroIds.join()===p.teams[teamId].heroIds.join(),'在外的队伍不可更换武将')
  const heroes=heroIds.map(id=>{own(p.heroes,id);return byId(cfg.heroes,id)})
  check(sum(heroes.map(h=>h.command))<=drill.command,'超出统御上限')
  const troops=d.troops.map(n=>integer(n,1,effect(p,'keep').unitCap))

@@ -113,20 +113,16 @@ func _home(b: Node) -> void:
 		b.add_child(UI.title("集结", 38))
 	for r in info.rallies:
 		var c := UI.card(b, UI.RED)
-		var goal := "（%d，%d）" % [int(r.target.q), int(r.target.r)]
-		for x in G.cfg.map.cities:
-			if int(x.q) == int(r.target.q) and int(x.r) == int(r.target.r):
-				goal = "%s（%d 档城池）" % [x.name, int(x.tier)]
+		var town := G.town(Vector2i(int(r.target.q), int(r.target.r)))
+		var goal: String = ("%s（%d 档关隘）" if town.get("kind", "") == "gate" else "%s（%d 档城池）") % [town.name, int(town.tier)] if not town.is_empty() else ("敌军主城（%d，%d）" if r.get("kind", "") == "home" else "敌军城寨（%d，%d）") % [int(r.target.q), int(r.target.r)]
 		c.add_child(UI.label(goal, 34))
 		c.add_child(UI.label("已集结 %d / %d 队   器械：%s" % [r.marchIds.size(), int(G.cfg.war.rallyCap), G.find(G.cfg.war.engines, r.get("engine", "none")).name], 28, UI.DIM))
 		if G.now() < r.depart:
-			c.add_child(UI.countdown(r.depart - G.ms(G.cfg.map.rallySeconds), r.depart, "出发 "))
-			c.add_child(UI.button("加入集结", func(): main.panels.pick_team("加入集结", func(id, from):
-				var args := {"rallyId": r.id, "teamId": id}
-				if from != null:
-					args["from"] = from
-				if await G.refill(id) and await G.req("rally.join", args) != null:
-					UI.close_all(), true), true))
+			c.add_child(UI.countdown(r.at, r.depart, "出发 "))
+			c.add_child(UI.button("加入集结", func(): main.panels.pick_team("加入集结", func(id, _o):
+				if await G.req("rally.join", {"rallyId": r.id, "teamId": id}) != null:
+					UI.close_all(), {"at": r.target, "action": "rally"}), true))
+	_muster(b)
 	if info.requests.size():
 		b.add_child(UI.title("互助", 38))
 	for q in info.requests:
@@ -143,7 +139,31 @@ func _home(b: Node) -> void:
 			UI.spacer(h)
 			h.add_child(UI.button("准许", func(): await act("alliance.approve", {"playerId": id}), true))
 			h.add_child(UI.button("婉拒", func(): await act("alliance.reject", {"playerId": id})))
-	b.add_child(UI.button("天下大事", main.panels.chronicle))
+	var tw := UI.row(b)
+	for k in [UI.button("天下大势", main.panels.trend.open), UI.button("天下大事", main.panels.chronicle)]:
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tw.add_child(k)
+
+## 候补：点中的队伍在盟友发起集结时自动应召。
+func _muster(b: Node) -> void:
+	var on: Array = G.player.get("muster", [])
+	b.add_child(UI.title("候补", 38))
+	b.add_child(UI.label("点中的队伍若在主城、满员且体力充足，盟中一有集结便自动应召。不必守在线上。", 27, UI.DIM, true))
+	if G.player.teams.is_empty():
+		return
+	var g := UI.grid(b, 3, 8)
+	for id in G.player.teams:
+		var has: bool = id in on
+		var k := UI.button(("第%s队 候补中" if has else "第%s队") % id, func():
+			var next := on.duplicate()
+			if has:
+				next.erase(id)
+			else:
+				next.append(id)
+			if await G.req("troop.muster", {"teamIds": next}) != null:
+				UI.refresh_modal(true), has)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(k)
 
 # ---- 军令与分组 ----
 func _orders(b: Node) -> void:
@@ -162,6 +182,8 @@ func _orders(b: Node) -> void:
 		c.add_child(UI.label("%s 下令 · %s · 领命 %d 人，已成 %d 人" % [who(o.by), "全盟" if g.is_empty() else g.name, o.heeded.size(), o.done.size()], 26, UI.DIM, true))
 		if o.text != "":
 			c.add_child(UI.label("“%s”" % o.text, 30, UI.TEXT, true))
+		if float(o.get("strike", 0)) > G.now():
+			c.add_child(UI.label("约定 %s 同时抵达" % G.hour(o.strike), 30, Color("e0a552")))
 		c.add_child(UI.countdown(o.at, o.until, "时限 "))
 		var r := UI.row(v)
 		var mine: bool = G.player.id in o.heeded
@@ -329,7 +351,10 @@ func _people(b: Node) -> void:
 		h.add_child(UI.label("%s  %s" % [UI.nm(a.roles[m.id]), m.name], 31, UI.BRONZE if m.id == G.player.id else UI.TEXT, true))
 		h.add_child(UI.label("功勋 %s" % UI.num(m.merit), 28, UI.DIM))
 		var mine := rank()
-		if m.id == G.player.id or mine > 1:
+		if m.id == G.player.id:
+			continue
+		main.panels.letters.person(v, m)
+		if mine > 1:
 			continue
 		var r := UI.row(v, 8)
 		if mine == 0:

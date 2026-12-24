@@ -1,5 +1,5 @@
-import {cfg,check,own,byId,str,values,integer,type Data} from './config.ts'
-import {uid,newAlliance,type Player,type Realm,type Alliance,type Message} from './model.ts'
+import {cfg,check,own,byId,str,values,integer,object,type Data} from './config.ts'
+import {uid,newAlliance,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {index} from './hex.ts'
 import type {Context} from './context.ts'
@@ -123,14 +123,62 @@ export function block(c:Context,p:Player,type:string,id:string){
  }else p.blocked=p.blocked.filter(x=>x!==id)
  return {player:p}
 }
+// 私信另存，不随区服整体读写
+const dmKey=(w:Realm,a:string,b:string)=>`dm:${w.id}:${[a,b].sort().join(':')}`
+export function wipeLetters(c:Context,p:Player){
+ for(const id of Object.keys(p.peers)){
+  c.db.remove(dmKey(c.w,p.id,id))
+  if(Object.hasOwn(c.w.roster,id))delete c.player(id).peers[p.id]
+ }
+}
+function remember(p:Player,id:string,at:number,unread:number){
+ p.peers[id]={at,unread:unread?(p.peers[id]?.unread??0)+unread:0}
+ const ids=Object.keys(p.peers)
+ if(ids.length>50)delete p.peers[ids.sort((a,b)=>p.peers[a].at-p.peers[b].at)[0]]
+}
+// 随话附上的坐标或战报
+function attach(c:Context,p:Player,d:Data):Link|undefined{
+ if(d.link===undefined||d.link===null)return
+ object(d.link)
+ if(d.link.kind==='pos'){const pt=coordinate(d.link);return {kind:'pos',...pt}}
+ check(d.link.kind==='report')
+ const meta=byId(p.reports,d.link.id),id=uid()
+ // 另存一份，原主删去战报后旁人仍可看
+ c.db.put('shared:'+id,{at:c.now,report:c.db.get('report:'+p.id+':'+meta.id)},c.now+7*86400000)
+ return {kind:'report',id,title:meta.title,won:meta.won}
+}
 export function social(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  switch(type){
+ case 'report.shared':{
+  const x=c.db.get<{report:unknown}>('shared:'+str(d.id));check(x,'此战报已过期')
+  return {report:x.report}
+ }
+ case 'friend.add':case 'friend.remove':{
+  const id=str(d.playerId)
+  if(type==='friend.add'){
+   check(id!==p.id&&Object.hasOwn(w.roster,id),'查无此人');check(p.friends.length<50,'好友已满')
+   if(!p.friends.includes(id))p.friends.push(id)
+  }else p.friends=p.friends.filter(x=>x!==id)
+  return {player:p}
+ }
+ case 'friend.list':{
+  // 好友与近来通信之人
+  const ids=[...new Set([...Object.keys(p.peers).sort((a,b)=>p.peers[b].at-p.peers[a].at),...p.friends])].filter(id=>Object.hasOwn(w.roster,id))
+  return {rows:ids.map(id=>({id,name:w.roster[id].name,merit:w.roster[id].merit,alliance:w.alliances[w.roster[id].allianceId??'']?.name??null,friend:p.friends.includes(id),unread:p.peers[id]?.unread??0}))}
+ }
+ case 'player.find':{
+  const q=str(d.name,16)
+  return {rows:Object.entries(w.roster).filter(([id,r])=>id!==p.id&&r.name.includes(q)).slice(0,20).map(([id,r])=>({id,name:r.name,merit:r.merit,alliance:w.alliances[r.allianceId??'']?.name??null}))}
+ }
  case 'chat.history':case 'chat.send':case 'chat.report':{
   const channel=str(d.channel)
-  check(channel==='world'||channel==='alliance')
+  check(channel==='world'||channel==='alliance'||channel==='private')
+  const peer=channel==='private'?str(d.to):null
+  if(peer)check(peer!==p.id&&Object.hasOwn(w.roster,peer),'查无此人')
   const a=channel==='alliance'?guild(w,p):null
-  const history=w.chat[a?.id??'world']??=[]
+  const history=peer?c.db.get<Message[]>(dmKey(w,p.id,peer))??[]:w.chat[a?.id??'world']??=[]
+  if(peer&&type==='chat.history'&&p.peers[peer]?.unread){p.peers[peer].unread=0;return {messages:history,player:p}}
   if(type==='chat.history')return {messages:history.filter(m=>!p.blocked?.includes(m.playerId))}
   if(type==='chat.report'){
    const message=byId(history,d.messageId),reason=str(d.reason)
@@ -155,8 +203,15 @@ export function social(c:Context,p:Player,type:string,d:Data){
   check(!history.some(m=>m.playerId===p.id&&c.now-m.at<1000),'发言过快')
   const text=mask(str(d.text,180)).text
   check(!history.some(m=>m.playerId===p.id&&m.text===text&&c.now-m.at<30000),'请勿重复发言')
-  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now}
+  const link=attach(c,p,d),message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now,...(link?{link}:{})}
   history.push(message);if(history.length>100)history.shift()
+  if(peer){
+   const mate=c.player(peer)
+   // 被对方屏蔽时照常发出，只是对方收不到
+   c.db.put(dmKey(w,p.id,peer),history);remember(p,peer,c.now,0)
+   if(!mate.blocked?.includes(p.id)){remember(mate,p.id,c.now,1);c.push('chat.message',{...message,to:peer},[p.id,peer])}
+   return {message,player:p}
+  }
   c.push('chat.message',message,a?Object.keys(a.roles):undefined)
   return {message}
  }

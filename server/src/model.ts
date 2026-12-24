@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import type {Point} from './hex.ts'
+import {key,type Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
 export const uid=()=>randomUUID()
 export type Team={teamId:string,heroIds:string[],troops:number[],formation:string}
-export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts}
+export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts,rest?:number}
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
 export type Job={id:string,kind:'build'|'train'|'heal'|'research',target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
@@ -19,33 +19,51 @@ export type Player={
  library:string[],tower:number,legends:Amounts,week:number,weekly:Amounts,weekClaimed:string[],pass:{points:number,claimed:number},bought:Record<string,{at:number,n:number}>,
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,
+ wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
+ muster:string[],alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,caps?:{land:number,teams:number},book?:number,trends:string[],
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
 }
-export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'stationed'|'waiting',base?:Point,rallyId?:string,warned?:boolean}
-export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],engine?:string}
-export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number}
+// 臣服：主城失守后的一段时日，期满自解
+export type Vassal={by:string,allianceId:string|null,name:string,until:number}
+export type Alert={at:number,text:string,args:(string|number)[]}
+export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean}
+export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,kind?:'city'|'home'|'hold'}
+export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
+export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number,
- groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string}
-export type Order=Point&{id:string,type:string,group:string|null,text:string,by:string,at:number,until:number,heeded:string[],done:string[]}
+ groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string,routes:Route[]}
+export type Route={id:string,by:string,name:string,text:string,color:number,points:Point[],at:number,until:number}
+export type Hold=Point&{id:string,kind:string,playerId:string,name:string,level:number,start:number,end:number,hp:number,at:number,calm:number}
+export type Order=Point&{strike?:number,id:string,type:string,group:string|null,text:string,by:string,at:number,until:number,heeded:string[],done:string[]}
 export type Build=Point&{id:string,kind:string,allianceId:string,by:string,start:number,end:number,hp:number}
 export type Pact={id:string,a:string,b:string,state:'offer'|'active'|'ending',by:string,at:number,end:number}
 export type War={id:string,a:string,b:string,by:string,start:number,end:number,score:Amounts}
 export type Camp={kind:string,level:number}
+// 城池：hp 为 at 时刻的城防，broken 为已击破的守军支数
+export type Town={allianceId:string|null,hp:number,at:number,broken:number,brokenAt:number}
 export type Realm={
  id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null}>,
  alliances:Record<string,Alliance>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
- marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,{allianceId:string|null,hp:number}>,
- builds:Record<string,Build>,pacts:Pact[],wars:War[],camps:Record<string,Camp>,campsAt:number,arena:string[],chronicle:{at:number,text:string}[]
+ marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,Town>,
+ builds:Record<string,Build>,pacts:Pact[],wars:War[],camps:Record<string,Camp>,campsAt:number,arena:string[],chronicle:{at:number,text:string}[],
+ atlas:string,holds:Record<string,Hold>,trend:{i:number,done:Record<string,{at:number,ok:boolean}>},tally:Amounts
 }
+export const ATLAS=`${cfg.map.width}:${cfg.map.seed}:2`
+export const freshTowns=()=>Object.fromEntries(cfg.map.cities.map(c=>[c.id,{allianceId:null,hp:c.hp,at:0,broken:0,brokenAt:0} as Town]))
 export function newRealm(start:number,scale:number):Realm{
  return {id:uid(),start,scale,season:1,phase:0,roster:{},alliances:{},owners:{},truce:{},homes:{},marches:{},rallies:{},chat:{},
- cities:Object.fromEntries(cfg.map.cities.map(c=>[c.id,{allianceId:null,hp:c.hp}])),
- builds:{},pacts:[],wars:[],camps:{},campsAt:start,arena:[],chronicle:[]}
+ cities:freshTowns(),
+ builds:{},pacts:[],wars:[],camps:{},campsAt:start,arena:[],chronicle:[],
+ atlas:ATLAS,holds:{},trend:{i:0,done:{}},tally:{}}
 }
 export const newAlliance=(id:string,name:string,capacity:number,t:number):Alliance=>({id,name,roles:{},applications:[],funds:0,techs:Object.fromEntries(cfg.season.allianceTechs.map(x=>[x.id,0])),cities:[],marks:[],capacity,
- groups:[],orders:[],points:0,pointsAt:t,notice:''})
+ groups:[],orders:[],points:0,pointsAt:t,notice:'',routes:[]})
 export const openTactics=()=>cfg.tactics.filter(t=>t.source==='start').map(t=>t.id)
 export const weekOf=(w:Realm,t:number)=>Math.floor((dayOf(w,t)-1)/7)
+const passed=(p:Player,source:string)=>{
+ const n=+source.slice(1)
+ return source[0]==='s'&&n>0?!!p.stages['stage'+n]:source[0]==='t'?p.tower>=n:source[0]==='l'?!!p.legends?.['legend'+n]:source==='start'
+}
 // 旧存档补齐新字段
 export function refit(p:Player,w:Realm){
  const old=p as Partial<Player>
@@ -55,6 +73,15 @@ export function refit(p:Player,w:Realm){
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
  p.pity.神??=0
+ p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
+ // 舆图重绘后，旧城址与旧领地不复存在
+ if(p.home&&w.homes[key(p.home)]!==p.id)p.home=null
+ if(p.lands.some(x=>w.owners[key(x)]!==p.id))p.lands=p.lands.filter(x=>w.owners[key(x)]===p.id)
+ // 新添的战法，补发给早已过关的人
+ if(old.library&&p.book!==cfg.tactics.length){
+  p.book=cfg.tactics.length
+  for(const x of cfg.tactics)if(!p.library.includes(x.id)&&passed(p,x.source))p.library.push(x.id)
+ }
  if(old.library&&typeof p.eventClaimed==='number')return p
  p.library=[...new Set([...openTactics(),...values(p.heroes).flatMap(h=>h.skills)])]
  p.tower??=0;p.legends??={};p.week??=weekOf(w,p.updatedAt);p.weekly??={};p.weekClaimed??=[];p.pass??={points:0,claimed:0};p.bought??={}
@@ -67,6 +94,12 @@ export function refit(p:Player,w:Realm){
  return p
 }
 export function refitRealm(w:Realm){
+ w.holds??={};w.trend??={i:0,done:{}};w.tally??={}
+ for(const a of values(w.alliances))a.routes??=[]
+ if(w.atlas!==ATLAS){
+  w.atlas=ATLAS;w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={};w.camps={};w.campsAt=w.start;w.cities=freshTowns();if(w.builds)w.builds={}
+  for(const a of values(w.alliances)){a.cities=[];a.marks=[];a.orders=[]}
+ }
  if((w as Partial<Realm>).builds)return w
  Object.assign(w,{builds:{},pacts:[],wars:[],camps:{},campsAt:w.start,arena:[],chronicle:[]})
  for(const a of values(w.alliances)){
@@ -92,5 +125,6 @@ export function newPlayer(w:Realm,t:number):Player{
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},
- home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],reports:[]}
+ home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],reports:[],
+ wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],alerts:[],peers:{},friends:[],valorClaimed:0,trends:[]}
 }

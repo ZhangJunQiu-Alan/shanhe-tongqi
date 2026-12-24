@@ -1048,5 +1048,255 @@
       "tokens": 6,
       "shards": 45
     }
+  },
+  {
+    "id": "a106",
+    "name": "躬耕·一",
+    "metric": "farm",
+    "target": 3,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a107",
+    "name": "躬耕·二",
+    "metric": "farm",
+    "target": 20,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a108",
+    "name": "躬耕·三",
+    "metric": "farm",
+    "target": 60,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a109",
+    "name": "躬耕·四",
+    "metric": "farm",
+    "target": 150,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a110",
+    "name": "躬耕·五",
+    "metric": "farm",
+    "target": 400,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a111",
+    "name": "演兵·一",
+    "metric": "drill",
+    "target": 3,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a112",
+    "name": "演兵·二",
+    "metric": "drill",
+    "target": 20,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a113",
+    "name": "演兵·三",
+    "metric": "drill",
+    "target": 60,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a114",
+    "name": "演兵·四",
+    "metric": "drill",
+    "target": 150,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a115",
+    "name": "演兵·五",
+    "metric": "drill",
+    "target": 400,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a116",
+    "name": "武勋·一",
+    "metric": "valor",
+    "target": 500,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a117",
+    "name": "武勋·二",
+    "metric": "valor",
+    "target": 5000,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a118",
+    "name": "武勋·三",
+    "metric": "valor",
+    "target": 20000,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a119",
+    "name": "武勋·四",
+    "metric": "valor",
+    "target": 60000,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a120",
+    "name": "武勋·五",
+    "metric": "valor",
+    "target": 200000,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a121",
+    "name": "叩关·一",
+    "metric": "batter",
+    "target": 1,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a122",
+    "name": "叩关·二",
+    "metric": "batter",
+    "target": 5,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a123",
+    "name": "叩关·三",
+    "metric": "batter",
+    "target": 20,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a124",
+    "name": "叩关·四",
+    "metric": "batter",
+    "target": 60,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a125",
+    "name": "叩关·五",
+    "metric": "batter",
+    "target": 150,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a126",
+    "name": "义师·一",
+    "metric": "relieve",
+    "target": 1,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a127",
+    "name": "义师·二",
+    "metric": "relieve",
+    "target": 3,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a128",
+    "name": "义师·三",
+    "metric": "relieve",
+    "target": 8,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a129",
+    "name": "义师·四",
+    "metric": "relieve",
+    "target": 20,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a130",
+    "name": "义师·五",
+    "metric": "relieve",
+    "target": 50,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
   }
 ]

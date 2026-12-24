@@ -25,6 +25,12 @@
   "donation": 300,
   "helpSeconds": 60,
   "helpLimit": 10,
+  "vigor": {
+    "cap": 100,
+    "seconds": 150,
+    "cost": 20,
+    "rookie": 10
+  },
   "chainBonus": 15,
   "breakAt": 75,
   "breakLoss": 15,

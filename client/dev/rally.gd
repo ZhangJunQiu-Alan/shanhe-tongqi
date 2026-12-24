@@ -49,6 +49,7 @@ func _ready() -> void:
 	var city: Dictionary = G.cfg.map.cities[0]
 	if me == "a":
 		await G.req("alliance.create", {"name": "长风渡"})
+		await G.req("dev.land", {"q": int(city.q) + 1, "r": int(city.r)})
 		for i in 40:
 			await main.panels.alliance()
 			if _find(get_tree().root, "准许") != null:
@@ -67,8 +68,9 @@ func _ready() -> void:
 		_shot("2-city")
 		await _tap("发起集结")
 		_shot("2-engine")
+		await _tap("00:10")
 		await _tap("选用")
-		await _tap("第1队")
+		await _tap("第1队\n出征")
 		await _wait(0.5)
 	else:
 		for i in 40:
@@ -90,7 +92,7 @@ func _ready() -> void:
 		await _wait(0.8)
 		_shot("3-rally")
 		await _tap("加入集结")
-		await _tap("第1队")
+		await _tap("第1队\n出征")
 	UI.close_all()
 	main.screen._center({"q": city.q, "r": city.r})
 	main.screen._last_center.x = -999
@@ -114,7 +116,7 @@ func _ready() -> void:
 		await G.req("chat.send", {"channel": "alliance", "text": "白榆已下，诸位辛苦"})
 	else:
 		await _wait(1.0)
-		await main.panels._chat("alliance")
+		await main.panels.letters.open("alliance")
 		await _wait(0.6)
 		_shot("7-chat")
 		await _tap("…")

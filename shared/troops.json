@@ -4,6 +4,7 @@
     "name": "盾兵",
     "counter": "bow",
     "bonus": 15,
+    "siege": 1.25,
     "cost": {
       "food": 2,
       "iron": 2,
@@ -15,6 +16,7 @@
     "name": "枪兵",
     "counter": "horse",
     "bonus": 15,
+    "siege": 1.1,
     "cost": {
       "food": 2,
       "iron": 1,
@@ -26,6 +28,7 @@
     "name": "弓兵",
     "counter": "spear",
     "bonus": 15,
+    "siege": 0.85,
     "cost": {
       "food": 2,
       "iron": 1,
@@ -37,6 +40,7 @@
     "name": "骑兵",
     "counter": "shield",
     "bonus": 15,
+    "siege": 0.6,
     "cost": {
       "food": 2,
       "iron": 1,

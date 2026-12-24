@@ -1,12 +1,12 @@
 import { writeFileSync } from 'node:fs'
-import { point } from '../src/hex.ts'
+import { N, index, point } from '../src/hex.ts'
 import { chart, birth } from './terrain.ts'
 import { en, pair, t } from './lang.ts'
 import { heroes, tactics, bonds, starters, talents, id as named } from './content.ts'
 import { affixes, equipment, gearRules, sets, slots } from './gear.ts'
 import { cast, chapters } from './story.ts'
 import { legends } from './legends.ts'
-import { achievements, arena, events, labels, pass, shops, tower, wares, war, weekly } from './extras.ts'
+import { achievements, arena, events, labels, pass, shops, tower, trends, wares, war, weekly } from './extras.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -35,7 +35,7 @@ const buildings=ids.map((id,i)=>({id,name:titles[i],unlock:[1,1,1,1,1,1,2,4,4,1,
       seconds:i===0?seconds:Math.ceil(seconds*(.13+i*.009)),effect:effect(id,n)}
   })}))
 const troops=words('shield spear bow horse').map((id,i)=>({id,name:names('盾兵=Shields|枪兵=Spears|弓兵=Archers|骑兵=Cavalry')[i],counter:words('bow horse spear shield')[i],bonus:15,
-  cost:{food:2,iron:i===0?2:1,wood:i===2?2:1}}))
+  siege:[1.25,1.1,.85,.6][i],cost:{food:2,iron:i===0?2:1,wood:i===2?2:1}}))
 const formations=words('wedge square wing line').map((id,i)=>({id,name:names('锋矢=Arrowhead|方圆=Square|鹤翼=Crane Wing|雁行=Wild Geese')[i],stat:words('force guard mind speed')[i],bonus:[14,16,17,19][i]}))
 const early=names("深沟引水=Deep Ditches|林班轮采=Rotated Felling|岩层勘验=Reading the Strata|炉火控温=Furnace Control|廊市通商=Covered Markets|夹仓防潮=Dry Granaries|分队合练=Squad Drill|行军算筹=Counting Rods|方盾并列=Locked Shields|疾行换马=Spare Mounts|坡田蓄雨=Terraced Ponds|水碓解木=Water Saws|索桥运石=Rope Bridges|双炉鼓风=Twin Bellows|盐道互市=The Salt Road|分廪转运=Relay Granaries|短兵对练=Close Combat|星图定位=Star Bearings|牛皮覆盾=Hide-Faced Shields|驿道传骑=Post Riders|秋耕留种=Seed Corn|林苗套植=Interplanting|滚木移山=Log Rollers|淘砂选矿=Ore Washing")
 // 后二十四项为军略一系，沿用同类图标
@@ -68,7 +68,7 @@ const techs=[...early.map((name,i)=>({
   seconds:45+i*75,cost:{coin:180+110*i,wood:215+130*i,iron:95+i*100}
 })),...later.map((x,k)=>({id:'tech'+(k+25),name:x.name,stat:x.stat,bonus:x.stat==='siege'||x.stat==='train'||x.stat==='clinic'?12:x.stat==='build'||x.stat==='march'||x.stat==='gather'?10:7,level:12+Math.floor(k/3),icon:x.icon,
   seconds:2400+k*900,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))]
-const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良')
+const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良'&&+x.id.slice(5)<=165)
 function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
   const extra=level>=80?2:level>=40?1:0
   return {heroIds,formation:formations[i%4].id,level,troops:range(3,j=>24+Math.min(level,72)*17+Math.max(0,level-72)*13+j*2),
@@ -211,26 +211,43 @@ const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=S
   starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:names('仓廪有余=Full Granaries|连营互保=Linked Camps|合刃齐攻=Blades Together|轻车熟路=Well-Known Roads|百工攻城=Siegecraft').map((name,i)=>({id:words('harvest guard force march siege')[i],name,bonus:4,maxLevel:10})),cityBonus:3,
   places:[[1,60],[2,45],[3,35],[10,20],[1000,8]].map(([rank,tokens])=>({rank,tokens}))}
 const regions=names('霁原=Clearsky|苍陂=Greenbank|云岫=Cloudpeak|临川=Riverside|星野=Starfield|鹤浦=Cranewater|青崖=Bluecliff|镜泽=Mirrormere|南陵=Southmound').map((name,i)=>({id:i+1,name,kind:birth.includes(i+1)?'birth':i===4?'heart':'middle'}))
-const perks=words('food:8 wood:8 force:3 guard:3 stone:8 iron:8 mind:3 speed:3 march:8 train:15 siege:15 clinic:15 build:8 gather:15 coin:8 capacity:10 harvest:5 mind:3 speed:3 guard:3')
-const cities=names('白榆=White Elm|砚关=Inkstone Pass|千帆=Thousand Sails|铜梁=Copperbeam|风鸣=Windsong|东沚=East Isle|石渠=Stonewater|凌霄=Skyreach|晴滩=Sunny Shoals|临渚=Isletside|天衡=Tianheng|明阙=Bright Gate|柳汀=Willowbank|惊涛=Breakers|远岑=Farpeak|谷雨=Spring Rain|长亭=Long Pavilion|月潭=Moonpool|落霞=Afterglow|海棠=Crabapple').map((name,i)=>{
-  const [x,y]=[[9,11],[24,25],[45,13],[57,23],[78,12],[89,27],[12,42],[22,55],[37,39],[61,58],[50,50],[51,35],[75,43],[92,52],[11,76],[23,90],[39,81],[56,91],[77,75],[91,88]][i]
-  const corner=Math.abs(x-50)>17&&Math.abs(y-50)>17,tier=i===10?3:corner?1:2,[stat,value]=perks[i].split(':')
-  return {id:'c'+(i+1),name,...point(y*100+x),tier,enemy:enemy(tier*13,i),hp:1100*tier*tier,perk:{stat,value:+value}}
+const perks=words('food:8 wood:8 force:3 guard:3 stone:8 iron:8 mind:3 speed:3 march:8 train:15 siege:15 clinic:15 build:8 gather:15 coin:8 capacity:10 harvest:5')
+const cityNames=names('白榆=White Elm|砚城=Inkstone|千帆=Thousand Sails|铜梁=Copperbeam|风鸣=Windsong|东沚=East Isle|石渠=Stonewater|凌霄=Skyreach|晴滩=Sunny Shoals|临渚=Isletside|明阙=Bright Gate|柳汀=Willowbank|惊涛=Breakers|远岑=Farpeak|谷雨=Spring Rain|长亭=Long Pavilion|月潭=Moonpool|落霞=Afterglow|海棠=Crabapple|听松=Listening Pines|沉璧=Sunken Jade|白鹭=Egret|青崧=Green Summit|丹枫=Red Maple|玉衡=Jade Sight|平芜=Level Green|归雁=Homing Geese|寒汀=Cold Shore|流萤=Fireflies|乌衣=Black Robes|栖梧=Phoenix Tree|双溪=Twin Brooks|北斗=Northern Dipper|南薰=South Wind|承露=Dew Terrace|永宁=Lasting Peace|天衡=Tianheng')
+const gateNames=names('鸣沙关=Singing Sands Gate|断云关=Broken Cloud Gate|虎跳关=Tiger Leap Gate|雁回关=Returning Geese Gate|金锁关=Golden Lock Gate|石门关=Stone Door Gate|落星关=Fallen Star Gate|玄岭关=Dark Ridge Gate|苍龙关=Azure Dragon Gate|白马关=White Horse Gate|铁瓮关=Iron Urn Gate|青泥关=Blue Mud Gate|伏牛关=Crouching Ox Gate|剪江关=River Shears Gate|烟萝关=Misty Vine Gate|赤壤关=Red Earth Gate|双阙关=Twin Tower Gate|飞狐关=Flying Fox Gate|冷泉关=Cold Spring Gate|望乡关=Homeward Gate|鹰愁关=Eagle Sorrow Gate|百丈关=Hundred Fathom Gate|风陵关=Wind Tomb Gate|月牙关=Crescent Gate')
+// 城防与守军随档次加重；逐支击破守军，方能动摇城防
+const wallOf=[0,1600,6000,16000,34000,64000]
+const garrison=(tier:number,i:number)=>range(tier,k=>enemy(tier*13+(k-1)*2,i+k-1))
+// 每州四城，越近中原档次越高；王畿四辅拱卫天衡
+const sites=range(9,id=>{
+  const x0=(id-1)%3*50,y0=Math.floor((id-1)/3)*50,kind=birth.includes(id)?[1,1,1,2]:id===5?[4,4,4,4]:[2,3,3,4]
+  const spots=[[12,13],[37,11],[13,38],[38,37]].map(([x,y],j)=>[x0+x+(id*3+j)%3-1,y0+y+(id*5+j*2)%3-1])
+  const far=([x,y]:number[])=>Math.hypot(x-N/2,y-N/2)
+  return spots.sort((a,b)=>far(b)-far(a)).map(([x,y],j)=>({x,y,tier:kind[j]}))
+}).flat().concat({x:N/2,y:N/2,tier:5})
+const cities=sites.map(({x,y,tier},i)=>{
+  const [stat,value]=perks[i%perks.length].split(':'),waves=garrison(tier,i)
+  return {id:'c'+(i+1),kind:'city',name:cityNames[i],...point(y*N+x),tier,enemy:waves[0],waves,hp:wallOf[tier],perk:{stat,value:Math.round(+value*(tier>3?1.5:1))}}
 })
 const terrain=words('plain forest mountain river pass')
-const {tiles,roads}=chart(731563,cities)
-const map={width:100,height:100,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
-  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
+const {tiles,roads,gates}=chart(731563,cities)
+// 关隘：无主时人人可过，一旦有主，只放行本盟与友盟
+for(const [i,g] of gates.entries()){
+  const tier=g.between.includes(5)?3:2,waves=garrison(tier,i+7),id='g'+(i+1)
+  cities.push({id,kind:'gate',name:gateNames[i],q:g.q,r:g.r,tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'march',value:2}})
+  tiles[index(g)].cityId=id
+}
+const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
+  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
 const floors=range(tower.floors,i=>({floor:i,enemy:enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),
   rewards:(i%10===0?{tokens:4,steel:4,shards:25}:i%5===0?{shards:12,whet:3,ore:6}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:3,shards:20,steel:3,manual:8} as Record<string,number>}))
-export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,weekly,pass,
+export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,weekly,pass,trends,
   gacha,map,season,war,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
   rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
-    chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
+    vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
   lang:{en}}
 t('山河同契','The Covenant')
 if(import.meta.main) writeFileSync(new URL('../../client/lang.json',import.meta.url),JSON.stringify({en}))

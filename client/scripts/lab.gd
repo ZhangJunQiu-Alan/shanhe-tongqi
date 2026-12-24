@@ -1,0 +1,143 @@
+extends Node
+## 沙盘：两军推演与全区对战统计。
+var main
+var s := {"tab": "run", "a": "1", "side": "foe", "ids": [], "f": "wedge", "level": 30, "out": null, "find": "全部", "meta": {}}
+
+func open(team := "") -> void:
+	if G.keep() < 5:
+		UI.toast("主城 5 级后开放沙盘")
+		return
+	if G.player.teams.is_empty():
+		UI.toast("请先编成一队")
+		return
+	s.a = team if team != "" else s.a if G.player.teams.has(s.a) else G.player.teams.keys()[0]
+	s.out = null
+	var m = await G.req("lab.meta")
+	if m == null:
+		return
+	s.meta = m
+	UI.page("沙盘推演", "council", _build, 0.2)
+
+func _build(b: Node) -> void:
+	UI.tabs(b, [["run", "推演"], ["hero", "武将胜率"], ["squad", "热门阵容"]], s.tab, func(k): s.tab = k)
+	match s.tab:
+		"run": _run(b)
+		"hero": _heroes(b)
+		"squad": _squads(b)
+
+func _line(b: Node, ids: Array, tap := Callable()) -> void:
+	var r := UI.row(b, 10)
+	for i in 3:
+		if i < ids.size():
+			var c := UI.face(ids[i], Vector2(150, 168))
+			r.add_child(c)
+			if tap.is_valid():
+				c.mouse_filter = Control.MOUSE_FILTER_STOP
+				c.gui_input.connect(func(e):
+					if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+						tap.call(i))
+		else:
+			var e := Panel.new()
+			e.custom_minimum_size = Vector2(150, 168)
+			e.add_theme_stylebox_override("panel", UI.skin("tab"))
+			r.add_child(e)
+	r.add_child(UI.label("、".join(ids.map(func(i): return Lang.say(G.get_cfg("heroes", i).name))), 27, UI.DIM, true))
+
+func _run(b: Node) -> void:
+	b.add_child(UI.label("两军皆按你的带兵上限满编，连演六十场，不伤一兵一卒。", 28, UI.DIM, true))
+	var mine := UI.card(b, UI.BRONZE)
+	mine.add_child(UI.title("我军", 36))
+	UI.tabs(mine, G.player.teams.keys().map(func(k): return [k, "%s队" % k]), s.a, func(k): s.a = k; s.out = null)
+	_line(mine, G.player.teams[s.a].heroIds)
+	var foe := UI.card(b, UI.RED)
+	foe.add_child(UI.title("假想敌", 36))
+	_line(foe, s.ids, func(i):
+		s.ids.remove_at(i)
+		s.out = null
+		UI.refresh_modal(true))
+	var fr := UI.tabs(foe, G.cfg.formations.map(func(x): return [x.id, x.name]), s.f, func(k): s.f = k; s.out = null)
+	fr.add_theme_constant_override("separation", 6)
+	var lr := UI.row(foe, 10)
+	lr.add_child(UI.label("武将 %d 级" % int(s.level), 30))
+	UI.spacer(lr)
+	for d in [-10, -1, 1, 10]:
+		lr.add_child(UI.button("%+d" % d, func():
+			s.level = clampi(int(s.level) + d, 1, int(G.cfg.rules.levelCap))
+			s.out = null
+			UI.refresh_modal(true)))
+	b.add_child(UI.button("推演", func():
+		var d = await G.req("lab.run", {"a": {"teamId": s.a}, "b": {"heroIds": s.ids, "formation": s.f, "level": int(s.level)}})
+		if d != null:
+			s.out = d
+			UI.refresh_modal(true), true, s.ids.size() == 3))
+	if s.out != null:
+		var o: Dictionary = s.out
+		var v := UI.card(b, UI.BRONZE)
+		var rate := roundi(100.0 * float(o.win) / float(o.n))
+		v.add_child(UI.title("胜率 %d%%" % rate, 60, Color("f0cf8c") if rate >= 50 else Color("d2705c")))
+		v.add_child(UI.bar(rate, 100, 20))
+		v.add_child(UI.label("胜 %d   平 %d   负 %d   平均 %.1f 回合" % [int(o.win), int(o.draw), int(o.loss), float(o.rounds)], 30))
+		v.add_child(UI.label("平均折损 %d%%   歼敌 %d%%" % [roundi(float(o.lossRate) * 100), roundi(float(o.killRate) * 100)], 28, UI.DIM))
+		v.add_child(UI.button("观看其中一战", func(): main.panels.play(o.report, {}, true)))
+	if s.ids.size() < 3:
+		b.add_child(UI.label("点选武将，拼出对手的阵容", 28, UI.BRONZE))
+		UI.tabs(b, [["全部", "全部"]] + G.cfg.troops.map(func(x): return [x.id, x.name]), s.find, func(k): s.find = k)
+		var g := UI.grid(b, 6, 8)
+		for h in G.cfg.heroes:
+			if h.id in s.ids or (s.find != "全部" and h.troop != s.find):
+				continue
+			var k := Button.new()
+			k.custom_minimum_size = Vector2(150, 206)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				k.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			k.mouse_filter = Control.MOUSE_FILTER_PASS
+			var f := UI.face(h.id, Vector2(150, 168))
+			k.add_child(f)
+			var l := UI.label(h.name, 25)
+			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			l.offset_top = -36
+			l.clip_text = true
+			if Lang.en:
+				l.add_theme_font_size_override("font_size", 21)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			k.add_child(l)
+			UI.juice(k, "tab")
+			k.pressed.connect(func():
+				if s.ids.size() < 3:
+					s.ids.append(h.id)
+				s.out = null
+				UI.refresh_modal(true))
+			g.add_child(k)
+
+func _rate(x: Dictionary) -> String:
+	return "%d 战   胜率 %d%%" % [int(x.n), roundi(100.0 * float(x.win) / float(x.n))]
+
+func _heroes(b: Node) -> void:
+	b.add_child(UI.label("我的对战：%d 战 %d 胜" % [int(s.meta.duel), int(s.meta.win)], 32, UI.BRONZE))
+	b.add_child(UI.label("本季本区城主之间的交战，出场过少者不列。", 27, UI.DIM, true))
+	if s.meta.heroes.is_empty():
+		b.add_child(UI.label("还没有足够的战例。", 30, UI.DIM))
+	for i in s.meta.heroes.size():
+		var x: Dictionary = s.meta.heroes[i]
+		var r := UI.row(UI.card(b, UI.BRONZE if i < 3 else UI.EDGE), 18)
+		r.add_child(UI.title(str(i + 1), 40, UI.BRONZE))
+		r.add_child(UI.face(x.id, Vector2(110, 124)))
+		var v := UI.col(r, 4)
+		v.add_child(UI.label(G.get_cfg("heroes", x.id).name, 32))
+		v.add_child(UI.label(_rate(x), 28, UI.DIM))
+
+func _squads(b: Node) -> void:
+	if s.meta.squads.is_empty():
+		b.add_child(UI.label("还没有足够的战例。", 30, UI.DIM))
+	for x in s.meta.squads:
+		var v := UI.card(b)
+		var ids: Array = Array(x.id.split(","))
+		_line(v, ids)
+		var r := UI.row(v)
+		r.add_child(UI.label(_rate(x), 30, UI.BRONZE))
+		UI.spacer(r)
+		r.add_child(UI.button("以此为敌", func():
+			s.ids = ids
+			s.out = null
+			s.tab = "run"
+			UI.refresh_modal(true)))

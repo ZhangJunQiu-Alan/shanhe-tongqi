@@ -29,7 +29,7 @@ func _ready() -> void:
 	UI.root = self
 	panels.main = self
 	add_child(panels)
-	for k in ["armory", "guild", "expedition", "ledger"]:
+	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -158,7 +158,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -356,6 +356,9 @@ func _refresh() -> void:
 	for b in side.get_children():
 		if b.get_meta("name") == "邮件":
 			b.text = "邮件 %d" % unread if unread else "邮件"
+		if b.get_meta("name") == "聊天":
+			var n: int = panels.letters.unread()
+			b.text = "聊天 %d" % n if n else "聊天"
 		if b.get_meta("name") == "日常":
 			b.add_theme_color_override("font_color", UI.BRONZE if panels.daily_ready() else UI.TEXT)
 	_quest()
@@ -446,7 +449,7 @@ func goto_quest(q: Dictionary) -> void:
 		"train": await go("city"); panels.barracks()
 		"research": await go("city"); panels.academy()
 		"forgeCount": await go("city"); panels.forge()
-		"enter", "scout", "occupy", "garrison": go("world")
+		"enter", "scout", "occupy", "garrison", "farm", "drill": go("world")
 		"join", "donate", "rally", "heed": panels.alliance()
 		"camp": go("world")
 		"talent": go("heroes")

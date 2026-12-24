@@ -38,7 +38,7 @@ export function counter(a:string,b:string){
  return troop.counter===b?1+troop.bonus/100:1
 }
 type Target={id:string,damage:number,heal:number,shield:number,troopsLeft:number,morale:number,fx:string[]}
-type Kind='normal'|'tactic'|'open'|'follow'|'riposte'|'combo'|'burn'|'poison'|'bleed'|'regen'|'stunned'|'disarmed'
+type Kind='normal'|'tactic'|'open'|'follow'|'riposte'|'tide'|'brink'|'slay'|'combo'|'burn'|'poison'|'bleed'|'regen'|'stunned'|'disarmed'
 type Action={actor:string,type:Kind,tacticId?:string,chain?:number,targets:Target[],moraleAfter:number}
 type Status={type:string,source:string,value:number,left:number}
 type Tactic=typeof cfg.tactics[number]
@@ -52,7 +52,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
  const units=sides.flatMap((side,s)=>side.map((u,i)=>{
   const skills=u.skills.map(x=>({...x,def:byId(cfg.tactics,x.id)}))
-  return {...u,id:s+'-'+i,side:s,max:u.troops,morale:clampMorale((i===0?30:0)+(u.mods.morale??0)),casts:0,hits:0,swings:0,shield:0,status:[] as Status[],
+  return {...u,id:s+'-'+i,side:s,max:u.troops,morale:clampMorale((i===0?30:0)+(u.mods.morale??0)),casts:0,hits:0,swings:0,shield:0,spent:false,status:[] as Status[],
    skills,active:skills.filter(x=>x.def.mode==='active')}
  }))
  type Unit=typeof units[number]
@@ -179,12 +179,22 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
    if(x.def.mode==='riposte'&&u.troops&&actor.troops&&u.hits>0&&u.hits%x.def.every===0&&!has(u,'stun'))perform(u,x,'riposte',actor)
   }
  }
+ // 每次出手之后：折损过半者背水一搏，击溃敌队者乘胜追击
+ function aftermath(actor:Unit,foes:number){
+  for(const u of units)if(u.troops>0&&!u.spent&&u.troops<u.max*.5){
+   u.spent=true
+   if(alive(1-u.side).length)for(const x of u.skills)if(x.def.mode==='brink')perform(u,x,'brink')
+  }
+  if(actor.troops>0&&alive(1-actor.side).length&&alive(1-actor.side).length<foes)for(const u of alive(actor.side))for(const x of u.skills)if(x.def.mode==='slay'&&alive(1-u.side).length)perform(u,x,'slay')
+ }
  for(;round<8&&alive(0).length&&alive(1).length;round++){
   actions=[];chain=[0,0]
   const order=()=>[...units].sort((a,b)=>stat(b,'speed')-stat(a,'speed'))
   if(!round)for(const u of order())for(const x of u.skills)if(x.def.mode==='open')perform(u,x,'open')
+  if(round)for(const u of order())for(const x of u.skills)if(x.def.mode==='tide'&&(round+1)%x.def.every===0&&u.troops>0&&alive(1-u.side).length&&!has(u,'stun'))perform(u,x,'tide')
   for(const actor of order()){
    if(!actor.troops)continue
+   const foes=alive(1-actor.side).length
    if(!alive(1-actor.side).length)break
    for(const type of [...DOT,'regen'] as ('burn'|'poison'|'bleed'|'regen')[]){
     const n=total(actor,type)
@@ -211,6 +221,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
      if(target)answer(actor,[target])
     }
    }
+   aftermath(actor,foes)
    expire()
   }
   rounds.push({actions})

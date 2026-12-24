@@ -7,6 +7,9 @@ var armory
 var guild
 var expedition
 var ledger
+var letters
+var trend
+var lab
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "引渠灌田，供养军民。", "forest": "依山取材，营造所需。", "quarry": "开山采石，筑城之本。", "mine": "掘矿炼铁，甲兵所系。", "store": "囤积物资，库满则产出停止。", "houses": "百姓安居，赋税自来。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
 const EFFECTS := {"landCap": "领地上限", "unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造省费%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
@@ -216,6 +219,7 @@ func hero(id: String) -> void:
 				p.z_index = 60
 				main.add_child(p)
 				p.run()))
+			b.add_child(UI.label("体力 %d / %d   每 %s 恢复一点" % [G.vigor(id), int(G.cfg.rules.vigor.cap), UI.duration(G.ms(G.cfg.rules.vigor.seconds))], 28, UI.BRONZE))
 		if not own:
 			b.add_child(UI.label("可在招贤馆结识", 28, UI.DIM))
 			return
@@ -336,7 +340,7 @@ func _skill(b: Node, id: String, tag: String, up: bool) -> void:
 		v.add_child(UI.amounts({"manual": m, "coin": coin}, true))
 		r.add_child(UI.button("精研", func(): await G.req("tactic.upgrade", {"tacticId": id}), false, G.have("manual") >= m and G.have("coin") >= coin))
 
-const MODES := {"active": "主动", "open": "开阵", "follow": "追击", "riposte": "反击"}
+const MODES := {"active": "主动", "open": "开阵", "follow": "追击", "riposte": "反击", "tide": "循环", "brink": "背水", "slay": "乘胜"}
 
 ## 战法图鉴；给出武将与栏位时即为研习。未悟得者写明出处。
 func _learn(id := "", slot := 0) -> void:
@@ -344,7 +348,7 @@ func _learn(id := "", slot := 0) -> void:
 	UI.modal("研习战法" if id != "" else "战法图鉴", func(b):
 		if id != "":
 			b.add_child(UI.label("学习消耗兵书残页 %d（有 %d）" % [int(G.cfg.rules.learnManual), G.have("manual")], 28, UI.DIM))
-		UI.tabs(b, [["all", "全部"], ["active", "主动"], ["open", "开阵"], ["follow", "追击"], ["riposte", "反击"]], s.mode, func(k): s.mode = k)
+		UI.tabs(b, [["all", "全部"]] + MODES.keys().map(func(k): return [k, MODES[k]]), s.mode, func(k): s.mode = k)
 		var list: Array = G.cfg.tactics.filter(func(t): return not t.exclusive and (s.mode == "all" or t.mode == s.mode))
 		var known := list.filter(func(t): return t.id in G.player.library)
 		b.add_child(UI.label("已悟得 %d / %d" % [known.size(), list.size()], 28, UI.BRONZE))
@@ -431,6 +435,8 @@ func team(id: String) -> void:
 		a.add_child(UI.button("保存编队", func():
 			if await G.save_team(id, s.ids, s.f):
 				UI.close_modal(), true, s.ids.size() == 3 and used <= limit))
+		if G.player.teams.has(id):
+			b.add_child(UI.button("沙盘推演", func(): lab.open(id)))
 		b.add_child(UI.label("点选武将上阵", 28, UI.DIM))
 		var g := GridContainer.new()
 		g.columns = 3
@@ -463,33 +469,75 @@ func _best(id: String, limit: int) -> Array:
 					best = x
 	return best
 
-## bases 为真时可另选要塞出兵，action 收到（队伍，出发地）。
-func pick_team(heading: String, action: Callable, bases := false) -> void:
-	var s := {"from": null}
-	var forts := []
-	if bases and G.player.allianceId != null:
-		var d = await G.req("war.info", {}, true)
-		if d != null:
-			forts = d.builds.filter(func(x): return x.kind == "fort" and not x.end)
+## 选一队行事。field 为空时只选队伍（战役等）；为 {at, action, times} 时是大地图出征，
+## action 收到（队伍，{stay, arrive}），并可由野外驻地接着出发。
+func pick_team(heading: String, action: Callable, field := {}) -> void:
+	var s := {"arrive": 0.0, "stay": false}
+	var away := {}
+	var strikes := []
+	if not field.is_empty():
+		var d = await G.req("map.view", {"q": field.at.q, "r": field.at.r, "radius": 0}, true)
+		if d == null:
+			return
+		for m in d.marches:
+			if m.playerId == G.player.id:
+				away[m.teamId] = m
+		for o in guild.info.get("alliance", {}).get("orders", []) if G.player.allianceId != null else []:
+			if float(o.get("strike", 0)) > G.now() and int(o.q) == int(field.at.q) and int(o.r) == int(field.at.r):
+				strikes.append([float(o.strike), "军令 %s" % G.hour(o.strike)])
+	var kind: String = field.get("action", "")
+	var world: Node = main.screen if main.current == "world" else null
 	UI.modal(heading, func(b):
-		if forts.size():
-			var list := [["", "主城"]]
-			for f in forts:
-				list.append(["%d,%d" % [int(f.q), int(f.r)], "要塞（%d，%d）" % [int(f.q), int(f.r)]])
-			UI.tabs(b, list, "" if s.from == null else "%d,%d" % [int(s.from.q), int(s.from.r)], func(k): s.from = null if k == "" else {"q": int(k.get_slice(",", 0)), "r": int(k.get_slice(",", 1))})
 		if G.player.teams.is_empty():
 			b.add_child(UI.label("尚未编成队伍。", 32, UI.DIM))
 			b.add_child(UI.button("前往编队", func(): team("1"), true))
 			return
+		if world != null and not kind in ["", "rally"]:
+			b.add_child(UI.label("何时抵达", 28, UI.BRONZE))
+			world._times(b, s, "arrive", "即刻", strikes)
+			if kind in ["occupy", "contest", "sweep", "farm", "drill"]:
+				var k := UI.button("事毕：留驻原地" if s.stay else "事毕：返回营地", func():
+					s.stay = not s.stay
+					UI.refresh_modal(true))
+				b.add_child(k)
 		for t in G.player.teams.values():
-			var v := UI.card(b)
-			var r := UI.row(v)
-			for i in 3:
-				var c := UI.col(r, 2)
-				c.add_child(UI.hero_card(t.heroIds[i], Vector2(190, 268)))
-				c.add_child(UI.label(str(int(t.troops[i])), 25, UI.DIM))
-			r.add_child(UI.button("第%s队\n出征" % t.teamId, func(): await action.callv([t.teamId, s.from] if bases else [t.teamId]), true))
-		b.add_child(UI.label("出征前会自动补满兵员。", 26, UI.DIM)), 0.55)
+			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]))
+		b.add_child(UI.label("由主城或营地出征前，会自动补满兵员。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
+
+func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable) -> void:
+	var v := UI.card(b)
+	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
+	var cost := int(G.cfg.rules.vigor.rookie if float(G.player.protectedUntil) > G.now() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
+	var idle: bool = m.is_empty() or m.status == "stationed"
+	if not field.is_empty():
+		var where: String = "在主城" if m.is_empty() else "驻于（%d，%d）" % [int(m.to.q), int(m.to.r)] if m.status == "stationed" else "途中或有事在身"
+		var h := UI.row(v)
+		h.add_child(UI.label(where, 28, UI.DIM if m.is_empty() else UI.BRONZE))
+		UI.spacer(h)
+		var eta := UI.label("", 27, UI.DIM)
+		h.add_child(eta)
+		if idle:
+			_eta(eta, t.teamId, field.at)
+	var r := UI.row(v)
+	for i in 3:
+		var c := UI.col(r, 2)
+		c.add_child(UI.hero_card(t.heroIds[i], Vector2(190, 268)))
+		var stock := G.vigor(t.heroIds[i])
+		c.add_child(UI.label("兵 %d" % int(t.troops[i]), 25, UI.DIM))
+		if not field.is_empty():
+			c.add_child(UI.label("体力 %d" % stock, 25, UI.DIM if stock >= cost else Color("d2705c")))
+	var fit := not war or G.team_vigor(t) >= cost
+	r.add_child(UI.button("第%s队\n出征" % t.teamId if fit else "第%s队\n体力不足" % t.teamId, func():
+		# 主城与营地里的队伍先补员；驻在野外的，有多少兵便带多少
+		var base: bool = m.is_empty() or (m.get("base") != null and int(m.base.q) == int(m.to.q) and int(m.base.r) == int(m.to.r))
+		if (field.is_empty() or base) and not await G.refill(t.teamId):
+			return
+		await go.call(), true, idle and fit))
+
+func _eta(l: Label, id: String, at: Dictionary) -> void:
+	var d = await G.req("march.plan", {"teamId": id, "q": at.q, "r": at.r}, true)
+	if d != null and is_instance_valid(l):
+		l.text = "无路可通" if d.seconds == null else "行军 %s" % UI.duration(G.ms(d.seconds))
 
 ## 播放战报，至玩家返回为止。drill 为演武，不计伤亡。
 func play(report: Dictionary, rewards = {}, drill := false) -> void:
@@ -561,11 +609,14 @@ func reports() -> void:
 			if x.has("lost"):
 				v.add_child(UI.label("折损 %s   杀敌 %s" % [UI.num(x.lost), UI.num(x.killed)], 28, UI.BRONZE))
 			v.add_child(UI.label(_when(x.at), 25, UI.DIM))
-			r.add_child(UI.button("观战", func():
+			var two := UI.col(r, 8)
+			two.size_flags_horizontal = Control.SIZE_SHRINK_END
+			two.add_child(UI.button("观战", func():
 				var d = await G.req("report.get", {"reportId": x.id})
 				if d != null and d.get("report") != null:
 					UI.close_all()
-					play(d.report))), 0.24)
+					play(d.report)))
+			two.add_child(UI.button("传阅", func(): letters.share({"kind": "report", "id": x.id}))), 0.24)
 
 func _when(at: float) -> String:
 	var z := int(Time.get_time_zone_from_system().bias) * 60
@@ -606,88 +657,7 @@ func _ranks(kind: String) -> void:
 			r.add_child(UI.title(UI.num(x.score), 38)), 0.26)
 
 func chat() -> void:
-	await _chat("world")
-
-func _chat(channel: String) -> void:
-	var d = await G.req("chat.history", {"channel": channel})
-	if d == null:
-		return
-	var lines: Array = d.messages
-	var m := UI.modal("聊天", func(b):
-		var h := UI.row(b)
-		h.add_child(UI.button("世界", func():
-			UI.close_modal()
-			await _chat("world"), channel == "world"))
-		h.add_child(UI.button("同盟", func():
-			if G.player.allianceId == null:
-				UI.toast("尚未加入同盟")
-				return
-			UI.close_modal()
-			await _chat("alliance"), channel == "alliance"))
-		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.placeholder_text = "说点什么"
-		e.max_length = 180
-		e.custom_minimum_size.y = 88
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(e)
-		var send := func():
-			if e.text.strip_edges() != "" and await G.req("chat.send", {"channel": channel, "text": e.text.strip_edges()}) != null:
-				if is_instance_valid(e):
-					e.clear()
-					e.release_focus()
-				UI.refresh_modal(true)
-		r.add_child(UI.button("发送", send, true))
-		e.text_submitted.connect(func(_t): send.call())
-		var recent := lines.slice(-60)
-		recent.reverse()
-		for x in recent:
-			if x.playerId in G.player.get("blocked", []):
-				continue
-			var mine: bool = x.playerId == G.player.id
-			var h2 := UI.row(UI.card(b, UI.BRONZE if mine else UI.EDGE), 16)
-			var v := UI.col(h2, 4)
-			v.add_child(UI.label("%s   %s" % [x.name, _when(x.at)], 26, UI.BRONZE if mine else UI.DIM))
-			var said := UI.label(x.text, 32, UI.TEXT, true)
-			said.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			v.add_child(said)
-			if not mine:
-				var more_ := UI.button("…", func(): _speaker(channel, x))
-				more_.custom_minimum_size = Vector2(84, 72)
-				more_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				h2.add_child(more_)
-		if G.player.get("blocked", []).size():
-			b.add_child(UI.button("解除全部屏蔽（%d 人）" % G.player.blocked.size(), func():
-				for id in G.player.blocked.duplicate():
-					await G.req("player.unblock", {"playerId": id})
-				UI.close_modal()
-				await _chat(channel))), 0.86)
-	var hear := func(kind, msg):
-		if kind == "chat.message" and msg.channel == channel:
-			lines.append(msg)
-			UI.refresh_modal()
-	G.pushed.connect(hear)
-	m.tree_exited.connect(func(): G.pushed.disconnect(hear))
-
-## 对某人的发言：屏蔽或举报。
-func _speaker(channel: String, x: Dictionary) -> void:
-	UI.modal(x.name, func(b):
-		b.add_child(UI.label("“%s”" % x.text, 32, UI.TEXT, true))
-		b.add_child(UI.label("举报缘由", 28, UI.BRONZE))
-		var g := UI.grid(b, 3)
-		for reason in ["辱骂", "广告", "诈骗", "色情", "其他"]:
-			var k := UI.button(reason, func():
-				if await G.req("chat.report", {"channel": channel, "messageId": x.id, "reason": reason}) != null:
-					UI.close_modal()
-					UI.toast("已收到举报，管理员会复核"))
-			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			g.add_child(k)
-		b.add_child(UI.label("屏蔽后不再看到此人发言，对方不会得知。", 28, UI.DIM, true))
-		b.add_child(UI.button("屏蔽此人", func():
-			if await G.req("player.block", {"playerId": x.playerId}) != null:
-				UI.close_modal()
-				UI.refresh_modal(true)
-				UI.toast("已屏蔽 %s" % x.name), true)), 0.6)
+	await letters.open()
 
 func alliance() -> void:
 	await guild.open()

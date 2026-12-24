@@ -66,7 +66,7 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  t.after(()=>app.close())
  const base='http://127.0.0.1:'+app.port
  assert.equal((await (await fetch(base+'/health')).json() as any).ok,true)
- assert.equal((await (await fetch(base+'/config')).json() as any).map.tiles.length,10000)
+ assert.equal((await (await fetch(base+'/config')).json() as any).map.tiles.length,22500)
  const a=await client(app.port),b=await client(app.port)
  assert.equal((await b.request('state.get')).error.code,'AUTH')
  const login=await a.request('auth.guest',{deviceId:'alice'})

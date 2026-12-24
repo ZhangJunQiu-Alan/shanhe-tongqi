@@ -1,0 +1,115 @@
+[
+  {
+    "id": "w1",
+    "name": "开荒拓土",
+    "metric": "lands",
+    "per": 3,
+    "least": 40,
+    "day": 4,
+    "opens": 0,
+    "intro": "荒野初辟，处处要人。让炊烟连成一片。",
+    "rewards": {
+      "tokens": 3,
+      "manual": 10
+    }
+  },
+  {
+    "id": "w2",
+    "name": "群寇荡平",
+    "metric": "camps",
+    "per": 2,
+    "least": 30,
+    "day": 7,
+    "opens": 2,
+    "intro": "道路不靖，商旅不行。先把强人赶出山林。",
+    "rewards": {
+      "tokens": 3,
+      "steel": 3
+    }
+  },
+  {
+    "id": "w3",
+    "name": "百城易帜",
+    "metric": "cities",
+    "per": 0.08,
+    "least": 4,
+    "day": 14,
+    "opens": 0,
+    "intro": "城头换了旗，城里的人还要过日子。",
+    "rewards": {
+      "tokens": 4,
+      "shards": 20
+    }
+  },
+  {
+    "id": "w4",
+    "name": "雄关在握",
+    "metric": "gates",
+    "per": 0,
+    "least": 8,
+    "day": 20,
+    "opens": 3,
+    "intro": "得一关，便得半州的来去。",
+    "rewards": {
+      "tokens": 4,
+      "steel": 5
+    }
+  },
+  {
+    "id": "w5",
+    "name": "烽火连天",
+    "metric": "kills",
+    "per": 1500,
+    "least": 60000,
+    "day": 27,
+    "opens": 0,
+    "intro": "这一年，家家都有人没能回来。",
+    "rewards": {
+      "tokens": 5,
+      "shards": 30
+    }
+  },
+  {
+    "id": "w6",
+    "name": "膏腴之地",
+    "metric": "rich",
+    "per": 0.8,
+    "least": 30,
+    "day": 33,
+    "opens": 4,
+    "intro": "好地不会自己等人，守得住才算数。",
+    "rewards": {
+      "tokens": 5,
+      "steel": 6
+    }
+  },
+  {
+    "id": "w7",
+    "name": "四辅归心",
+    "metric": "great",
+    "per": 0,
+    "least": 3,
+    "day": 44,
+    "opens": 5,
+    "intro": "王畿四辅，是最后一道门槛。",
+    "rewards": {
+      "tokens": 6,
+      "shards": 40
+    }
+  },
+  {
+    "id": "w8",
+    "name": "问鼎天衡",
+    "metric": "throne",
+    "per": 0,
+    "least": 1,
+    "day": 56,
+    "opens": 0,
+    "intro": "鼎有多重，要亲手去量。",
+    "rewards": {
+      "tokens": 10,
+      "shards": 60,
+      "steel": 10
+    }
+  }
+]

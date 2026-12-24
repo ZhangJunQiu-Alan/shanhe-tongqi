@@ -4116,5 +4116,1037 @@
     "growth": 7,
     "maxLevel": 10,
     "description": "以谋略打击1支敌军，强度175%；对兵力不足四成的目标伤害+40%。"
+  },
+  {
+    "id": "skill166",
+    "name": "先登",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "force",
+        "who": "self",
+        "value": 20,
+        "rounds": 3
+      },
+      {
+        "type": "speed",
+        "who": "self",
+        "value": 15,
+        "rounds": 3
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s4",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：自身武力+20%，持续3回合；自身速度+15%，持续3回合。"
+  },
+  {
+    "id": "skill167",
+    "name": "结营",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "shield",
+        "who": "allies",
+        "value": 12,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s7",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：全体友军获得护盾，强度12%。"
+  },
+  {
+    "id": "skill168",
+    "name": "望气",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "mind",
+        "who": "allies",
+        "value": 12,
+        "rounds": 3
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s10",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：全体友军谋略+12%，持续3回合。"
+  },
+  {
+    "id": "skill169",
+    "name": "衔枚",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "speed",
+        "who": "allies",
+        "value": 18,
+        "rounds": 2
+      },
+      {
+        "type": "dodge",
+        "who": "allies",
+        "value": 8,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s14",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：全体友军速度+18%，持续2回合；全体友军有8%机会避开攻击，持续2回合。"
+  },
+  {
+    "id": "skill170",
+    "name": "斩旗",
+    "kind": "force",
+    "power": 60,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "target",
+        "value": -20,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s18",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：以武力打击1支敌军，强度60%；目标战意-20。"
+  },
+  {
+    "id": "skill171",
+    "name": "死志",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "amp",
+        "who": "self",
+        "value": 26,
+        "rounds": 4
+      },
+      {
+        "type": "guard",
+        "who": "self",
+        "value": -12,
+        "rounds": 4
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s21",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：自身造成伤害+26%，持续4回合；自身统率-12%，持续4回合。"
+  },
+  {
+    "id": "skill172",
+    "name": "伏路",
+    "kind": "mind",
+    "power": 40,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "speed",
+        "who": "enemies",
+        "value": -10,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s26",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：以谋略打击2支敌军，强度40%；全体敌军速度-10%，持续2回合。"
+  },
+  {
+    "id": "skill173",
+    "name": "铁壁",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "reduce",
+        "who": "self",
+        "value": 22,
+        "rounds": 4
+      },
+      {
+        "type": "taunt",
+        "who": "self",
+        "value": 0,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l2",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：自身受到伤害-22%，持续4回合；自身嘲讽敌军2回合，令其优先攻击自己。"
+  },
+  {
+    "id": "skill174",
+    "name": "檄文",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "amp",
+        "who": "allies",
+        "value": 8,
+        "rounds": 4
+      },
+      {
+        "type": "morale",
+        "who": "allies",
+        "value": 6,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l4",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：全体友军造成伤害+8%，持续4回合；全体友军战意+6。"
+  },
+  {
+    "id": "skill175",
+    "name": "金城汤池",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "guard",
+        "who": "allies",
+        "value": 16,
+        "rounds": 4
+      }
+    ],
+    "cond": null,
+    "mode": "open",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t25",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "开战时发动：全体友军统率+16%，持续4回合。"
+  },
+  {
+    "id": "skill176",
+    "name": "补射",
+    "kind": "force",
+    "power": 42,
+    "targets": 2,
+    "fx": [],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s29",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以武力打击2支敌军，强度42%。"
+  },
+  {
+    "id": "skill177",
+    "name": "截喉",
+    "kind": "force",
+    "power": 58,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "silence",
+        "who": "target",
+        "value": 0,
+        "rounds": 1
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 3,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s34",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻3次后追击：以武力打击1支敌军，强度58%；目标1次行动内无法发动战法。"
+  },
+  {
+    "id": "skill178",
+    "name": "啮足",
+    "kind": "force",
+    "power": 50,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "speed",
+        "who": "target",
+        "value": -18,
+        "rounds": 2
+      },
+      {
+        "type": "bleed",
+        "who": "target",
+        "value": 12,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s37",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以武力打击1支敌军，强度50%；目标速度-18%，持续2回合；目标流血2回合，每回合强度12%，无视统率。"
+  },
+  {
+    "id": "skill179",
+    "name": "借势",
+    "kind": "force",
+    "power": 48,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "self",
+        "value": 16,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s42",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以武力打击1支敌军，强度48%；自身战意+16。"
+  },
+  {
+    "id": "skill180",
+    "name": "夜火",
+    "kind": "mind",
+    "power": 34,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "burn",
+        "who": "target",
+        "value": 14,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s46",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以谋略打击2支敌军，强度34%；目标灼烧2回合，每回合强度14%。"
+  },
+  {
+    "id": "skill181",
+    "name": "离间",
+    "kind": "mind",
+    "power": 46,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "steal",
+        "who": "target",
+        "value": 10,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s50",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以谋略打击1支敌军，强度46%；夺取目标10点战意。"
+  },
+  {
+    "id": "skill182",
+    "name": "饮马",
+    "kind": "force",
+    "power": 62,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "leech",
+        "who": "self",
+        "value": 35,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "follow",
+    "every": 2,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l5",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻2次后追击：以武力打击1支敌军，强度62%；将造成伤害的35%转为自身兵力。"
+  },
+  {
+    "id": "skill183",
+    "name": "穿云",
+    "kind": "force",
+    "power": 92,
+    "targets": 1,
+    "fx": [],
+    "cond": {
+      "type": "high",
+      "bonus": 35
+    },
+    "mode": "follow",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t40",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每普攻3次后追击：以武力打击1支敌军，强度92%；对兵力高于八成的目标伤害+35%。"
+  },
+  {
+    "id": "skill184",
+    "name": "以牙还牙",
+    "kind": "force",
+    "power": 58,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "bleed",
+        "who": "target",
+        "value": 18,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s54",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：以武力打击1支敌军，强度58%；目标流血2回合，每回合强度18%，无视统率。"
+  },
+  {
+    "id": "skill185",
+    "name": "避锋",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "dodge",
+        "who": "self",
+        "value": 30,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s58",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：自身有30%机会避开攻击，持续2回合。"
+  },
+  {
+    "id": "skill186",
+    "name": "裹创",
+    "kind": "heal",
+    "power": 62,
+    "targets": 1,
+    "fx": [],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s62",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：为兵力最少的1支友军恢复兵力，强度62%。"
+  },
+  {
+    "id": "skill187",
+    "name": "激将",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "self",
+        "value": 14,
+        "rounds": 0
+      },
+      {
+        "type": "force",
+        "who": "self",
+        "value": 10,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 2,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s68",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击2次后反制：自身战意+14；自身武力+10%，持续2回合。"
+  },
+  {
+    "id": "skill188",
+    "name": "逆鳞",
+    "kind": "force",
+    "power": 84,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "vulner",
+        "who": "target",
+        "value": 10,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l7",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：以武力打击1支敌军，强度84%；目标受到伤害+10%，持续2回合。"
+  },
+  {
+    "id": "skill189",
+    "name": "回火",
+    "kind": "mind",
+    "power": 54,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "burn",
+        "who": "target",
+        "value": 20,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l10",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：以谋略打击2支敌军，强度54%；目标灼烧2回合，每回合强度20%。"
+  },
+  {
+    "id": "skill190",
+    "name": "玄甲",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "shield",
+        "who": "self",
+        "value": 58,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t15",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：自身获得护盾，强度58%。"
+  },
+  {
+    "id": "skill191",
+    "name": "金蝉",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "cleanse",
+        "who": "self",
+        "value": 0,
+        "rounds": 0
+      },
+      {
+        "type": "dodge",
+        "who": "self",
+        "value": 32,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "riposte",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t50",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每受击3次后反制：清除自身的不利状态；自身有32%机会避开攻击，持续2回合。"
+  },
+  {
+    "id": "skill192",
+    "name": "击鼓",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "allies",
+        "value": 9,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "tide",
+    "every": 2,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s76",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢2回合：全体友军战意+9。"
+  },
+  {
+    "id": "skill193",
+    "name": "轮戍",
+    "kind": "heal",
+    "power": 30,
+    "targets": 1,
+    "fx": [],
+    "cond": null,
+    "mode": "tide",
+    "every": 2,
+    "exclusive": false,
+    "grade": "良",
+    "source": "s84",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢2回合：为兵力最少的1支友军恢复兵力，强度30%。"
+  },
+  {
+    "id": "skill194",
+    "name": "潮头",
+    "kind": "force",
+    "power": 62,
+    "targets": 2,
+    "fx": [],
+    "cond": null,
+    "mode": "tide",
+    "every": 3,
+    "exclusive": false,
+    "grade": "优",
+    "source": "s92",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢3回合：以武力打击2支敌军，强度62%。"
+  },
+  {
+    "id": "skill195",
+    "name": "天时",
+    "kind": "mind",
+    "power": 56,
+    "targets": 3,
+    "fx": [],
+    "cond": null,
+    "mode": "tide",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "l14",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢3回合：以谋略打击3支敌军，强度56%。"
+  },
+  {
+    "id": "skill196",
+    "name": "星火",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "burn",
+        "who": "enemies",
+        "value": 20,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "tide",
+    "every": 2,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t20",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢2回合：全体敌军灼烧2回合，每回合强度20%。"
+  },
+  {
+    "id": "skill197",
+    "name": "更漏",
+    "kind": "mind",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "cleanse",
+        "who": "allies",
+        "value": 0,
+        "rounds": 0
+      },
+      {
+        "type": "morale",
+        "who": "allies",
+        "value": 5,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "tide",
+    "every": 3,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t70",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "每逢3回合：清除全体友军的不利状态；全体友军战意+5。"
+  },
+  {
+    "id": "skill198",
+    "name": "困兽",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "amp",
+        "who": "self",
+        "value": 38,
+        "rounds": 3
+      },
+      {
+        "type": "combo",
+        "who": "self",
+        "value": 0,
+        "rounds": 1
+      }
+    ],
+    "cond": null,
+    "mode": "brink",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "t5",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "兵力首次不足半数时：自身造成伤害+38%，持续3回合；自身普攻可连击两次，持续1回合。"
+  },
+  {
+    "id": "skill199",
+    "name": "断后",
+    "kind": "heal",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "shield",
+        "who": "allies",
+        "value": 52,
+        "rounds": 0
+      },
+      {
+        "type": "taunt",
+        "who": "self",
+        "value": 0,
+        "rounds": 1
+      }
+    ],
+    "cond": null,
+    "mode": "brink",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "t10",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "兵力首次不足半数时：全体友军获得护盾，强度52%；自身嘲讽敌军1回合，令其优先攻击自己。"
+  },
+  {
+    "id": "skill200",
+    "name": "破釜",
+    "kind": "force",
+    "power": 150,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "self",
+        "value": 30,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "brink",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t45",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "兵力首次不足半数时：以武力打击1支敌军，强度150%；自身战意+30。"
+  },
+  {
+    "id": "skill201",
+    "name": "还魂",
+    "kind": "heal",
+    "power": 185,
+    "targets": 1,
+    "fx": [
+      {
+        "type": "immune",
+        "who": "self",
+        "value": 0,
+        "rounds": 1
+      }
+    ],
+    "cond": null,
+    "mode": "brink",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t75",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "兵力首次不足半数时：为兵力最少的1支友军恢复兵力，强度185%；自身不受控制，持续1回合。"
+  },
+  {
+    "id": "skill202",
+    "name": "玉碎",
+    "kind": "mind",
+    "power": 95,
+    "targets": 3,
+    "fx": [],
+    "cond": null,
+    "mode": "brink",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t85",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "兵力首次不足半数时：以谋略打击3支敌军，强度95%。"
+  },
+  {
+    "id": "skill203",
+    "name": "乘胜",
+    "kind": "force",
+    "power": 165,
+    "targets": 2,
+    "fx": [],
+    "cond": null,
+    "mode": "slay",
+    "every": 0,
+    "exclusive": false,
+    "grade": "优",
+    "source": "t80",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "我军每击溃一支敌军：以武力打击2支敌军，强度165%。"
+  },
+  {
+    "id": "skill204",
+    "name": "枭首",
+    "kind": "force",
+    "power": 110,
+    "targets": 3,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "enemies",
+        "value": -30,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "slay",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t90",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "我军每击溃一支敌军：以武力打击3支敌军，强度110%；全体敌军战意-30。"
+  },
+  {
+    "id": "skill205",
+    "name": "论功",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "morale",
+        "who": "allies",
+        "value": 40,
+        "rounds": 0
+      },
+      {
+        "type": "amp",
+        "who": "allies",
+        "value": 45,
+        "rounds": 4
+      }
+    ],
+    "cond": null,
+    "mode": "slay",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "t95",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "我军每击溃一支敌军：全体友军战意+40；全体友军造成伤害+45%，持续4回合。"
+  },
+  {
+    "id": "skill206",
+    "name": "收兵",
+    "kind": "heal",
+    "power": 170,
+    "targets": 3,
+    "fx": [],
+    "cond": null,
+    "mode": "slay",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "shop",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "我军每击溃一支敌军：为兵力最少的3支友军恢复兵力，强度170%。"
+  },
+  {
+    "id": "skill207",
+    "name": "长驱",
+    "kind": "force",
+    "power": 0,
+    "targets": 0,
+    "fx": [
+      {
+        "type": "amp",
+        "who": "self",
+        "value": 75,
+        "rounds": 4
+      },
+      {
+        "type": "speed",
+        "who": "self",
+        "value": 40,
+        "rounds": 3
+      },
+      {
+        "type": "combo",
+        "who": "self",
+        "value": 0,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "slay",
+    "every": 0,
+    "exclusive": false,
+    "grade": "绝",
+    "source": "shop",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "我军每击溃一支敌军：自身造成伤害+75%，持续4回合；自身速度+40%，持续3回合；自身普攻可连击两次，持续2回合。"
   }
 ]

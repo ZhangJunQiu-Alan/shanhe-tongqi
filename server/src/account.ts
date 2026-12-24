@@ -5,7 +5,7 @@ import {check,str,values} from './config.ts'
 import type {Context} from './context.ts'
 import type {Player} from './model.ts'
 import {key} from './hex.ts'
-import {leave} from './social.ts'
+import {leave,wipeLetters} from './social.ts'
 import {returnHome} from './world.ts'
 
 export type Account={id:string,realmId:string,secretHash:string,tokenHash:string}
@@ -56,10 +56,11 @@ export function erase(c:Context,p:Player,name:unknown){
  }
  for(const pt of [...p.lands,...(p.home?[p.home]:[])]){
   const k=key(pt)
-  for(const m of values(w.marches))if(m.status==='stationed'&&key(m.to)===k)returnHome(c,m)
-  delete w.owners[k];delete w.truce[k];delete w.homes[k];delete w.builds[k]
-  c.local('map.update',{...pt,owner:null,home:null,build:null},[pt])
+  for(const m of values(w.marches))if((m.status==='stationed'||m.status==='working')&&key(m.to)===k)returnHome(c,m)
+  delete w.owners[k];delete w.truce[k];delete w.homes[k];delete w.builds[k];delete w.holds[k]
+  c.local('map.update',{...pt,owner:null,home:null,build:null,hold:null},[pt])
  }
+ wipeLetters(c,p)
  for(const x of values(w.alliances))x.applications=x.applications.filter(id=>id!==p.id)
  w.arena=w.arena.filter(id=>id!==p.id)
  for(const list of values(w.chat))for(let i=list.length-1;i>=0;i--)if(list[i].playerId===p.id)list.splice(i,1)
