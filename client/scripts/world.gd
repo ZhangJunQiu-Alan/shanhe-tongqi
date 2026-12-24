@@ -2,6 +2,7 @@ extends GameScreen
 ## 六边形大地图。静态地形取自配置，归属与行军取自服务器。
 
 const S := 74.0
+const LIT := Color(1.45, 1.38, 1.28)
 const COLORS := {"plain": Color("6d5d3a"), "forest": Color("3d4a30"), "mountain": Color("3c3835"), "river": Color("33474f"), "pass": Color("75502f")}
 const RES := {"food": "粮", "wood": "木", "stone": "石", "iron": "铁", "coin": "钱"}
 var cam := Vector2.ZERO
@@ -453,9 +454,21 @@ func _paint_over() -> void:
 			var life := fmod(now / 900.0 + i * 0.2, 1.0)
 			over.draw_circle(p - dir * (20 + life * 46) * zoom + Vector2(sin(i * 9.1) * 12, 10 - life * 14) * zoom, (6 + life * 15) * zoom, Color(0.62, 0.53, 0.4, 0.3 * (1 - life)))
 		var bob := Vector2(0, -absf(sin(now / 130.0)) * 4 * zoom)
-		if not _put(_unit_art(m), p + bob + Vector2(0, 16) * zoom, S * 1.35, dir.x < 0):
-			_put_token(p + bob, _unit_art(m), color)
-		_banner(p + bob + Vector2(-8, -30) * zoom, mark, color)
+		var art := _unit_art(m)
+		# 脚下的暗影与敌我色圈，让部队从地貌里跳出来
+		over.draw_set_transform(p + Vector2(0, 26) * zoom, 0, Vector2(1, 0.42))
+		over.draw_circle(Vector2.ZERO, 74 * zoom, Color(0.05, 0.03, 0.02, 0.5))
+		over.draw_arc(Vector2.ZERO, 74 * zoom, 0, TAU, 40, Color(color.lightened(0.15), 0.85), 5 * zoom, true)
+		over.draw_set_transform(Vector2.ZERO)
+		if m.action == "siege" and m.status == "outbound":
+			# 攻城纵队：投石车殿后，冲车与楼车在前
+			_put("catapult", p + bob - dir * 118 * zoom + Vector2(0, 14) * zoom, S * 1.3, dir.x < 0, LIT)
+			_put("ram", p - bob + dir * 112 * zoom + Vector2(0, 18) * zoom, S * 1.4, dir.x < 0, LIT)
+		elif m.status == "returning" and m.action in ["occupy", "sweep"]:
+			_put("cart", p - bob - dir * 100 * zoom + Vector2(0, 16) * zoom, S * 1.2, dir.x < 0, LIT)
+		if not _put(art, p + bob + Vector2(0, 16) * zoom, S * (1.5 if art in ["tower", "rider"] else 2.0), dir.x < 0, LIT):
+			_put_token(p + bob, art, color)
+		_banner(p + bob + Vector2(-8, -56) * zoom, mark, color)
 	for x in bursts.duplicate():
 		var age: float = (now - x.at) / (5000.0 if x.big else 2600.0)
 		if age > 1:
@@ -467,6 +480,10 @@ func _paint_over() -> void:
 			for i in 9:
 				var v := Vector2.from_angle(i * 2.4) * (14 + age * 46)
 				over.draw_circle(o + (v * Vector2(1, 0.6) - Vector2(0, age * 70)) * zoom, (16 + age * 26) * zoom, Color(0.2, 0.17, 0.15, 0.42 * fade))
+		if x.big and age < 0.8:
+			for i in 3:
+				var lick := 0.85 + 0.15 * sin(now / 90.0 + i * 2)
+				_put("fire", o + Vector2(-52 + i * 52, 14 + (i % 2) * 14) * zoom, S * (0.55 + 0.12 * (i % 2)) * lick, i == 1, Color(1, 1, 1, minf(1, (0.8 - age) * 4)))
 		if age < 0.7:
 			_put("broken", o + Vector2(0, 30) * zoom, S * 0.9, false, Color(1, 1, 1, 1 - age))
 	# 城防受损的城池起烟

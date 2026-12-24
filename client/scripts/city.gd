@@ -73,6 +73,7 @@ func setup() -> void:
 		plates[id] = b
 		var w := UI.picture("res://art/map/scaffold.png", Vector2(230, 200))
 		w.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		w.modulate = Color(0.86, 0.68, 0.56)
 		w.visible = false
 		add_child(w)
 		move_child(w, 0)
