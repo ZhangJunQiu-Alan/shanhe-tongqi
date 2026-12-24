@@ -38,7 +38,10 @@ export class Context {
   this.push('mail.new',mail,[p.id])
  }
  report(p:Player,title:string,b:Report,side=0){
-  const meta={id:uid(),at:this.now,title,result:b.result}
+  // result 为攻方视角；won 为收信人视角
+  const won=side===0||b.result==='draw'?b.result:b.result==='win'?'loss':'win'
+  const count=(s:number)=>b.losses.filter(l=>l.id.startsWith(s+'-')).reduce((n,l)=>n+l.lost,0)
+  const meta={id:uid(),at:this.now,title,result:b.result,won,lost:count(side),killed:count(1-side),foe:b.sides[1-side][0]?.heroId??null}
   const report={...b,...meta,side}
   this.db.put('report:'+p.id+':'+meta.id,report)
   p.reports.unshift(meta)

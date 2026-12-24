@@ -4,7 +4,7 @@ from PIL import Image
 R=Path(__file__).parent; C=R.parent/'client/art'
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
 for f in (R/'scenes').glob('*.png'):
-    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops'):
+    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
@@ -58,3 +58,4 @@ def boot():
     d.text((540,900),'山河同契',font=f,fill=(228,212,178),anchor='mm')
     d.rectangle((470,1030,610,1034),fill=(150,46,34)); (C/'icon').mkdir(parents=True,exist_ok=True); im.save(C/'icon/boot.png')
 boot()
+exec(open(R/'from_paintings.py').read(),{'__file__':str(R/'from_paintings.py')})

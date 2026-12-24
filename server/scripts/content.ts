@@ -114,9 +114,9 @@ export function stageHeroes(chapter:number,stage:number){
   return stage===8?[boss[0],...pick.slice(0,2)]:pick
 }
 export const equipment=[
-  ['桐木短戟|force','竹骨羽扇|mind','青麻袍|guard','草履|speed'],
-  ['雁翎刀|force','铜匣弩机|mind','柳叶甲|guard','鹿皮靴|speed'],
-  ['乌梢长枪|force','玄石砚|mind','山纹铠|guard','赤缨马具|speed'],
+  ['桐木短戟|force','竹骨羽扇|mind','青麻袍|guard','牛皮护腕|speed'],
+  ['雁翎刀|force','铜匣弩机|mind','柳叶甲|guard','鹿皮鞶带|speed'],
+  ['乌梢长枪|force','朱绳兵简|mind','山纹铠|guard','赤缨马具|speed'],
   ['断岳重刃|force','星野图卷|mind','玄鳞衣|guard','踏雪鞍|speed']
 ].flatMap((row,t)=>row.map((s,i)=>{
   const [name,stat]=s.split('|')

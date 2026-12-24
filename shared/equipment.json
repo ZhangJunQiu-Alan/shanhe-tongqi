@@ -37,7 +37,7 @@
   },
   {
     "id": "gear4",
-    "name": "草履",
+    "name": "牛皮护腕",
     "slot": 1,
     "stat": "speed",
     "bonus": 8,
@@ -85,7 +85,7 @@
   },
   {
     "id": "gear8",
-    "name": "鹿皮靴",
+    "name": "鹿皮鞶带",
     "slot": 1,
     "stat": "speed",
     "bonus": 16,
@@ -109,7 +109,7 @@
   },
   {
     "id": "gear10",
-    "name": "玄石砚",
+    "name": "朱绳兵简",
     "slot": 0,
     "stat": "mind",
     "bonus": 26,

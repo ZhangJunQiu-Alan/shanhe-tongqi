@@ -146,7 +146,7 @@ func _login() -> void:
 			if a.begins_with("--host="):
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
-				var d = load("res://dev/%s.gd" % ("follow" if "--follow" in OS.get_cmdline_user_args() else "stage" if "--stage" in OS.get_cmdline_user_args() else "contest" if "--contest" in OS.get_cmdline_user_args() else "drive")).new()
+				var d = load("res://dev/%s.gd" % ("fight" if "--fight" in OS.get_cmdline_user_args() else "follow" if "--follow" in OS.get_cmdline_user_args() else "stage" if "--stage" in OS.get_cmdline_user_args() else "contest" if "--contest" in OS.get_cmdline_user_args() else "drive")).new()
 				d.main = self
 				d.out = a.trim_prefix("--drive=")
 				add_child(d)

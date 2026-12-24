@@ -56,7 +56,6 @@ func skin(id: String, pad := 20) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("res://art/ui/%s.png" % id)
 	s.set_texture_margin_all(MARGIN[id])
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	s.set_content_margin_all(pad)
 	if id != "bar":
 		s.set_expand_margin_all(8)
@@ -592,6 +591,110 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	tw.tween_property(p, "offset_transform_position:y", 0.0, 0.34).from(90.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	cascade(body)
 	return shade
+
+## 整页场景：上方是屋舍实景，内容自暗处浮起，不用弹窗框。
+func page(text: String, scene: String, builder: Callable, top := 0.27) -> Control:
+	var m := modal(text, builder, 0.9)
+	m.set_meta("fit", false)
+	m.color = Color(0.05, 0.036, 0.026, 1)
+	var file := "res://art/scenes/%s.jpg" % scene
+	if not ResourceLoader.exists(file):
+		file = "res://art/rooms/%s.png" % scene
+	if not ResourceLoader.exists(file):
+		file = "res://art/scenes/%s.jpg" % {"council": "campaign", "desk": "login"}.get(scene, "hall")
+	var pic := picture(file, Vector2.ZERO)
+	pic.anchor_right = 1
+	pic.anchor_bottom = 0.62
+	if "/rooms/" in file:
+		pic.anchor_bottom = top + 0.12
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.material = ShaderMaterial.new()
+		pic.material.shader = load("res://shaders/emerge.gdshader")
+	m.add_child(pic)
+	m.move_child(pic, 0)
+	var veil := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = [Color(0.05, 0.036, 0.026, 0), Color(0.05, 0.036, 0.026, 0.86), Color(0.05, 0.036, 0.026, 1)]
+	g.offsets = [0.0, 0.45, 0.93]
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_to = Vector2(0, 1)
+	veil.texture = gt
+	veil.anchor_top = maxf(top - 0.14, 0)
+	veil.anchor_right = 1
+	veil.anchor_bottom = 0.64
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(veil)
+	m.move_child(veil, 1)
+	var p: Control = m.get_child(2)
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	p.anchor_left = 0.04
+	p.anchor_right = 0.96
+	p.anchor_top = top
+	p.anchor_bottom = 0.985
+	var head: Label = p.get_child(0).get_child(0).get_child(0)
+	head.add_theme_font_size_override("font_size", 76)
+	head.add_theme_color_override("font_color", Color("f3dfae"))
+	head.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
+	head.add_theme_constant_override("outline_size", 16)
+	pic.pivot_offset = Vector2(540, 300)
+	pic.create_tween().tween_property(pic, "scale", Vector2.ONE, 0.7).from(Vector2.ONE * 1.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	return m
+
+## 可点选的器物格：图、名、角标；选中描金，未开者压暗上锁。
+func cell(art: String, text: String, size: Vector2, on: bool, state: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = size
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	for k in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(k, skin("slab_hot" if on else "slab", 8) if k != "focus" else StyleBoxEmpty.new())
+	var t := picture(art, Vector2.ZERO)
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.offset_left = 12
+	t.offset_right = -12
+	t.offset_top = 14
+	t.offset_bottom = -46
+	b.add_child(t)
+	var l := label(text, 27, Color("f3dfae") if on else TEXT)
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = -48
+	l.offset_bottom = -10
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(l)
+	if state == "locked":
+		t.modulate = Color(0.34, 0.32, 0.3)
+		l.modulate = Color(0.6, 0.58, 0.55)
+		var k := picture("res://art/orn/lock.png", Vector2(46, 46))
+		k.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		k.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		k.position += Vector2(-23, -38)
+		b.add_child(k)
+	elif state != "":
+		var q := title(state, 30, Color("f3dfae"))
+		q.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+		q.add_theme_constant_override("outline_size", 10)
+		q.position = Vector2(16, 10)
+		b.add_child(q)
+	juice(b, "tab")
+	b.pressed.connect(action)
+	return b
+
+func grid(parent: Node, columns: int, gap := 12) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", gap)
+	g.add_theme_constant_override("v_separation", gap)
+	parent.add_child(g)
+	return g
+
+func art(path: String, size: float) -> TextureRect:
+	var t := picture(path, Vector2(size, size))
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return t
 
 func refresh_modal(force := false) -> void:
 	if _modals.is_empty():

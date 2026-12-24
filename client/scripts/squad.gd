@@ -1,0 +1,63 @@
+class_name Squad extends Control
+## 战场上的一队士卒：四个小方阵，随伤亡减员，可冲锋、挽弓。原点在方阵脚下中心。
+
+const SLOTS := [Vector2(-82, -48), Vector2(80, -52), Vector2(-76, 46), Vector2(86, 42)]
+var troop := "spear"
+var foe := false
+var acting := false
+var dust := 0.0
+var _shown := 4
+var _fallen := []
+var _phase := randf() * TAU
+var _idle: Texture2D
+var _act: Texture2D
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var side := "front" if foe else "back"
+	_idle = UI.tex("res://art/battle/%s_%s.png" % [troop, side])
+	_act = UI.tex("res://art/battle/%s_%s_act.png" % [troop, side])
+
+## 按剩余兵力减员；倒下处留下残兵断戟。
+func thin(left: float, full: float) -> void:
+	var n := ceili(4.0 * left / maxf(full, 1)) if left > 0 else 0
+	while _shown > n:
+		_shown -= 1
+		_fallen.append({"at": _slot(_shown), "t": Time.get_ticks_msec()})
+
+func _slot(i: int) -> Vector2:
+	# 后排先补前排：越靠近敌军的位置越后减员
+	var p: Vector2 = SLOTS[i]
+	return Vector2(p.x, -p.y) if foe else p
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+func _draw() -> void:
+	var now := Time.get_ticks_msec()
+	for f in _fallen:
+		var a: float = 1.0 - (now - f.t) / 9000.0
+		if a > 0:
+			var b := UI.tex("res://art/map/broken.png")
+			draw_texture_rect(b, Rect2(f.at + Vector2(-46, -30), Vector2(92, 92.0 * b.get_height() / b.get_width())), false, Color(0.75, 0.7, 0.65, a * 0.8))
+	var order := range(_shown)
+	order.sort_custom(func(a, b): return _slot(a).y < _slot(b).y)
+	var t := _act if acting and _act != null else _idle
+	if t == null:
+		return
+	for i in order:
+		var p := _slot(i)
+		draw_set_transform(p + Vector2(0, 6), 0, Vector2(1, 0.34))
+		draw_circle(Vector2.ZERO, 92, Color(0.04, 0.03, 0.02, 0.3))
+		draw_circle(Vector2.ZERO, 74, Color(0.04, 0.03, 0.02, 0.3))
+		var step := absf(sin(now / (75.0 if acting else 420.0) + _phase + i * 1.3))
+		draw_set_transform(p - Vector2(0, step * (9 if acting else 2)))
+		var s := Vector2(206, 206.0 * t.get_height() / t.get_width())
+		draw_texture_rect(t, Rect2(Vector2(-s.x / 2, 30 - s.y), s), false, Color(0.9, 0.87, 0.83) if p.y > 0 else Color(0.76, 0.74, 0.72))
+	draw_set_transform(Vector2.ZERO)
+	if dust > 0:
+		for i in 14:
+			var life := fmod(now / 620.0 + i * 0.137, 1.0)
+			var back := -1.0 if foe else 1.0
+			draw_circle(Vector2(sin(i * 7.7) * 150, back * (30 + life * 90)), 14 + life * 34, Color(0.6, 0.5, 0.38, 0.32 * (1 - life) * dust))
