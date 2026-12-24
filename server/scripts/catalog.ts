@@ -80,7 +80,7 @@ const cities=words('白榆 砚关 千帆 铜梁 风鸣 东沚 石渠 凌霄 晴�
 const terrain=words('plain forest mountain river pass')
 const {tiles,roads}=chart(731563,cities)
 const map={width:100,height:100,seed:731563,regions,terrain:words('平原 森林 山岭 河流 关隘').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
-  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,truceSeconds:1800,garrisonBonus:15,birth}
+  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,quests,daily,achievements,events,gacha,map,season,
   labels:{food:'粮食',wood:'木材',stone:'石料',iron:'铁矿',coin:'铜钱',tokens:'求贤令',shards:'通用将魂',manual:'兵书残页',xp:'阅历',elixir:'砺心丹',ore:'锻钢',speedups:'督造令',force:'武力',mind:'谋略',guard:'统率',speed:'速度',leader:'盟主',deputy:'副盟主',officer:'官员',member:'成员'},
   rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10}}

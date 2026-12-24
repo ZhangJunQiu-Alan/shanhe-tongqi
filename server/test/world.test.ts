@@ -197,3 +197,16 @@ test('新城主先填满同一出生州，彼此为邻',t=>{
  const regions=Array.from({length:6},(_,i)=>{const p=join('n'+i);p.high();return cfg.map.tiles[index(p.state().home!)].region})
  assert.deepEqual(new Set(regions),new Set([cfg.map.birth[0]]))
 })
+
+test('a full realm seats every player, and the next newcomer opens a new realm',t=>{
+ const {db,game}=setup(t,true),realms=new Set<string>()
+ for(let i=0;i<=cfg.map.realmCap;i++){
+  const {session}=game.request(null,'auth.guest',{deviceId:'seat-'+i})
+  realms.add(session.realmId)
+  game.request(session,'dev.skipChapter',{chapter:7})
+  assert.ok((game.request(session,'map.enter').data as any).spawn)
+ }
+ assert.equal(realms.size,2)
+ const homes=Object.keys(db.get<any>('realm:'+[...realms][0]).homes)
+ assert.equal(homes.length,cfg.map.realmCap)
+})

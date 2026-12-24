@@ -378,9 +378,15 @@ func _paint() -> void:
 			var info_: Dictionary = _city(t.cityId)
 			var ours: bool = ct.get("allianceId") != null and ct.get("allianceId") == G.player.allianceId
 			var tone: Color = REL["ally"] if ours else REL["enemy"] if ct.get("allianceId") != null else Color("d8c49a")
+			if ct.get("allianceId") != null:
+				# 已有归属的城池：脚下敌我光圈
+				canvas.draw_set_transform(o + Vector2(0, 14) * zoom, 0, Vector2(1, 0.5))
+				canvas.draw_circle(Vector2.ZERO, S * 1.5 * zoom, Color(tone, 0.32))
+				canvas.draw_arc(Vector2.ZERO, S * 1.5 * zoom, 0, TAU, 48, tone.lightened(0.15), 5 * zoom)
+				canvas.draw_set_transform(Vector2.ZERO)
 			if not _sprite("city%d" % int(info_.tier), o, S * (2.1 + 0.5 * int(info_.tier))):
 				_icon(o, "", tone)
-			_plaque(o + Vector2(0, 56) * zoom, info_.name, tone)
+			_plaque(o + Vector2(0, 56) * zoom, info_.name + (" · 我盟" if ours else " · 敌盟" if ct.get("allianceId") != null else ""), tone)
 		elif t.terrain == "mountain":
 			if not _sprite("mountain%d" % k, o + jitter, S * 2.1):
 				_peak(o + jitter, h)

@@ -6,8 +6,10 @@ import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
 import {heroes} from './heroes.ts'
 import {campaign} from './campaign.ts'
-import {alliance,social} from './social.ts'
+import {alliance,block,social} from './social.ts'
 import {world,arrivals} from './world.ts'
+import {distance,type Point} from './hex.ts'
+import {clean} from './moderation.ts'
 import {phase} from './season.ts'
 
 const hash=(key:string)=>createHash('sha256').update(key).digest('hex')
@@ -27,14 +29,17 @@ const shapes:Record<string,string>={
  'alliance.create':'name','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
  'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text',
- 'rally.create':'q r teamId','rally.join':'rallyId teamId','chat.send':'channel text','chat.history':'channel',
+ 'rally.create':'q r teamId','rally.join':'rallyId teamId','chat.send':'channel text','chat.history':'channel','chat.report':'channel messageId reason','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
  'dev.grant':'resources items','dev.skipChapter':'chapter'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  switch(type.split('.')[0]){
  case 'player':
-  p.name=str(d.name,16);return {player:p}
+  {
+   if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
+   p.name=clean(str(d.name,16));return {player:p}
+  }
  case 'state':return {player:p}
  case 'city':case 'troop':case 'tech':return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
@@ -75,6 +80,23 @@ export class Game {
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
   this.db=db;this.scale=scale;this.dev=dev;this.now=now;this.send=send
  }
+ private deliver(e:Push,realmId:string){
+  if(e.near){
+   const to=new Set(e.to)
+   for(const [id,v] of this.watchers(realmId))if(!to.has(id)&&e.near.some(pt=>distance(pt,v)<=v.radius))to.add(id)
+   e={push:e.push,data:e.data,to:[...to]}
+  }
+  if(e.to.length)this.send(e)
+ }
+ // 各区中每人正在看的地图范围
+ private rooms=new Map<string,Map<string,Point&{radius:number}>>()
+ private watchers(realmId:string){
+  let r=this.rooms.get(realmId)
+  if(!r)this.rooms.set(realmId,r=new Map())
+  return r
+ }
+ // 掉线后不再为其计算视野
+ forget(s:Session){this.watchers(s.realmId).delete(s.id)}
  tick(t=this.now()){
   for(const key of this.db.due(t)){
    const events=this.db.transaction(()=>{
@@ -87,7 +109,7 @@ export class Game {
     }
     return c.flush()
    })
-   for(const e of events)this.send(e)
+   for(const e of events)this.deliver(e,key.slice(6))
   }
  }
  request(session:Session|null,type:string,d:unknown={}):{session:Session,data:unknown}{
@@ -113,7 +135,7 @@ export class Game {
      check(input.secret===undefined,'首次登录请省略凭据','AUTH')
      const realmId=this.db.get<string>('newcomers')
      w=this.db.get<Realm>('realm:'+realmId)
-     if(!w||w.season!==1||w.phase!==0||w.scale!==this.scale||Object.keys(w.roster).length>=500){
+     if(!w||w.season!==1||w.phase!==0||w.scale!==this.scale||Object.keys(w.roster).length>=cfg.map.realmCap){
       w=newRealm(t,this.scale);this.db.put('newcomers',w.id)
      }
      p=newPlayer(w,t);session={id:p.id,realmId:w.id}
@@ -136,7 +158,13 @@ export class Game {
    const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
    return {session,data,pushes:c.flush()}
   })
-  for(const e of result.pushes)this.send(e)
+  // 回应里已带本人最新数据，不再重复推送
+  const own=result.data!==null&&typeof result.data==='object'&&'player' in result.data
+  if(type==='map.view'){
+   const v=d as {q:number,r:number,radius:number}
+   this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
+  }
+  for(const e of result.pushes)if(!(own&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }
 }

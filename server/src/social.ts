@@ -3,6 +3,7 @@ import {uid,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {index} from './hex.ts'
 import type {Context} from './context.ts'
+import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
 export function coordinate(d:Data){
  const pt={q:integer(d.q,-49,99),r:integer(d.r,0,99)}
@@ -44,7 +45,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   return {alliances:values(w.alliances).filter(a=>a.name.includes(query)||a.id===query).slice(0,50).map(({id,name,roles,cities,capacity})=>({id,name,count:Object.keys(roles).length,cities,capacity}))}
  }
  case 'alliance.create':{
-  const name=str(d.name,16)
+  const name=clean(str(d.name,16))
   check(!p.allianceId&&!values(w.alliances).some(a=>a.name===name),'已有同盟或名称已使用')
   pay(p,{coin:cfg.rules.allianceCost})
   a={id:uid(),name,roles:{},applications:[],funds:0,techs:{harvest:0,guard:0,force:0},cities:[],marks:[],capacity:effect(p,'embassy').members}
@@ -102,7 +103,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   }
   case 'alliance.mark':{
    check(level<=2,'无权设置标记')
-   a.marks.unshift({...coordinate(d),text:str(d.text,48)});a.marks.length=Math.min(20,a.marks.length);break
+   a.marks.unshift({...coordinate(d),text:clean(str(d.text,48))});a.marks.length=Math.min(20,a.marks.length);break
   }
   }
  }
@@ -110,17 +111,49 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
  c.push('alliance.update',a,Object.keys(a.roles))
  return {alliance:p.allianceId?a:null}
 }
+// 屏蔽只对自己生效，对方不会得知
+export function block(c:Context,p:Player,type:string,id:string){
+ p.blocked??=[]
+ if(type==='player.block'){
+  check(id!==p.id&&Object.hasOwn(c.w.roster,id),'无法屏蔽此人')
+  check(p.blocked.length<100,'屏蔽名单已满')
+  if(!p.blocked.includes(id))p.blocked.push(id)
+ }else p.blocked=p.blocked.filter(x=>x!==id)
+ return {player:p}
+}
 export function social(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  switch(type){
- case 'chat.history':case 'chat.send':{
+ case 'chat.history':case 'chat.send':case 'chat.report':{
   const channel=str(d.channel)
   check(channel==='world'||channel==='alliance')
   const a=channel==='alliance'?guild(w,p):null
   const history=w.chat[a?.id??'world']??=[]
-  if(type==='chat.history')return {messages:history}
+  if(type==='chat.history')return {messages:history.filter(m=>!p.blocked?.includes(m.playerId))}
+  if(type==='chat.report'){
+   const message=byId(history,d.messageId),reason=str(d.reason)
+   need(p,5);check(message.playerId!==p.id&&reasons.includes(reason),'无法举报此言')
+   check((p.daily.complain??0)<10,'今日举报次数已用完')
+   const k='complaints:'+w.id,list=c.db.get<Complaint[]>(k)??[]
+   let x=list.find(x=>x.message.id===message.id)
+   if(!x)list.push(x={message,by:{},at:c.now,state:'open'})
+   check(!x.by[p.id],'已举报过此言')
+   x.by[p.id]=reason;p.daily.complain=(p.daily.complain??0)+1
+   // 多人举报同一句话，先禁言一小时，再由管理员复核
+   if(x.state==='open'&&Object.keys(x.by).length>=REPORTERS){
+    x.state='muted'
+    const target=c.player(message.playerId)
+    target.mutedUntil=Math.max(target.mutedUntil??0,c.now+MUTE)
+    c.mail(target,'禁言告示','因多人举报发言不当，暂停聊天一小时。管理员将复核此事。')
+   }
+   c.db.put(k,list.slice(-300))
+   return {player:p}
+  }
+  speak(p.mutedUntil,c.now)
   check(!history.some(m=>m.playerId===p.id&&c.now-m.at<1000),'发言过快')
-  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text:str(d.text,180),at:c.now}
+  const text=mask(str(d.text,180)).text
+  check(!history.some(m=>m.playerId===p.id&&m.text===text&&c.now-m.at<30000),'请勿重复发言')
+  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now}
   history.push(message);if(history.length>100)history.shift()
   c.push('chat.message',message,a?Object.keys(a.roles):undefined)
   return {message}

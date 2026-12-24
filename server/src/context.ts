@@ -3,8 +3,10 @@ import {cfg,values,check,type Amounts} from './config.ts'
 import {uid,ms,type Realm,type Player,type Mail} from './model.ts'
 import {settle} from './economy.ts'
 import type {Report} from './battle.ts'
+import {key,type Point} from './hex.ts'
 
-export type Push={push:string,data:unknown,to:string[]}
+// near 有值时，只发给 to 中的人和正在看这片地方的人
+export type Push={push:string,data:unknown,to:string[],near?:Point[]}
 export function nextWake(w:Realm){
  const phase=cfg.season.phases[w.phase+1]
  let next=w.start+ms(w,86400*(phase?phase.day-1:cfg.season.days))
@@ -31,6 +33,11 @@ export class Context {
  }
  push(push:string,data:unknown,to=Object.keys(this.w.roster)){
   this.pushes.push({push,data,to})
+ }
+ // 地图上的动静：当事人必达，其余只给看得见的人
+ local(push:string,data:unknown,near:Point[],to:(string|null|undefined)[]=[]){
+  for(const pt of near)to.push(this.w.owners[key(pt)],this.w.homes[key(pt)])
+  this.pushes.push({push,data,near,to:[...new Set(to.filter(id=>typeof id==='string'))]})
  }
  mail(p:Player,title:string,text:string,rewards:Amounts={}){
   const mail:Mail={id:uid(),at:this.now,title,text,rewards,read:false,claimed:false}

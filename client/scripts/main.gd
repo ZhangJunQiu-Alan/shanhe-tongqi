@@ -146,7 +146,11 @@ func _login() -> void:
 			if a.begins_with("--host="):
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
-				var d = load("res://dev/%s.gd" % ("fight" if "--fight" in OS.get_cmdline_user_args() else "follow" if "--follow" in OS.get_cmdline_user_args() else "stage" if "--stage" in OS.get_cmdline_user_args() else "contest" if "--contest" in OS.get_cmdline_user_args() else "drive")).new()
+				var act := "drive"
+				for x in ["fight", "follow", "stage", "contest", "rally"]:
+					if "--" + x in OS.get_cmdline_user_args():
+						act = x
+				var d = load("res://dev/%s.gd" % act).new()
 				d.main = self
 				d.out = a.trim_prefix("--drive=")
 				add_child(d)
@@ -408,6 +412,9 @@ func _on_push(kind: String, data) -> void:
 		UI.toast("新邮件：" + data.title)
 	elif kind == "report.new" and current != "campaign":
 		UI.toast("%s：%s" % [data.title, "见战报"])
+	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:
+		if data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
+			UI.toast("盟中发起集结，请到同盟界面加入")
 	elif kind == "season.update":
 		var s = await G.req("season.info", {}, true)
 		if s != null:

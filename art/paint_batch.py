@@ -1,5 +1,7 @@
-import subprocess,os,sys,concurrent.futures as cf
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'run.py')).read().split('H="""')[0])
+"""用 Codex 补画专用图表与场景；已有的跳过。画完运行 build_client_art.py 与 import.sh，自动替换 from_paintings.py 的取用图。"""
+import subprocess,os,concurrent.futures as cf
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W=f'{R}/build/paint'; os.makedirs(W,exist_ok=True)
+STYLE="""STYLE (match the attached reference painting exactly in rendering, not in its characters): realistic painterly digital oil, thick visible impasto strokes, low-key warm side light, matte materials, muted dark umber background, palette of ink black, deep crimson, ochre, aged bronze. Avoid the generic AI look: no waxy skin, no glow, sparks or particle clutter, no meaningless ornament, no perfect symmetry, no model-pretty faces. Not anime. No text, letters, seals, logos, frames or watermark. Do not imitate any existing game's or film's character design or any actor's likeness."""
 D=f'{R}/art/scenes'
 G="Square 1:1 image: a strict 4x4 grid of sixteen isolated objects, each centred in its equal cell with clear margin and fully inside it, on one flat uniform pure green #00FF00 background with no dividers, no ground plates and no cast shadows on the background; same scale, same warm light from upper left. Nothing in the objects is green. Reading order left to right, top to bottom: "
 P="Portrait 2:3 interior scene, eye-level, deep perspective, the upper 45% holds the interesting subject matter and the lower part fades into calm dark floor or tabletop so interface can sit on it. No people. Han-dynasty period architecture and objects, historically grounded. "

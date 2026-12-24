@@ -13,15 +13,16 @@ function limiter(capacity:number,rate:number){
   left--;return true
  }
 }
-export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number}={}){
+export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean}={}){
  const sockets=new Map<WebSocket,Session|null>()
  function send(ws:WebSocket,msg:unknown){
   if(ws.readyState!==WebSocket.OPEN)return
   if(ws.bufferedAmount>2**21){ws.terminate();return}
-  ws.send(JSON.stringify(msg))
+  ws.send(typeof msg==='string'?msg:JSON.stringify(msg))
  }
  const game=new Game(db,{scale,dev,now,send:e=>{
-  for(const [ws,s] of sockets)if(s&&e.to.includes(s.id))send(ws,{push:e.push,data:e.data})
+  const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
+  for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})
  const config=JSON.stringify(cfg)
  const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,at:number}>()
@@ -40,7 +41,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
  })
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
  http.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/ws'||!ip(req.socket.remoteAddress).http()){socket.destroy();return}
+  if(req.url!=='/ws'||!trust&&!ip(req.socket.remoteAddress).http()){socket.destroy();return}
   wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))
  })
  const pending=new Set<WebSocket>()
@@ -48,13 +49,13 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   const allow=limiter(45,12)
   sockets.set(ws,null)
   ws.on('error',()=>ws.terminate())
-  ws.on('close',()=>{sockets.delete(ws);pending.delete(ws)})
+  ws.on('close',()=>{const s=sockets.get(ws);if(s)game.forget(s);sockets.delete(ws);pending.delete(ws)})
   ws.on('pong',()=>pending.delete(ws))
   ws.on('message',(bytes,binary)=>{
    let id:unknown=null
    try{
     const l=ip(req.socket.remoteAddress)
-    const allowed=allow()&&l.requests()
+    const allowed=trust||allow()&&l.requests() // trust 只供压力测试：众多玩家共用一个地址
     check(!binary)
     let msg:unknown
     try{msg=JSON.parse(bytes.toString())}catch{throw new Failure('消息格式有误')}
@@ -63,7 +64,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
     id=Number.isSafeInteger(msg.id)?msg.id:str(msg.id,64)
     check(allowed,'请求过于频繁','RATE')
     const type=str(msg.type)
-    if(type.startsWith('auth.'))check(l.auth(),'登录过于频繁','RATE')
+    if(type.startsWith('auth.')&&!trust)check(l.auth(),'登录过于频繁','RATE')
     const result=game.request(sockets.get(ws)??null,type,msg.data)
     sockets.set(ws,result.session)
     send(ws,{id,ok:true,data:result.data})

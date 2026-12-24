@@ -35,6 +35,11 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | season.info | - | season |
 | dev.grant / dev.skipChapter | 仅 DEV=1 | player |
 
+| chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
+| player.block / player.unblock | playerId | player |
+
+聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
+
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update。
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses}`。
 type 取 normal / tactic / burn / stunned；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。

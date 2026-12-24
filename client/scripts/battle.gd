@@ -114,7 +114,7 @@ func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 12)
 	area.add_child(l)
-	l.position = u.squad.position + Vector2(-60, -150)
+	l.position = u.squad.position + Vector2(-60, -70 if u.top else -150)
 	var t := l.create_tween()
 	t.tween_property(l, "position:y", l.position.y - 110, 0.75 / speed)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.75 / speed).set_ease(Tween.EASE_IN)

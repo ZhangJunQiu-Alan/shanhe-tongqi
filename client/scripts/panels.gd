@@ -680,13 +680,50 @@ func _chat(channel: String) -> void:
 		var recent := lines.slice(-60)
 		recent.reverse()
 		for x in recent:
-			b.add_child(UI.label("%s：%s" % [x.name, x.text], 30, UI.BRONZE if x.playerId == G.player.id else UI.TEXT, true)), 0.8)
+			if x.playerId in G.player.get("blocked", []):
+				continue
+			var mine: bool = x.playerId == G.player.id
+			var h2 := UI.row(UI.card(b, UI.BRONZE if mine else UI.EDGE), 16)
+			var v := UI.col(h2, 4)
+			v.add_child(UI.label("%s   %s" % [x.name, _when(x.at)], 26, UI.BRONZE if mine else UI.DIM))
+			v.add_child(UI.label(x.text, 32, UI.TEXT, true))
+			if not mine:
+				var more_ := UI.button("…", func(): _speaker(channel, x))
+				more_.custom_minimum_size = Vector2(84, 72)
+				more_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				h2.add_child(more_)
+		if G.player.get("blocked", []).size():
+			b.add_child(UI.button("解除全部屏蔽（%d 人）" % G.player.blocked.size(), func():
+				for id in G.player.blocked.duplicate():
+					await G.req("player.unblock", {"playerId": id})
+				UI.close_modal()
+				await _chat(channel))), 0.86)
 	var hear := func(kind, msg):
 		if kind == "chat.message" and msg.channel == channel:
 			lines.append(msg)
 			UI.refresh_modal()
 	G.pushed.connect(hear)
 	m.tree_exited.connect(func(): G.pushed.disconnect(hear))
+
+## 对某人的发言：屏蔽或举报。
+func _speaker(channel: String, x: Dictionary) -> void:
+	UI.modal(x.name, func(b):
+		b.add_child(UI.label("“%s”" % x.text, 32, UI.TEXT, true))
+		b.add_child(UI.label("举报缘由", 28, UI.BRONZE))
+		var g := UI.grid(b, 3)
+		for reason in ["辱骂", "广告", "诈骗", "色情", "其他"]:
+			var k := UI.button(reason, func():
+				if await G.req("chat.report", {"channel": channel, "messageId": x.id, "reason": reason}) != null:
+					UI.close_modal()
+					UI.toast("已收到举报，管理员会复核"))
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			g.add_child(k)
+		b.add_child(UI.label("屏蔽后不再看到此人发言，对方不会得知。", 28, UI.DIM, true))
+		b.add_child(UI.button("屏蔽此人", func():
+			if await G.req("player.block", {"playerId": x.playerId}) != null:
+				UI.close_modal()
+				UI.refresh_modal(true)
+				UI.toast("已屏蔽 " + x.name), true)), 0.6)
 
 # ---- 同盟 ----
 func alliance() -> void:
@@ -744,7 +781,11 @@ func alliance() -> void:
 			b.add_child(UI.title("集结", 38))
 		for r in d.rallies:
 			var v := UI.card(b, UI.RED)
-			v.add_child(UI.label("目标（%d，%d）  已集结 %d 队" % [int(r.target.q), int(r.target.r), r.marchIds.size()], 30))
+			var goal := "（%d，%d）" % [int(r.target.q), int(r.target.r)]
+			for c in G.cfg.map.cities:
+				if int(c.q) == int(r.target.q) and int(c.r) == int(r.target.r):
+					goal = "%s（%d 档城池）" % [c.name, int(c.tier)]
+			v.add_child(UI.label("%s  已集结 %d 队" % [goal, r.marchIds.size()], 32))
 			if G.now() < r.depart:
 				v.add_child(UI.countdown(r.depart - G.cfg.map.rallySeconds * 1000.0 / G.season.timeScale, r.depart, "出发 "))
 				v.add_child(UI.button("加入集结", func(): pick_team("加入集结", func(id):

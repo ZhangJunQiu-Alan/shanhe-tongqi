@@ -15,6 +15,8 @@
 cd server && npm install
 npm run dev      # 测试服：60 倍速，开放试玩工具
 npm test         # 自动化测试
+node scripts/load.ts 200 15   # 压力测试：人数 秒数
+node scripts/gm.ts list       # 管理员：举报、禁言、改名
 godot --path ../client
 ```
 手机与电脑需在同一网络，登录页填写 `电脑IP:8787`。

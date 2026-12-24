@@ -16,6 +16,7 @@ export type Player={
  day:number,daily:Amounts,claimed:string[],signDays:number,lastSign:number,freeUsed:boolean,
  eventIndex:number,eventStats:Amounts,eventClaimed:boolean,
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
+ blocked?:string[],mutedUntil?:number,
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
 }
 export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'stationed'|'waiting',rallyId?:string}

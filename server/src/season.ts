@@ -22,7 +22,7 @@ function rollover(c:Context){
   const fresh=newPlayer(w,c.now)
   const kept:Partial<Player>={id:p.id,name:p.name,createdAt:p.createdAt,heroes:p.heroes,tactics:p.tactics,equipment:p.equipment,
    items:{...fresh.items,tokens:p.items.tokens,shards:p.items.shards,manual:p.items.manual,elixir:p.items.elixir,ore:p.items.ore},
-   pity:p.pity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,mail:p.mail,reports:p.reports,signDays:p.signDays}
+   pity:p.pity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,mutedUntil:p.mutedUntil,mail:p.mail,reports:p.reports,signDays:p.signDays}
   Object.assign(p,fresh,kept)
   if(p.allianceId){
    p.stats.join=1

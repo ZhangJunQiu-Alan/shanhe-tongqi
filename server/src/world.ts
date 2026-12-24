@@ -41,26 +41,27 @@ function provinces(w:Realm){
 }
 function spawn(c:Context,p:Player){
  const w=c.w,start=randomInt(10000),order=provinces(w)
- for(let i=0;i<10000*order.length;i++){
+ const empty=(n:Point)=>!w.homes[key(n)]&&!w.owners[key(n)]&&!tile(n).cityId
+ // 先求不挤且三步之内有二级地；实在没有，退而求一块能落脚、旁边有一级地的平原
+ for(const strict of [true,false])for(const region of order)for(let i=0;i<10000;i++){
   const t=cfg.map.tiles[(start+i)%10000],pos={q:t.q,r:t.r}
-  if(t.region!==order[Math.floor(i/10000)])continue
-  const x=index(pos)%100
-  // 不贴天下边缘，且三步之内有二级地可图
-  if(x<6||x>93||pos.r<6||pos.r>93)continue
-  const empty=(n:Point)=>!w.homes[key(n)]&&!w.owners[key(n)]&&!tile(n).cityId
-  if(t.terrain!=='plain'||!empty(pos)||neighbors(pos).some(n=>w.homes[key(n)])||!neighbors(pos).some(n=>empty(n)&&tile(n).level===1)||!cfg.map.tiles.some(n=>n.level===2&&distance(n,pos)<=3))continue
+  if(t.region!==region||t.terrain!=='plain'||!empty(pos))continue
+  const x=index(pos)%100,edge=strict?6:2
+  if(x<edge||x>99-edge||pos.r<edge||pos.r>99-edge)continue
+  if(!neighbors(pos).some(n=>empty(n)&&tile(n).level===1))continue
+  if(strict&&(neighbors(pos).some(n=>w.homes[key(n)])||!cfg.map.tiles.some(n=>n.level===2&&distance(n,pos)<=3)))continue
   w.homes[key(pos)]=p.id;p.home=pos
-  c.push('map.update',{...pos,home:p.id,ownerName:p.name})
+  c.local('map.update',{...pos,home:p.id,ownerName:p.name},[pos],[p.id])
   return pos
  }
  return null
 }
 function notify(c:Context,m:March){
- c.push('march.update',m)
+ c.local('march.update',{...m},[m.from,m.to],[m.playerId])
 }
 function remove(c:Context,m:March){
  delete c.w.marches[m.id]
- c.push('march.update',{...m,status:'done',end:c.now})
+ c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to],[m.playerId])
 }
 function returnHome(c:Context,m:March){
  const start=c.now,from=m.to,to=c.player(m.playerId).home!
@@ -152,12 +153,12 @@ export function world(c:Context,p:Player,type:string,d:Data){
   const radius=integer(d.radius,0,14),near=(x:Point)=>distance(x,pt)<=radius
   return {tiles:cfg.map.tiles.filter(near).map(t=>({...t,owner:w.owners[key(t)]??null,ownerName:w.roster[w.owners[key(t)]??w.homes[key(t)]]?.name??null,truce:w.truce[key(t)]??0,home:w.homes[key(t)]??null})),
    cities:cfg.map.cities.filter(near).map(t=>({...t,...w.cities[t.id]})),
-   marches:values(w.marches).filter(m=>near(m.to)||near(m.from)||m.playerId===p.id)}
+   marches:values(w.marches).filter(m=>near(m.to)||near(m.from)||m.playerId===p.id||w.owners[key(m.to)]===p.id||w.homes[key(m.to)]===p.id)}
  }
  if(type==='map.abandon'){
   check(w.owners[k]===p.id&&!values(w.marches).some(m=>key(m.to)===k&&m.status==='stationed'),'领地不属于你或仍有驻军')
   p.lands=p.lands.filter(x=>key(x)!==k);delete w.owners[k];delete w.truce[k]
-  c.push('map.update',{...pt,owner:null})
+  c.local('map.update',{...pt,owner:null},[pt],[p.id])
   return {player:p}
  }
  const action=str(d.action),team=ready(p,w,d.teamId)
@@ -222,7 +223,7 @@ function contest(c:Context,p:Player,team:Team,pt:Point){
  w.owners[k]=p.id;w.truce[k]=c.now+ms(w,cfg.map.truceSeconds)
  p.lands.push(pt);p.merit+=level*2;record(p,'occupy')
  c.mail(owner,'领地失守',`${level}级领地${place}被${p.name}夺取。安民期过后可以夺回，派队驻守能护住本地与相邻领地。`)
- c.push('map.update',{...pt,owner:p.id,ownerName:p.name,truce:w.truce[k]})
+ c.local('map.update',{...pt,owner:p.id,ownerName:p.name,truce:w.truce[k]},[pt],[owner.id,p.id])
 }
 function siege(c:Context,p:Player,m:March,team:Team){
  const w=c.w,k=key(m.to),id=w.homes[k]
@@ -247,7 +248,7 @@ function siege(c:Context,p:Player,m:March,team:Team){
  earn(p,w,loot)
  target.protectedUntil=c.now+ms(w,3600)
  c.mail(target,'城防失守','守军已护送百姓迁往新址，损失了一成库存。')
- c.push('map.update',{...old,home:null})
+ c.local('map.update',{...old,home:null},[old],[target.id])
 }
 function arrival(c:Context,m:March){
  const p=c.player(m.playerId),w=c.w,team=p.teams[m.teamId],pt=m.to,k=key(pt),t=tile(pt)
@@ -271,7 +272,7 @@ function arrival(c:Context,m:March){
   if(fight(c,p,team,guard.enemy,occupy?'拓土之战':'肃清游骑')){
    if(occupy){
     w.owners[k]=p.id;p.lands.push(pt);record(p,'occupy')
-    c.push('map.update',{...pt,owner:p.id,ownerName:p.name})
+    c.local('map.update',{...pt,owner:p.id,ownerName:p.name},[pt],[p.id])
    }else earn(p,w,{xp:t.level*80,[t.resource!]:guard.hourly})
   }
   break
