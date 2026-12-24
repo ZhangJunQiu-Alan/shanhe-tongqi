@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ciwsfur20r5s5"
-path="res://.godot/imported/ground_rock.png-0f78241edef837a4a4b2b0ab63aa8b8a.ctex"
+uid="uid://ovpj8ysgjvvn"
+path="res://.godot/imported/spear.png-865c884f537e552f23253656b3d21de6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/ground_rock.png"
-dest_files=["res://.godot/imported/ground_rock.png-0f78241edef837a4a4b2b0ab63aa8b8a.ctex"]
+source_file="res://art/icons/spear.png"
+dest_files=["res://.godot/imported/spear.png-865c884f537e552f23253656b3d21de6.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

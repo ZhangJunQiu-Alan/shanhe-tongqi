@@ -1,11 +1,14 @@
 config_version=5
 
 [application]
+
+boot_splash/bg_color=Color(0.0706, 0.0549, 0.0431, 1)
+boot_splash/image="res://art/icon/boot.png"
+boot_splash/minimum_display_time=700
+config/icon="res://art/icon/192.png"
 config/name="山河同契"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-boot_splash/show_image=false
-boot_splash/bg_color=Color(0.07, 0.055, 0.043, 1)
 
 [autoload]
 Sfx="*res://scripts/sfx.gd"
@@ -28,6 +31,8 @@ pointing/emulate_touch_from_mouse=false
 pointing/emulate_mouse_from_touch=true
 
 [rendering]
+
+textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.07, 0.055, 0.043, 1)

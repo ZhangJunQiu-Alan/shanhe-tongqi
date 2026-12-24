@@ -3,20 +3,25 @@ from pathlib import Path
 from PIL import Image
 R=Path(__file__).parent; C=R.parent/'client/art'
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
-def grid(name,cols,rows,ids,out,size,crop):
-    f=R/'scenes'/f'{name}.png'
-    if not f.exists(): return
-    im=Image.open(f); w,h=im.width/cols,im.height/rows
-    for i,n in enumerate(ids):
-        x,y=i%cols*w,i//cols*h
-        save(im.crop((int(x+w*crop),int(y+h*crop),int(x+w*(1-crop)),int(y+h*(1-crop)))).resize((size,size),Image.LANCZOS),C/out/f'{n}.jpg')
 for f in (R/'scenes').glob('*.png'):
     if f.stem not in('terrain','buildings','icons','mapobj','appicon'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
-grid('terrain',3,2,['plain','forest','mountain','river','farm','quarry'],'terrain',512,.06)
-grid('buildings',4,4,['keep','farm','forest','quarry','mine','store','houses','barracks','drill','hall','academy','forge','clinic','wall','embassy','tower'],'buildings',320,.04)
+def seamless(name,ids,s=384,pad=96):
+    """3×2 地貌图切块并四边交叠成无缝贴图。"""
+    import numpy as np
+    f=R/'scenes'/f'{name}.png'
+    if not f.exists(): return
+    im=Image.open(f).convert('RGB'); w,h=im.width/3,im.height/2
+    for i,n in enumerate(ids):
+        x,y=i%3*w,i//3*h
+        c=np.asarray(im.crop((int(x+14),int(y+14),int(x+w-14),int(y+14+w-28))).resize((s+pad,s+pad),Image.LANCZOS)).astype(float)
+        r=np.linspace(0,1,pad)[:,None,None]
+        o=c[:s].copy(); o[:pad]=c[s:]*(1-r)+c[:pad]*r
+        r=r.transpose(1,0,2); e=o[:,:s].copy(); e[:,:pad]=o[:,s:]*(1-r)+o[:,:pad]*r
+        save(Image.fromarray(e.clip(0,255).astype('uint8')),C/'terrain'/f'{n}.jpg',90)
+seamless('terrain',['plain','forest','mountain','river','farm','quarry'])
 
 def keyed(name,ids,out,size):
     """绿幕素材抠图：去绿、去溢色、按内容裁边。"""
@@ -35,3 +40,11 @@ keyed('icons',['food','wood','stone','iron','coin','tokens','shards','manual','x
 keyed('mapobj',['mountain0','mountain1','mountain2','mountain3','forest0','forest1','forest2','forest3','city1','city2','city3','pass','food','wood','stone','iron'],'map',300)
 f=R/'scenes/appicon.png'
 if f.exists(): (C/'icon').mkdir(exist_ok=True); Image.open(f).convert('RGB').resize((192,192),Image.LANCZOS).save(C/'icon/192.png')
+def boot():
+    """启动画面：引擎加载阶段显示的品牌字标。"""
+    from PIL import ImageDraw,ImageFont
+    im=Image.new('RGB',(1080,1920),(18,14,11)); d=ImageDraw.Draw(im)
+    f=ImageFont.truetype(str(R.parent/'client/fonts/title.otf'),150)
+    d.text((540,900),'山河同契',font=f,fill=(228,212,178),anchor='mm')
+    d.rectangle((470,1030,610,1034),fill=(150,46,34)); (C/'icon').mkdir(parents=True,exist_ok=True); im.save(C/'icon/boot.png')
+boot()

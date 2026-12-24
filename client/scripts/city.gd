@@ -1,17 +1,22 @@
 extends GameScreen
-## 城内：建筑以木牌标示，红牌为当前指引目标。
+## 城内：整幅城池可左右拖动，木牌挂在画中对应的建筑下，红牌为当前指引目标。
 
 # 在城池画上的位置（0-1）
 const SPOTS := {
-	"keep": Vector2(0.5, 0.2), "hall": Vector2(0.26, 0.3), "academy": Vector2(0.74, 0.3),
-	"embassy": Vector2(0.24, 0.39), "drill": Vector2(0.76, 0.39), "barracks": Vector2(0.77, 0.48),
-	"clinic": Vector2(0.23, 0.48), "forge": Vector2(0.75, 0.57), "store": Vector2(0.25, 0.57),
-	"houses": Vector2(0.5, 0.52), "wall": Vector2(0.5, 0.64), "farm": Vector2(0.22, 0.72),
-	"forest": Vector2(0.78, 0.66), "quarry": Vector2(0.78, 0.74), "mine": Vector2(0.5, 0.73)}
+	"keep": Vector2(0.555, 0.185), "quarry": Vector2(0.88, 0.165), "mine": Vector2(0.86, 0.222),
+	"academy": Vector2(0.31, 0.262), "store": Vector2(0.77, 0.288), "barracks": Vector2(0.29, 0.375),
+	"hall": Vector2(0.7, 0.366), "drill": Vector2(0.24, 0.432), "forge": Vector2(0.84, 0.44),
+	"houses": Vector2(0.2, 0.545), "clinic": Vector2(0.73, 0.52), "embassy": Vector2(0.78, 0.605),
+	"wall": Vector2(0.42, 0.7), "forest": Vector2(0.14, 0.775), "farm": Vector2(0.68, 0.79)}
+var pan := -1.0
+var _goal := 0.0
+var _speed := 0.0
+var _drag := false
 var plates := {}
 var queue_box: VBoxContainer
 
 func setup() -> void:
+	mouse_filter = MOUSE_FILTER_PASS
 	for id in SPOTS:
 		var b := UI.button("", func(): main.panels.building(id))
 		b.custom_minimum_size = Vector2(196, 76)
@@ -23,13 +28,39 @@ func setup() -> void:
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	queue_box.custom_minimum_size.x = 400
-	resized.connect(_place)
-	_place.call_deferred()
+	gui_input.connect(_on_input)
 
-func _place() -> void:
+func _on_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		_drag = e.pressed
+		if e.pressed:
+			_speed = 0
+	elif e is InputEventMouseMotion and _drag:
+		_goal -= e.relative.x
+		_speed = -e.velocity.x * 0.5
+
+## 镜头移到某座建筑，指引与换页时使用。
+func focus(id: String) -> void:
+	_speed = 0
+	_goal = SPOTS[id].x * main.bg.size.x - main.size.x / 2
+
+func step(delta: float) -> void:
+	var room: float = maxf(main.bg.size.x - main.size.x, 0)
+	if pan < 0:
+		focus(_guide() if _guide() != "" else "keep")
+		pan = clampf(_goal, 0, room)
+	if not _drag:
+		_goal += _speed * delta
+		_speed = lerpf(_speed, 0, minf(delta * 5, 1))
+	_goal = clampf(_goal, 0, room)
+	pan = lerpf(pan, _goal, minf(delta * 14, 1))
 	for id in plates:
 		var b: Button = plates[id]
-		b.position = Vector2(SPOTS[id].x * size.x, SPOTS[id].y * size.y + 40) - b.size / 2
+		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
+
+func _guide() -> String:
+	var q := G.quest()
+	return q.metric if SPOTS.has(q.get("metric", "")) else ""
 
 func refresh() -> void:
 	if not is_instance_valid(queue_box):
@@ -70,4 +101,3 @@ func refresh() -> void:
 			b.get_meta("pulse").kill()
 			b.remove_meta("pulse")
 			b.modulate = Color.WHITE
-	_place.call_deferred()

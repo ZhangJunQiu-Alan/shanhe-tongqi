@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buu7xj2ehded2"
-path="res://.godot/imported/ground.png-ac8dfdd289a598b00e98dbb23fa34c53.ctex"
+uid="uid://cy05rnymtp6at"
+path="res://.godot/imported/forest3.png-a630ab34bfa29e74d6975134e544adac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/ground.png"
-dest_files=["res://.godot/imported/ground.png-ac8dfdd289a598b00e98dbb23fa34c53.ctex"]
+source_file="res://art/map/forest3.png"
+dest_files=["res://.godot/imported/forest3.png-a630ab34bfa29e74d6975134e544adac.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

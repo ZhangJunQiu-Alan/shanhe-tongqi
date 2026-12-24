@@ -25,7 +25,9 @@ var _hex := PackedVector2Array()
 func setup() -> void:
 	for i in 6:
 		_hex.append(Vector2.from_angle(PI / 6 + i * PI / 3) * S)
-	_textures = {"plain": UI.tex("res://art/ui/ground.png"), "pass": UI.tex("res://art/ui/ground.png"), "forest": UI.tex("res://art/ui/ground_wood.png"), "mountain": UI.tex("res://art/ui/ground_rock.png"), "river": UI.tex("res://art/ui/ground_water.png")}
+	for k in ["plain", "forest", "mountain", "river", "farm", "quarry"]:
+		_textures[k] = UI.tex("res://art/terrain/%s.jpg" % k)
+	_textures["pass"] = _textures.plain
 	canvas = Control.new()
 	canvas.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	canvas.clip_contents = true
@@ -36,7 +38,8 @@ func setup() -> void:
 	add_child(canvas)
 	move_child(canvas, 0)
 	var top := UI.row(body)
-	info = UI.label("", 28, UI.TEXT)
+	info = UI.label("", 26, UI.TEXT)
+	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
 	info.add_theme_color_override("font_outline_color", Color.BLACK)
 	info.add_theme_constant_override("outline_size", 8)
 	top.add_child(info)
@@ -147,7 +150,7 @@ func _on_push(kind: String, data) -> void:
 func refresh() -> void:
 	if info == null:
 		return
-	info.text = "领地 %d/%d   赛季第 %d 天 · %s" % [G.player.lands.size(), int(G.effect("keep").landCap), int(G.season.get("day", 1)), G.season.get("phase", "")]
+	info.text = "领地 %d/%d  第 %d 天 · %s" % [G.player.lands.size(), int(G.effect("keep").landCap), int(G.season.get("day", 1)), G.season.get("phase", "")]
 	canvas.queue_redraw()
 
 func _march_list() -> void:
@@ -271,6 +274,8 @@ func _paint() -> void:
 	for x in cells:
 		if x[1].terrain in ["forest", "mountain", "river"]:
 			_blob(x[0], x[2], x[1].terrain)
+		elif x[1].terrain == "plain" and int(x[1].level) >= 4 and x[1].resource in ["food", "iron"]:
+			_blob(x[0], x[2], "farm" if x[1].resource == "food" else "quarry")
 	# 领地：连片染色，只描外缘
 	for x in cells:
 		var h: Vector2i = x[0]
@@ -313,10 +318,10 @@ func _paint() -> void:
 				_grove(o, h)
 			if t.terrain == "pass":
 				_sprite("pass", o, S * 1.9)
-			if int(t.level) >= 3 and t.terrain == "plain":
-				_sprite(t.resource, o, S * 1.25)
+			if int(t.level) >= 4 and t.terrain == "plain":
+				_sprite(t.resource, o, S * 1.45)
 			if int(t.level) > 0 and zoom > 0.7:
-				_level(o + Vector2(0, 40) * zoom, t)
+				_level(o + Vector2(0, 50) * zoom, t)
 
 func _rel(h: Vector2i) -> String:
 	return relation(homes.get(h) if homes.get(h) != null else owners.get(h))
@@ -324,7 +329,7 @@ func _rel(h: Vector2i) -> String:
 func _level(o: Vector2, t: Dictionary) -> void:
 	# 低级地弱化，高级地突出，避免满屏同重
 	var lv := int(t.level)
-	var alpha := 0.42 if lv < 3 else 0.8 if lv < 6 else 1.0
+	var alpha := 0.6 if lv < 3 else 0.8 if lv < 6 else 1.0
 	var fs := int((21 if lv < 3 else 25 if lv < 6 else 30) * zoom)
 	var text := "%s%d" % [RES.get(t.resource, ""), lv]
 	var color := Color("e6d8bb") if lv < 6 else Color("f0b75a")

@@ -439,7 +439,12 @@ func amounts(d: Dictionary, check := false) -> HFlowContainer:
 	for k in d:
 		if int(d[k]) > 0:
 			var short: bool = check and G.have(k) < int(d[k])
-			f.add_child(label("%s %s" % [nm(k), num(d[k])], 28, Color("d2705c") if short else DIM))
+			var c := HBoxContainer.new()
+			c.add_theme_constant_override("separation", 8)
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.add_child(icon(k, 46))
+			c.add_child(label("%s %s" % [nm(k), num(d[k])], 28, Color("d2705c") if short else DIM))
+			f.add_child(c)
 	return f
 
 func affordable(d: Dictionary) -> bool:
@@ -514,7 +519,11 @@ func reward_toast(d) -> void:
 		p.add_theme_stylebox_override("panel", skin("slab_hot", 20))
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.z_index = 65
-		p.add_child(label("%s  +%s" % [nm(k), num(d[k])], 32, Color("f0ddb2")))
+		var pr := HBoxContainer.new()
+		pr.add_theme_constant_override("separation", 14)
+		pr.add_child(icon(k, 72))
+		pr.add_child(label("%s  +%s" % [nm(k), num(d[k])], 32, Color("f0ddb2")))
+		p.add_child(pr)
 		root.add_child(p)
 		var at := Vector2(root.size.x * (0.27 if i % 2 == 0 else 0.73), root.size.y * 0.42 + (i / 2) * 104)
 		p.position = at - p.size / 2

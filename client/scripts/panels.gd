@@ -28,6 +28,18 @@ func chapter(q: Dictionary) -> void:
 		b.add_child(UI.button("知道了", UI.close_modal, true)), 0.5)
 
 # ---- 建筑 ----
+## 建筑小景：取自城池画的对应位置，与城内所见一致。
+func _view(id: String) -> TextureRect:
+	var t := AtlasTexture.new()
+	t.atlas = UI.tex("res://art/scenes/city.jpg")
+	var full := t.atlas.get_size()
+	var s := Vector2(290, 290)
+	var at: Vector2 = preload("res://scripts/city.gd").SPOTS[id] * full - Vector2(s.x / 2, s.y * 0.62)
+	t.region = Rect2(at.clamp(Vector2.ZERO, full - s), s)
+	var p := UI.picture("", Vector2(300, 300))
+	p.texture = t
+	return p
+
 func building(id: String) -> void:
 	var c := G.get_cfg("buildings", id)
 	if G.keep() < int(c.unlock):
@@ -36,7 +48,7 @@ func building(id: String) -> void:
 	UI.modal(c.name, func(b):
 		var lv := int(G.player.buildings[id])
 		var h := UI.row(b)
-		h.add_child(UI.picture("res://art/buildings/%s.jpg" % id, Vector2(220, 220)))
+		h.add_child(_view(id))
 		var v := UI.col(h)
 		v.add_child(UI.label("%d 级" % lv, 40, UI.BRONZE))
 		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
@@ -735,7 +747,9 @@ func more() -> void:
 			b.add_child(UI.button("补给一批物资", func():
 				if await G.req("dev.grant") != null:
 					UI.toast("物资已送达")))
-			b.add_child(UI.button("直接完成前四章，解锁天下", func():
-				if await G.req("dev.skipChapter", {"chapter": 4}) != null:
-					UI.close_all()
-					UI.toast("城门已开"))))
+			var ch := int(G.quest().get("chapter", 0))
+			if ch > 0:
+				b.add_child(UI.button("直接完成%s" % ("前四章，解锁天下" if ch <= 4 else "第 %d 章" % ch), func():
+					if await G.req("dev.skipChapter", {"chapter": maxi(ch, 4)}) != null:
+						UI.close_all()
+						UI.toast("城门已开" if ch <= 4 else "本章已成"))))

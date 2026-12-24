@@ -59,15 +59,6 @@ def chip(n):
     s=96; m=shape(s,s,14,4); b=shape(s,s,14,9); g=fill((232,226,214),grain(s,s,140),.3,.25)*b[...,None]+fill((150,140,126),grain(s,s,141),.4,.2)*(1-b[...,None])
     Image.fromarray(np.dstack([g,m*255]).clip(0,255).astype('uint8'),'RGBA').save(OUT/f'{n}.png')
 chip('chip')
-def ground(n,c1,c2,seed):
-    s=512; pad=128
-    def layer(k,sx,sy): return noise(s+pad,s+pad,sx,sy,seed+k)
-    v=.45*layer(0,120,90)+.3*layer(1,34,12)+.25*layer(2,9,5); im=np.array(c1)[None,None]*(1-v[...,None])+np.array(c2)[None,None]*v[...,None]
-    im*=.9+.22*(layer(3,18,3)[...,None])
-    r=np.linspace(0,1,pad)[:,None,None]; o=im[:s,:s].copy(); o[:pad]=im[s:s+pad,:s]*(1-r)+o[:pad]*r
-    r=r.transpose(1,0,2); e=im[:s,s:s+pad].copy(); o[:,:pad]=e*(1-r)+o[:,:pad]*r
-    Image.fromarray(o.clip(0,255).astype('uint8')).save(OUT/f'{n}.png')
-ground('ground',(74,66,40),(122,104,62),200); ground('ground_wood',(40,48,28),(74,78,44),210); ground('ground_rock',(58,54,48),(104,96,84),220); ground('ground_water',(34,50,56),(66,88,92),230)
 # 墨迹横幅：大标题的底
 w,h=1024,256; x=np.linspace(0,1,w)[None]; y=np.abs(np.linspace(-1,1,h))[:,None]
 e=.62+.25*(noise(w,h,60,h,130)-.5)-.5*np.clip((x-.62)/.38,0,1)**2; fib=noise(w,h,160,2,131)

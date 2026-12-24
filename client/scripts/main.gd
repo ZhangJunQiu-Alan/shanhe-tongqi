@@ -72,6 +72,13 @@ func _process(delta: float) -> void:
 	var a := Input.get_accelerometer()
 	_sway = _sway.lerp(Vector2(clampf(a.x, -4, 4), 0) * 5.0, delta * 3)
 	var t := Time.get_ticks_msec() / 1000.0
+	if current == "city" and screen != null:
+		var h := maxf(size.y, size.x * 1.5)
+		bg.size = Vector2(h / 1.5, h)
+		bg.scale = Vector2.ONE
+		screen.step(delta)
+		bg.position = Vector2(-screen.pan, 0)
+		return
 	bg.pivot_offset = size / 2
 	bg.scale = Vector2.ONE * (1.05 + sin(t * 0.11) * 0.018)
 	bg.position = _sway + Vector2(sin(t * 0.07) * 9, 0)
@@ -253,6 +260,7 @@ func go(tab: String) -> void:
 	content.add_child(screen)
 	var pics := {"city": "city", "heroes": "hall", "recruit": "hall", "campaign": "campaign", "world": "battle"}
 	var pic := "res://art/scenes/%s.jpg" % pics[tab]
+	bg.set_anchors_and_offsets_preset(PRESET_TOP_LEFT if tab == "city" else PRESET_FULL_RECT)
 	bg.texture = UI.tex(pic) if ResourceLoader.exists(pic) else UI.tex("res://art/scenes/campaign.jpg")
 	dim.color.a = {"city": 0.0, "heroes": 0.62, "recruit": 0.1, "campaign": 0.2, "world": 1.0}[tab]
 	for b in nav.get_children():
