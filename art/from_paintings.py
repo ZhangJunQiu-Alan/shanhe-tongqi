@@ -82,3 +82,8 @@ if not cut('ornaments',['corner','cap','rule','boss','chest1','chest2','chest3',
 for name,a in (('gear_a',17),('gear_b',33),('gear_c',49)): cut(name,[f'gear{a+i}' for i in range(16)],'gear')
 cut('mapwar',['b_fort','b_keep','b_works','b_depot','b_beacon','b_alarm','b_barricade','b_drum','b_banner','b_ruin','b_convoy','c_bandit','c_caravan','c_shrine','c_ruins','b_watch'],'map',360)
 cut('icons2',['steel','whet','honor','plan','war','pact','book','token','laurel','key','chart','box','hourglass','arrows','ring','cup'],'icons',160)
+
+# 招贤海报：神话水墨、天命大场面
+for f in sorted((A/'posters').glob('h*.png')) if (A/'posters').exists() else []:
+    o=C/f'posters/{f.stem}.jpg'; o.parent.mkdir(exist_ok=True)
+    if not o.exists() or o.stat().st_mtime<f.stat().st_mtime: Image.open(f).convert('RGB').resize((1080,1620),Image.LANCZOS).save(o,quality=90)

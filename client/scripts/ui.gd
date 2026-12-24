@@ -10,7 +10,7 @@ const TEXT := Color("ecdfc8")
 const DIM := Color("a99a82")
 const RED := Color("8a2c22")
 const GREEN := Color("8fa86a")
-const QUALITY := {"凡": Color("8a8373"), "良": Color("7f94a0"), "优": Color("a578b0"), "绝": Color("d29a45")}
+const QUALITY := {"凡": Color("8a8373"), "良": Color("7f94a0"), "优": Color("a578b0"), "绝": Color("d29a45"), "天": Color("cf5f43"), "神": Color("e2dac6")}
 const STATS := ["force", "mind", "guard", "speed"]
 
 func nm(k: String) -> String:
@@ -51,7 +51,7 @@ func _ready() -> void:
 	theme.set_constant("v_separation", "GridContainer", 16)
 	G.player_changed.connect(func(): refresh_modal())
 
-const MARGIN := {"panel": 104, "slab": 28, "slab_hot": 28, "btn": 28, "btn_down": 28, "btn_off": 28, "red": 28, "red_down": 28, "silk": 38, "slip": 16, "tab": 22, "tab_on": 22, "bar": 9, "card_liang": 34, "card_you": 34, "card_jue": 34}
+const MARGIN := {"panel": 104, "slab": 28, "slab_hot": 28, "btn": 28, "btn_down": 28, "btn_off": 28, "red": 28, "red_down": 28, "silk": 38, "slip": 16, "tab": 22, "tab_on": 22, "bar": 9, "card_liang": 34, "card_you": 34, "card_jue": 34, "card_tian": 34, "card_shen": 34}
 
 ## 九宫格材质。pad 为内容边距。
 func skin(id: String, pad := 20) -> StyleBoxTexture:
@@ -70,7 +70,7 @@ func fill(id: String) -> StyleBoxTexture:
 	s.set_expand_margin_all(-3)
 	return s
 
-const QKEY := {"凡": "liang", "良": "liang", "优": "you", "绝": "jue"}
+const QKEY := {"凡": "liang", "良": "liang", "优": "you", "绝": "jue", "天": "tian", "神": "shen"}
 
 func box(bg: Color, edge := EDGE, width := 2, radius := 6, pad := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -274,7 +274,7 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	if ResourceLoader.exists(path):
 		var t := picture(path, Vector2.ZERO)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-		if c.quality == "绝" and not dim:
+		if c.quality in ["绝", "天", "神"] and not dim:
 			t.material = ShaderMaterial.new()
 			t.material.shader = load("res://shaders/flow.gdshader")
 		p.add_child(t)

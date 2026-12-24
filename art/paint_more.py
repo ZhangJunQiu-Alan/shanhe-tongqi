@@ -96,15 +96,37 @@ an imperial capital at dawn after the last battle, gates open, banners lowered, 
     S.append((f'story{n+1}',B,C+t))
 J=sorted([('heroes',*l.split('|')) for l in H.splitlines()],key=lambda j:j[1][:3]!='npc')
 J=[('scenes',n,ref,d) for n,ref,d in S]+[('heroes',n,f'{R}/art/style-test/1-写实厚涂.png',P+d+'. Correct anatomy, five-fingered hands, historically grounded costume of that person\'s own culture') for _,n,d in J]
+# 招贤海报：神话五人为水墨，天命八人为油画大场面。以既有立绘定相貌
+INK='''STYLE: masterful Chinese ink-wash painting (shuimo, xieyi) on plain warm off-white xuan paper: black ink only in five tones, wet pooled washes, dry flying-white brush strokes, splashed ink, large deliberate areas of empty paper; one single restrained accent of cinnabar red. Real brush and paper texture. Not anime, not digital airbrush, no outlines of uniform width. No text, letters, seals, signature, frame or watermark. Keep the person's face, age, beard, costume silhouette and weapon from the attached painting, but a completely new full-figure composition. Do not imitate any existing game's or film's design.'''
+INKS='''h1|Cao Cao on horseback on a bare cliff, seen from slightly below, spear laid across the saddle, cloak torn sideways by wind into long dry brush strokes, a whole army as splashed ink dots far below
+h4|Guan Yu mid-stride swinging the long crescent glaive in one enormous sweeping arc that is itself a single brush stroke across the page, long beard flying, green-robe rendered only in ink, a small red accent in the face
+h7|Zhuge Liang standing small and still with feather fan raised on a high altar, an immense vortex of wind and ink clouds turning around him, robe streaming
+h14|Lü Bu on a leaping red-accented horse, great halberd thrust toward the viewer, long pheasant plumes whipping, ink exploding outward behind him
+h26|Alexander the Great charging on a rearing black horse, xyston lance levelled, short cloak and helmet crest breaking into splashed ink, Macedonian spears as thin dry strokes behind'''
+FATES='''h6|Zhao Yun on a white horse bursting out of a wall of enemy spears at dusk, silver spear in full thrust, a bundled infant tied under his chest armour, dust and torn banners
+h28|Napoleon Bonaparte on a grey horse on a snow ridge above a smoking battlefield at sunrise, pointing forward, greatcoat blowing, columns of infantry far below
+h8|Zhou Yu on the prow of a warship, sword drawn, turning back over his shoulder, an entire fleet burning across the river behind him
+h25|Oda Nobunaga standing before a burning temple hall at night, black Japanese armour and western cloak, sword lowered, embers and smoke, matchlock gunners as silhouettes
+h37|Sima Yi emerging from heavy fog in an empty city gate, turning his head like a wolf, hooded cloak, a long line of dim black riders behind him
+h27|Julius Caesar wading his horse across a dark river at dawn at the head of legion standards, crimson cloak trailing in water, resolute
+h73|Genghis Khan on a steppe horse at the crest of a hill, bow in hand, ten thousand riders and dust filling the plain behind under a huge storm sky
+h30|Hannibal on the edge of an alpine snow pass, one eye scarred, one arm pointing down to Italy, war elephants struggling through blowing snow behind him'''
+POSTER="Portrait 2:3 full-bleed cinematic key-art poster, one hero in extreme dynamic pose with strong foreshortening, large, face clear in the upper half, hands and weapon anatomically correct; lower quarter falls into dark simple tone. Scene: "
+def ref(n): f=f'{R}/art/heroes/{n}.png'; return f if os.path.exists(f) else f'{R}/art/style-test/1-写实厚涂.png'
+def posters():
+    for l in INKS.splitlines(): n,d=l.split('|'); yield 'posters',n,ref(n),'Portrait 2:3 image. '+d+'. '+INK
+    for l in FATES.splitlines(): n,d=l.split('|'); yield 'posters',n,ref(n),POSTER+d+'. Keep the face, age, beard and costume identity of the attached painting'
+J=list(posters())+J
 def go(j):
     d,n,ref,desc=j; out=f'{R}/art/{d}/{n}.png'
     if os.path.exists(out): return n,'exists'
-    pr=f"Use your built-in image generation tool to generate exactly ONE image at the highest quality, using the attached image only as the reference for painting style, palette and light. Do not draw it with code.\n{desc}.\n{STYLE}\nThen copy the final image to ./{n}.png in the current directory, verify it exists, and create no other files."
+    style='' if INK in desc else STYLE; key=f'{d}_{n}' if d=='posters' else n
+    pr=f"Use your built-in image generation tool to generate exactly ONE image at the highest quality, {"using the attached painting only as the reference for the person" if style=="" else "using the attached image only as the reference for painting style, palette and light"}{" and the person" if d=="posters" and style else ""}. Do not draw it with code.\n{desc}.\n{style}\nThen copy the final image to ./{n}.png in the current directory, verify it exists, and create no other files."
     for t in range(2):
-        try: subprocess.run(['codex','exec','--skip-git-repo-check','-C',f'{R}/art/{d}','-s','workspace-write','-i',ref,'-o',f'{W}/{n}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{n}.log','w'),stderr=subprocess.STDOUT,timeout=700)
+        try: subprocess.run(['codex','exec','--skip-git-repo-check','-C',f'{R}/art/{d}','-s','workspace-write','-i',ref,'-o',f'{W}/{key}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{key}.log','w'),stderr=subprocess.STDOUT,timeout=700)
         except subprocess.TimeoutExpired: pass
         if os.path.exists(out): return n,'ok'
-        if 'usage limit' in open(f'{W}/{n}.log').read()[-600:]: return n,'LIMIT'
+        if 'usage limit' in open(f'{W}/{key}.log').read()[-600:]: return n,'LIMIT'
     return n,'FAILED'
 with cf.ThreadPoolExecutor(int(sys.argv[1]) if len(sys.argv)>1 else 11) as ex:
     for r in ex.map(go,J): print(*r,flush=True)

@@ -25,7 +25,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | legend.fight / tower.fight | legendId, teamId / teamId | report, rewards, stars?, tactic?, player |
 | arena.info / arena.fight / arena.claim | - / rank, rivalId, teamId / - | … |
 | week.claim / pass.claim / shop.buy | id / - / wareId | rewards, player |
-| recruit.draw | count(1/10), free? | results[], player |
+| recruit.draw | count(1/10), free? | results[]（heroId, quality, duplicate, stars, shards）, player |
 | team.save | teamId, heroIds[3], formation, troops[3] | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
 | tech.research | techId | player |

@@ -192,7 +192,7 @@ func hero(id: String) -> void:
 	var page := UI.modal(c.name, func(b):
 		var own: bool = G.player.heroes.has(id)
 		var h: Dictionary = G.player.heroes.get(id, {})
-		b.add_child(UI.label("%s  %s  统御 %d" % [c.quality, G.get_cfg("troops", c.troop).name, int(c.command)], 32, UI.QUALITY[c.quality]))
+		b.add_child(UI.label("%s  %s  统御 %d" % [G.rank(c.quality), G.get_cfg("troops", c.troop).name, int(c.command)], 32, UI.QUALITY[c.quality]))
 		var r := UI.row(b)
 		for k in UI.STATS:
 			var grow := 0
@@ -209,6 +209,13 @@ func hero(id: String) -> void:
 		var tale := UI.card(b)
 		tale.add_child(UI.label("“%s”" % c.line, 32, UI.BRONZE, true))
 		tale.add_child(UI.label(c.bio, 28, UI.DIM, true))
+		if own:
+			b.add_child(UI.button("重看海报", func():
+				var p := Poster.new()
+				p.hero = id
+				p.z_index = 60
+				main.add_child(p)
+				p.run()))
 		if not own:
 			b.add_child(UI.label("可在招贤馆结识", 28, UI.DIM))
 			return
@@ -216,9 +223,8 @@ func hero(id: String) -> void:
 		var cost := int(h.level) * int(G.cfg.rules.levelXp)
 		_grow(b, "等级 %d / %d" % [int(h.level), top], "赛季内有效。耗阅历 %d（有 %s）" % [cost, UI.num(G.have("xp"))], "升级", "hero.levelup", id, int(h.level) < top and G.have("xp") >= cost)
 		var n := int(h.stars) + 1
-		var used := mini(n, int(h.copies))
-		var shards := int(G.cfg.rules.starShards) * (n - used)
-		_grow(b, "%s 星级" % ("★".repeat(int(h.stars)) + "☆".repeat(5 - int(h.stars))), "耗专属将印 %d、通用将魂 %d（有 %d）。本季生效上限 %d 星" % [used, shards, G.have("shards"), int(G.season.starCap)], "升星", "hero.starup", id, int(h.stars) < 5 and G.have("shards") >= shards)
+		var shards := int(G.cfg.rules.starShards) * n
+		_grow(b, "%s 星级" % ("★".repeat(int(h.stars)) + "☆".repeat(5 - int(h.stars))), "再次招到即升一星，也可耗将魂 %d（有 %d）。本季生效上限 %d 星" % [shards, G.have("shards"), int(G.season.starCap)], "升星", "hero.starup", id, int(h.stars) < 5 and G.have("shards") >= shards)
 		var el := int(G.cfg.rules.cultivationElixir) + int(h.cultivation)
 		_grow(b, "修为 %d" % int(h.cultivation), "长期养成，跨赛季保留。耗砺心丹 %d（有 %d）。本季生效上限 %d" % [el, G.have("elixir"), int(G.season.cultivationCap)], "修行", "hero.cultivate", id, G.have("elixir") >= el)
 		_road(b, id, h)

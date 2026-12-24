@@ -11,11 +11,11 @@ const taught=(i:number)=>'skill'+(i<16?i+37:i+rows.length+1)
 export const heroes=rows.map((r,i)=>{
   const [bio,bioEn,line,lineEn]=bios.get(r[0])??[]
   if(!lineEn)throw new Error('缺少小传 '+r[0])
-  return {id:'h'+(i+1),name:t(r[0],r[1]),camp:r[2],quality:r[3],command:2+['良','优','绝'].indexOf(r[3]),troop:r[4],
+  return {id:'h'+(i+1),name:t(r[0],r[1]),camp:r[2],quality:r[3],command:({良:2,优:3} as Record<string,number>)[r[3]]??4,troop:r[4],
     force:+r[5],mind:+r[6],guard:+r[7],speed:+r[8],tacticId:own(i),bio:t(bio,bioEn),line:t(line,lineEn)}
 })
 export const tactics=[
-  ...rows.map((r,i)=>tactic(own(i),r[9],r[10],r[11] as 'force',+r[12],+r[13],r[14],{exclusive:true,grade:r[3]})),
+  ...rows.map((r,i)=>tactic(own(i),r[9],r[10],r[11] as 'force',+r[12],+r[13],r[14],{exclusive:true,grade:'天神'.includes(r[3])?'绝':r[3]})),
   ...general.split('\n').map((l,i)=>{const r=l.split('|');return tactic(taught(i),r[0],r[1],r[2] as 'force',+r[3],+r[4],r[5],{exclusive:false,grade:r[6],mode:r[7],source:r[8]})})
 ].sort((a,b)=>+a.id.slice(5)-+b.id.slice(5))
 export const id=(names:string)=>names.split(' ').map(n=>{

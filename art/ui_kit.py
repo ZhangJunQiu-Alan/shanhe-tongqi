@@ -80,7 +80,7 @@ plate('tab_on',360,112,(120,34,26),(198,154,88),72,cut=12,rim=2,light=.2,amp=.4)
 plate('bar',96,40,(18,13,10),OLD,81,cut=6,rim=2,line=False,shadow=False)
 for n,c in {'fill_gold':(176,128,58),'fill_red':(150,46,34),'fill_green':(108,128,66),'fill_blue':(74,104,118)}.items():
     g=grain(256,24,90); Image.fromarray(fill(c,g,.4,.35).astype('uint8')).save(OUT/f'{n}.png')
-for q,c in {'liang':(108,126,134),'you':(120,80,132),'jue':(196,142,64)}.items():
+for q,c in {'liang':(108,126,134),'you':(120,80,132),'jue':(196,142,64),'tian':(206,84,58),'shen':(226,220,204)}.items():
     plate(f'card_{q}',288,400,(26,20,16),c,100+len(q),cut=16,rim=5)
 # 朱砂印泥
 def seal(n):

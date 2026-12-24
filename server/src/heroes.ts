@@ -4,26 +4,35 @@ import {newHero,type Realm,type Player,type Team} from './model.ts'
 import {need,effect,pay,record} from './economy.ts'
 import {gear,talent,wear} from './gear.ts'
 
+// roll 取 0–999。先看运气，再看保底：保底只抬到该品，不顶替更高的手气
+const ranks=cfg.gacha.ranks.map(r=>r.id)
 export function rarity(pity:Amounts,roll:number){
- const {rates,pity:limits}=cfg.gacha
- const top=pity.绝+1>=limits.绝||roll<rates.绝
- const middle=pity.优+1>=limits.优||roll<rates.绝+rates.优
- pity.绝=top?0:pity.绝+1
- pity.优=top||middle?0:pity.优+1
- return top?'绝':middle?'优':'良'
+ const {rates,pity:limits}=cfg.gacha as {rates:Amounts,pity:Amounts}
+ let rank=0,edge=0
+ for(let i=ranks.length-1;i>0;i--){
+  edge+=Math.round(rates[ranks[i]]*10)
+  if(roll<edge){rank=i;break}
+ }
+ for(const q in limits)if((pity[q]??0)+1>=limits[q])rank=Math.max(rank,ranks.indexOf(q))
+ for(const q in limits)pity[q]=rank>=ranks.indexOf(q)?0:(pity[q]??0)+1
+ return ranks[rank]
 }
+export const fated=(week:number)=>cfg.gacha.fated[week%cfg.gacha.fated.length]
 function draw(p:Player,d:Data){
  const n=integer(d.count)
  check((n===1||n===10)&&(d.free===undefined||typeof d.free==='boolean'))
  if(d.free){check(n===1&&!p.freeUsed,'今日免费招募已用或次数不符');p.freeUsed=true}
  else pay(p,{tokens:n===1?cfg.gacha.single:cfg.gacha.ten})
  const results=Array.from({length:n},()=>{
-  const quality=rarity(p.pity,randomInt(100))
-  const pool=cfg.heroes.filter(h=>h.quality===quality)
-  const heroId=pool[randomInt(pool.length)].id,duplicate=!!p.heroes[heroId]
-  if(duplicate)p.heroes[heroId].copies++
-  else p.heroes[heroId]=newHero()
-  return {heroId,quality,duplicate}
+  const quality=rarity(p.pity,randomInt(1000))
+  const pool=quality==='天'?fated(p.week):cfg.heroes.filter(h=>h.quality===quality).map(h=>h.id)
+  const heroId=pool[randomInt(pool.length)],old=p.heroes[heroId]
+  if(!old){p.heroes[heroId]=newHero();return {heroId,quality,duplicate:false,stars:0,shards:0}}
+  // 重逢即升星；星满化为将魂
+  if(old.stars<cfg.rules.starCap){old.stars++;record(p,'star');return {heroId,quality,duplicate:true,stars:old.stars,shards:0}}
+  const shards=cfg.gacha.overflow[quality]
+  p.items.shards+=shards
+  return {heroId,quality,duplicate:true,stars:old.stars,shards}
  })
  p.items.xp+=effect(p,'hall').drawXp*n
  record(p,'draw',n)
@@ -77,8 +86,7 @@ export function heroes(p:Player,w:Realm,type:string,d:Data){
    pay(p,{xp:hero.level*cfg.rules.levelXp});hero.level++;record(p,'level');break
   case 'hero.starup':{
    check(hero.stars<cfg.rules.starCap,'已满星')
-   const n=hero.stars+1,used=Math.min(n,hero.copies)
-   pay(p,{shards:cfg.rules.starShards*(n-used)});hero.copies-=used;hero.stars++;record(p,'star');break
+   pay(p,{shards:cfg.rules.starShards*(hero.stars+1)});hero.stars++;record(p,'star');break
   }
   case 'hero.cultivate':
    check(hero.cultivation<cfg.rules.cultivationCap,'修为已满')

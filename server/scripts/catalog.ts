@@ -202,7 +202,11 @@ const daily={
   chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:{tokens:i,elixir:3*i,speedups:2*i}})),
   sign:range(7,i=>({id:'day'+i,rewards:{tokens:i,shards:5*i,elixir:3*i}}))
 }
-const gacha={rates:{良:75,优:22,绝:3},pity:{优:10,绝:60},dailyFree:1,single:1,ten:10}
+// 五品：良才、英杰、绝世、天命（按周轮值）、神话。概率以百分计，精确到千分之一
+const gacha={rates:{良:72,优:22,绝:4,天:1.2,神:.8},pity:{优:10,绝:40,神:200},dailyFree:1,single:1,ten:10,
+  ranks:names('良才=Worthy|英杰=Elite|绝世=Peerless|天命=Fated|神话=Mythic').map((name,i)=>({id:'良优绝天神'[i],name})),
+  fated:['赵云 拿破仑','周瑜 织田信长','司马懿 凯撒','成吉思汗 汉尼拔'].map(named),
+  overflow:{良:10,优:20,绝:60,天:90,神:120} as Record<string,number>}
 const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
   starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:names('仓廪有余=Full Granaries|连营互保=Linked Camps|合刃齐攻=Blades Together|轻车熟路=Well-Known Roads|百工攻城=Siegecraft').map((name,i)=>({id:words('harvest guard force march siege')[i],name,bonus:4,maxLevel:10})),cityBonus:3,
   places:[[1,60],[2,45],[3,35],[10,20],[1000,8]].map(([rank,tokens])=>({rank,tokens}))}

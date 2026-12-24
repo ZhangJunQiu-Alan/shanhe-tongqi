@@ -3,9 +3,9 @@ import type {Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
 export const uid=()=>randomUUID()
 export type Team={teamId:string,heroIds:string[],troops:number[],formation:string}
-export type Hero={level:number,stars:number,cultivation:number,copies:number,skills:string[],equipment:(string|null)[],talents:Amounts}
+export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts}
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
-export const newHero=():Hero=>({level:1,stars:0,cultivation:0,copies:0,skills:[],equipment:[null,null,null,null],talents:{}})
+export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
 export type Job={id:string,kind:'build'|'train'|'heal'|'research',target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
 export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number}
 export type Player={
@@ -49,6 +49,12 @@ export const weekOf=(w:Realm,t:number)=>Math.floor((dayOf(w,t)-1)/7)
 // 旧存档补齐新字段
 export function refit(p:Player,w:Realm){
  const old=p as Partial<Player>
+ // 旧制将印折成星级，余数化为将魂
+ for(const h of values(p.heroes) as (Hero&{copies?:number})[]){
+  const rise=Math.min(h.copies??0,cfg.rules.starCap-h.stars)
+  h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
+ }
+ p.pity.神??=0
  if(old.library&&typeof p.eventClaimed==='number')return p
  p.library=[...new Set([...openTactics(),...values(p.heroes).flatMap(h=>h.skills)])]
  p.tower??=0;p.legends??={};p.week??=weekOf(w,p.updatedAt);p.weekly??={};p.weekClaimed??=[];p.pass??={points:0,claimed:0};p.bought??={}
@@ -82,7 +88,7 @@ export function newPlayer(w:Realm,t:number):Player{
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),
- heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:0,绝:0},
+ heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:0,绝:0,神:0},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},

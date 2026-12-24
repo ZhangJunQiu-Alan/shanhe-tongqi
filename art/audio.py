@@ -47,6 +47,16 @@ save('reward',room(mix(1.9,(0,drum(80,.6,.5)),*[(.05+i*.07,pluck(N(7+k),1.4,.9,.
 save('draw',room(mix(1.5,(0,swish(1.1,200,4200,.8)),(.0,drum(48,1.2,.6)),(1.05,drum(72,.45,1)))),.7)
 save('reveal',room(mix(1.2,(0,drum(66,.8)),(.02,pluck(N(5),1.1,.7,.7)))),.65)
 save('legend',room(mix(3.4,(0,drum(46,1.6)),(.0,bell(196,3.2,.8)),(.25,drum(58,1,.7)),*[(.3+i*.09,pluck(N(5+k),2.4,.9,.5)) for i,k in enumerate([0,2,3,5,7])],(.8,bell(784,2.4,.35)))),.85)
+# 招贤：引弓、天象、海报、升星、墨
+def creak(d): t=T(d); return filt(R.normal(size=len(t))*(R.random(len(t))>.992),[300,1500],'band')*np.linspace(.3,1,len(t))
+def riser(d,a,b): t=T(d); f=a*(b/a)**(t/d); return np.sin(2*np.pi*np.cumsum(f)/SR)*(t/d)**2
+save('nock',room(mix(1.0,(0,creak(.85)/.4),(0,swish(.8,120,700,.35)))),.4)
+save('omen',room(mix(2.6,(0,swish(1.0,300,5200,.8)),(.0,riser(1.0,55,165)*.5),(1.0,drum(42,1.5,1)),(1.0,bell(147,1.6,.6)),(1.02,swish(.8,3800,500,.5)))),.8)
+save('poster',room(mix(1.8,(0,swish(.34,400,4200,.8)),(.2,drum(60,.9,.9)),(.24,pluck(N(5),1.5,.8,.6)),(.33,pluck(N(8),1.4,.8,.5)))),.65)
+save('fate',room(mix(4.6,(0,riser(1.25,48,196)*.6),(0,filt(R.normal(size=int(1.25*SR)),[200,900],'band')*np.linspace(0,1,int(1.25*SR))**2*1.6),(1.25,drum(40,1.9,1.1)),(1.25,bell(110,3.2,.9)),(1.3,drum(55,1.2,.7)),*[(1.4+i*.1,pluck(N(5+k),2.6,.9,.5)) for i,k in enumerate([0,2,3,5,7,8])],(2.05,bell(880,2.4,.4)),(2.2,bell(1174,2.2,.25))),.35),.88)
+def drop(f): t=T(.5); return np.sin(2*np.pi*f*(t+.9*np.exp(-t*30)/30))*np.exp(-t*16)
+save('inkfall',room(mix(5.4,(0,drop(520)*.8),(.06,drum(38,2,.9)),(.7,filt(R.normal(size=int(1.4*SR)),[250,2200],'band')*np.sin(np.pi*np.linspace(0,1,int(1.4*SR)))**2*.8),*[(at,pluck(f,3.2,.35,a)) for at,f,a in ((.9,73.4,.9),(1.5,110,.7),(2.0,146.8,.7),(2.35,196,.6),(2.6,220,.6))],(2.75,drum(44,1.8,1)),(2.75,bell(98,2.6,.6)),(3.2,pluck(293.7,2.2,.5,.5)),(3.6,pluck(220,1.8,.4,.4))),.45),.85)
+save('star',room(mix(1.7,(0,swish(.22,900,5200,.5)),(.2,drum(84,.5,.8)),(.2,bell(988,1.4,.6)),(.27,bell(1480,1.2,.35)),(.24,pluck(N(10),1.2,.9,.5)))),.65)
 save('march',room(mix(1.4,(0,drum(80,.5)),(.28,drum(80,.5,.7)),(.42,drum(80,.5,.7)),(.7,drum(64,.7)))),.7)
 save('win',room(mix(3.2,*[(i*.16,drum(70+i*4,.6,.8)) for i in range(4)],(.66,bell(294,2.4,.7)),*[(.66+i*.1,pluck(N(5+k),2.2,.9,.6)) for i,k in enumerate([0,3,5,7])])),.8)
 save('lose',room(mix(2.8,(0,drum(48,1.5)),(.1,pluck(N(3),2.4,.3)),(.7,pluck(N(1),2.2,.3,.9)),(1.3,pluck(N(0)/2,1.5,.2)))),.7)

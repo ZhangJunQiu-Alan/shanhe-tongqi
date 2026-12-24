@@ -232,6 +232,10 @@ func _index(c: Dictionary) -> void:
 		index[kind] = m
 
 # ---- 便捷读取 ----
+## 品第之名：良才、英杰、绝世、天命、神话。
+func rank(q: String) -> String:
+	return find(cfg.gacha.ranks, q).name
+
 func get_cfg(kind: String, id) -> Dictionary:
 	return index[kind].get(id, {})
 

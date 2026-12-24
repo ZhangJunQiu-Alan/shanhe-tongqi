@@ -1,111 +1,152 @@
 extends Control
-## 揭牌仪式：牌背落案，逐张翻开；绝品暂停节奏，全屏展示。
+## 招贤揭晓：引弓问天 → 逐位登场（初见展海报，重逢即升星）→ 合列。
+const ORDER := ["良", "优", "绝", "天", "神"]
 var results: Array = []
 var _skip := false
 var _tapped := false
+var _omen: Omen
+var _button: Button
 
 func _ready() -> void:
 	z_index = 50
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.022, 0.016, 0)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(shade)
-	create_tween().tween_property(shade, "color:a", 0.86, 0.3)
-	gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.pressed:
-			_tapped = true)
-	await get_tree().process_frame
+	var back := UI.picture("res://art/scenes/hall.jpg", Vector2.ZERO)
+	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	back.modulate = Color(0.36, 0.31, 0.27)
+	add_child(back)
 	_run()
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		_tapped = true
 
 func _rest(t: float) -> void:
 	var left := t
-	while left > 0 and not _skip and is_inside_tree():
+	while left > 0 and not _skip and not _tapped and is_inside_tree():
 		await get_tree().process_frame
 		left -= get_process_delta_time()
 
-func _run() -> void:
-	Sfx.play("draw", 0)
-	var n := results.size()
-	var cs := Vector2(520, 760) if n == 1 else Vector2(300, 408)
-	var cols := 1 if n == 1 else 3
-	var rows := ceili(float(n) / cols)
-	if n > 9:
-		cs = Vector2(262, 372)
-	var gap := Vector2(cs.x + 26, cs.y + 22)
-	var top := size.y * 0.47 - gap.y * (rows - 1) / 2.0
-	var cards := []
-	for i in n:
-		var r := i / cols
-		var inrow := mini(cols, n - r * cols)
-		var at := Vector2(size.x / 2 + (i % cols - (inrow - 1) / 2.0) * gap.x, top + r * gap.y)
-		var c := Control.new()
-		c.size = cs
-		c.pivot_offset = cs / 2
-		c.position = Vector2(size.x / 2, size.y + cs.y) - cs / 2
-		c.rotation = randf_range(-0.5, 0.5)
-		var back := Panel.new()
-		back.add_theme_stylebox_override("panel", UI.skin("red", 0))
-		back.size = cs
-		c.add_child(back)
-		var mark := UI.title("贤", int(cs.x * 0.42), Color("d8b06a"))
-		mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		mark.size = cs
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		back.add_child(mark)
-		add_child(c)
-		cards.append(c)
-		var t := c.create_tween().set_parallel()
-		t.tween_property(c, "position", at - cs / 2, 0.42).set_delay(i * 0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.tween_property(c, "rotation", 0.0, 0.42).set_delay(i * 0.05)
-	var b := UI.button("全部揭开", func(): _skip = true)
-	b.position = Vector2(size.x / 2 - 130, size.y - 190)
-	b.custom_minimum_size = Vector2(260, 96)
-	add_child(b)
-	b.visible = n > 1
-	await _rest(0.6 + n * 0.05)
-	for i in n:
-		await _flip(cards[i], results[i], cs)
-		await _rest(0.14)
-	b.visible = false
-	var done := UI.button("收入麾下", func():
-		var t := create_tween()
-		t.tween_property(self, "modulate:a", 0.0, 0.2)
-		t.tween_callback(queue_free), true)
-	done.custom_minimum_size = Vector2(360, 116)
-	done.position = Vector2(size.x / 2 - 180, size.y - 210)
-	add_child(done)
+func _rank(r: Dictionary) -> int:
+	return ORDER.find(r.quality)
 
-func _flip(c: Control, r: Dictionary, cs: Vector2) -> void:
+func _run() -> void:
+	var top: Dictionary = results.reduce(func(a, b): return b if _rank(b) > _rank(a) else a)
+	_omen = Omen.new()
+	_omen.best = top.quality
+	_omen.fresh = results.any(func(r): return not r.duplicate)
+	add_child(_omen)
+	_button = UI.button("跳过", func():
+		_skip = true
+		if is_instance_valid(_omen):
+			_omen.skip = true)
+	_button.custom_minimum_size = Vector2(150, 76)
+	_button.position = Vector2(size.x - 186, get_parent().insets().x + 30 if get_parent().has_method("insets") else 60.0)
+	_button.z_index = 5
+	add_child(_button)
+	await _omen.run()
 	if not is_inside_tree():
 		return
-	var top: bool = r.quality == "绝"
-	var centre := c.position + cs / 2
-	if top and not _skip:
-		# 绝品：先蓄势
-		var g := _glow(centre, UI.QUALITY["绝"], cs.x * 3.2)
-		c.create_tween().tween_property(c, "scale", Vector2.ONE * 1.1, 0.45)
-		await _rest(0.5)
-		g.create_tween().tween_property(g, "modulate:a", 0.35, 0.6)
-	if not _skip:
-		var t := c.create_tween()
-		t.tween_property(c, "scale:x", 0.0, 0.1).set_ease(Tween.EASE_IN)
-		await t.finished
-	UI.clear(c)
-	c.add_child(UI.hero_card(r.heroId, cs, "将印 +1" if r.duplicate else "新结识"))
-	Sfx.play("legend" if top else "reveal", 0.02)
-	Sfx.buzz(60 if top else 15)
-	c.scale = Vector2(0.0, 1.0)
-	c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if r.quality != "良":
-		UI.sparks(centre, UI.QUALITY[r.quality].lightened(0.3), 46 if top else 18)
-	if top:
-		await _show(r)
+	var veil := _omen
+	veil.create_tween().tween_property(veil, "modulate:a", 0.0, 0.25)
+	get_tree().create_timer(0.3).timeout.connect(func():
+		if is_instance_valid(veil):
+			veil.queue_free())
+	for i in results.size():
+		var r: Dictionary = results[i]
+		# 跳过只略去寻常，初见的绝世以上仍要登场
+		if _skip and (r.duplicate or _rank(r) < 2):
+			continue
+		if not is_inside_tree():
+			return
+		_tapped = false
+		if r.duplicate:
+			await _rise(r)
+		else:
+			_button.visible = false
+			var p := Poster.new()
+			p.hero = r.heroId
+			p.auto = 0.0 if _rank(r) >= 2 or results.size() == 1 else 1.5
+			add_child(p)
+			await p.run()
+			if is_instance_valid(_button):
+				_button.visible = not _skip
+	if is_inside_tree():
+		_button.visible = false
+		_all()
 
-func _glow(at: Vector2, color: Color, w: float) -> TextureRect:
+## 重逢：旧将现身，新星落印。
+func _rise(r: Dictionary) -> void:
+	_tapped = false
+	var rank := _rank(r)
+	var tone: Color = UI.QUALITY[r.quality]
+	var v := Control.new()
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(v)
+	move_child(v, _button.get_index())
+	var mid := Vector2(size.x / 2, size.y * 0.42)
+	if rank >= 2:
+		_glow(v, mid, tone.lightened(0.2), size.x * (1.5 + rank * 0.25))
+	var cs := Vector2(560, 820)
+	var c := UI.hero_card(r.heroId, cs)
+	c.size = cs
+	c.pivot_offset = cs / 2
+	c.position = mid - cs / 2
+	v.add_child(c)
+	c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.26).from(Vector2(0.0, 1.06)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Sfx.play("reveal", 0.03, -2.0)
+	var full := int(r.shards) > 0
+	var stars := int(r.stars)
+	var cap := int(G.cfg.rules.starCap)
+	var gap := 108.0
+	var row := Vector2(size.x / 2 - (cap - 1) * gap / 2, mid.y + cs.y / 2 + 100)
+	var last: TextureRect
+	for i in cap:
+		var s := UI.picture("res://art/orn/%s.png" % ("star" if i < stars - (0 if full else 1) else "star_off"), Vector2.ZERO)
+		s.size = Vector2(92, 92)
+		s.pivot_offset = s.size / 2
+		s.position = row + Vector2(i * gap, 0) - s.size / 2
+		v.add_child(s)
+	await _rest(0.34)
+	if not is_inside_tree():
+		return
+	if not full:
+		last = UI.picture("res://art/orn/star.png", Vector2.ZERO)
+		last.size = Vector2(92, 92)
+		last.pivot_offset = last.size / 2
+		var at := row + Vector2((stars - 1) * gap, 0)
+		last.position = at - last.size / 2
+		v.add_child(last)
+		var t := last.create_tween().set_parallel()
+		t.tween_property(last, "scale", Vector2.ONE * 1.12, 0.2).from(Vector2.ONE * 5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(last, "rotation", 0.0, 0.2).from(-1.6)
+		t.tween_property(last, "modulate:a", 1.0, 0.1).from(0.0)
+		t.chain().tween_property(last, "scale", Vector2.ONE, 0.16)
+		Sfx.play("star", 0.03)
+		await _rest(0.2)
+		if not is_inside_tree():
+			return
+		UI.sparks(at, tone.lightened(0.3), 22 + rank * 14)
+		Sfx.buzz(20 + rank * 15)
+		c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.35).from(Color(1.9, 1.75, 1.5))
+	else:
+		Sfx.play("coin", 0.03)
+	var l := UI.title("已满星 · 化为将魂 +%d" % int(r.shards) if full else "升星  %d → %d" % [stars - 1, stars], 50, Color("f3dfae"))
+	l.size = Vector2(size.x, 70)
+	l.position = Vector2(0, row.y + 80)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.2).from(0.0)
+	_tapped = false
+	await _rest([0.55, 0.65, 1.3, 1.7, 2.0][rank])
+	if is_inside_tree():
+		var t := v.create_tween()
+		t.tween_property(v, "modulate:a", 0.0, 0.12)
+		t.tween_callback(v.queue_free)
+		await t.finished
+
+func _glow(on: Control, at: Vector2, color: Color, w: float) -> void:
 	var g := TextureRect.new()
 	g.texture = load("res://art/ui/rays.png")
 	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -114,50 +155,39 @@ func _glow(at: Vector2, color: Color, w: float) -> TextureRect:
 	g.position = at - g.size / 2
 	g.modulate = Color(color, 0)
 	g.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(g)
-	move_child(g, 1)
-	g.create_tween().tween_property(g, "modulate:a", 0.8, 0.4)
+	on.add_child(g)
+	g.create_tween().tween_property(g, "modulate:a", 0.8, 0.3)
 	g.create_tween().set_loops().tween_property(g, "rotation", TAU, 40).from(0.0)
-	return g
 
-func _show(r: Dictionary) -> void:
-	var c := G.get_cfg("heroes", r.heroId)
-	var v := Control.new()
-	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	v.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(v)
-	var dark := ColorRect.new()
-	dark.color = Color(0.04, 0.028, 0.02)
-	dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	dark.mouse_filter = MOUSE_FILTER_IGNORE
-	v.add_child(dark)
-	var pic := UI.picture("res://art/heroes/%s.jpg" % r.heroId, Vector2.ZERO)
-	pic.size = size
-	pic.pivot_offset = size / 2
-	v.add_child(pic)
-	pic.create_tween().tween_property(pic, "scale", Vector2.ONE, 1.4).from(Vector2.ONE * 1.18).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	var ink := UI.picture("res://art/ui/ink.png", Vector2.ZERO)
-	ink.stretch_mode = TextureRect.STRETCH_SCALE
-	ink.size = Vector2(size.x * 1.1, 420)
-	ink.position = Vector2(-size.x * 1.2, size.y * 0.68)
-	v.add_child(ink)
-	ink.create_tween().tween_property(ink, "position:x", -30.0, 0.4).set_delay(0.2).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	var nm := UI.title(c.name, 128 if c.name.length() < 4 else 96, Color("f3dfae"))
-	nm.position = Vector2(70, size.y * 0.68 + 90)
-	v.add_child(nm)
-	var tactic := UI.label("绝  ·  专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name, 38, UI.QUALITY["绝"])
-	tactic.position = Vector2(76, size.y * 0.68 + 262)
-	v.add_child(tactic)
-	for x in [nm, tactic]:
-		x.create_tween().tween_property(x, "modulate:a", 1.0, 0.35).from(0.0).set_delay(0.5)
-	UI.motes(v, Color(1, 0.75, 0.4, 0.8), 40, 130)
-	_tapped = false
-	var left := 2.6
-	await get_tree().create_timer(0.8).timeout
-	while left > 0 and not _tapped and is_inside_tree():
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-	var t := v.create_tween()
-	t.tween_property(v, "modulate:a", 0.0, 0.25)
-	t.tween_callback(v.queue_free)
-	await t.finished
+## 合列：此番所得，一览无余。
+func _all() -> void:
+	var n := results.size()
+	var cs := Vector2(520, 760) if n == 1 else Vector2(262, 372)
+	var cols := 1 if n == 1 else 3
+	var rows := ceili(float(n) / cols)
+	var gap := Vector2(cs.x + 26, cs.y + 22)
+	var top := size.y * 0.47 - gap.y * (rows - 1) / 2.0
+	for i in n:
+		var r: Dictionary = results[i]
+		var row := i / cols
+		var inrow := mini(cols, n - row * cols)
+		var at := Vector2(size.x / 2 + (i % cols - (inrow - 1) / 2.0) * gap.x, top + row * gap.y)
+		if _rank(r) >= 2:
+			_glow(self, at, UI.QUALITY[r.quality], cs.x * 1.9)
+		var c := UI.hero_card(r.heroId, cs, "新结识" if not r.duplicate else "将魂 +%d" % int(r.shards) if int(r.shards) else "★".repeat(int(r.stars)))
+		c.size = cs
+		c.pivot_offset = cs / 2
+		c.position = at - cs / 2
+		add_child(c)
+		var t := c.create_tween().set_parallel()
+		c.modulate.a = 0
+		t.tween_property(c, "modulate:a", 1.0, 0.16).set_delay(i * 0.045)
+		t.tween_property(c, "scale", Vector2.ONE, 0.26).from(Vector2.ONE * 1.25).set_delay(i * 0.045).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Sfx.play("draw", 0.0, -5.0)
+	var done := UI.button("收入麾下", func():
+		var t := create_tween()
+		t.tween_property(self, "modulate:a", 0.0, 0.2)
+		t.tween_callback(queue_free), true)
+	done.custom_minimum_size = Vector2(360, 116)
+	done.position = Vector2(size.x / 2 - 180, size.y - 210)
+	add_child(done)

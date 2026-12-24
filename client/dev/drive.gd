@@ -18,6 +18,8 @@ func reveal_skip() -> void:
 	for c in main.get_children():
 		if c.get("results") != null:
 			c._skip = true
+			if is_instance_valid(c._omen):
+				c._omen.skip = true
 
 func reveal_close() -> void:
 	for c in main.get_children():
@@ -55,7 +57,9 @@ func _ready() -> void:
 	await shot("招贤")
 	await main.screen._recruit(10, false)
 	await wait(1.0)
-	await shot("发牌")
+	await shot("引弓")
+	await wait(6.0)
+	await shot("登场")
 	reveal_skip()
 	await wait(4.0)
 	await shot("十连")

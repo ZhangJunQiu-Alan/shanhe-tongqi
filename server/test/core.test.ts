@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
 import {army,battle,counter} from '../src/battle.ts'
-import {rarity} from '../src/heroes.ts'
+import {fated,rarity} from '../src/heroes.ts'
 import {setup,team} from './support.ts'
 import {index,point} from '../src/hex.ts'
 import {catalog} from '../scripts/catalog.ts'
@@ -39,13 +39,33 @@ test('combat is deterministic and honors counters, morale, casualties',()=>{
   assert.equal(counter(a,b),1.15);assert.equal(counter(b,a),1)
  }
 })
-test('base probabilities over all RNG buckets, guaranteed tenth and sixtieth',()=>{
- const counts:Record<string,number>={优:0,绝:0,良:0}
- for(let roll=0;roll<100;roll++)counts[rarity({优:0,绝:0},roll)]++
- assert.deepEqual(counts,cfg.gacha.rates)
- const pity={优:0,绝:0}
- for(let i=1;i<=60;i++)assert.equal(rarity(pity,99),i===60?'绝':i%10?'良':'优')
- assert.deepEqual(pity,{优:0,绝:0})
+test('公示概率与逐点统计一致；十、四十、二百次保底',()=>{
+ const counts:Record<string,number>={良:0,优:0,绝:0,天:0,神:0}
+ for(let roll=0;roll<1000;roll++)counts[rarity({},roll)]+=.1
+ for(const [q,n] of Object.entries(cfg.gacha.rates))assert.ok(Math.abs(counts[q]-n)<1e-6,q)
+ const pity={优:0,绝:0,神:0}
+ for(let i=1;i<=200;i++)assert.equal(rarity(pity,999),i===200?'神':i%40===0?'绝':i%10?'良':'优')
+ assert.deepEqual(pity,{优:0,绝:0,神:0})
+ // 保底不顶替更高的手气
+ assert.equal(rarity({优:9,绝:39,神:0},0),'神')
+})
+test('天命按周轮值；重逢直接升星，满星化将魂',t=>{
+ for(let w=0;w<8;w++)for(const id of fated(w))assert.equal(cfg.heroes.find(h=>h.id===id)!.quality,'天')
+ assert.equal(new Set(cfg.gacha.fated.flat()).size,cfg.heroes.filter(h=>h.quality==='天').length)
+ const {db,join}=setup(t),{id,call,state}=join('again')
+ const p=state();p.items.tokens=600;p.items.shards=0;db.put('player:'+id,p)
+ let souls=0
+ for(let i=0;i<60;i++){
+  const before=structuredClone(state().heroes)
+  const seen:Record<string,number>=Object.fromEntries(Object.entries(before).map(([k,h])=>[k,h.stars]))
+  for(const r of call('recruit.draw',{count:10}).results){
+   if(!(r.heroId in seen)){assert.ok(!r.duplicate);seen[r.heroId]=0;continue}
+   assert.ok(r.duplicate)
+   if(seen[r.heroId]<5){seen[r.heroId]++;assert.equal(r.shards,0)}else{assert.ok(r.shards>0);souls+=r.shards}
+   assert.equal(r.stars,seen[r.heroId])
+  }
+ }
+ assert.equal(state().items.shards,souls);assert.ok(souls>0)
 })
 test('daily free recruitment, spending and rollback',t=>{
  const {join,advance}=setup(t)
@@ -133,7 +153,7 @@ test('武将强度：各品质分层，无人胜率失衡',()=>{
  const all=cfg.heroes.map(h=>({name:h.name,quality:h.quality,rate:rate(h.id)}))
  const mean=(q:string)=>{const r=all.filter(h=>h.quality===q).map(h=>h.rate);return r.reduce((a,b)=>a+b)/r.length}
  console.log('胜率 '+all.sort((a,b)=>b.rate-a.rate).map(h=>h.name+Math.round(h.rate*100)).join(' '))
- assert.ok(mean('绝')>mean('优')&&mean('优')>mean('良'))
+ assert.ok(mean('神')>mean('绝')&&mean('天')>mean('优')&&mean('绝')>mean('优')&&mean('优')>mean('良'))
  // 良将统御消耗只有绝将一半，同等养成下胜率低是有意为之
  assert.ok(all.every(h=>h.rate>.15&&h.rate<.85))
 })

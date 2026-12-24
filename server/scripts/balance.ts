@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {byId,cfg} from '../src/config.ts'
 import {army,battle} from '../src/battle.ts'
-const goal={良:.42,优:.53,绝:.65} as Record<string,number>,slack=.08
+const goal={良:.42,优:.53,绝:.61,天:.645,神:.68} as Record<string,number>,slack=.08
 const rate=(id:string)=>{
  let wins=0,n=0
  const mates=cfg.heroes.filter(h=>h.id!==id)

@@ -1,5 +1,5 @@
 extends GameScreen
-## 招贤馆：绝品名将轮番登场，案上发牌，逐张揭晓。
+## 招贤馆：本周天命与绝世名将轮番登场；引弓问天，逐位揭晓。
 var box: VBoxContainer
 var stage: Control
 var pool := []
@@ -12,8 +12,9 @@ func setup() -> void:
 	stage.clip_contents = true
 	add_child(stage)
 	move_child(stage, 0)
-	pool = G.cfg.heroes.filter(func(h): return h.quality == "绝").map(func(h): return h.id)
+	pool = G.cfg.heroes.filter(func(h): return h.quality in ["绝", "神"]).map(func(h): return h.id)
 	pool.shuffle()
+	pool = _fated() + pool
 	var t := Timer.new()
 	t.wait_time = 5.0
 	t.autostart = true
@@ -25,6 +26,10 @@ func setup() -> void:
 	p.add_theme_stylebox_override("panel", UI.skin("silk", 40))
 	body.add_child(p)
 	box = UI.col(p)
+
+func _fated() -> Array:
+	var list: Array = G.cfg.gacha.fated
+	return list[int(G.player.week) % list.size()].duplicate()
 
 func _next() -> void:
 	var c := G.get_cfg("heroes", pool[_at % pool.size()])
@@ -55,8 +60,8 @@ func _next() -> void:
 	var line := UI.label("%s · %s" % [G.get_cfg("troops", c.troop).name, G.get_cfg("tactics", c.tacticId).name], 34, UI.BRONZE)
 	line.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
 	line.add_theme_constant_override("outline_size", 12)
-	line.anchor_top = 0.57
-	line.anchor_bottom = 0.57
+	line.anchor_top = 0.49
+	line.anchor_bottom = 0.49
 	line.anchor_right = 1
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slide.add_child(line)
@@ -81,8 +86,10 @@ func refresh() -> void:
 	UI.spacer(h)
 	h.add_child(UI.icon("tokens", 56))
 	h.add_child(UI.title(str(G.have("tokens")), 52, Color("8a3a26")))
-	box.add_child(UI.label("再招 %d 次内必得「绝」，再招 %d 次内必得「优」以上。保底跨赛季保留。" % [int(g.pity["绝"]) - int(p.pity["绝"]), int(g.pity["优"]) - int(p.pity["优"])], 29, Color("5a4632"), true))
-	box.add_child(UI.label("概率公示  绝 %d%%  ·  优 %d%%  ·  良 %d%%" % [int(g.rates["绝"]), int(g.rates["优"]), int(g.rates["良"])], 26, Color("7a6448")))
+	box.add_child(UI.label("本周天命：%s" % "、".join(_fated().map(func(i): return G.get_cfg("heroes", i).name)), 32, Color("8a3a26")))
+	box.add_child(UI.label("%d 次内必得神话，%d 次内必得绝世以上，%d 次内必得英杰以上。保底跨赛季保留。" % ["神", "绝", "优"].map(func(q): return int(g.pity[q]) - int(p.pity.get(q, 0))), 28, Color("5a4632"), true))
+	box.add_child(UI.label("概率公示  神话 %s%%  ·  天命 %s%%  ·  绝世 %s%%  ·  英杰 %s%%  ·  良才 %s%%" % ["神", "天", "绝", "优", "良"].map(func(q): return String.num(float(g.rates[q]))), 24, Color("7a6448"), true))
+	box.add_child(UI.label("初次招到展海报，再次招到直接升一星，满星后化为将魂。", 24, Color("7a6448"), true))
 	var r := UI.row(box)
 	var one := UI.button("再访一人" if p.freeUsed else "今日免费", func(): await _recruit(1, not p.freeUsed), not p.freeUsed, not p.freeUsed or G.have("tokens") >= int(g.single))
 	var ten := UI.button("广招十贤", func(): await _recruit(10, false), true, G.have("tokens") >= int(g.ten))
