@@ -235,13 +235,14 @@ func _portrait_page(page: ColorRect, c: Dictionary) -> void:
 	var shade := TextureRect.new()
 	var g := Gradient.new()
 	g.colors = [Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 1)]
+	g.offsets = [0.0, 0.62]
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(0, 1)
 	shade.texture = gt
 	shade.anchor_top = 0.3
 	shade.anchor_right = 1
-	shade.anchor_bottom = 0.6
+	shade.anchor_bottom = 0.73
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(shade)
 	page.move_child(shade, 1)
