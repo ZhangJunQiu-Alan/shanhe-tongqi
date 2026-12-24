@@ -229,6 +229,7 @@ export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment
     chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
   lang:{en}}
 t('山河同契','The Covenant')
+if(import.meta.main) writeFileSync(new URL('../../client/lang.json',import.meta.url),JSON.stringify({en}))
 if(import.meta.main) for(const [id,value] of Object.entries(catalog)){
   writeFileSync(new URL('../../shared/'+id+'.json',import.meta.url),JSON.stringify(value,null,id==='map'||id==='lang'?0:2)+'\n')
 }

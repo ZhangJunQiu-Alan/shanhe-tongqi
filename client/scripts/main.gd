@@ -29,6 +29,11 @@ func _ready() -> void:
 	UI.root = self
 	panels.main = self
 	add_child(panels)
+	for k in ["armory", "guild", "expedition", "ledger"]:
+		var n: Node = load("res://scripts/%s.gd" % k).new()
+		n.main = self
+		panels.set(k, n)
+		panels.add_child(n)
 	bg = UI.picture("res://art/scenes/login.jpg", Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
@@ -187,7 +192,6 @@ func _build() -> void:
 	var nr := UI.row(tv)
 	name_label = UI.title("", 34)
 	nr.add_child(name_label)
-	UI.spacer(nr)
 	net_label = UI.label("", 26, Color("d2705c"))
 	nr.add_child(net_label)
 	res_row = UI.row(tv, 4)
@@ -219,7 +223,7 @@ func _build() -> void:
 		b.custom_minimum_size = Vector2(0, 112)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_override("font", UI.title_font)
-		b.add_theme_font_size_override("font_size", 40)
+		b.add_theme_font_size_override("font_size", 32 if Lang.en else 40)
 		b.set_meta("tab", t[0])
 		for k in ["normal", "hover"]:
 			b.add_theme_stylebox_override(k, UI.skin("tab"))
@@ -228,7 +232,9 @@ func _build() -> void:
 		var b := UI.button(s[0], s[1])
 		b.custom_minimum_size = Vector2(0, 78)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 29)
+		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, UI.skin("btn", 8))
 		b.set_meta("name", s[0])
 		side.add_child(b)
 	G.player_changed.connect(_refresh)
@@ -245,6 +251,17 @@ func _build() -> void:
 	var guide = preload("res://scripts/guide.gd").new()
 	guide.main = self
 	add_child(guide)
+	_refresh()
+
+## 换语言后重排顶栏与当前界面。
+func rebuild() -> void:
+	var at := current
+	current = "city" if at != "city" else "heroes"
+	await go(at)
+	for b in nav.get_children():
+		b.add_theme_font_size_override("font_size", 32 if Lang.en else 40)
+	for b in side.get_children():
+		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
 	_refresh()
 
 func go(tab: String) -> void:
@@ -289,7 +306,9 @@ func insets() -> Vector2:
 
 func _refresh() -> void:
 	var p := G.player
-	name_label.text = "%s    体力 %d    功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
+	name_label.text = "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
+	name_label.clip_text = true
+	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	level_label.text = str(G.keep())
 	var cap := int(G.effect("store").capacity)
 	for k in res_labels:
@@ -323,7 +342,7 @@ func _celebrate(id: String, lv: int) -> void:
 	var c := G.get_cfg("buildings", id)
 	var parts := PackedStringArray()
 	for k in c.levels[lv - 1].effect:
-		parts.append("%s %s → %s" % [panels.EFFECTS.get(k, UI.nm(k) + "时产"), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
+		parts.append("%s %s → %s" % [panels.EFFECTS.get(k, "%s时产" % UI.nm(k)), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
 	UI.banner("%s · %d级" % [c.name, lv], "    ".join(parts), "build" if id != "keep" else "level")
 
 ## 短暂掉线只在顶栏提示；超过三秒才盖上“音信不通”，恢复后自动撤去。
@@ -359,10 +378,10 @@ func _quest() -> void:
 	var q := G.quest()
 	var h := UI.row(quest_box)
 	if q.is_empty():
-		h.add_child(UI.label("十章主线已成，且向赛季争锋。", 32, Color("2e2118")))
+		h.add_child(UI.label("主线已成，且向赛季争锋。", 32, Color("2e2118")))
 		return
 	var v := UI.col(h, 2)
-	v.add_child(UI.label("第%s章 · %s" % [["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][int(q.chapter) - 1], q.chapterName], 27, Color("8a3a26")))
+	v.add_child(UI.label("第%s章 · %s" % [panels.NUMERALS[int(q.chapter) - 1], q.chapterName], 27, Color("8a3a26")))
 	var n := mini(G.quest_value(q), int(q.target))
 	v.add_child(UI.label("%s（%d/%d）" % [q.name, n, int(q.target)], 34, Color("2e2118")))
 	var done := n >= int(q.target)
@@ -405,18 +424,33 @@ func goto_quest(q: Dictionary) -> void:
 		"research": await go("city"); panels.academy()
 		"forgeCount": await go("city"); panels.forge()
 		"enter", "scout", "occupy", "garrison": go("world")
-		"join", "donate", "rally": panels.alliance()
+		"join", "donate", "rally", "heed": panels.alliance()
+		"camp": go("world")
+		"talent": go("heroes")
+		"enhance", "reforge":
+			await go("city")
+			panels.armory.open("store")
+		"legend", "tower", "arena":
+			await go("campaign")
+			screen.show_tab(m)
 
 func _on_push(kind: String, data) -> void:
 	if kind == "mail.new":
-		UI.toast("新邮件：" + data.title)
+		UI.toast("新邮件：%s" % data.title)
 	elif kind == "report.new" and current != "campaign":
-		UI.toast("%s：%s" % [data.title, "见战报"])
+		UI.toast("%s：见战报" % data.title)
 	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:
 		if data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
 			UI.toast("盟中发起集结，请到同盟界面加入")
+	elif kind == "beacon":
+		Sfx.buzz(60)
+		UI.toast("烽燧示警：%s的军队正逼近（%d，%d）" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], int(data.march.to.q), int(data.march.to.r)])
+	elif kind == "order":
+		UI.toast("新军令：%s（%d，%d）" % [G.find(G.cfg.war.orders, data.order.type).name, int(data.order.q), int(data.order.r)])
+	elif kind == "chronicle":
+		UI.toast(data.text)
 	elif kind == "season.update":
 		var s = await G.req("season.info", {}, true)
 		if s != null:
 			G.season = s.season
-		UI.toast("赛季进入新的阶段：" + G.season.phase)
+		UI.toast("赛季进入新的阶段：%s" % G.season.phase)

@@ -211,3 +211,13 @@ test('配置中的中文都有英文译文，英文里不残留汉字',()=>{
  assert.deepEqual([...missing],[])
  assert.deepEqual(Object.values(en).filter(x=>/\p{Script=Han}/u.test(x)),[])
 })
+
+test('界面与消息的英文齐备',async()=>{
+ const {extract}=await import('../scripts/extract.ts')
+ const {catalog}=await import('../scripts/catalog.ts')
+ const en=catalog.lang.en as Record<string,string>
+ assert.deepEqual(extract().filter(s=>!en[s]),[])
+ // 译文与原文的占位须一致
+ const holes=(s:string)=>[...new Set(s.match(/\{\d\}/g))].sort().join()
+ assert.deepEqual(Object.keys(en).filter(k=>holes(k)!==holes(en[k])),[])
+})

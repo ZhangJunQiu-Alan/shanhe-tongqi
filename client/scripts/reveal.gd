@@ -51,6 +51,7 @@ func _run() -> void:
 		back.size = cs
 		c.add_child(back)
 		var mark := UI.title("贤", int(cs.x * 0.42), Color("d8b06a"))
+		mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		mark.size = cs
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -98,7 +98,7 @@ func _speak(id: String) -> void:
 func _layer() -> Node:
 	var top: Node = null
 	for c in main.get_children():
-		if c != self and c is Control and c.visible and (c.get("results") != null or c.get("skipping") != null):
+		if c != self and c is Control and c.visible and (c.get("results") != null or c.get("skipping") != null or c is Story):
 			top = c
 	return top if top != null else UI._modals.back() if UI.has_modal() else null
 

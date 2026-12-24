@@ -2,11 +2,13 @@
 from pathlib import Path
 from PIL import Image
 R=Path(__file__).parent; C=R.parent/'client/art'
+def done(f,p): return p.exists() and p.stat().st_mtime>f.stat().st_mtime  # 原图没变就不重做
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
 for f in (R/'scenes').glob('*.png'):
-    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2'):
+    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2','gear_a','gear_b','gear_c','mapwar','icons2') and not done(f,C/'scenes'/f'{f.stem}.jpg'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
+    if done(f,C/'heroes'/f'{f.stem}.jpg'): continue
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
 def seamless(name,ids,s=384,pad=96):
     """3×2 地貌图切块并四边交叠成无缝贴图。"""

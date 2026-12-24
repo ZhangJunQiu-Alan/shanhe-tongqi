@@ -2,8 +2,10 @@ extends Control
 ## 战报回放。
 
 signal closed
-const FX := {"burn": "灼烧", "stun": "眩晕", "silence": "封技", "force": "武力升", "force-": "武力降", "mind": "谋略升", "mind-": "谋略降", "guard": "统率升", "guard-": "统率降", "speed": "速度升", "speed-": "速度降", "morale": "战意升", "morale-": "战意降"}
+const FX := {"burn": "灼烧", "stun": "眩晕", "silence": "封技", "force": "武力升", "force-": "武力降", "mind": "谋略升", "mind-": "谋略降", "guard": "统率升", "guard-": "统率降", "speed": "速度升", "speed-": "速度降", "morale": "战意升", "morale-": "战意降", "poison": "中毒", "bleed": "流血", "disarm": "缴械", "taunt": "嘲讽", "dodge": "身法", "reduce": "受伤减", "vulner": "破绽", "amp": "增伤", "amp-": "减伤", "regen": "休养", "thorns": "反刺", "combo": "连击", "immune": "不受控", "cleanse": "解厄", "dispel": "驱散", "steal": "夺志", "evade": "闪避", "resist": "未受控", "break": "断势"}
 var report := {}
+var drill := false
+var finish := Callable()
 var rewards := {}
 var units := {}
 var log_label: Label
@@ -246,6 +248,37 @@ func _punch(at: Vector2, amount: float) -> void:
 	_zoom.tween_property(area, "position", Vector2.ZERO, 0.04)
 	_zoom.parallel().tween_property(area, "scale", Vector2.ONE, 0.32 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
+## 合势：己方战法接连而出，题字报数。
+func _chain(u: Dictionary, n: int) -> void:
+	var l := UI.title("合势 +%d%%" % (n * int(G.cfg.rules.chainBonus)), 74, Color("f0cf8c"))
+	l.add_theme_color_override("font_outline_color", Color(0.3, 0.07, 0.03))
+	l.add_theme_constant_override("outline_size", 22)
+	l.z_index = 8
+	add_child(l)
+	l.reset_size()
+	l.pivot_offset = l.size / 2
+	l.position = Vector2(size.x / 2 - l.size.x / 2, size.y * (0.4 if u.top else 0.6))
+	var t := l.create_tween()
+	t.tween_property(l, "scale", Vector2.ONE, 0.16 / speed).from(Vector2.ONE * 2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.7 / speed)
+	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
+	t.tween_callback(l.queue_free)
+
+## 非主动战法：阵前竖起题字，不打断战局。
+func _shout(u: Dictionary, text: String) -> void:
+	var l := UI.title(text, 58, Color("f0ddb2"))
+	l.add_theme_color_override("font_outline_color", Color(0.24, 0.08, 0.04))
+	l.add_theme_constant_override("outline_size", 18)
+	area.add_child(l)
+	l.reset_size()
+	l.position = u.home + Vector2(-l.size.x / 2, 60 if u.top else -190)
+	l.position.x = clampf(l.position.x, 10, size.x - l.size.x - 10)
+	var t := l.create_tween()
+	t.tween_property(l, "modulate:a", 1.0, 0.12 / speed).from(0.0)
+	t.tween_interval(0.6 / speed)
+	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
+	t.tween_callback(l.queue_free)
+
 func _tag(u: Dictionary, text: String) -> void:
 	var l := UI.label(text, 28, Color("d9c48f"))
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -351,20 +384,32 @@ func _play() -> void:
 				return
 			var u: Dictionary = units[a.actor]
 			var skill: bool = a.type == "tactic"
-			var tactic: Dictionary = G.get_cfg("tactics", a.tacticId) if skill else {}
+			# 开阵、追击与反击也是战法，只是不出全屏特写
+			var minor: bool = a.type in ["open", "follow", "riposte"]
+			var hitting: bool = skill or minor or a.type in ["normal", "combo"]
+			var tactic: Dictionary = G.get_cfg("tactics", a.tacticId) if skill or minor else {}
 			match a.type:
 				"tactic": log_label.text = "%s 发动「%s」" % [u.name, tactic.name]
+				"open", "follow", "riposte": log_label.text = "%s %s「%s」" % [u.name, {"open": "开阵", "follow": "追击", "riposte": "反击"}[a.type], tactic.name]
 				"burn": log_label.text = "%s 受灼烧所困" % u.name
+				"poison": log_label.text = "%s 毒发" % u.name
+				"bleed": log_label.text = "%s 血流不止" % u.name
+				"regen": log_label.text = "%s 收拢伤卒" % u.name
+				"disarmed": log_label.text = "%s 兵刃被缴，无法进击" % u.name
 				"stunned": log_label.text = "%s 军心震动，未能行动" % u.name
 				_: log_label.text = "%s %s" % [u.name, {"bow": "放箭", "horse": "突骑", "shield": "推盾", "spear": "进枪"}[u.troop]]
 			if skill and not skipping:
+				if int(a.get("chain", 0)) > 0:
+					_chain(u, int(a.chain))
 				await _cut_in(u, tactic)
+			elif minor and not skipping:
+				_shout(u, tactic.name)
 			log_label.add_theme_color_override("font_color", UI.BRONZE if skill else UI.TEXT)
 			var foes := []
 			for t in a.targets:
 				if int(t.damage) > 0 and t.id != a.actor:
 					foes.append(units[t.id])
-			if not skipping and a.type in ["tactic", "normal"]:
+			if not skipping and hitting:
 				# 冲阵时给士卒让出中央
 				for l in [round_label, log_label]:
 					var t: Tween = l.create_tween()
@@ -374,18 +419,20 @@ func _play() -> void:
 				if skill:
 					u.face.modulate = Color(1.5, 1.3, 1.0)
 					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
-				await _advance(u, foes, skill, tactic.get("kind", "force"))
+				await _advance(u, foes, skill or minor, tactic.get("kind", "force"))
 			if not is_inside_tree():
 				return
 			if not skipping:
 				if a.type == "burn":
 					Sfx.play("burn", 0.06, -3.0)
+				elif a.type in ["poison", "bleed"]:
+					Sfx.play("burn", 0.1, -8.0)
 				elif skill:
 					Sfx.play("skill_" + tactic.get("kind", "force"), 0.03)
 					Sfx.duck(0.5)
 				elif foes.size():
 					Sfx.play("hit_" + u.troop, 0.07, -2.0)
-				if foes.size() and a.type in ["tactic", "normal"]:
+				if foes.size() and hitting:
 					var at := Vector2.ZERO
 					for x in foes:
 						at += x.home / foes.size()
@@ -398,7 +445,7 @@ func _play() -> void:
 				x.count.text = "%s %d" % [G.get_cfg("troops", x.troop).name, int(t.troopsLeft)]
 				x.squad.thin(t.troopsLeft, x.full)
 				x.lost += int(t.damage)
-				if a.type in ["tactic", "normal"] and t.id != a.actor:
+				if hitting and t.id != a.actor:
 					u.dealt += int(t.damage)
 				u.healed += int(t.heal)
 				if int(t.troopsLeft) == 0:
@@ -534,7 +581,7 @@ func _result() -> void:
 		if x.id.begins_with(str(mine)):
 			dead += int(x.dead)
 			hurt += int(x.wounded)
-	var note := UI.label("阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt], 28, UI.DIM)
+	var note := UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt], 28, UI.DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 	if rewards.size():
@@ -548,10 +595,14 @@ func _result() -> void:
 		var b = load("res://scripts/battle.gd").new()
 		b.report = report
 		b.rewards = rewards
+		b.drill = drill
+		b.finish = finish
 		get_parent().add_child(b)
 		queue_free())
 	var back := UI.button("返回", func():
 		closed.emit()
+		if finish.is_valid():
+			finish.call()
 		queue_free(), true)
 	for b in [again, back]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL

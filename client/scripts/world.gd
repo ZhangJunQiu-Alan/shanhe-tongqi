@@ -11,6 +11,9 @@ var owners := {}
 var homes := {}
 var names := {}
 var truces := {}
+var friends := {}
+var builds := {}
+var camps := {}
 var roads := []
 var place: Label
 var cities := {}
@@ -83,6 +86,8 @@ func setup() -> void:
 	_enter()
 
 func _enter() -> void:
+	if G.player.allianceId != null:
+		main.panels.guild._load()
 	if G.player.home == null:
 		var d = await G.req("map.enter")
 		if d == null:
@@ -152,6 +157,13 @@ func _load(c: Vector2i) -> void:
 		homes[k] = t.home
 		names[k] = t.get("ownerName")
 		truces[k] = float(t.get("truce", 0))
+		friends[k] = t.get("friend", false)
+		builds.erase(k)
+		camps.erase(k)
+	for x in d.get("builds", []):
+		builds[Vector2i(int(x.q), int(x.r))] = x
+	for x in d.get("camps", []):
+		camps[Vector2i(int(x.q), int(x.r))] = x
 	for x in d.cities:
 		cities[Vector2i(int(x.q), int(x.r))] = x
 	marches.clear()
@@ -171,13 +183,23 @@ func _on_push(kind: String, data) -> void:
 			names[k] = data.ownerName
 		if data.has("truce"):
 			truces[k] = float(data.truce)
+		for kind_ in [["build", builds], ["camp", camps]]:
+			if data.has(kind_[0]):
+				kind_[1].erase(k)
+				if data[kind_[0]] != null:
+					kind_[1][k] = data[kind_[0]]
+		if data.get("build") != null:
+			builds[k]["foe"] = data.build.allianceId != G.player.allianceId
 		if data.has("cityId") and cities.has(k):
 			cities[k].merge(data, true)
 		canvas.queue_redraw()
+	elif kind == "camps":
+		camps.clear()
+		_last_center.x = -999
 	elif kind == "march.update":
 		var was: Dictionary = marches.get(data.id, {})
-		if was.get("status", "") == "outbound" and data.status == "returning" and was.action in ["occupy", "contest", "sweep", "siege"] and G.now() >= was.end - 1500:
-			_burst(Vector2i(int(was.to.q), int(was.to.r)), was.action == "siege", data.playerId == G.player.id)
+		if was.get("status", "") == "outbound" and data.status == "returning" and was.action in ["occupy", "contest", "sweep", "siege", "raid", "raze"] and G.now() >= was.end - 1500:
+			_burst(Vector2i(int(was.to.q), int(was.to.r)), was.action in ["siege", "raze"], data.playerId == G.player.id)
 		marches[data.id] = data
 		if data.status == "done":
 			marches.erase(data.id)
@@ -193,7 +215,7 @@ func _march_list() -> void:
 	UI.clear(march_box)
 	for m in marches.values():
 		# 冲着我方领地或主城来的敌军，先报警
-		if m.status == "outbound" and m.action in ["contest", "siege"] and relation(m.playerId) == "enemy" and _rel(Vector2i(int(m.to.q), int(m.to.r))) == "mine":
+		if m.status == "outbound" and m.action in ["contest", "siege", "raze"] and relation(m.playerId) == "enemy" and _rel(Vector2i(int(m.to.q), int(m.to.r))) == "mine":
 			var a := PanelContainer.new()
 			a.add_theme_stylebox_override("panel", UI.skin("red", 16))
 			march_box.add_child(a)
@@ -212,7 +234,7 @@ func _march_list() -> void:
 		p.add_theme_stylebox_override("panel", UI.skin("tab", 16))
 		march_box.add_child(p)
 		var h := UI.row(p)
-		var what: String = {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察"}[m.action]
+		var what: String = {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察", "raid": "清剿", "raze": "拔寨"}[m.action]
 		if m.status == "stationed":
 			h.add_child(UI.label("%s队 驻守中" % m.teamId, 26))
 			UI.spacer(h)
@@ -395,29 +417,62 @@ func _paint() -> void:
 				_grove(o, h)
 			if t.terrain == "pass":
 				_sprite("pass", o, S * 1.9)
-			if t.terrain == "plain" and (int(t.level) >= 2 or owners.get(h) != null):
+			if t.terrain == "plain" and not builds.has(h) and not camps.has(h) and (int(t.level) >= 2 or owners.get(h) != null):
 				# 等级越高，田舍矿场越大
 				_sprite(t.resource, o + jitter * 0.6, S * (0.62 + 0.13 * int(t.level)))
+			if camps.has(h):
+				_sprite("c_" + camps[h].kind, o + Vector2(0, 6) * zoom, S * 1.35)
+			if builds.has(h):
+				_works(h, o)
 			if truces.get(h, 0.0) > G.now() and owners.get(h) != null:
 				_sprite("flag", o + Vector2(-30, 16) * zoom, S * 0.85)
 			if int(t.level) > 0 and zoom > 0.7:
 				_level(o + Vector2(0, 50) * zoom, t)
 
 func _rel(h: Vector2i) -> String:
+	if friends.get(h, false) and relation(homes.get(h) if homes.get(h) != null else owners.get(h)) == "enemy":
+		return "ally"
 	return relation(homes.get(h) if homes.get(h) != null else owners.get(h))
+
+## 同盟工事：营造中搭架，烽燧遇敌点火。
+func _works(h: Vector2i, o: Vector2) -> void:
+	var x: Dictionary = builds[h]
+	var tone: Color = REL["enemy"] if x.get("foe", true) else REL["ally"]
+	var raising: bool = float(x.end) > G.now()
+	var art: String = "b_" + x.kind
+	if x.kind == "beacon" and not raising:
+		for m in marches.values():
+			if m.status == "outbound" and relation(m.playerId) == "enemy" and _hexdist(h, Vector2i(int(m.to.q), int(m.to.r))) <= 9:
+				art = "b_alarm"
+	canvas.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
+	canvas.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
+	canvas.draw_set_transform(Vector2.ZERO)
+	_sprite("scaffold" if raising else art, o + Vector2(0, 8) * zoom, S * (1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
+	var full := float(G.find(G.cfg.war.structures, x.kind).hp)
+	_plaque(o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone)
+	if x.hp < full:
+		var w := 90 * zoom
+		canvas.draw_rect(Rect2(o + Vector2(-w / 2, 64 * zoom), Vector2(w, 7 * zoom)), Color(0.08, 0.05, 0.04))
+		canvas.draw_rect(Rect2(o + Vector2(-w / 2, 64 * zoom), Vector2(w * x.hp / full, 7 * zoom)), tone.lightened(0.2))
+
+func focus(h: Vector2i) -> void:
+	selected = h
+	_center({"q": h.x, "r": h.y})
+	_tile_panel()
 
 func _level(o: Vector2, t: Dictionary) -> void:
 	# 低级地弱化，高级地突出，避免满屏同重
 	var lv := int(t.level)
 	var alpha := 0.85 if lv < 3 else 0.95 if lv < 6 else 1.0
 	var fs := int((25 if lv < 3 else 28 if lv < 6 else 32) * zoom)
-	var text := "%s%d" % [RES.get(t.resource, ""), lv]
+	var text := "%s%d" % ["" if Lang.en else RES.get(t.resource, ""), lv]
 	var color := Color("e6d8bb") if lv < 6 else Color("f0b75a")
 	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	canvas.draw_string_outline(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.06, 0.04, 0.03, alpha * 0.8))
 	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, alpha))
 
 func _plaque(o: Vector2, text: String, color: Color) -> void:
+	text = Lang.say(text)
 	var fs := int(28 * zoom)
 	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(o + Vector2(-w / 2 - 16 * zoom, -28 * zoom), Vector2(w + 32 * zoom, 40 * zoom))
@@ -468,6 +523,7 @@ func _put(id: String, o: Vector2, width: float, flip := false, tone := Color.WHI
 
 ## 队旗：颜色分敌我，字为主将姓氏或行动。
 func _banner(o: Vector2, text: String, color: Color) -> void:
+	text = Lang.say(text).left(1)
 	var z := zoom
 	var sway := sin(Time.get_ticks_msec() / 260.0 + o.x) * 4 * z
 	over.draw_line(o, o + Vector2(0, -92) * z, Color("2a1d13"), 5 * z)
@@ -479,7 +535,7 @@ func _banner(o: Vector2, text: String, color: Color) -> void:
 func _unit_art(m: Dictionary) -> String:
 	if m.action == "scout":
 		return "rider"
-	if m.action == "siege":
+	if m.action in ["siege", "raze"]:
 		return "tower"
 	if m.playerId == G.player.id and G.player.teams.has(m.teamId):
 		return {"spear": "foot", "shield": "foot", "bow": "archers", "horse": "cavalry"}.get(G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).troop, "foot")
@@ -491,9 +547,9 @@ func _paint_over() -> void:
 		if m.status == "done":
 			continue
 		var color: Color = REL[relation(m.playerId)]
-		var mark: String = {"scout": "斥", "siege": "攻", "garrison": "守", "occupy": "拓", "contest": "夺", "sweep": "肃"}[m.action]
+		var mark: String = {"scout": "斥", "siege": "攻", "garrison": "守", "occupy": "拓", "contest": "夺", "sweep": "肃", "raid": "剿", "raze": "拔"}[m.action]
 		if m.playerId == G.player.id and m.action != "scout" and G.player.teams.has(m.teamId):
-			mark = G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).name.left(1)
+			mark = G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).name
 		var a := _screen(pos(m.from.q, m.from.r))
 		var b := _screen(pos(m.to.q, m.to.r))
 		if m.status == "stationed":
@@ -612,6 +668,8 @@ func _find_land() -> void:
 func _tile_panel() -> void:
 	var h := selected
 	var t := tile(h)
+	if t.is_empty():
+		return
 	var terrain := ""
 	for x in G.cfg.map.terrain:
 		if x.id == t.terrain:
@@ -625,7 +683,7 @@ func _tile_panel() -> void:
 	UI.modal(heading, func(b):
 		b.add_child(UI.label("坐标（%d，%d）  %s州" % [h.x, h.y, region], 28, UI.DIM))
 		var owner = homes.get(h) if homes.get(h) != null else owners.get(h)
-		var rel := relation(owner)
+		var rel := _rel(h)
 		if rel != "":
 			b.add_child(UI.label({"mine": "归属：我方", "ally": "归属：盟友", "enemy": "归属：%s" % (names[h] if names.get(h) != null else "其他城主")}[rel], 32, REL[rel].lightened(0.2)))
 		var here := {"q": h.x, "r": h.y}
@@ -635,14 +693,18 @@ func _tile_panel() -> void:
 		if not city.is_empty():
 			var st: Dictionary = cities.get(h, {})
 			b.add_child(UI.label("%d 档城池，城防 %s / %s" % [int(city.tier), UI.num(st.get("hp", city.hp)), UI.num(city.hp)], 30))
-			b.add_child(UI.label("攻占后全盟产出与战力提升。需由同盟官员发起集结，至少两名成员参加。", 28, UI.DIM, true))
+			b.add_child(UI.label("攻占后全盟%s +%d%%，每时得积分 %d、贡赋 %d。需由同盟官员发起集结，至少两名成员参加。" % [UI.nm(city.perk.stat), int(city.perk.value), int(G.cfg.war.pointsHour[int(city.tier)]), int(G.cfg.war.tributeHour[int(city.tier)])], 28, UI.DIM, true))
+			_plan(b, here)
+			if st.get("allianceId") != null and st.allianceId == G.player.allianceId:
+				b.add_child(UI.button("驻守城池", func(): _march(here, "garrison"), true))
+				_command(b, here)
+				return
 			_guard(b, city.enemy)
-			b.add_child(UI.button("发起集结", func(): main.panels.pick_team("集结 · " + city.name, func(id):
-				if await G.refill(id) and await G.req("rally.create", here.merged({"teamId": id})) != null:
-					UI.close_all()
-					UI.toast("集结令已发出，请盟友在同盟界面加入")), true, G.player.allianceId != null))
+			b.add_child(UI.button("发起集结", func(): _engine(here, city), true, G.player.allianceId != null))
+			_command(b, here)
 			b.add_child(UI.button("侦察", func(): _march(here, "scout")))
 			return
+		_plan(b, here)
 		if homes.get(h) != null:
 			if rel == "enemy":
 				b.add_child(UI.button("攻城", func(): _march(here, "siege"), true))
@@ -650,6 +712,17 @@ func _tile_panel() -> void:
 			else:
 				b.add_child(UI.button("驻守", func(): _march(here, "garrison")))
 			return
+		if camps.has(h):
+			var kind := G.find(G.cfg.war.camps, camps[h].kind)
+			var cv := UI.row(UI.card(b, UI.BRONZE), 18)
+			cv.add_child(UI.art("res://art/map/c_%s.png" % kind.id, 170))
+			var cc := UI.col(cv, 4)
+			cc.add_child(UI.label("%s · %d级" % [kind.name, int(camps[h].level)], 36, Color("f3dfae")))
+			cc.add_child(UI.label(kind.note, 28, UI.DIM, true))
+			cc.add_child(UI.label("可得：%s" % "、".join(kind.loot.keys().map(func(k): return UI.nm(k))), 27, UI.BRONZE, true))
+			b.add_child(UI.button("清剿（体力 %d）" % int(G.cfg.war.campStamina), func(): _march(here, "raid"), true))
+		if builds.has(h):
+			_build_panel(b, h, here)
 		if int(t.level) > 0:
 			var g: Dictionary = G.cfg.map.guards[int(t.level) - 1]
 			b.add_child(UI.label("%d 级%s地，每小时产出 %d" % [int(t.level), UI.nm(t.resource), int(g.hourly)], 32))
@@ -672,7 +745,8 @@ func _tile_panel() -> void:
 					b.add_child(UI.label("主城 8 级后可争夺他人领地。", 28, Color("d2705c"), true))
 				elif float(G.player.protectedUntil) > G.now():
 					b.add_child(UI.label("主动争夺会立即解除你的新手保护。", 28, Color("d2705c"), true))
-				b.add_child(UI.button("争夺", func(): _march(here, "contest"), true, near and calm <= G.now() and G.keep() >= 8))
+				if not builds.has(h):
+					b.add_child(UI.button("争夺", func(): _march(here, "contest"), true, near and calm <= G.now() and G.keep() >= 8))
 		if rel == "mine":
 			b.add_child(UI.label("在此驻守，可护住本地与相邻的六块领地，迎战时统率 +%d%%。" % int(G.cfg.map.garrisonBonus), 28, UI.DIM, true))
 			b.add_child(UI.button("扫荡游骑", func(): _march(here, "sweep"), true))
@@ -682,7 +756,113 @@ func _tile_panel() -> void:
 					UI.close_all()))
 		elif rel == "ally":
 			b.add_child(UI.button("协防驻守", func(): _march(here, "garrison"), true))
-		b.add_child(UI.button("侦察", func(): _march(here, "scout"))), 0.56)
+		if rel in ["mine", "ally"] and not builds.has(h) and int(t.level) > 0 and _officer():
+			b.add_child(UI.button("筹建工事", func(): _raise(here)))
+		_command(b, here)
+		b.add_child(UI.button("侦察", func(): _march(here, "scout"))), 0.72)
+
+func _officer() -> bool:
+	return G.player.allianceId != null and main.panels.guild.rank() <= 2
+
+## 出征前先看路程与粮道。
+func _plan(b: Node, here: Dictionary) -> void:
+	var l := UI.label("", 27, UI.DIM, true)
+	b.add_child(l)
+	var d = await G.req("march.plan", here, true)
+	if d == null or not is_instance_valid(l):
+		return
+	l.text = "无路可通" if d.seconds == null else "自主城行军 %s" % UI.duration(G.ms(d.seconds))
+	if int(d.hunger):
+		l.text += "    " + "粮道过长，战力 -%d%%" % int(d.hunger)
+		l.add_theme_color_override("font_color", Color("e0a552"))
+
+func _build_panel(b: Node, h: Vector2i, here: Dictionary) -> void:
+	var x: Dictionary = builds[h]
+	var k := G.find(G.cfg.war.structures, x.kind)
+	var foe: bool = x.get("foe", true)
+	var r := UI.row(UI.card(b, UI.RED if foe else UI.GREEN), 18)
+	r.add_child(UI.art("res://art/map/b_%s.png" % x.kind, 170))
+	var v := UI.col(r, 4)
+	v.add_child(UI.label("%s · %s" % [k.name, x.get("allianceName", "敌盟" if foe else "我盟")], 36, Color("f3dfae")))
+	v.add_child(UI.label(k.note, 27, UI.DIM, true))
+	v.add_child(UI.label("耐久 %s / %s" % [UI.num(x.hp), UI.num(k.hp)], 28, UI.BRONZE))
+	if float(x.end) > G.now():
+		v.add_child(UI.countdown(x.start, x.end, "营造中 "))
+	if foe:
+		b.add_child(UI.button("拔寨", func(): _march(here, "raze"), true, G.keep() >= 8))
+	elif _officer():
+		b.add_child(UI.button("拆除", func():
+			if await G.req("build.remove", here) != null:
+				UI.close_all()))
+
+func _raise(here: Dictionary) -> void:
+	if not await main.panels.guild._load():
+		return
+	var a: Dictionary = main.panels.guild.info.alliance
+	UI.modal("筹建工事", func(b):
+		b.add_child(UI.label("同盟资金 %s" % UI.num(a.funds), 32, UI.BRONZE))
+		for k in G.cfg.war.structures:
+			var n: int = main.panels.guild.war.builds.filter(func(x): return x.kind == k.id).size()
+			var r := UI.row(UI.card(b), 16)
+			r.add_child(UI.art("res://art/map/b_%s.png" % k.id, 140))
+			var v := UI.col(r, 4)
+			v.add_child(UI.label("%s   %d / %d" % [k.name, n, int(k.limit)], 34))
+			v.add_child(UI.label(k.note, 26, UI.DIM, true))
+			v.add_child(UI.label("工期 %s" % UI.duration(G.ms(k.seconds)), 25, UI.DIM))
+			r.add_child(UI.button("营造 %s" % UI.num(k.cost), func():
+				if await G.req("build.raise", here.merged({"kind": k.id})) != null:
+					UI.close_all()
+					UI.toast("工队已出发"), true, a.funds >= k.cost and n < int(k.limit))), 0.8)
+
+## 军令：选令、选组、附言。
+func _command(b: Node, here: Dictionary) -> void:
+	var g = main.panels.guild
+	if G.player.allianceId == null or g.info.is_empty():
+		return
+	var led: Array = g.info.alliance.groups.filter(func(x): return x.leader == G.player.id)
+	if g.rank() > 2 and led.is_empty():
+		return
+	b.add_child(UI.button("在此下军令", func():
+		var s := {"type": "attack", "group": "" if g.rank() <= 2 else led[0].id, "text": ""}
+		UI.modal("军令（%d，%d）" % [here.q, here.r], func(m):
+			UI.tabs(m, G.cfg.war.orders.map(func(x): return [x.id, x.name]), s.type, func(k): s.type = k)
+			var to := [] if g.rank() > 2 else [["", "全盟"]]
+			for x in g.info.alliance.groups if g.rank() <= 2 else led:
+				to.append([x.id, x.name])
+			UI.tabs(m, to, s.group, func(k): s.group = k)
+			var e := LineEdit.new()
+			e.text = s.text
+			e.placeholder_text = "附言"
+			e.max_length = 48
+			e.custom_minimum_size.y = 84
+			e.text_changed.connect(func(t): s.text = t)
+			m.add_child(e)
+			m.add_child(UI.button("下令", func():
+				if await G.req("order.issue", here.merged({"type": s.type, "group": null if s.group == "" else s.group, "text": s.text.strip_edges()})) != null:
+					UI.close_all()
+					UI.toast("军令已传下"), true)), 0.6)))
+
+## 发起集结：先定器械，再点将。
+func _engine(here: Dictionary, city: Dictionary) -> void:
+	UI.modal("集结 · %s" % city.name, func(b):
+		b.add_child(UI.label("选定攻城器械，由同盟资金置办。", 28, UI.DIM, true))
+		for k in G.cfg.war.engines:
+			var r := UI.row(UI.card(b), 16)
+			r.add_child(UI.art("res://art/map/%s.png" % {"none": "foot", "ram": "ram", "ladder": "tower", "catapult": "catapult"}[k.id], 130))
+			var v := UI.col(r, 4)
+			v.add_child(UI.label(k.name, 34))
+			v.add_child(UI.label(k.note, 27, UI.DIM, true))
+			r.add_child(UI.button("选用 %s" % UI.num(k.cost) if k.cost else "选用", func(): _rally(here, city, k.id), true)), 0.7)
+
+func _rally(here: Dictionary, city: Dictionary, engine: String) -> void:
+	main.panels.pick_team("集结 · %s" % city.name, func(id, from):
+		var args := here.merged({"teamId": id, "engine": engine})
+		if from != null:
+			args["from"] = from
+		if await G.refill(id) and await G.req("rally.create", args) != null:
+			UI.close_all()
+			UI.toast("集结令已发出，请盟友在同盟界面加入"), true)
+
 
 func _guard(b: Node, e: Dictionary) -> void:
 	var r := UI.row(b)
@@ -691,14 +871,17 @@ func _guard(b: Node, e: Dictionary) -> void:
 	r.add_child(UI.label("守军 %d 级\n兵力 %d" % [int(e.level), int(e.troops[0] + e.troops[1] + e.troops[2])], 28, UI.DIM))
 
 func _march(here: Dictionary, action: String) -> void:
-	main.panels.pick_team("选择队伍", func(id):
+	main.panels.pick_team("选择队伍", func(id, from):
 		if not await G.refill(id):
 			return
-		var d = await G.req("march.start", here.merged({"teamId": id, "action": action}))
+		var args := here.merged({"teamId": id, "action": action})
+		if from != null:
+			args["from"] = from
+		var d = await G.req("march.start", args)
 		if d != null:
 			UI.close_all()
 			marches[d.march.id] = d.march
-			_march_list())
+			_march_list(), true)
 
 func _region(id: int) -> Dictionary:
 	for x in G.cfg.map.regions:

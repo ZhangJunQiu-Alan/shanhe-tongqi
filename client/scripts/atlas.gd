@@ -40,9 +40,10 @@ func _draw() -> void:
 	for g in G.cfg.map.regions:
 		var i := int(g.id) - 1
 		var o: Vector2 = Vector2([16, 44, 80, 14, 40, 82, 15, 48, 82][i], [33, 33, 33, 66, 63, 63, 87, 87, 87][i]) / 100.0 * size
-		var w := UI.title_font.get_string_size(g.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		draw_string_outline(UI.title_font, o - Vector2(w / 2, 0), g.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 10, Color(0.08, 0.05, 0.03, 0.75))
-		draw_string(UI.title_font, o - Vector2(w / 2, 0), g.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("f0e2c0"))
+		var name_ := Lang.say(g.name)
+		var w := UI.title_font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+		draw_string_outline(UI.title_font, o - Vector2(w / 2, 0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 10, Color(0.08, 0.05, 0.03, 0.75))
+		draw_string(UI.title_font, o - Vector2(w / 2, 0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("f0e2c0"))
 	for c in G.cfg.map.cities:
 		var o := _at(c.q, c.r)
 		var s := 6.0 + 4.0 * int(c.tier)
@@ -54,8 +55,8 @@ func _draw() -> void:
 		var o := _at(G.player.home.q, G.player.home.r)
 		draw_circle(o, 15, Color("1b120c"))
 		draw_circle(o, 11, Color("d2452f"))
-		draw_string_outline(UI.title_font, o + Vector2(18, 10), "主城", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 8, Color(0.08, 0.05, 0.03, 0.9))
-		draw_string(UI.title_font, o + Vector2(18, 10), "主城", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffe6b0"))
+		draw_string_outline(UI.title_font, o + Vector2(18, 10), Lang.say("主城"), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 8, Color(0.08, 0.05, 0.03, 0.9))
+		draw_string(UI.title_font, o + Vector2(18, 10), Lang.say("主城"), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffe6b0"))
 	var h: Vector2i = world.at(world.cam)
 	var span: Vector2 = world.size / world.zoom / Vector2(world.S * sqrt(3.0) * 100.5, world.S * 150.0) * size
 	draw_rect(Rect2(_at(h.x, h.y) - span / 2, span), Color("f2e3bd"), false, 4)

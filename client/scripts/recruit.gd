@@ -45,7 +45,7 @@ func _next() -> void:
 	var n := UI.vertical(c.name, 104 if c.name.length() < 5 else 66, Color("f3dfae"))
 	n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
 	n.add_theme_constant_override("outline_size", 18)
-	n.position = Vector2(56 if left else main.size.x - 170, i.x + 140)
+	n.position = Vector2(56 if left else main.size.x - maxf(114, n.get_combined_minimum_size().x) - 56, i.x + 140)
 	slide.add_child(n)
 	var seal := UI.icon("quality", 96)
 	seal.get_child(0).text = c.quality

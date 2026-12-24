@@ -8,4 +8,5 @@ export function t(zh:string,text:string){
 }
 // 形如「中文=English」的条目
 export const pair=(s:string)=>{const i=s.indexOf('=');return t(s.slice(0,i),s.slice(i+1))}
-export const table=(s:string)=>s.trim().split('\n').forEach(pair)
+// 每行一条；行内 \\n 表示换行。先切分再还原，故条目可含换行
+export const table=(s:string)=>s.trim().split('\n').forEach(l=>pair(l.replaceAll('\\n','\n')))

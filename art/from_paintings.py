@@ -78,3 +78,7 @@ if not cut('ornaments',['corner','cap','rule','boss','chest1','chest2','chest3',
     v=np.asarray(im).astype(float); r=np.random.default_rng(5); g=np.asarray(Image.fromarray((r.random((60,60))*255).astype('uint8')).resize((n,n),Image.BICUBIC),float)/255; v[...,:3]*=(np.linspace(1.35,.75,n)[:,None]*(.75+.5*g))[...,None]
     out(Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA').filter(ImageFilter.SMOOTH).resize((96,96),Image.LANCZOS),'orn/lock.png')
     for n,f in {'star':'icons/xp.png','banner_win':'map/flag.png','banner_loss':'map/broken.png'}.items(): out(Image.open(C/f),f'orn/{n}.png')
+# 第二批：坐骑信物、八组套装、战争工事与新道具
+for name,a in (('gear_a',17),('gear_b',33),('gear_c',49)): cut(name,[f'gear{a+i}' for i in range(16)],'gear')
+cut('mapwar',['b_fort','b_keep','b_works','b_depot','b_beacon','b_alarm','b_barricade','b_drum','b_banner','b_ruin','b_convoy','c_bandit','c_caravan','c_shrine','c_ruins','b_watch'],'map',360)
+cut('icons2',['steel','whet','honor','plan','war','pact','book','token','laurel','key','chart','box','hourglass','arrows','ring','cup'],'icons',160)

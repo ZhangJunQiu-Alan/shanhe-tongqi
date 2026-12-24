@@ -24,7 +24,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
   for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})
- const config=JSON.stringify(cfg)
+ const config=JSON.stringify({...cfg,lang:undefined})
  const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,at:number}>()
  function ip(addr=''){
   let l=limits.get(addr)

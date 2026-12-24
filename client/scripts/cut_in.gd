@@ -63,6 +63,20 @@ func _ready() -> void:
 	_words.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_words)
 
+## 英文界面：书法题字下方另附译名。
+func _gloss() -> void:
+	var l := UI.title(title, 60 if full else 46, Color("fff1cf"))
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
+	l.add_theme_constant_override("outline_size", 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 620
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if foe == full else HORIZONTAL_ALIGNMENT_LEFT
+	_words.add_child(l)
+	l.reset_size()
+	var px := 236 if title.length() <= 4 else 190
+	l.position = Vector2(size.x - 60 - 620 if foe == full else 60.0, size.y * 0.5 + (title.length() * px * 0.5 - 90 if full else 150.0))
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.25 / speed).from(0.0)
+
 func _rgb(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
 
@@ -141,6 +155,8 @@ func run() -> void:
 	Sfx.play("cut_slash", 0.04, 0.0 if full else -4.0)
 	_drive("wipe", 0.0, 1.0, 0.2 if full else 0.14, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	await _pause(0.16 if full else 0.06)
+	if Lang.en:
+		_gloss()
 	for i in title.length():
 		if _over():
 			return

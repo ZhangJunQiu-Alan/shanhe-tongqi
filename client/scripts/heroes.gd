@@ -25,6 +25,11 @@ func refresh() -> void:
 		"codex":
 			var ids: Array = G.index.heroes.keys()
 			list.add_child(UI.label("已结识 %d / %d 位名将。全部武将都可通过招贤获得。" % [G.player.heroes.size(), ids.size()], 28, UI.DIM, true))
+			var r := UI.row(list)
+			for k in [["战法图鉴", main.panels._learn], ["羁绊图鉴", main.panels.bonds]]:
+				var kb := UI.button(k[0], func(): k[1].call())
+				kb.size_flags_horizontal = SIZE_EXPAND_FILL
+				r.add_child(kb)
 			_grid(ids, false)
 		"teams": _teams()
 
@@ -62,12 +67,12 @@ func _teams() -> void:
 		var v := UI.card(list)
 		var t: Dictionary = G.player.teams.get(id, {})
 		var h := UI.row(v)
-		h.add_child(UI.title("第%s队" % ["一", "二", "三", "四", "五", "六"][i], 38))
+		h.add_child(UI.title("第%s队" % main.panels.NUMERALS[i], 38))
 		UI.spacer(h)
 		if t.is_empty():
 			v.add_child(UI.label("尚未编成", 30, UI.DIM))
 		else:
-			h.add_child(UI.label(G.get_cfg("formations", t.formation).name + "阵", 30, UI.BRONZE))
+			h.add_child(UI.label("%s阵" % G.get_cfg("formations", t.formation).name, 30, UI.BRONZE))
 			var r := UI.row(v)
 			for k in 3:
 				var hc := G.get_cfg("heroes", t.heroIds[k])

@@ -66,6 +66,8 @@ func _ready() -> void:
 		await _wait(0.6)
 		_shot("2-city")
 		await _tap("发起集结")
+		_shot("2-engine")
+		await _tap("选用")
 		await _tap("第1队")
 		await _wait(0.5)
 	else:

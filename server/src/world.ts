@@ -179,11 +179,16 @@ export function world(c:Context,p:Player,type:string,d:Data){
  const pt=coordinate(d),k=key(pt)
  if(type==='map.view'){
   const radius=integer(d.radius,0,14),near=(x:Point)=>distance(x,pt)<=radius
-  return {tiles:cfg.map.tiles.filter(near).map(t=>({...t,owner:w.owners[key(t)]??null,ownerName:w.roster[w.owners[key(t)]??w.homes[key(t)]]?.name??null,truce:w.truce[key(t)]??0,home:w.homes[key(t)]??null})),
+  return {tiles:cfg.map.tiles.filter(near).map(t=>({...t,owner:w.owners[key(t)]??null,ownerName:w.roster[w.owners[key(t)]??w.homes[key(t)]]?.name??null,truce:w.truce[key(t)]??0,home:w.homes[key(t)]??null,friend:allied(w,p,w.owners[key(t)]??w.homes[key(t)])})),
    cities:cfg.map.cities.filter(near).map(t=>({...t,...w.cities[t.id]})),
    builds:values(w.builds).filter(near).map(b=>({...b,allianceName:w.alliances[b.allianceId].name,foe:b.allianceId!==p.allianceId})),
    camps:Object.entries(w.camps).map(([k,x])=>{const [q,r]=k.split(',').map(Number);return {q,r,...x}}).filter(near),
    marches:values(w.marches).filter(m=>near(m.to)||near(m.from)||m.playerId===p.id||w.owners[key(m.to)]===p.id||w.homes[key(m.to)]===p.id)}
+ }
+ if(type==='march.plan'){
+  // 出征前估算：路程用时与断粮减损
+  const path=route(camp(d)??p.home,pt)
+  return {seconds:path?.length?pace(w,p,path):null,hunger:hunger(w,p,pt)}
  }
  if(type==='map.abandon'){
   check(!w.builds[k],'此地建有同盟工事，不能放弃')
@@ -360,8 +365,8 @@ function arrival(c:Context,m:March){
  switch(m.action){
  case 'scout':{
   const id=w.homes[k]??w.owners[k]
-  const info=id?'守方为'+w.roster[id].name+'，驻军'+values(w.marches).filter(g=>g.status==='stationed'&&key(g.to)===k).length+'队。':
-   t.cityId?byId(cfg.map.cities,t.cityId).name+'，城防尚余'+w.cities[t.cityId].hp+'。':'资源地等级为'+t.level+'。'
+  const info=id?`守方为${w.roster[id].name}，驻军${values(w.marches).filter(g=>g.status==='stationed'&&key(g.to)===k).length}队。`:
+   t.cityId?`${byId(cfg.map.cities,t.cityId).name}，城防尚余${w.cities[t.cityId].hp}。`:`资源地等级为${t.level}。`
   c.mail(p,'斥候回报',`（${pt.q}，${pt.r}）${info}`);record(p,'scout');break
  }
  case 'garrison':
@@ -413,11 +418,11 @@ function resolveRally(c:Context,r:Rally){
    for(const g of guards()){
     const defender=c.player(g.playerId),line=defender.teams[g.teamId]
     if(!sum(line.troops)){returnHome(c,g);continue}
-    standing=fight(c,p,team,line,city.name+'守城战',{...terms,defender,wall:cfg.map.garrisonBonus})
+    standing=fight(c,p,team,line,`${city.name}守城战`,{...terms,defender,wall:cfg.map.garrisonBonus})
     if(standing||!sum(line.troops))returnHome(c,g)
     if(!standing)break
    }
-   if(standing&&fight(c,p,team,city.enemy,city.name+'攻坚战',terms))state.hp-=Math.round(sum(team.troops)*power(c,p,team,r.target,engine))
+   if(standing&&fight(c,p,team,city.enemy,`${city.name}攻坚战`,terms))state.hp-=Math.round(sum(team.troops)*power(c,p,team,r.target,engine))
   }
   if(state.hp<=0){
    const big=grand(w,c.now)?2:1

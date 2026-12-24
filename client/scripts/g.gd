@@ -8,12 +8,20 @@ signal connection_changed(online: bool)
 class Waiter extends RefCounted:
 	signal done(msg)
 
-const SAVE := "user://account.cfg"
+var SAVE := _save_path()
+
+## 试玩脚本可用 --save=名 另开账号，互不干扰。
+func _save_path() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--save="):
+			return "user://%s.cfg" % a.trim_prefix("--save=")
+	return "user://account.cfg"
 var cfg := {}
 var index := {}
 var player := {}
 var season := {}
 var host := ""
+var secure := false
 var offset := 0.0
 var online := false
 
@@ -104,7 +112,7 @@ func _http(path: String):
 	var h := HTTPRequest.new()
 	h.timeout = 15.0
 	add_child(h)
-	if h.request("http://%s%s" % [host, path]) != OK:
+	if h.request(("https://%s%s" if secure else "http://%s%s") % [host, path]) != OK:
 		h.queue_free()
 		return null
 	var r = await h.request_completed
@@ -117,7 +125,7 @@ func _open() -> bool:
 	_ws = WebSocketPeer.new()
 	_ws.inbound_buffer_size = 1 << 21
 	_ws.max_queued_packets = 4096
-	if _ws.connect_to_url("ws://%s/ws" % host) != OK:
+	if _ws.connect_to_url(("wss://%s/ws" if secure else "ws://%s/ws") % host) != OK:
 		return false
 	for i in 200:
 		await get_tree().process_frame
@@ -136,7 +144,10 @@ func saved_host() -> String:
 
 ## 连接并登录，返回错误文字；成功返回空串。
 func login(address: String) -> String:
-	host = address.strip_edges()
+	host = address.strip_edges().trim_suffix("/")
+	secure = host.begins_with("https://") or host.begins_with("wss://")
+	for x in ["https://", "http://", "wss://", "ws://"]:
+		host = host.trim_prefix(x)
 	_token = ""
 	var health = await _http("/health")
 	if health == null:
@@ -169,7 +180,7 @@ func login(address: String) -> String:
 		return "登录失败"
 	f.set_value("account", "device", device)
 	f.set_value(section, "value", d.secret)
-	f.set_value("net", "host", host)
+	f.set_value("net", "host", ("https://" if secure else "") + host)
 	f.save(SAVE)
 	_token = d.token
 	await _after_login()
@@ -192,7 +203,7 @@ func _reconnect() -> void:
 func _index(c: Dictionary) -> void:
 	cfg = c
 	index = {}
-	for kind in ["buildings", "heroes", "tactics", "formations", "troops", "equipment", "techs", "campaign", "quests"]:
+	for kind in ["buildings", "heroes", "tactics", "formations", "troops", "equipment", "techs", "campaign", "quests", "legends", "events"]:
 		var m := {}
 		for x in c[kind]:
 			m[x.id] = x
@@ -201,6 +212,32 @@ func _index(c: Dictionary) -> void:
 # ---- 便捷读取 ----
 func get_cfg(kind: String, id) -> Dictionary:
 	return index[kind].get(id, {})
+
+func find(list: Array, id) -> Dictionary:
+	for x in list:
+		if x.id == id:
+			return x
+	return {}
+
+## 玩家持有的某件装备；没有则为空。
+func gear(id) -> Dictionary:
+	return find(player.equipment, id) if id != null else {}
+
+func gear_bonus(g: Dictionary) -> int:
+	return roundi(get_cfg("equipment", g.recipeId).bonus * (100 + g.level * cfg.gear.rules.perLevel) / 100.0)
+
+func wearer(id: String) -> String:
+	for k in player.heroes:
+		if id in player.heroes[k].equipment:
+			return k
+	return ""
+
+func ms(seconds: float) -> float:
+	return seconds * 1000.0 / float(season.get("timeScale", 1))
+
+## 我在同盟中的职级：0 盟主 1 副盟主 2 官员 3 成员
+func rank_of(role: String) -> int:
+	return ["leader", "deputy", "officer", "member"].find(role)
 
 func keep() -> int:
 	return int(player.buildings.keep)

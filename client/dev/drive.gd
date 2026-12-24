@@ -78,8 +78,24 @@ func _ready() -> void:
 	await G.req("dev.grant")
 	await main.go("campaign")
 	await shot("战役")
-	await main.screen._fight(G.cfg.campaign[0], "1")
-	await wait(2.0)
+	Sfx.guide = true
+	main.screen._fight(G.cfg.campaign[0], "1")
+	await wait(1.5)
+	for k in 3:
+		var tale: Node = null
+		for c in main.get_children():
+			if c is Story:
+				tale = c
+		if tale == null:
+			break
+		if tale.lines.size() > 1:
+			tale._next()
+		await wait(1.4)
+		await shot("剧情%d" % k)
+		tale._end()
+		await wait(0.6)
+	Sfx.guide = false
+	await wait(3.0)
 	await shot("战斗")
 	for c in main.get_children():
 		if c.get("skipping") != null:
@@ -98,10 +114,16 @@ func _ready() -> void:
 	await shot("战果")
 	for c in main.get_children():
 		if c.get("skipping") != null:
+			c.finish = Callable()
 			c.queue_free()
 	await G.req("dev.skipChapter", {"chapter": 6})
 	await wait(0.4)
 	UI.close_all()
+	await main.go("campaign")
+	for p in ["legend", "tower", "arena"]:
+		await main.screen.show_tab(p)
+		await wait(0.4)
+		await shot(p)
 	await main.go("world")
 	await wait(2.5)
 	await shot("天下")
@@ -115,16 +137,50 @@ func _ready() -> void:
 	await wait(3.0)
 	print("LANDS ", G.player.lands.size(), " reports ", G.player.reports.size())
 	await shot("占领后")
-	for p in ["daily", "barracks", "academy", "forge", "mail", "reports", "ranks", "more"]:
+	for k in main.screen.camps:
+		main.screen.focus(k)
+		await wait(0.4)
+		await shot("据点")
+		break
+	UI.close_all()
+	for p in ["barracks", "academy", "mail", "reports", "ranks", "more", "chronicle", "bonds", "_learn"]:
 		await main.panels.call(p)
 		await shot(p)
+		UI.close_all()
+	for p in ["day", "week", "event", "pass", "feat", "shop"]:
+		await main.panels.ledger.open(p)
+		await shot("账-" + p)
+		UI.close_all()
+	for p in ["make", "store", "sets"]:
+		await main.panels.armory.open(p)
+		await shot("兵-" + p)
+		UI.close_all()
+	if G.player.equipment.size():
+		main.panels.armory.item(G.player.equipment.values()[0].id if G.player.equipment is Dictionary else G.player.equipment[0].id)
+		await shot("装备")
 		UI.close_all()
 	await G.req("chat.send", {"channel": "world", "text": "初到贵地，诸位多关照"})
 	await main.panels.chat()
 	await shot("聊天")
 	UI.close_all()
-	await G.req("alliance.create", {"name": "山河盟%d" % (randi() % 9999)})
-	await main.panels.alliance()
-	await shot("同盟")
+	print("ALLY ", await G.req("alliance.create", {"name": "山河盟%d" % (randi() % 9999)}) != null)
+	for p in ["home", "order", "war", "build", "tech", "people"]:
+		await main.panels.guild.open(p)
+		await wait(0.3)
+		await shot("盟-" + p)
+		UI.close_all()
+	for x in G.player.lands:
+		main.screen.focus(Vector2i(int(x.q), int(x.r)))
+		await wait(0.4)
+		await shot("领地")
+		UI.close_all()
+		main.screen._raise({"q": int(x.q), "r": int(x.r)})
+		await wait(0.5)
+		await shot("筹建")
+		UI.close_all()
+		break
+	main.screen.focus(Vector2i(int(G.cfg.map.cities[0].q), int(G.cfg.map.cities[0].r)))
+	await wait(0.6)
+	await shot("城池面板")
 	print("DONE")
 	get_tree().quit()

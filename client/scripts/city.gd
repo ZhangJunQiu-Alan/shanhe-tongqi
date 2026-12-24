@@ -112,6 +112,8 @@ func step(delta: float) -> void:
 		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
 		works[id].position = spot - Vector2(115, 225)
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
+		if Lang.en and spot.x > 0 and spot.x < size.x:
+			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
 
 func _guide() -> String:
 	var q := G.quest()
@@ -127,10 +129,10 @@ func refresh() -> void:
 		match j.kind:
 			"build":
 				working[j.target] = true
-				nm = G.get_cfg("buildings", j.target).name + "扩建"
-			"train": nm = "征兵 · " + G.get_cfg("troops", j.target).name
-			"heal": nm = "疗伤 · " + G.get_cfg("troops", j.target).name
-			"research": nm = "研习 · " + G.get_cfg("techs", j.target).name
+				nm = "%s扩建" % G.get_cfg("buildings", j.target).name
+			"train": nm = "征兵 · %s" % G.get_cfg("troops", j.target).name
+			"heal": nm = "疗伤 · %s" % G.get_cfg("troops", j.target).name
+			"research": nm = "研习 · %s" % G.get_cfg("techs", j.target).name
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", UI.skin("tab", 16))
 		p.mouse_filter = MOUSE_FILTER_IGNORE

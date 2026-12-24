@@ -10,7 +10,7 @@ const TEXT := Color("ecdfc8")
 const DIM := Color("a99a82")
 const RED := Color("8a2c22")
 const GREEN := Color("8fa86a")
-const QUALITY := {"良": Color("7f94a0"), "优": Color("a578b0"), "绝": Color("d29a45")}
+const QUALITY := {"凡": Color("8a8373"), "良": Color("7f94a0"), "优": Color("a578b0"), "绝": Color("d29a45")}
 const STATS := ["force", "mind", "guard", "speed"]
 
 func nm(k: String) -> String:
@@ -70,7 +70,7 @@ func fill(id: String) -> StyleBoxTexture:
 	s.set_expand_margin_all(-3)
 	return s
 
-const QKEY := {"良": "liang", "优": "you", "绝": "jue"}
+const QKEY := {"凡": "liang", "良": "liang", "优": "you", "绝": "jue"}
 
 func box(bg: Color, edge := EDGE, width := 2, radius := 6, pad := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -213,7 +213,7 @@ func banner(text: String, sub := "", sound := "level") -> void:
 	ink.size = Vector2(root.size.x * 1.15, 300)
 	ink.position = Vector2(-ink.size.x, root.size.y * 0.34)
 	c.add_child(ink)
-	var l := title(text, 92, Color("f0ddb2"))
+	var l := title(text, 92 if Lang.say(text).length() < 16 else 60, Color("f0ddb2"))
 	c.add_child(l)
 	l.size = Vector2(root.size.x, 130)
 	l.position = Vector2(0, root.size.y * 0.34 + (60 if sub != "" else 82))
@@ -279,32 +279,52 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 			t.material.shader = load("res://shaders/flow.gdshader")
 		p.add_child(t)
 	else:
-		var g := title(c.name.left(1), int(size.x * 0.5), QUALITY[c.quality].darkened(0.35))
+		var g := title(Lang.say(c.name).left(1), int(size.x * 0.5), QUALITY[c.quality].darkened(0.35))
 		g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(g)
 	var strip := ColorRect.new()
 	strip.color = Color(0.05, 0.035, 0.025, 0.72)
-	strip.position = Vector2(10, 10)
-	strip.size = Vector2(size.x * 0.2, size.y - 20)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(strip)
-	var fs := int(minf(size.x * 0.135, (size.y - 90) / c.name.length() * 0.85))
-	var v := vertical(c.name, fs, Color("f0e2c2"))
-	v.position = Vector2(10, 18)
-	v.size.x = strip.size.x
-	p.add_child(v)
 	var q := title(c.quality, int(size.x * 0.13), QUALITY[c.quality].lightened(0.25))
-	q.position = Vector2(10, size.y - size.x * 0.13 - 34)
-	q.size.x = strip.size.x
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Lang.en:
+		# 英文名横排在卡底，过长则分两行
+		var tall := size.x * (0.36 if note != "" else 0.26)
+		strip.position = Vector2(10, size.y - tall - 10)
+		strip.size = Vector2(size.x - 20, tall)
+		var said := Lang.say(c.name)
+		var n := title(said, int(minf(size.x * 0.12, size.x * 1.62 / said.length())), Color("f0e2c2"))
+		n.position = strip.position
+		n.size = Vector2(strip.size.x, size.x * 0.22)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(n)
+		q.position = Vector2(14, 12)
+		q.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+		q.add_theme_constant_override("outline_size", 10)
+	else:
+		strip.position = Vector2(10, 10)
+		strip.size = Vector2(size.x * 0.2, size.y - 20)
+		var fs := int(minf(size.x * 0.135, (size.y - 90) / c.name.length() * 0.85))
+		var v := vertical(c.name, fs, Color("f0e2c2"))
+		v.position = Vector2(10, 18)
+		v.size.x = strip.size.x
+		p.add_child(v)
+		q.position = Vector2(10, size.y - size.x * 0.13 - 34)
+		q.size.x = strip.size.x
 	p.add_child(q)
 	if note != "":
 		var n := label(note, int(size.x * 0.098), Color("f0e2c2"))
 		n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
 		n.add_theme_constant_override("outline_size", 8)
 		n.position = Vector2(size.x * 0.26, size.y - size.x * 0.098 - 32)
+		if Lang.en:
+			n.position = Vector2(10, size.y - size.x * 0.098 - 30)
+			n.size.x = size.x - 20
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p.add_child(n)
 	if dim:
 		p.modulate = Color(0.42, 0.4, 0.38)
@@ -321,8 +341,12 @@ func knob() -> Texture2D:
 		_knob = ImageTexture.create_from_image(im)
 	return _knob
 
-## 竖排文字。
+## 竖排文字；英文改为横排，按词换行。
 func vertical(text: String, size: int, color: Color) -> Label:
+	if Lang.en:
+		var e := title(Lang.say(text).replace(" ", "\n"), int(size * 0.72), color)
+		e.add_theme_constant_override("line_spacing", -int(size * 0.12))
+		return e
 	var l := title("\n".join(text.split("")), size, color)
 	l.add_theme_constant_override("line_spacing", -int(size * 0.32))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -417,13 +441,15 @@ func face(id: String, size := Vector2(150, 170)) -> Control:
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(t)
 	else:
-		var l := title(G.get_cfg("heroes", id).name.left(1), 64, QUALITY[q])
+		var l := title(Lang.say(G.get_cfg("heroes", id).name).left(1), 64, QUALITY[q])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p.add_child(l)
 	return p
 
 func num(n) -> String:
 	var v := int(n)
+	if Lang.en:
+		return "%.1fM" % (v / 1000000.0) if v >= 1000000 else "%.1fK" % (v / 1000.0) if v >= 10000 else str(v)
 	if v >= 100000000:
 		return "%.1f亿" % (v / 100000000.0)
 	if v >= 10000:
@@ -433,7 +459,7 @@ func num(n) -> String:
 func duration(ms: float) -> String:
 	var s := int(ceil(maxf(ms, 0) / 1000.0))
 	if s >= 86400:
-		return "%d天%d时" % [s / 86400, s % 86400 / 3600]
+		return ("%dd %dh" if Lang.en else "%d天%d时") % [s / 86400, s % 86400 / 3600]
 	if s >= 3600:
 		return "%d:%02d:%02d" % [s / 3600, s % 3600 / 60, s % 60]
 	return "%02d:%02d" % [s / 60, s % 60]
@@ -503,7 +529,7 @@ func toast(text: String) -> void:
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.add_theme_stylebox_override("panel", skin("slab_hot", 26))
 	var l := label(text, 32)
-	if text.length() > 26:
+	if Lang.say(text).length() > (48 if Lang.en else 26):
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 860
 	p.add_child(l)
@@ -605,9 +631,18 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	pic.anchor_bottom = 0.62
 	m.add_child(pic)
 	m.move_child(pic, 0)
+	# 下半页以同一景的倒影垫底，免得一片死黑
+	var low := picture(file, Vector2.ZERO)
+	low.flip_v = true
+	low.anchor_top = 0.55
+	low.anchor_right = 1
+	low.anchor_bottom = 1
+	low.modulate = Color(0.5, 0.42, 0.36, 0.22)
+	m.add_child(low)
+	m.move_child(low, 0)
 	var veil := TextureRect.new()
 	var g := Gradient.new()
-	g.colors = [Color(0.05, 0.036, 0.026, 0), Color(0.05, 0.036, 0.026, 0.86), Color(0.05, 0.036, 0.026, 1)]
+	g.colors = [Color(0.05, 0.036, 0.026, 0), Color(0.05, 0.036, 0.026, 0.86), Color(0.05, 0.036, 0.026, 0.96)]
 	g.offsets = [0.0, 0.45, 0.93]
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
@@ -618,8 +653,8 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	veil.anchor_bottom = 0.64
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(veil)
-	m.move_child(veil, 1)
-	var p: Control = m.get_child(2)
+	m.move_child(veil, 2)
+	var p: Control = m.get_child(3)
 	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	p.anchor_left = 0.04
 	p.anchor_right = 0.96
@@ -651,10 +686,23 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 	t.offset_bottom = -46
 	b.add_child(t)
 	var l := label(text, 27, Color("f3dfae") if on else TEXT)
+	l.clip_text = true
 	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	l.offset_top = -48
 	l.offset_bottom = -10
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Lang.en and size.y > 0 and Lang.say(text).length() > 9:
+		# 英文名长，压小一号并折成两行
+		l.clip_text = false
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 22)
+		l.add_theme_constant_override("line_spacing", -6)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.max_lines_visible = 2
+		l.offset_left = 8
+		l.offset_right = -8
+		l.offset_top = -64
+		t.offset_bottom = -62
 	b.add_child(l)
 	if state == "locked":
 		t.modulate = Color(0.34, 0.32, 0.3)
@@ -715,3 +763,19 @@ func close_all() -> void:
 
 func has_modal() -> bool:
 	return not _modals.is_empty()
+
+## 弹窗内的分页签；点选后重建内容。
+func tabs(parent: Node, list: Array, now: String, choose: Callable) -> HBoxContainer:
+	var r := row(parent, 4)
+	for t in list:
+		var b := button(t[1], func():
+			choose.call(t[0])
+			refresh_modal(true))
+		b.custom_minimum_size = Vector2(0, 80)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if list.size() > 4 or Lang.en:
+			b.add_theme_font_size_override("font_size", 27 if not Lang.en else 28 if list.size() < 5 else 24)
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, skin("tab_on" if t[0] == now else "tab", 8))
+		r.add_child(b)
+	return r

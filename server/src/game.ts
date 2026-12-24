@@ -26,7 +26,7 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
- 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action from','march.recall':'marchId',
+ 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action from','march.recall':'marchId','march.plan':'q r from',
  'alliance.create':'name','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
  'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text','order.heed':'orderId','order.cancel':'orderId',
