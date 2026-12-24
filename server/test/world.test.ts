@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
 import {index,key,neighbors,distance} from '../src/hex.ts'
 import {setup,team} from './support.ts'
+import {steps} from '../src/world.ts'
 
 function allies(t:Parameters<typeof setup>[0]){
  const env=setup(t,true)
@@ -133,4 +134,66 @@ test('phase gates and season reset, keep list, newcomer isolation',t=>{
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)
  assert.notEqual(join('new').session.realmId,a.session.realmId)
+})
+
+test('舆图：四角低中原高，相邻地块等级平滑，处处可达',()=>{
+ const {tiles,cities,regions,birth}=cfg.map
+ const mean=(id:number)=>{const l=tiles.filter(t=>t.region===id&&t.level).map(t=>t.level);return l.reduce((a,b)=>a+b)/l.length}
+ const of=(kind:string)=>regions.filter(r=>r.kind===kind).map(r=>mean(r.id))
+ assert.equal(birth.length,4)
+ assert.ok(Math.max(...of('birth'))<2.8&&Math.min(...of('middle'))>3&&of('heart')[0]>6,JSON.stringify([of('birth'),of('middle'),of('heart')]))
+ assert.ok(Math.max(...of('birth'))-Math.min(...of('birth'))<.4)
+ let close=0,all=0
+ for(const t of tiles)if(t.level)for(const n of neighbors(t)){const o=tiles[index(n)];if(o.level){all++;if(Math.abs(o.level-t.level)<=1)close++}}
+ assert.ok(close/all>.85)
+ for(const c of cities)assert.ok(steps(cities[0],c)>=0)
+ for(const id of birth)for(const res of ['food','wood','stone','iron'])assert.ok(tiles.filter(t=>t.region===id&&t.level===1&&t.resource===res).length>40)
+})
+test('领地争夺：保护、接壤、乡勇、驻军策应、安民与夺回',t=>{
+ const {join,db,advance,now}=setup(t,true)
+ const a=join('a'),b=join('b')
+ a.high();b.high()
+ // 在甲城旁摆一块乙的地，再在外侧相邻处摆乙的第二块
+ const home=a.state().home!,w=a.realm()
+ const free=(n:{q:number,r:number})=>cfg.map.tiles[index(n)].level>0&&!w.homes[key(n)]
+ const pt=neighbors(home).find(n=>free(n)&&neighbors(n).some(m=>free(m)&&distance(m,home)===2))!
+ const side=neighbors(pt).find(m=>free(m)&&distance(m,home)===2)!
+ const put=(k:string,v:unknown)=>db.put(k,v)
+ w.owners[key(pt)]=b.id;w.owners[key(side)]=b.id;put('realm:'+w.id,w)
+ const edit=(who:typeof a,f:(p:ReturnType<typeof a.state>)=>void)=>{const p=who.state();f(p);put('player:'+who.id,p)}
+ edit(b,p=>{p.lands=[pt,side]})
+ const order={...pt,teamId:'1',action:'contest'}
+ assert.throws(()=>a.call('march.start',order),/保护期/)
+ edit(b,p=>{p.protectedUntil=0})
+ assert.throws(()=>a.call('march.start',{...side,teamId:'1',action:'contest'}),/连接/)
+ assert.throws(()=>a.call('march.start',{...order,action:'occupy'}))
+ // 乙驻守相邻地块，策应守住：把甲的队伍削弱到必败
+ edit(b,p=>{p.home=side;p.lands=[pt]});const r0=a.realm();delete r0.owners[key(side)];r0.homes[key(side)]=b.id;put('realm:'+r0.id,r0)
+ b.call('march.start',{...pt,teamId:'1',action:'garrison'});advance(15000)
+ edit(a,p=>{p.teams['1'].troops=[20,20,20]})
+ a.call('march.start',order)
+ assert.ok(a.state().protectedUntil<=now())
+ advance(15000)
+ assert.equal(a.realm().owners[key(pt)],b.id)
+ assert.equal(values(a.realm().marches).filter(m=>m.status==='stationed').length,1)
+ assert.equal(b.state().reports[0].title,'领地争夺战')
+ advance(15000)
+ // 驻军撤走后，满编队伍击败乡勇夺地
+ b.call('march.recall',{marchId:values(b.realm().marches)[0].id});advance(15000)
+ edit(a,p=>{p.teams['1'].troops=[1150,1150,1150]})
+ a.call('march.start',order);advance(15000)
+ assert.equal(a.realm().owners[key(pt)],a.id)
+ assert.deepEqual(a.state().lands,[pt]);assert.deepEqual(b.state().lands,[])
+ assert.equal(b.state().mail[0].title,'领地失守')
+ // 安民期内不能夺回，期满可以
+ edit(a,p=>{p.protectedUntil=0})
+ assert.throws(()=>b.call('march.start',order),/安民/)
+ advance(cfg.map.truceSeconds*1000)
+ b.call('march.start',order);advance(15000)
+ assert.equal(a.realm().owners[key(pt)],b.id)
+})
+test('新城主先填满同一出生州，彼此为邻',t=>{
+ const {join}=setup(t,true)
+ const regions=Array.from({length:6},(_,i)=>{const p=join('n'+i);p.high();return cfg.map.tiles[index(p.state().home!)].region})
+ assert.deepEqual(new Set(regions),new Set([cfg.map.birth[0]]))
 })

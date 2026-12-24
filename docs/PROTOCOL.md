@@ -23,8 +23,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | tech.research | techId | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
 | map.enter | - | 出生点, player |
-| map.view | q, r, radius(<=14) | tiles[], cities[], marches[] |
-| march.start | teamId, q, r, action(occupy/garrison/sweep/siege/scout) | march |
+| map.view | q, r, radius(<=14) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻）, cities[], marches[] |
+| march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout) | march |
 | march.recall | marchId | march |
 | map.abandon | q, r | player |
 | alliance.create/search/apply/approve/reject/leave/kick/setRole/donate/tech/help/info/mark | … | alliance |

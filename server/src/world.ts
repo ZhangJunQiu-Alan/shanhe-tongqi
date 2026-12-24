@@ -31,14 +31,26 @@ export function adjacent(w:Realm,p:Player,pt:Point){
  return neighbors(pt).some(n=>friendly(w,p,w.owners[key(n)]??w.homes[key(n)])||
   !!(p.allianceId&&w.cities[tile(n).cityId??'']?.allianceId===p.allianceId))
 }
+// 出生州逐州填满，让新城主彼此为邻；四州皆满才安置到中州
+function provinces(w:Realm){
+ const homes=Object.keys(w.homes).map(k=>{const [q,r]=k.split(',').map(Number);return tile({q,r}).region})
+ const count=(id:number)=>homes.filter(x=>x===id).length
+ const open=cfg.map.birth.filter(id=>count(id)<40)
+ const rest=cfg.map.birth.filter(id=>!open.includes(id)).sort((a,b)=>count(a)-count(b))
+ return [...open,...rest,...cfg.map.regions.filter(x=>x.kind==='middle').map(x=>x.id)]
+}
 function spawn(c:Context,p:Player){
- const w=c.w,start=randomInt(10000)
- for(let i=0;i<10000;i++){
+ const w=c.w,start=randomInt(10000),order=provinces(w)
+ for(let i=0;i<10000*order.length;i++){
   const t=cfg.map.tiles[(start+i)%10000],pos={q:t.q,r:t.r}
+  if(t.region!==order[Math.floor(i/10000)])continue
+  const x=index(pos)%100
+  // 不贴天下边缘，且三步之内有二级地可图
+  if(x<6||x>93||pos.r<6||pos.r>93)continue
   const empty=(n:Point)=>!w.homes[key(n)]&&!w.owners[key(n)]&&!tile(n).cityId
-  if(t.terrain!=='plain'||t.region===5||!empty(pos)||neighbors(pos).some(n=>w.homes[key(n)])||!neighbors(pos).some(n=>empty(n)&&tile(n).level===1))continue
+  if(t.terrain!=='plain'||!empty(pos)||neighbors(pos).some(n=>w.homes[key(n)])||!neighbors(pos).some(n=>empty(n)&&tile(n).level===1)||!cfg.map.tiles.some(n=>n.level===2&&distance(n,pos)<=3))continue
   w.homes[key(pos)]=p.id;p.home=pos
-  c.push('map.update',{...pos,home:p.id})
+  c.push('map.update',{...pos,home:p.id,ownerName:p.name})
   return pos
  }
  return null
@@ -60,6 +72,12 @@ function returnHome(c:Context,m:March){
 }
 function canTake(w:Realm,p:Player,pt:Point){
  return tile(pt).level>0&&!w.homes[key(pt)]&&!w.owners[key(pt)]&&adjacent(w,p,pt)&&p.lands.length<effect(p,'keep').landCap
+}
+// 争夺他人领地：须接壤、领地未满，且对方与该地都不在保护中
+function canContest(c:Context,p:Player,pt:Point){
+ const w=c.w,id=w.owners[key(pt)]
+ return !!id&&!w.homes[key(pt)]&&!friendly(w,p,id)&&adjacent(w,p,pt)&&p.lands.length<effect(p,'keep').landCap&&
+  c.now>=c.player(id).protectedUntil&&c.now>=(w.truce[key(pt)]??0)
 }
 function makeMarch(c:Context,p:Player,team:Team,pt:Point,action:string){
  const path=steps(p.home!,pt)
@@ -132,19 +150,28 @@ export function world(c:Context,p:Player,type:string,d:Data){
  const pt=coordinate(d),k=key(pt)
  if(type==='map.view'){
   const radius=integer(d.radius,0,14),near=(x:Point)=>distance(x,pt)<=radius
-  return {tiles:cfg.map.tiles.filter(near).map(t=>({...t,owner:w.owners[key(t)]??null,home:w.homes[key(t)]??null})),
+  return {tiles:cfg.map.tiles.filter(near).map(t=>({...t,owner:w.owners[key(t)]??null,ownerName:w.roster[w.owners[key(t)]??w.homes[key(t)]]?.name??null,truce:w.truce[key(t)]??0,home:w.homes[key(t)]??null})),
    cities:cfg.map.cities.filter(near).map(t=>({...t,...w.cities[t.id]})),
    marches:values(w.marches).filter(m=>near(m.to)||near(m.from)||m.playerId===p.id)}
  }
  if(type==='map.abandon'){
   check(w.owners[k]===p.id&&!values(w.marches).some(m=>key(m.to)===k&&m.status==='stationed'),'领地不属于你或仍有驻军')
-  p.lands=p.lands.filter(x=>key(x)!==k);delete w.owners[k]
+  p.lands=p.lands.filter(x=>key(x)!==k);delete w.owners[k];delete w.truce[k]
   c.push('map.update',{...pt,owner:null})
   return {player:p}
  }
  const action=str(d.action),team=ready(p,w,d.teamId)
- check(passable(pt)&&['occupy','garrison','sweep','siege','scout'].includes(action),'行军目标无效')
+ check(passable(pt)&&['occupy','contest','garrison','sweep','siege','scout'].includes(action),'行军目标无效')
  if(action==='occupy')check(canTake(w,p,pt),'须连接己方或盟友领地，且目标空闲、领地未满')
+ if(action==='contest'){
+  need(p,8)
+  const id=w.owners[k]
+  check(id&&!friendly(w,p,id),'此地并非他人领地')
+  check(c.now>=c.player(id).protectedUntil,'对方尚在保护期')
+  check(c.now>=(w.truce[k]??0),'此地刚经战事，正在安民')
+  check(canContest(c,p,pt),'须连接己方或盟友领地，且领地未满')
+  p.protectedUntil=Math.min(p.protectedUntil,c.now)
+ }
  if(action==='garrison')check(friendly(w,p,w.owners[k]??w.homes[k]),'仅可驻守己方或盟友领地')
  if(action==='sweep')check(w.owners[k]===p.id,'只能扫荡自己的资源地')
  if(action==='siege'){
@@ -167,6 +194,35 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,defender?:Pl
  }
  if(b.result==='win')p.merit+=10
  return b.result==='win'&&sum(team.troops)>0
+}
+// 驻军守本地，也策应相邻的友方领地；守得住便继续驻扎
+function contest(c:Context,p:Player,team:Team,pt:Point){
+ const w=c.w,k=key(pt)
+ if(!canContest(c,p,pt))return
+ const owner=c.player(w.owners[k]),level=tile(pt).level
+ const place=`${cfg.map.regions[tile(pt).region-1].name}（${pt.q}，${pt.r}）`
+ const guards=values(w.marches).filter(g=>g.status==='stationed'&&distance(g.to,pt)<=1&&friendly(w,owner,g.playerId)&&(key(g.to)===k||friendly(w,owner,w.owners[key(g.to)])))
+  .sort((a,b)=>distance(a.to,pt)-distance(b.to,pt))
+ for(const g of guards){
+  const defender=c.player(g.playerId),line=defender.teams[g.teamId]
+  if(!sum(line.troops)){returnHome(c,g);continue}
+  const win=fight(c,p,team,line,'领地争夺战',defender,cfg.map.garrisonBonus)
+  if(!sum(line.troops)||win)returnHome(c,g)
+  if(!win){
+   defender.merit+=10
+   if(owner.id!==defender.id)c.mail(owner,'盟友守土有功',`${defender.name}在${place}击退了${p.name}。`)
+   return
+  }
+ }
+ if(!fight(c,p,team,cfg.map.guards[level-1].enemy,'领地争夺战')){
+  c.mail(owner,'领地击退来敌',`${p.name}进犯${place}，被当地乡勇击退。`)
+  return
+ }
+ owner.lands=owner.lands.filter(x=>key(x)!==k)
+ w.owners[k]=p.id;w.truce[k]=c.now+ms(w,cfg.map.truceSeconds)
+ p.lands.push(pt);p.merit+=level*2;record(p,'occupy')
+ c.mail(owner,'领地失守',`${level}级领地${place}被${p.name}夺取。安民期过后可以夺回，派队驻守能护住本地与相邻领地。`)
+ c.push('map.update',{...pt,owner:p.id,ownerName:p.name,truce:w.truce[k]})
 }
 function siege(c:Context,p:Player,m:March,team:Team){
  const w=c.w,k=key(m.to),id=w.homes[k]
@@ -215,11 +271,12 @@ function arrival(c:Context,m:March){
   if(fight(c,p,team,guard.enemy,occupy?'拓土之战':'肃清游骑')){
    if(occupy){
     w.owners[k]=p.id;p.lands.push(pt);record(p,'occupy')
-    c.push('map.update',{...pt,owner:p.id})
+    c.push('map.update',{...pt,owner:p.id,ownerName:p.name})
    }else earn(p,w,{xp:t.level*80,[t.resource!]:guard.hourly})
   }
   break
  }
+ case 'contest':contest(c,p,team,pt);break
  case 'siege':siege(c,p,m,team);break
  }
  returnHome(c,m)

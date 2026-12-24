@@ -24,11 +24,11 @@ export type Message={id:string,channel:string,playerId:string,name:string,text:s
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number}
 export type Realm={
  id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null}>,
- alliances:Record<string,Alliance>,owners:Record<string,string>,homes:Record<string,string>,
+ alliances:Record<string,Alliance>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
  marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,{allianceId:string|null,hp:number}>
 }
 export function newRealm(start:number,scale:number):Realm{
- return {id:uid(),start,scale,season:1,phase:0,roster:{},alliances:{},owners:{},homes:{},marches:{},rallies:{},chat:{},
+ return {id:uid(),start,scale,season:1,phase:0,roster:{},alliances:{},owners:{},truce:{},homes:{},marches:{},rallies:{},chat:{},
  cities:Object.fromEntries(cfg.map.cities.map(c=>[c.id,{allianceId:null,hp:c.hp}]))}
 }
 export const ms=(w:Realm,seconds:number)=>Math.ceil(seconds*1000/w.scale)

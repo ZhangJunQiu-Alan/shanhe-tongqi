@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { point } from '../src/hex.ts'
+import { chart, birth } from './terrain.ts'
 import { heroes, tactics, bonds, equipment, achievements, stageHeroes, starters } from './content.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -70,25 +71,16 @@ const events=words('鼓角连营 匠心筑城 访贤山野').map((name,i)=>({id:
 const gacha={rates:{良:75,优:22,绝:3},pity:{优:10,绝:60},dailyFree:1,single:1,ten:10}
 const season={days:60,phases:[{day:1,name:'开荒'},{day:8,name:'争州'},{day:31,name:'逐鹿'},{day:56,name:'结算'}],
   starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:words('仓廪有余 连营互保 合刃齐攻').map((name,i)=>({id:words('harvest guard force')[i],name,bonus:4,maxLevel:10})),cityBonus:3}
-const regions=words('霁原 苍陂 云岫 临川 星野 鹤浦 青崖 镜泽 南陵').map((name,i)=>({id:i+1,name}))
+const regions=words('霁原 苍陂 云岫 临川 星野 鹤浦 青崖 镜泽 南陵').map((name,i)=>({id:i+1,name,kind:birth.includes(i+1)?'birth':i===4?'heart':'middle'}))
 const cities=words('白榆 砚关 千帆 铜梁 风鸣 东沚 石渠 凌霄 晴滩 临渚 天衡 明阙 柳汀 惊涛 远岑 谷雨 长亭 月潭 落霞 海棠').map((name,i)=>{
   const [x,y]=[[9,11],[24,25],[45,13],[57,23],[78,12],[89,27],[12,42],[22,55],[37,39],[61,58],[50,50],[51,35],[75,43],[92,52],[11,76],[23,90],[39,81],[56,91],[77,75],[91,88]][i]
-  const tier=i===10?3:i%2?2:1
+  const corner=Math.abs(x-50)>17&&Math.abs(y-50)>17,tier=i===10?3:corner?1:2
   return {id:'c'+(i+1),name,...point(y*100+x),tier,enemy:enemy(tier*13,i),hp:1100*tier*tier}
 })
 const terrain=words('plain forest mountain river pass')
-let seed=731563
-const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-const tiles=range(10000,i=>{
-  const p=point(i-1),x=(i-1)%100,y=p.r,region=1+Math.floor(x*3/100)+3*Math.floor(y*3/100)
-  const city=cities.find(c=>c.q===p.q&&c.r===y)
-  const roll=rand(),river=Math.abs(x-48-12*Math.sin(y/9))<1.1
-  const t=city||((x===33||x===66)&&y%13===4)?4:river?3:roll<.077?2:roll<.31?1:0
-  const level=t===2||city?0:1+Math.floor(8*rand()**2)
-  return {...p,region,terrain:terrain[t],level,resource:level?resources[Math.floor(rand()*4)]:null,cityId:city?.id??null}
-})
-const map={width:100,height:100,seed:731563,regions,terrain:words('平原 森林 山岭 河流 关隘').map((name,i)=>({id:terrain[i],name})),cities,tiles,
-  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120}
+const {tiles,roads}=chart(731563,cities)
+const map={width:100,height:100,seed:731563,regions,terrain:words('平原 森林 山岭 河流 关隘').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
+  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,truceSeconds:1800,garrisonBonus:15,birth}
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,quests,daily,achievements,events,gacha,map,season,
   labels:{food:'粮食',wood:'木材',stone:'石料',iron:'铁矿',coin:'铜钱',tokens:'求贤令',shards:'通用将魂',manual:'兵书残页',xp:'阅历',elixir:'砺心丹',ore:'锻钢',speedups:'督造令',force:'武力',mind:'谋略',guard:'统率',speed:'速度',leader:'盟主',deputy:'副盟主',officer:'官员',member:'成员'},
   rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10}}

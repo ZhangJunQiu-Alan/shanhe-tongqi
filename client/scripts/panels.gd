@@ -689,16 +689,6 @@ func alliance() -> void:
 				UI.close_all()
 				UI.toast("已离开同盟"))), 0.86)
 
-func city_list(jump: Callable) -> void:
-	UI.modal("天下城池", func(b):
-		for c in G.cfg.map.cities:
-			var r := UI.row(UI.card(b))
-			r.add_child(UI.label("%s  %d档（%d，%d）" % [c.name, int(c.tier), int(c.q), int(c.r)], 30))
-			UI.spacer(r)
-			r.add_child(UI.button("前往", func():
-				UI.close_all()
-				jump.call(c))))
-
 func more() -> void:
 	UI.modal("更多", func(b):
 		var s := G.season

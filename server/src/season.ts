@@ -12,7 +12,7 @@ function rollover(c:Context){
   c.mail(p,`第${w.season}赛季战功簿`,`个人功勋${p.merit}，同盟占城${cities}座。请查收本季犒赏。`,{tokens})
  }
  w.season++;w.start=c.now;w.phase=0;w.cities=newRealm(c.now,w.scale).cities
- w.homes={};w.owners={};w.marches={};w.rallies={}
+ w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={}
  for(const a of values(w.alliances)){
   a.cities=[];a.marks=[];a.funds=0;a.applications=[]
   for(const id in a.techs)a.techs[id]=0
