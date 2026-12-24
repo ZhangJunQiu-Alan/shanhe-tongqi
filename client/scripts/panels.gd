@@ -546,7 +546,7 @@ func daily() -> void:
 			v.add_child(UI.bar(pts, 100, 22))
 		var ev: Dictionary = G.cfg.events[int(p.eventIndex) % G.cfg.events.size()]
 		b.add_child(UI.title("限时活动 · " + ev.name, 38))
-		_goal(b, "三日内完成", int(p.eventStats.get(ev.metric, 0)), int(ev.target), ev.rewards, p.eventClaimed, "event.claim", {"eventId": ev.id}, "", TASK_ART.get(ev.metric, ""))
+		_goal(b, "三日内完成", int(p.eventStats.get(ev.metric, 0)), int(ev.target), ev.rewards, p.eventClaimed, "event.claim", {"eventId": ev.id}, "", "techs/ev%d" % (int(p.eventIndex) % G.cfg.events.size() + 1))
 		b.add_child(UI.title("每日任务", 38))
 		if G.keep() < 4:
 			b.add_child(UI.label("主城 4 级后开放", 30, UI.DIM))
@@ -574,7 +574,11 @@ func mail() -> void:
 		if G.player.mail.is_empty():
 			b.add_child(UI.label("暂无来信", 30, UI.DIM))
 		for m in G.player.mail.slice(0, 50):
-			var v := UI.card(b, UI.EDGE if m.read else UI.BRONZE)
+			var h := UI.row(UI.card(b, UI.EDGE if m.read else UI.BRONZE), 18)
+			var letter := UI.art("res://art/techs/letter.png", 96)
+			letter.self_modulate = Color(0.55, 0.52, 0.5) if m.read else Color.WHITE
+			h.add_child(letter)
+			var v := UI.col(h, 8)
 			v.add_child(UI.label(m.title, 34))
 			v.add_child(UI.label(m.text, 28, UI.DIM, true))
 			if m.rewards.size():
@@ -634,11 +638,16 @@ func _ranks(kind: String) -> void:
 		for i in d.rows.size():
 			var x: Dictionary = d.rows[i]
 			var r := UI.row(UI.card(b, UI.BRONZE if i < 3 else UI.EDGE), 22)
-			if i < 3:
-				r.add_child(UI.art("res://art/orn/star.png", 72))
-			var n := UI.title("%d" % (i + 1), 46 if i < 3 else 36, [Color("f0cf8c"), Color("c9c4b4"), Color("c08a5c")][i] if i < 3 else UI.DIM)
-			n.custom_minimum_size.x = 60
-			r.add_child(n)
+			var medal := UI.art("res://art/orn/boss.png", 84)
+			medal.self_modulate = [Color(1.25, 1.1, 0.8), Color(0.95, 1, 1.05), Color(0.95, 0.72, 0.55)][i] if i < 3 else Color(0.42, 0.4, 0.38)
+			r.add_child(medal)
+			var n := UI.title("%d" % (i + 1), 44 if i < 3 else 34, Color("fff0cf") if i < 3 else UI.DIM)
+			n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			n.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03))
+			n.add_theme_constant_override("outline_size", 10)
+			medal.add_child(n)
 			r.add_child(UI.label(x.name, 34, UI.BRONZE if x.id == G.player.id else UI.TEXT))
 			UI.spacer(r)
 			r.add_child(UI.title(UI.num(x.score), 38)), 0.26)

@@ -18,6 +18,15 @@ def fill(color,g,amp,light=.10):
     h,w=g.shape; y=np.linspace(1,-1,h)[:,None]
     v=1+(g-.5)*amp+y*light
     return np.clip(np.array(color)[None,None]*v[...,None],0,255)
+MAT=Path(__file__).parent/'scenes/materials.png'
+def painted(kind,w,h,color,amount=.85,light=.1):
+    """用画好的漆木、朱漆、绢帛、旧铜（materials 四格）作底，统一到界面色调；未画则返回 None。"""
+    if not MAT.exists(): return None
+    im=Image.open(MAT).convert('RGB'); k=im.width//2; m=k//16; x,y=(kind%2)*k,(kind//2)*k
+    im=im.crop((x+m,y+m,x+k-m,y+k-m)); r=max(w/im.width,h/im.height,.5); im=im.resize((max(w,int(im.width*r)),max(h,int(im.height*r))),Image.LANCZOS).crop((0,0,w,h))
+    t=np.asarray(im,float); broad=np.asarray(im.filter(ImageFilter.GaussianBlur(60)),float); t=t/np.maximum(broad,8)  # 去掉大块明暗，只留笔触
+    v=1+(np.clip(t,.4,1.9)-1)*amount; y=np.linspace(1,-1,h)[:,None,None]
+    return np.clip(np.array(color)[None,None]*v*(1+y*light),0,255)
 def shape(w,h,cut,inset):
     """四角削肩的漆匣轮廓：斜切而不圆，不做锯齿阶。"""
     m=Image.new('L',(w*SS,h*SS)); d=ImageDraw.Draw(m); i=inset*SS; c=max(0,int((cut-inset*.42)*SS)); W,H=w*SS-1-i,h*SS-1-i
@@ -30,7 +39,11 @@ def plate(name,w,h,face,edge,seed,cut=14,rim=4,amp=.55,line=True,shadow=True,ver
     # 铜边受左上光：上左亮、下右暗，带磨损
     y,x=np.mgrid[1:-1:h*1j,1:-1:w*1j]; lit=1+.42*np.clip((np.where(np.abs(y)>np.abs(x),y,x*.7)),-1,1)
     metal=np.array(edge)[None,None]*(lit*(.72+.56*noise(w,h,11,11,seed+9)))[...,None]
-    body=fill(face,grain(w,h,seed,vertical),amp,light)
+    kind=1 if name.startswith('red') or name=='tab_on' else 2 if name=='silk' else 0
+    body=painted(kind,w,h,face,.4 if kind==2 else .5,light)
+    if body is None: body=fill(face,grain(w,h,seed,vertical),amp,light)
+    old=painted(3,w,h,edge,.7,0)
+    if old is not None: metal=old*lit[...,None]
     inner=np.clip(1-blur(b,11),0,1); body*=1-.8*inner[...,None]
     rgb=metal*(1-b[...,None])+body*b[...,None]
     if line:
@@ -44,7 +57,15 @@ def plate(name,w,h,face,edge,seed,cut=14,rim=4,amp=.55,line=True,shadow=True,ver
     alpha=np.maximum(a,np.roll(sh,3,0) if shadow else 0); rgb=rgb*a[...,None]
     Image.fromarray(np.dstack([np.clip(rgb,0,255),alpha*255]).astype('uint8'),'RGBA').save(OUT/f'{name}.png')
 BRONZE=(150,116,68); OLD=(96,76,48)
-plate('panel',720,900,(40,28,21),BRONZE,11,cut=30,rim=5,amp=.42,boss=True)
+plate('panel',720,900,(40,28,21),BRONZE,11,cut=0,rim=5,amp=.42)
+ORN=Path(__file__).parent/'scenes/ornaments.png'
+if ORN.exists():  # 弹窗四角压铜角花
+    o=np.asarray(Image.open(ORN).convert('RGB').crop((0,0,Image.open(ORN).width//4,Image.open(ORN).height//4)),float)
+    a=np.clip(1-(o[...,1]-np.maximum(o[...,0],o[...,2])-18)/70,0,1); o[...,1]=np.minimum(o[...,1],np.maximum(o[...,0],o[...,2])+6)
+    c=Image.fromarray(np.dstack([o*.86,a*255]).astype('uint8'),'RGBA'); c=c.crop(c.getchannel('A').point(lambda v:255*(v>40)).getbbox()).resize((92,92),Image.LANCZOS)
+    f=OUT/'panel.png'; im=Image.open(f)
+    for x,y,t in ((4,4,None),(im.width-96,4,Image.FLIP_LEFT_RIGHT),(4,im.height-96,Image.FLIP_TOP_BOTTOM),(im.width-96,im.height-96,Image.ROTATE_180)): im.alpha_composite(c.transpose(t) if t is not None else c,(x,y))
+    im.save(f)
 plate('slab',640,240,(48,35,26),OLD,21,cut=16,rim=2,amp=.42)
 plate('slab_hot',640,240,(64,42,28),(196,152,88),22,cut=16,rim=3,amp=.4)
 plate('btn',360,132,(70,51,35),BRONZE,31,cut=15,rim=3,light=.2,amp=.4)

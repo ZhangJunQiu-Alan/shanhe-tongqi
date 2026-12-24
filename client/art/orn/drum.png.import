@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da00il544msc3"
-path="res://.godot/imported/embassy.png-82aeb2cd182326494d0c2e4f5ea6ce69.ctex"
+uid="uid://btieac62qi5uv"
+path="res://.godot/imported/drum.png-e1a96c99210553df0e666a39f6addd5f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/rooms/embassy.png"
-dest_files=["res://.godot/imported/embassy.png-82aeb2cd182326494d0c2e4f5ea6ce69.ctex"]
+source_file="res://art/orn/drum.png"
+dest_files=["res://.godot/imported/drum.png-e1a96c99210553df0e666a39f6addd5f.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

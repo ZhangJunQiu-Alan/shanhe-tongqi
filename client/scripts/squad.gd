@@ -1,12 +1,12 @@
 class_name Squad extends Control
-## 战场上的一队士卒：四个小方阵，随伤亡减员，可冲锋、挽弓。原点在方阵脚下中心。
+## 战场上的一队士卒：六个小方阵，随伤亡减员，可冲锋、挽弓。原点在方阵脚下中心。
 
-const SLOTS := [Vector2(-82, -48), Vector2(80, -52), Vector2(-76, 46), Vector2(86, 42)]
+const SLOTS := [Vector2(-112, -56), Vector2(0, -60), Vector2(112, -56), Vector2(-112, 52), Vector2(0, 48), Vector2(112, 52)]
 var troop := "spear"
 var foe := false
 var acting := false
 var dust := 0.0
-var _shown := 4
+var _shown := 6
 var _fallen := []
 var _phase := randf() * TAU
 var _idle: Texture2D
@@ -21,7 +21,7 @@ func _ready() -> void:
 
 ## 按剩余兵力减员；倒下处留下残兵断戟。
 func thin(left: float, full: float) -> void:
-	var n := ceili(4.0 * left / maxf(full, 1)) if left > 0 else 0
+	var n := ceili(6.0 * left / maxf(full, 1)) if left > 0 else 0
 	while _shown > n:
 		_shown -= 1
 		_fallen.append({"at": _slot(_shown), "t": Time.get_ticks_msec()})
@@ -49,12 +49,12 @@ func _draw() -> void:
 	for i in order:
 		var p := _slot(i)
 		draw_set_transform(p + Vector2(0, 6), 0, Vector2(1, 0.34))
-		draw_circle(Vector2.ZERO, 92, Color(0.04, 0.03, 0.02, 0.3))
-		draw_circle(Vector2.ZERO, 74, Color(0.04, 0.03, 0.02, 0.3))
+		draw_circle(Vector2.ZERO, 62, Color(0.04, 0.03, 0.02, 0.3))
+		draw_circle(Vector2.ZERO, 50, Color(0.04, 0.03, 0.02, 0.3))
 		var step := absf(sin(now / (75.0 if acting else 420.0) + _phase + i * 1.3))
 		draw_set_transform(p - Vector2(0, step * (9 if acting else 2)))
-		var s := Vector2(206, 206.0 * t.get_height() / t.get_width())
-		draw_texture_rect(t, Rect2(Vector2(-s.x / 2, 30 - s.y), s), false, Color(0.9, 0.87, 0.83) if p.y > 0 else Color(0.76, 0.74, 0.72))
+		var s := Vector2(128.0 * t.get_width() / t.get_height(), 128)
+		draw_texture_rect(t, Rect2(Vector2(-s.x / 2, 30 - s.y), s), false, (Color(1.2, 1.38, 1.75) if foe else Color(1.55, 1.4, 1.3)) * (1.0 if p.y > 0 else 0.85) + Color(0, 0, 0, 1))
 	draw_set_transform(Vector2.ZERO)
 	if dust > 0:
 		for i in 14:

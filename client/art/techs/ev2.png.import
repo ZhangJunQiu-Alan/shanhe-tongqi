@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://geh7lm4xcvfa"
-path="res://.godot/imported/hall.png-d4a9b692efaf4c84298d56128a09f6c8.ctex"
+uid="uid://bfmsodr3qmq8t"
+path="res://.godot/imported/ev2.png-0e57c42003cc96d7a6371dc7dd50102b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/rooms/hall.png"
-dest_files=["res://.godot/imported/hall.png-d4a9b692efaf4c84298d56128a09f6c8.ctex"]
+source_file="res://art/techs/ev2.png"
+dest_files=["res://.godot/imported/ev2.png-0e57c42003cc96d7a6371dc7dd50102b.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

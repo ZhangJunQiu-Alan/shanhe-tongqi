@@ -49,7 +49,7 @@ func _ready() -> void:
 	theme.set_constant("v_separation", "GridContainer", 16)
 	G.player_changed.connect(func(): refresh_modal())
 
-const MARGIN := {"panel": 44, "slab": 28, "slab_hot": 28, "btn": 28, "btn_down": 28, "btn_off": 28, "red": 28, "red_down": 28, "silk": 38, "slip": 16, "tab": 22, "tab_on": 22, "bar": 9, "card_liang": 34, "card_you": 34, "card_jue": 34}
+const MARGIN := {"panel": 104, "slab": 28, "slab_hot": 28, "btn": 28, "btn_down": 28, "btn_off": 28, "red": 28, "red_down": 28, "silk": 38, "slip": 16, "tab": 22, "tab_on": 22, "bar": 9, "card_liang": 34, "card_you": 34, "card_jue": 34}
 
 ## 九宫格材质。pad 为内容边距。
 func skin(id: String, pad := 20) -> StyleBoxTexture:
@@ -598,18 +598,9 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	m.set_meta("fit", false)
 	m.color = Color(0.05, 0.036, 0.026, 1)
 	var file := "res://art/scenes/%s.jpg" % scene
-	if not ResourceLoader.exists(file):
-		file = "res://art/rooms/%s.png" % scene
-	if not ResourceLoader.exists(file):
-		file = "res://art/scenes/%s.jpg" % {"council": "campaign", "desk": "login"}.get(scene, "hall")
 	var pic := picture(file, Vector2.ZERO)
 	pic.anchor_right = 1
 	pic.anchor_bottom = 0.62
-	if "/rooms/" in file:
-		pic.anchor_bottom = top + 0.12
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.material = ShaderMaterial.new()
-		pic.material.shader = load("res://shaders/emerge.gdshader")
 	m.add_child(pic)
 	m.move_child(pic, 0)
 	var veil := TextureRect.new()

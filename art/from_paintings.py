@@ -43,7 +43,7 @@ if not cut('equip',gear,'gear'):
     for n,im in zip(gear,[hero(14,195,72,42),hero(7,130,262,50),hero(15,92,170,55),hero(17,72,242,36),hero(22,125,280,50),hero(33,184,166,36),
         hero(6,78,165,44),hero(12,132,200,38),hero(20,198,46,42),hero(11,160,172,42),hero(5,95,170,50),on('icons/horse.png'),hero(4,36,60,36),hero(8,152,235,50),hero(32,112,205,46),on('map/rider.png')]): out(im,f'gear/{n}.png')
 t=[f'tech{i+1}' for i in range(24)]
-a=cut('tech1',t[:16],'techs'); b=cut('tech2',t[16:]+['shield','spear','bow','horse'],'techs')
+a=cut('tech1',t[:16],'techs'); b=cut('tech2',t[16:]+['shield','spear','bow','horse','ev1','ev2','ev3','letter'],'techs')
 H=lambda i:soft(house(i))
 own=[H(1),on('map/forest0.png'),H(3),scene('buildings',.945,.62,.055),scene('city',.2,.585,.11),H(5),H(8),on('icons/manual.png'),on('icons/shield.png'),on('map/rider.png'),scene('city_high',.6,.86,.13),H(2),
   scene('campaign',.87,.76,.13),scene('city',.85,.41,.1),on('map/cart.png'),scene('city',.77,.262,.1),on('icons/spear.png'),hero(33,96,190,42),hero(36,172,186,42),scene('login',.42,.5,.24),on('icons/food.png'),on('map/forest2.png'),on('icons/wood.png'),H(4)]
@@ -51,8 +51,6 @@ for i,(n,im) in enumerate(zip(t,own)):
     if not (a if i<16 else b): out(im,f'techs/{n}.png')
 for n,im in {'shield':on('icons/shield.png'),'spear':on('icons/spear.png'),'bow':on('icons/bow.png'),'horse':on('icons/horse.png')}.items():
     p=C/f'techs/{n}.png'; out(Image.open(p) if b and p.exists() else im,f'troops/{n}.png')
-# 屋舍页题图
-for n,i in {'academy':10,'forge':11,'barracks':7,'clinic':12,'hall':9,'embassy':14}.items(): out(house(i).resize((760,760),Image.LANCZOS),f'rooms/{n}.png')
 # 战阵：专画优先；否则由行军兵阵改出，敌军翻面并换青灰军服
 T=['shield','spear','bow','horse']
 if not cut('battle_units',[f'{k}_back' for k in T]+[f'{k}_back_act' for k in T]+[f'{k}_front' for k in T]+[f'{k}_front_act' for k in T],'battle'):

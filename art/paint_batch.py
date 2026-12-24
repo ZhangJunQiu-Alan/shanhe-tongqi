@@ -29,5 +29,5 @@ def go(j):
         if os.path.exists(out): return n,'ok'
         if 'usage limit' in open(f'{W}/{n}.log').read()[-600:]: return n,'LIMIT'
     return n,'FAILED'
-with cf.ThreadPoolExecutor(5) as ex:
+with cf.ThreadPoolExecutor(11) as ex:
     for r in ex.map(go,J): print(*r,flush=True)

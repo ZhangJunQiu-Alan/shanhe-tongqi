@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dt5okbyhi37e4"
-path="res://.godot/imported/academy.png-b39841cfe52e1443075eac030de1b5a1.ctex"
+uid="uid://ctuqfa0w8nvk3"
+path="res://.godot/imported/chest_open.png-25cebbf5e7f4961827a042ed26ded44a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/rooms/academy.png"
-dest_files=["res://.godot/imported/academy.png-b39841cfe52e1443075eac030de1b5a1.ctex"]
+source_file="res://art/orn/chest_open.png"
+dest_files=["res://.godot/imported/chest_open.png-25cebbf5e7f4961827a042ed26ded44a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
