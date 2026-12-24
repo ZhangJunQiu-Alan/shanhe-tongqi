@@ -14,9 +14,11 @@ var queue_box: VBoxContainer
 func setup() -> void:
 	for id in SPOTS:
 		var b := UI.button("", func(): main.panels.building(id))
-		b.custom_minimum_size = Vector2(210, 84)
-		b.add_theme_font_size_override("font_size", 29)
+		b.custom_minimum_size = Vector2(196, 76)
+		b.add_theme_font_override("font", UI.title_font)
+		b.add_theme_font_size_override("font_size", 31)
 		add_child(b)
+		move_child(b, 0)
 		plates[id] = b
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -44,7 +46,7 @@ func refresh() -> void:
 			"heal": nm = "疗伤 · " + G.get_cfg("troops", j.target).name
 			"research": nm = "研习 · " + G.get_cfg("techs", j.target).name
 		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", UI.box(Color(0.09, 0.066, 0.05, 0.9), UI.EDGE, 1, 4, 10))
+		p.add_theme_stylebox_override("panel", UI.skin("tab", 16))
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		p.add_child(UI.countdown(j.start, j.end, nm + "  "))
 		queue_box.add_child(p)
@@ -58,5 +60,14 @@ func refresh() -> void:
 		var next: bool = open and lv < c.levels.size() and (id == "keep" or lv < G.keep()) and not working.has(id) and UI.affordable(c.levels[lv].cost)
 		var target: bool = G.quest().get("metric", "") == id and G.quest_value(G.quest()) < int(G.quest().target)
 		b.add_theme_color_override("font_color", UI.BRONZE if working.has(id) else UI.TEXT)
-		b.add_theme_stylebox_override("normal", UI.box(UI.RED if target else Color(0.14, 0.1, 0.075, 0.93), UI.BRONZE if next or target else UI.EDGE, 4 if target else 2, 5, 12))
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, UI.skin("red" if target else "slab_hot" if next else "tab", 14))
+		if target and not b.has_meta("pulse"):
+			b.set_meta("pulse", b.create_tween().set_loops())
+			b.get_meta("pulse").tween_property(b, "modulate", Color(1.35, 1.25, 1.1), 0.7).set_trans(Tween.TRANS_SINE)
+			b.get_meta("pulse").tween_property(b, "modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE)
+		elif not target and b.has_meta("pulse"):
+			b.get_meta("pulse").kill()
+			b.remove_meta("pulse")
+			b.modulate = Color.WHITE
 	_place.call_deferred()

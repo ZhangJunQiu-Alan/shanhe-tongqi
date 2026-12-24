@@ -3,10 +3,17 @@ extends Control
 const TABS := [["city", "城池"], ["heroes", "武将"], ["recruit", "招贤"], ["campaign", "战役"], ["world", "天下"]]
 var bg: TextureRect
 var dim: ColorRect
+var fx: Control
+var wipe: ColorRect
+var shown := {}
+var last_levels := {}
+var _sway := Vector2.ZERO
 var content: Control
 var hud: Control
 var res_row: HBoxContainer
 var name_label: Label
+var level_label: Label
+var res_labels := {}
 var quest_box: PanelContainer
 var side: HBoxContainer
 var nav: HBoxContainer
@@ -25,13 +32,50 @@ func _ready() -> void:
 	bg = UI.picture("res://art/scenes/login.jpg", Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
+	fx = Control.new()
+	fx.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(fx)
+	UI.motes(fx, Color(1, 0.72, 0.4, 0.55), 26, 46)
 	dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0)
 	dim.mouse_filter = MOUSE_FILTER_IGNORE
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(dim)
+	wipe = ColorRect.new()
+	wipe.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	wipe.z_index = 90
+	wipe.mouse_filter = MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/ink_wipe.gdshader")
+	var noise := NoiseTexture2D.new()
+	noise.seamless = true
+	noise.noise = FastNoiseLite.new()
+	noise.noise.frequency = 0.02
+	mat.set_shader_parameter("grain", noise)
+	mat.set_shader_parameter("progress", 1.0)
+	wipe.material = mat
+	add_child(wipe)
 	get_tree().set_quit_on_go_back(false)
+	Sfx.music("bgm_city", 2.5)
+	_wipe(1.0, 2.0, 0.9)
 	_login()
+
+func _wipe(from: float, to: float, time: float) -> Signal:
+	var t := create_tween()
+	t.tween_method(func(v: float): wipe.material.set_shader_parameter("progress", v), from, to, time)
+	return t.finished
+
+## 背景缓慢推移，并随手机倾斜产生视差。
+func _process(delta: float) -> void:
+	if bg == null:
+		return
+	var a := Input.get_accelerometer()
+	_sway = _sway.lerp(Vector2(clampf(a.x, -4, 4), 0) * 5.0, delta * 3)
+	var t := Time.get_ticks_msec() / 1000.0
+	bg.pivot_offset = size / 2
+	bg.scale = Vector2.ONE * (1.05 + sin(t * 0.11) * 0.018)
+	bg.position = _sway + Vector2(sin(t * 0.07) * 9, 0)
+	fx.position = _sway * -1.8
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -108,31 +152,50 @@ func _build() -> void:
 	add_child(hud)
 
 	var top := PanelContainer.new()
-	var st := UI.box(Color("17110d"), UI.EDGE, 0, 0, 16)
-	st.border_width_bottom = 2
-	st.content_margin_top = 14 + safe_top()
+	var st := UI.skin("slab", 20)
+	st.set_expand_margin_all(14)
+	st.expand_margin_top = 40
+	st.content_margin_top = 12 + safe_top()
 	top.add_theme_stylebox_override("panel", st)
 	hud.add_child(top)
-	var tv := UI.col(top, 8)
-	var line := UI.row(tv)
-	name_label = UI.label("", 30)
-	line.add_child(name_label)
-	UI.spacer(line)
+	var line := UI.row(top, 20)
+	var crest := PanelContainer.new()
+	crest.add_theme_stylebox_override("panel", UI.skin("red", 14))
+	crest.custom_minimum_size = Vector2(118, 118)
+	line.add_child(crest)
+	level_label = UI.title("", 56, Color("f0ddb2"))
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crest.add_child(level_label)
+	var tv := UI.col(line, 8)
+	var nr := UI.row(tv)
+	name_label = UI.title("", 34)
+	nr.add_child(name_label)
+	UI.spacer(nr)
 	net_label = UI.label("", 26, Color("d2705c"))
-	line.add_child(net_label)
-	res_row = UI.row(tv, 6)
+	nr.add_child(net_label)
+	res_row = UI.row(tv, 4)
+	for k in ["food", "wood", "stone", "iron", "coin"]:
+		var cell := UI.row(res_row, 6)
+		cell.size_flags_horizontal = SIZE_EXPAND_FILL
+		cell.add_child(UI.icon(k, 36))
+		var l := UI.label("", 28)
+		cell.add_child(l)
+		res_labels[k] = l
 
 	UI.spacer(hud)
 	side = UI.row(hud, 8)
 	var margin := StyleBoxEmpty.new()
 	margin.set_content_margin_all(12)
 	quest_box = PanelContainer.new()
-	var qs := UI.box(Color(0.09, 0.066, 0.05, 0.96), UI.BRONZE, 0, 0, 16)
-	qs.border_width_top = 2
+	var qs := UI.skin("silk", 26)
 	quest_box.add_theme_stylebox_override("panel", qs)
 	hud.add_child(quest_box)
 	var np := PanelContainer.new()
-	np.add_theme_stylebox_override("panel", UI.box(Color("17110d"), UI.EDGE, 0, 0, 10))
+	var ns := UI.skin("slab", 10)
+	ns.set_expand_margin_all(14)
+	ns.expand_margin_bottom = 40
+	np.add_theme_stylebox_override("panel", ns)
 	hud.add_child(np)
 	nav = UI.row(np, 8)
 	for t in TABS:
@@ -142,6 +205,8 @@ func _build() -> void:
 		b.add_theme_font_override("font", UI.title_font)
 		b.add_theme_font_size_override("font_size", 40)
 		b.set_meta("tab", t[0])
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, UI.skin("tab"))
 		nav.add_child(b)
 	for s in [["日常", panels.daily], ["同盟", panels.alliance], ["战报", panels.reports], ["邮件", panels.mail], ["聊天", panels.chat], ["榜单", panels.ranks], ["更多", panels.more]]:
 		var b := UI.button(s[0], s[1])
@@ -151,7 +216,7 @@ func _build() -> void:
 		b.set_meta("name", s[0])
 		side.add_child(b)
 	G.player_changed.connect(_refresh)
-	G.connection_changed.connect(func(on): net_label.text = "" if on else "重连中……")
+	G.connection_changed.connect(_on_net)
 	G.pushed.connect(_on_push)
 	var poll := Timer.new()
 	poll.wait_time = 10
@@ -173,7 +238,13 @@ func go(tab: String) -> void:
 	UI.close_all()
 	if current == tab:
 		return
+	var first := current == ""
 	current = tab
+	if not first:
+		Sfx.play("page")
+		await _wipe(0.0, 1.0, 0.2)
+	_wipe(1.0, 2.0, 0.34)
+	Sfx.music("bgm_world" if tab in ["world", "campaign"] else "bgm_city")
 	if screen != null:
 		screen.queue_free()
 	screen = load("res://scripts/%s.gd" % tab).new()
@@ -185,7 +256,10 @@ func go(tab: String) -> void:
 	bg.texture = UI.tex(pic) if ResourceLoader.exists(pic) else UI.tex("res://art/scenes/campaign.jpg")
 	dim.color.a = {"city": 0.0, "heroes": 0.62, "recruit": 0.1, "campaign": 0.2, "world": 1.0}[tab]
 	for b in nav.get_children():
-		b.add_theme_color_override("font_color", UI.BRONZE if b.get_meta("tab") == tab else UI.TEXT)
+		var on: bool = b.get_meta("tab") == tab
+		b.add_theme_color_override("font_color", Color("f4e2b8") if on else UI.DIM)
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, UI.skin("tab_on" if on else "tab"))
 
 ## 屏幕内容可用的上下边距。
 func insets() -> Vector2:
@@ -193,13 +267,19 @@ func insets() -> Vector2:
 
 func _refresh() -> void:
 	var p := G.player
-	name_label.text = "%s   主城 %d 级   功勋 %s   体力 %d" % [p.name, G.keep(), UI.num(p.merit), int(p.stamina)]
-	UI.clear(res_row)
+	name_label.text = "%s    体力 %d    功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
+	level_label.text = str(G.keep())
 	var cap := int(G.effect("store").capacity)
-	for k in ["food", "wood", "stone", "iron", "coin"]:
-		var l := UI.label("%s %s" % [UI.nm(k), UI.num(p.resources[k])], 27, Color("d8a24e") if int(p.resources[k]) >= cap else UI.TEXT)
-		l.size_flags_horizontal = SIZE_EXPAND_FILL
-		res_row.add_child(l)
+	for k in res_labels:
+		var v := int(p.resources[k])
+		UI.roll(res_labels[k], shown.get(k, v), v)
+		shown[k] = v
+		res_labels[k].add_theme_color_override("font_color", Color("e0a552") if v >= cap else UI.TEXT)
+	for id in p.buildings:
+		var lv := int(p.buildings[id])
+		if last_levels.has(id) and lv > last_levels[id]:
+			_celebrate(id, lv)
+		last_levels[id] = lv
 	for b in nav.get_children():
 		if b.get_meta("tab") == "world":
 			b.modulate.a = 1.0 if G.map_open() else 0.45
@@ -214,17 +294,53 @@ func _refresh() -> void:
 			b.add_theme_color_override("font_color", UI.BRONZE if panels.daily_ready() else UI.TEXT)
 	_quest()
 
+## 建筑落成：题字、火星，并写明具体提升。
+func _celebrate(id: String, lv: int) -> void:
+	var c := G.get_cfg("buildings", id)
+	var parts := PackedStringArray()
+	for k in c.levels[lv - 1].effect:
+		parts.append("%s %s → %s" % [panels.EFFECTS.get(k, UI.nm(k) + "时产"), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
+	UI.banner("%s · %d级" % [c.name, lv], "    ".join(parts), "build" if id != "keep" else "level")
+
+## 短暂掉线只在顶栏提示；超过三秒才盖上“音信不通”，恢复后自动撤去。
+var _lost: Control
+
+func _on_net(on: bool) -> void:
+	net_label.text = "" if on else "重连中……"
+	if on:
+		if _lost != null:
+			_lost.queue_free()
+			_lost = null
+			UI.toast("音信已复")
+		return
+	await get_tree().create_timer(3.0).timeout
+	if net_label.text == "" or _lost != null:
+		return
+	_lost = ColorRect.new()
+	_lost.color = Color(0.03, 0.022, 0.016, 0.82)
+	_lost.z_index = 80
+	_lost.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_lost)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 24)
+	_lost.add_child(v)
+	for t in [UI.title("驿路不通", 72, Color("f0ddb2")), UI.label("正在重新遣使。城中事务照常进行，不会丢失。", 32, UI.DIM)]:
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(t)
+
 func _quest() -> void:
 	UI.clear(quest_box)
 	var q := G.quest()
 	var h := UI.row(quest_box)
 	if q.is_empty():
-		h.add_child(UI.label("十章主线已成，且向赛季争锋。", 30))
+		h.add_child(UI.label("十章主线已成，且向赛季争锋。", 32, Color("2e2118")))
 		return
 	var v := UI.col(h, 2)
-	v.add_child(UI.label("第%s章 · %s" % [["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][int(q.chapter) - 1], q.chapterName], 26, UI.BRONZE))
+	v.add_child(UI.label("第%s章 · %s" % [["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][int(q.chapter) - 1], q.chapterName], 27, Color("8a3a26")))
 	var n := mini(G.quest_value(q), int(q.target))
-	v.add_child(UI.label("%s（%d/%d）" % [q.name, n, int(q.target)], 32))
+	v.add_child(UI.label("%s（%d/%d）" % [q.name, n, int(q.target)], 34, Color("2e2118")))
 	var done := n >= int(q.target)
 	var b := UI.button("领取" if done else "前往", func():
 		if done:
@@ -252,7 +368,9 @@ func goto_quest(q: Dictionary) -> void:
 			if await G.req("city.collect") != null:
 				UI.toast("农官已将今日产出登记入库")
 		"draw": go("recruit")
-		"team": go("heroes"); screen.show_teams()
+		"team":
+			await go("heroes")
+			screen.show_teams()
 		"level", "cultivate", "skill": go("heroes")
 		"stage": go("campaign")
 		"train": go("city"); panels.barracks()

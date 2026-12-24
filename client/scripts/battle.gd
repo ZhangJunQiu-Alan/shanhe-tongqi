@@ -14,6 +14,9 @@ var area: Control
 
 func _ready() -> void:
 	z_index = 40
+	Sfx.play("march")
+	Sfx.music("bgm_battle", 0.8)
+	tree_exited.connect(func(): Sfx.music("bgm_city"))
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var bg := UI.picture("res://art/scenes/battle.jpg", Vector2.ZERO)
@@ -68,12 +71,11 @@ func _unit(s: int, i: int, top: bool) -> void:
 	v.anchor_bottom = anchor
 	if i == 0:
 		v.offset_top = 40 if top else -40
-	var f := UI.face(d.heroId, Vector2(300, 330))
+	var f := UI.hero_card(d.heroId, Vector2(300, 380))
 	v.add_child(f)
 	var c := G.get_cfg("heroes", d.heroId)
-	v.add_child(UI.label("%s%s · %s" % ["主将 " if i == 0 else "", c.name, G.get_cfg("troops", d.troop).name], 27))
 	var hp := UI.bar(d.troops, d.troops, 20)
-	hp.add_theme_stylebox_override("fill", UI.box(Color("7d8f4e") if not top else UI.RED, UI.EDGE, 0, 4))
+	hp.add_theme_stylebox_override("fill", UI.fill("green" if not top else "red"))
 	v.add_child(hp)
 	var morale := UI.bar(30 if i == 0 else 0, 100, 10)
 	v.add_child(morale)
@@ -97,6 +99,13 @@ func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
 	t.tween_property(l, "position:y", l.position.y - 110, 0.75 / speed)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.75 / speed).set_ease(Tween.EASE_IN)
 	t.tween_callback(l.queue_free)
+
+## 战法落下时镜头一震。
+func _shake() -> void:
+	var t := area.create_tween()
+	for i in 5:
+		t.tween_property(area, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (16 - i * 3), 0.035)
+	t.tween_property(area, "position", Vector2.ZERO, 0.05)
 
 func _tag(u: Dictionary, text: String) -> void:
 	var l := UI.label(text, 28, Color("d9c48f"))
@@ -135,6 +144,11 @@ func _play() -> void:
 					u.face.modulate = Color(1.5, 1.3, 1.0)
 					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
 			await _wait(0.16)
+			if not skipping:
+				Sfx.play("skill" if skill else "hit", 0.08)
+				if skill:
+					Sfx.buzz(30)
+					_shake()
 			for t in a.targets:
 				var x: Dictionary = units[t.id]
 				x.hp.value = t.troopsLeft
@@ -167,6 +181,7 @@ func _result() -> void:
 	var r: String = report.result
 	if mine == 1 and r != "draw":
 		r = "loss" if r == "win" else "win"
+	Sfx.play("win" if r == "win" else "lose", 0)
 	round_label.visible = false
 	log_label.visible = false
 	var shade := ColorRect.new()
@@ -174,7 +189,7 @@ func _result() -> void:
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(shade)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UI.box(Color("1b140f"), UI.BRONZE, 3, 10, 40))
+	p.add_theme_stylebox_override("panel", UI.skin("panel", 50))
 	p.anchor_left = 0.08
 	p.anchor_right = 0.92
 	p.anchor_top = 0.5

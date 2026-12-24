@@ -28,29 +28,48 @@ func _ready() -> void:
 	theme.default_font = body_font
 	theme.default_font_size = 32
 	theme.set_color("font_color", "Label", TEXT)
-	_button_theme("Button", PANEL2, EDGE)
-	theme.set_stylebox("normal", "LineEdit", box(INK, EDGE, 2, 6, 18))
-	theme.set_stylebox("focus", "LineEdit", box(INK, BRONZE, 3, 6, 18))
+	for k in ["normal", "hover"]:
+		theme.set_stylebox(k, "Button", skin("btn"))
+	theme.set_stylebox("pressed", "Button", skin("btn_down"))
+	theme.set_stylebox("disabled", "Button", skin("btn_off"))
+	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	for k in ["font_color", "font_hover_color", "font_focus_color"]:
+		theme.set_color(k, "Button", TEXT)
+	theme.set_color("font_pressed_color", "Button", BRONZE)
+	theme.set_color("font_disabled_color", "Button", Color("857a69"))
+	theme.set_stylebox("normal", "LineEdit", skin("bar", 18))
+	theme.set_stylebox("focus", "LineEdit", skin("bar", 18))
 	theme.set_color("font_color", "LineEdit", TEXT)
 	theme.set_color("font_placeholder_color", "LineEdit", DIM)
-	theme.set_stylebox("background", "ProgressBar", box(INK, EDGE, 1, 4))
-	theme.set_stylebox("fill", "ProgressBar", box(Color("8f6a35"), EDGE, 0, 4))
+	theme.set_stylebox("background", "ProgressBar", skin("bar", 3))
+	theme.set_stylebox("fill", "ProgressBar", fill("gold"))
 	theme.set_constant("separation", "VBoxContainer", 16)
 	theme.set_constant("separation", "HBoxContainer", 16)
 	theme.set_constant("h_separation", "GridContainer", 16)
 	theme.set_constant("v_separation", "GridContainer", 16)
 	G.player_changed.connect(func(): refresh_modal())
 
-func _button_theme(kind: String, bg: Color, edge: Color) -> void:
-	theme.set_stylebox("normal", kind, box(bg, edge, 2, 6, 16))
-	theme.set_stylebox("hover", kind, box(bg, edge, 2, 6, 16))
-	theme.set_stylebox("pressed", kind, box(bg.darkened(0.35), BRONZE, 2, 6, 16))
-	theme.set_stylebox("disabled", kind, box(bg.darkened(0.3), edge.darkened(0.4), 2, 6, 16))
-	theme.set_stylebox("focus", kind, StyleBoxEmpty.new())
-	for s in ["font_color", "font_hover_color", "font_focus_color"]:
-		theme.set_color(s, kind, TEXT)
-	theme.set_color("font_pressed_color", kind, BRONZE)
-	theme.set_color("font_disabled_color", kind, Color("776a58"))
+const MARGIN := {"panel": 44, "slab": 28, "slab_hot": 28, "btn": 28, "btn_down": 28, "btn_off": 28, "red": 28, "red_down": 28, "silk": 38, "slip": 16, "tab": 22, "tab_on": 22, "bar": 9, "card_liang": 34, "card_you": 34, "card_jue": 34}
+
+## 九宫格材质。pad 为内容边距。
+func skin(id: String, pad := 20) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://art/ui/%s.png" % id)
+	s.set_texture_margin_all(MARGIN[id])
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	s.set_content_margin_all(pad)
+	if id != "bar":
+		s.set_expand_margin_all(8)
+	return s
+
+func fill(id: String) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://art/ui/fill_%s.png" % id)
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.set_expand_margin_all(-3)
+	return s
+
+const QKEY := {"良": "liang", "优": "you", "绝": "jue"}
 
 func box(bg: Color, edge := EDGE, width := 2, radius := 6, pad := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -83,8 +102,11 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 	b.custom_minimum_size = Vector2(150, 88)
 	b.disabled = not enabled
 	if primary:
-		b.add_theme_stylebox_override("normal", box(RED, BRONZE, 2, 6, 16))
-		b.add_theme_stylebox_override("hover", box(RED, BRONZE, 2, 6, 16))
+		b.add_theme_stylebox_override("normal", skin("red"))
+		b.add_theme_stylebox_override("hover", skin("red"))
+		b.add_theme_stylebox_override("pressed", skin("red_down"))
+		b.add_theme_font_override("font", title_font)
+	juice(b)
 	b.pressed.connect(func():
 		if b.has_meta("busy"):
 			return
@@ -93,6 +115,211 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 		if is_instance_valid(b):
 			b.remove_meta("busy"))
 	return b
+
+## 按压缩放、回弹与触感，所有可点控件共用。
+func juice(b: BaseButton, sound := "tap") -> void:
+	b.resized.connect(func(): b.pivot_offset = b.size / 2)
+	b.button_down.connect(func():
+		Sfx.play(sound)
+		Sfx.buzz(12)
+		b.create_tween().tween_property(b, "scale", Vector2.ONE * 0.94, 0.06).set_ease(Tween.EASE_OUT))
+	b.button_up.connect(func():
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+## 列表依次浮现。
+func cascade(parent: Node, step := 0.035) -> void:
+	var i := 0
+	for c in parent.get_children():
+		if c is Control:
+			c.modulate.a = 0
+			var t: Tween = c.create_tween()
+			t.tween_interval(mini(i, 12) * step)
+			t.tween_property(c, "modulate:a", 1.0, 0.22)
+			i += 1
+
+## 数字滚动。
+func roll(l: Label, from: int, to: int, prefix := "") -> void:
+	if from == to:
+		l.text = prefix + num(to)
+		return
+	l.create_tween().tween_method(func(v: float): l.text = prefix + num(int(v)), float(from), float(to), 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+## 一次性迸溅的火星。
+func sparks(at: Vector2, color := Color("e0a552"), amount := 26) -> void:
+	var p := CPUParticles2D.new()
+	p.texture = load("res://art/ui/glow.png")
+	p.position = at
+	p.z_index = 60
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = 0.9
+	p.spread = 180
+	p.initial_velocity_min = 140
+	p.initial_velocity_max = 520
+	p.gravity = Vector2(0, 620)
+	p.scale_amount_min = 0.05
+	p.scale_amount_max = 0.16
+	p.color = color
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 1))
+	fade.add_point(Vector2(1, 0))
+	p.scale_amount_curve = fade
+	root.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+## 环境浮尘或余烬，放在背景之上。
+func motes(parent: Control, color: Color, amount: int, rise: float) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.texture = load("res://art/ui/glow.png")
+	p.amount = amount
+	p.lifetime = 9
+	p.preprocess = 9
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(620, 1100)
+	p.position = Vector2(540, 1100)
+	p.direction = Vector2(0.4, -1)
+	p.spread = 30
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = rise * 0.4
+	p.initial_velocity_max = rise
+	p.scale_amount_min = 0.02
+	p.scale_amount_max = 0.075
+	p.color = color
+	parent.add_child(p)
+	return p
+
+## 功成时的题字：墨迹横扫，字落定。
+func banner(text: String, sub := "", sound := "level") -> void:
+	Sfx.play(sound, 0)
+	Sfx.buzz(35)
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.z_index = 70
+	root.add_child(c)
+	var ink := TextureRect.new()
+	ink.texture = load("res://art/ui/ink.png")
+	ink.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.size = Vector2(root.size.x * 1.15, 300)
+	ink.position = Vector2(-ink.size.x, root.size.y * 0.34)
+	c.add_child(ink)
+	var l := title(text, 92, Color("f0ddb2"))
+	c.add_child(l)
+	l.size = Vector2(root.size.x, 130)
+	l.position = Vector2(0, root.size.y * 0.34 + (60 if sub != "" else 82))
+	l.pivot_offset = l.size / 2
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.modulate.a = 0
+	l.scale = Vector2.ONE * 1.5
+	var s2 := label(sub, 34, BRONZE)
+	c.add_child(s2)
+	s2.size = Vector2(root.size.x, 50)
+	s2.position = Vector2(0, root.size.y * 0.34 + 188)
+	s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s2.modulate.a = 0
+	var t := c.create_tween()
+	t.tween_property(ink, "position:x", -root.size.x * 0.03, 0.26).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(l, "modulate:a", 1.0, 0.16).set_delay(0.14)
+	t.parallel().tween_property(l, "scale", Vector2.ONE, 0.3).set_delay(0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(s2, "modulate:a", 1.0, 0.25).set_delay(0.36)
+	t.tween_callback(func(): sparks(Vector2(root.size.x / 2, root.size.y * 0.34 + 140)))
+	t.tween_interval(0.9)
+	t.tween_property(c, "modulate:a", 0.0, 0.35)
+	t.tween_callback(c.queue_free)
+
+## 资源图标；贴图未就绪时以印章字代替。
+func icon(k: String, size := 40) -> Control:
+	var path := "res://art/icons/%s.png" % k
+	if ResourceLoader.exists(path):
+		var t := picture(path, Vector2(size, size))
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		return t
+	var s := TextureRect.new()
+	s.texture = load("res://art/ui/chip.png")
+	s.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	s.custom_minimum_size = Vector2(size, size)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.modulate = {"food": Color("d9b25a"), "wood": Color("8c6a42"), "stone": Color("9a958a"), "iron": Color("6f8590"), "coin": Color("d08a3a")}.get(k, Color("a8442f"))
+	var l := title({"coin": "钱"}.get(k, nm(k).left(1)), int(size * 0.62), Color("2a1c12"))
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	s.add_child(l)
+	return s
+
+## 竖幅武将卡：画满卡面，名字竖排压在左侧墨带上。
+func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
+	var c := G.get_cfg("heroes", id)
+	var p := Control.new()
+	p.custom_minimum_size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.clip_contents = false
+	var back := Panel.new()
+	back.add_theme_stylebox_override("panel", skin("card_" + QKEY[c.quality], 0))
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(back)
+	var path := "res://art/heroes/%s.jpg" % id
+	if ResourceLoader.exists(path):
+		var t := picture(path, Vector2.ZERO)
+		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		if c.quality == "绝" and not dim:
+			t.material = ShaderMaterial.new()
+			t.material.shader = load("res://shaders/flow.gdshader")
+		p.add_child(t)
+	else:
+		var g := title(c.name.left(1), int(size.x * 0.5), QUALITY[c.quality].darkened(0.35))
+		g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(g)
+	var strip := ColorRect.new()
+	strip.color = Color(0.05, 0.035, 0.025, 0.72)
+	strip.position = Vector2(10, 10)
+	strip.size = Vector2(size.x * 0.2, size.y - 20)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(strip)
+	var fs := int(minf(size.x * 0.135, (size.y - 90) / c.name.length() * 0.85))
+	var v := vertical(c.name, fs, Color("f0e2c2"))
+	v.position = Vector2(10, 18)
+	v.size.x = strip.size.x
+	p.add_child(v)
+	var q := title(c.quality, int(size.x * 0.13), QUALITY[c.quality].lightened(0.25))
+	q.position = Vector2(10, size.y - size.x * 0.13 - 34)
+	q.size.x = strip.size.x
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(q)
+	if note != "":
+		var n := label(note, int(size.x * 0.098), Color("f0e2c2"))
+		n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+		n.add_theme_constant_override("outline_size", 8)
+		n.position = Vector2(size.x * 0.26, size.y - size.x * 0.098 - 32)
+		p.add_child(n)
+	if dim:
+		p.modulate = Color(0.42, 0.4, 0.38)
+	return p
+
+## 滑杆铜钮。
+var _knob: Texture2D
+func knob() -> Texture2D:
+	if _knob == null:
+		var im: Image = load("res://art/ui/chip.png").get_image()
+		if im.is_compressed():
+			im.decompress()
+		im.resize(52, 52)
+		_knob = ImageTexture.create_from_image(im)
+	return _knob
+
+## 竖排文字。
+func vertical(text: String, size: int, color: Color) -> Label:
+	var l := title("\n".join(text.split("")), size, color)
+	l.add_theme_constant_override("line_spacing", -int(size * 0.32))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
 
 func row(parent: Node, sep := 16) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -109,7 +336,7 @@ func col(parent: Node, sep := 12) -> VBoxContainer:
 
 func card(parent: Node, edge := EDGE) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(PANEL, edge, 2, 8, 22))
+	p.add_theme_stylebox_override("panel", skin("slab_hot" if edge != EDGE else "slab", 26))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	parent.add_child(p)
@@ -169,7 +396,7 @@ func face(id: String, size := Vector2(150, 170)) -> Control:
 	p.custom_minimum_size = size
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", box(INK, QUALITY[q], 3, 4, 3))
+	p.add_theme_stylebox_override("panel", skin("card_" + QKEY[q], 7))
 	var source := tex("res://art/heroes/%s.jpg" % id)
 	if source != null:
 		var a := AtlasTexture.new()
@@ -262,7 +489,7 @@ func toast(text: String) -> void:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	p.add_theme_stylebox_override("panel", box(Color(0.07, 0.05, 0.04, 0.95), BRONZE, 2, 6, 22))
+	p.add_theme_stylebox_override("panel", skin("slab_hot", 26))
 	var l := label(text, 32)
 	if text.length() > 26:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -275,14 +502,35 @@ func toast(text: String) -> void:
 	tw.tween_callback(p.queue_free)
 
 func reward_toast(d) -> void:
-	if typeof(d) != TYPE_DICTIONARY:
+	if typeof(d) != TYPE_DICTIONARY or root == null:
 		return
-	var parts := PackedStringArray()
+	Sfx.play("reward", 0)
+	Sfx.buzz(25)
+	var i := 0
 	for k in d:
-		if int(d[k]) > 0:
-			parts.append("%s+%s" % [nm(k), num(d[k])])
-	if parts.size():
-		toast("获得 " + "  ".join(parts))
+		if int(d[k]) <= 0:
+			continue
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", skin("slab_hot", 20))
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.z_index = 65
+		p.add_child(label("%s  +%s" % [nm(k), num(d[k])], 32, Color("f0ddb2")))
+		root.add_child(p)
+		var at := Vector2(root.size.x * (0.27 if i % 2 == 0 else 0.73), root.size.y * 0.42 + (i / 2) * 104)
+		p.position = at - p.size / 2
+		p.pivot_offset = p.size / 2
+		p.scale = Vector2.ZERO
+		var t := p.create_tween()
+		t.tween_interval(i * 0.06)
+		t.tween_property(p, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.75)
+		t.tween_property(p, "position", Vector2(root.size.x * 0.5 - p.size.x / 2, 60), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(p, "scale", Vector2.ONE * 0.3, 0.42).set_ease(Tween.EASE_IN)
+		t.tween_callback(p.queue_free)
+		i += 1
+	if i:
+		sparks(Vector2(root.size.x / 2, root.size.y * 0.46))
+		get_tree().create_timer(1.5 + i * 0.06).timeout.connect(func(): Sfx.play("coin"))
 
 ## builder(body) 会在数据变化时重新执行。
 func modal(text: String, builder: Callable, height := 0.74) -> Control:
@@ -292,7 +540,7 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	shade.z_index = 20
 	root.add_child(shade)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(Color("1b140f"), BRONZE, 3, 10, 30))
+	p.add_theme_stylebox_override("panel", skin("panel", 46))
 	p.anchor_left = 0.035
 	p.anchor_right = 0.965
 	p.anchor_top = (1.0 - height) / 2
@@ -311,6 +559,23 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 			close_modal())
 	_modals.append(shade)
 	builder.call(body)
+	Sfx.play("open")
+	shade.color.a = 0.74
+	p.modulate.a = 0
+	var fit := func():
+		if is_instance_valid(p) and is_instance_valid(body) and shade.get_meta("fit", true):
+			var need: float = body.get_combined_minimum_size().y + 250
+			var h := clampf(need, 420, root.size.y * height)
+			p.anchor_top = 0.5 - h / root.size.y / 2
+			p.anchor_bottom = 0.5 + h / root.size.y / 2
+	body.minimum_size_changed.connect(func(): fit.call_deferred())
+	fit.call()
+	var tw := shade.create_tween().set_parallel()
+	tw.tween_property(shade, "self_modulate:a", 1.0, 0.2).from(0.0)
+	tw.tween_property(p, "modulate:a", 1.0, 0.16)
+	p.offset_transform_enabled = true
+	tw.tween_property(p, "offset_transform_position:y", 0.0, 0.34).from(90.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	cascade(body)
 	return shade
 
 func refresh_modal(force := false) -> void:
@@ -325,7 +590,12 @@ func refresh_modal(force := false) -> void:
 
 func close_modal() -> void:
 	if not _modals.is_empty():
-		_modals.pop_back().queue_free()
+		var m: Control = _modals.pop_back()
+		Sfx.play("back")
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := m.create_tween()
+		t.tween_property(m, "modulate:a", 0.0, 0.14)
+		t.tween_callback(m.queue_free)
 		refresh_modal.call_deferred(true)
 
 func close_all() -> void:

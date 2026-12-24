@@ -25,11 +25,11 @@ var _hex := PackedVector2Array()
 func setup() -> void:
 	for i in 6:
 		_hex.append(Vector2.from_angle(PI / 6 + i * PI / 3) * S)
-	for i in COLORS.size():
-		_textures[COLORS.keys()[i]] = UI.tex("res://art/terrain/%s.jpg" % COLORS.keys()[i])
+	_textures = {"plain": UI.tex("res://art/ui/ground.png"), "pass": UI.tex("res://art/ui/ground.png"), "forest": UI.tex("res://art/ui/ground_wood.png"), "mountain": UI.tex("res://art/ui/ground_rock.png"), "river": UI.tex("res://art/ui/ground_water.png")}
 	canvas = Control.new()
 	canvas.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	canvas.clip_contents = true
+	canvas.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	canvas.mouse_filter = MOUSE_FILTER_STOP
 	canvas.draw.connect(_paint)
 	canvas.gui_input.connect(_input_map)
@@ -230,48 +230,130 @@ func relation(id) -> String:
 
 const REL := {"mine": Color("c79a4b"), "ally": Color("6f8f62"), "enemy": Color("a13a2e")}
 
+func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE) -> bool:
+	var t := UI.tex("res://art/map/%s.png" % id)
+	if t == null:
+		return false
+	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
+	canvas.draw_texture_rect(t, Rect2(o - Vector2(s.x / 2, s.y * 0.72), s), false, tone)
+	return true
+
+func _blob(h: Vector2i, o: Vector2, terrain: String) -> void:
+	# 地貌向外溢出并以不规则边缘叠压，消除六角拼块感；顶点透明度形成笔触过渡
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var base := pos(h.x, h.y)
+	for i in 18:
+		var ang := TAU * i / 18.0
+		var r := S * (1.18 + 0.22 * sin(ang * 3 + h.x * 1.7 + h.y * 2.3) + 0.1 * sin(ang * 5 + h.x * 0.9))
+		var v := Vector2.from_angle(ang) * r
+		pts.append(o + v * zoom)
+		cols.append(Color(1, 1, 1, 0))
+		uvs.append((base + v) / 512.0)
+	for i in 18:
+		var k := (i + 1) % 18
+		canvas.draw_polygon(PackedVector2Array([o, pts[i], pts[k]]), PackedColorArray([Color(1, 1, 1, 1), cols[i], cols[k]]), PackedVector2Array([base / 512.0, uvs[i], uvs[k]]), _textures[terrain])
+	canvas.draw_circle(o, 1, Color.TRANSPARENT)
+
 func _paint() -> void:
 	var half := size / 2 / zoom
 	var r0 := floori((cam.y - half.y) / (S * 1.5)) - 1
 	var r1 := ceili((cam.y + half.y) / (S * 1.5)) + 1
-	var font := UI.body_font
+	canvas.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color.WHITE]), PackedVector2Array([(cam - half) / 512.0, (cam + Vector2(half.x, -half.y)) / 512.0, (cam + half) / 512.0, (cam + Vector2(-half.x, half.y)) / 512.0]), _textures.plain)
+	var cells := []
 	for r in range(maxi(r0, 0), mini(r1, 99) + 1):
 		var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
 		var c1 := ceili((cam.x + half.x) / (S * sqrt(3.0))) + 1
 		for c in range(maxi(c0, 0), mini(c1, 99) + 1):
 			var h := Vector2i(c - floori(r / 2.0), r)
-			var t := tile(h)
-			var o := _screen(pos(h.x, h.y))
-			var pts := PackedVector2Array()
-			var uvs := PackedVector2Array()
-			for v in _hex:
-				pts.append(o + v * zoom * 0.985)
-				uvs.append(Vector2(0.5, 0.5) + (v / S) * 0.22 + Vector2(((h.x * 7 + r * 3) % 5 - 2) * 0.13, ((h.x * 3 + r * 5) % 5 - 2) * 0.13))
-			var tx: Texture2D = _textures[t.terrain]
-			var shade := 0.86 + 0.14 * float((h.x * 13 + r * 7) % 5 + 4) / 8.0
-			if tx != null:
-				canvas.draw_colored_polygon(pts, Color(shade, shade, shade), uvs, tx)
-			else:
-				canvas.draw_colored_polygon(pts, COLORS[t.terrain] * Color(shade, shade, shade))
-			var rel := relation(homes.get(h) if homes.get(h) != null else owners.get(h))
-			if rel != "":
-				var tint: Color = REL[rel]
-				tint.a = 0.3
-				canvas.draw_colored_polygon(pts, tint)
-				pts.append(pts[0])
-				canvas.draw_polyline(pts, REL[rel], 4 * zoom)
-			if homes.get(h) != null:
-				_icon(o, "主城", REL[rel])
-			elif t.cityId != null:
-				var ct: Dictionary = cities.get(h, {})
-				var ours: bool = ct.get("allianceId") != null and ct.get("allianceId") == G.player.allianceId
-				_icon(o, _city(t.cityId).name, REL["ally"] if ours else REL["enemy"] if ct.get("allianceId") != null else Color("d8c49a"))
-			elif int(t.level) > 0 and zoom > 0.6:
-				var text := "%s%d" % [RES.get(t.resource, ""), int(t.level)]
-				var fs := int(27 * zoom)
-				var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				canvas.draw_string_outline(font, o + Vector2(-w / 2, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.7))
-				canvas.draw_string(font, o + Vector2(-w / 2, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e6d8bb"))
+			cells.append([h, tile(h), _screen(pos(h.x, h.y))])
+	for x in cells:
+		if x[1].terrain in ["forest", "mountain", "river"]:
+			_blob(x[0], x[2], x[1].terrain)
+	# 领地：连片染色，只描外缘
+	for x in cells:
+		var h: Vector2i = x[0]
+		var rel := _rel(h)
+		if rel == "":
+			continue
+		var pts := PackedVector2Array()
+		for v in _hex:
+			pts.append(x[2] + v * zoom)
+		var tint: Color = REL[rel]
+		tint.a = 0.26
+		canvas.draw_colored_polygon(pts, tint)
+		for i in 6:
+			var n: Vector2i = h + [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)][i]
+			if _rel(n) != rel:
+				canvas.draw_line(pts[i], pts[(i + 1) % 6], REL[rel].lightened(0.15), 5 * zoom, true)
+	for x in cells:
+		var h: Vector2i = x[0]
+		var t: Dictionary = x[1]
+		var o: Vector2 = x[2]
+		var k := (h.x * 7 + h.y * 13) & 3
+		var jitter := Vector2(((h.x * 5 + h.y * 3) % 5 - 2) * 5, ((h.x * 3 + h.y * 7) % 5 - 2) * 3) * zoom
+		if homes.get(h) != null:
+			if not _sprite("city1", o, S * 2.0):
+				_icon(o, "", REL[_rel(h)])
+			_plaque(o + Vector2(0, 46) * zoom, "主城", REL[_rel(h)])
+		elif t.cityId != null:
+			var ct: Dictionary = cities.get(h, {})
+			var info_: Dictionary = _city(t.cityId)
+			var ours: bool = ct.get("allianceId") != null and ct.get("allianceId") == G.player.allianceId
+			var tone: Color = REL["ally"] if ours else REL["enemy"] if ct.get("allianceId") != null else Color("d8c49a")
+			if not _sprite("city%d" % int(info_.tier), o, S * (2.1 + 0.5 * int(info_.tier))):
+				_icon(o, "", tone)
+			_plaque(o + Vector2(0, 56) * zoom, info_.name, tone)
+		elif t.terrain == "mountain":
+			if not _sprite("mountain%d" % k, o + jitter, S * 2.1):
+				_peak(o + jitter, h)
+		else:
+			if t.terrain == "forest" and not _sprite("forest%d" % k, o + jitter, S * 1.6):
+				_grove(o, h)
+			if t.terrain == "pass":
+				_sprite("pass", o, S * 1.9)
+			if int(t.level) >= 3 and t.terrain == "plain":
+				_sprite(t.resource, o, S * 1.25)
+			if int(t.level) > 0 and zoom > 0.7:
+				_level(o + Vector2(0, 40) * zoom, t)
+
+func _rel(h: Vector2i) -> String:
+	return relation(homes.get(h) if homes.get(h) != null else owners.get(h))
+
+func _level(o: Vector2, t: Dictionary) -> void:
+	# 低级地弱化，高级地突出，避免满屏同重
+	var lv := int(t.level)
+	var alpha := 0.42 if lv < 3 else 0.8 if lv < 6 else 1.0
+	var fs := int((21 if lv < 3 else 25 if lv < 6 else 30) * zoom)
+	var text := "%s%d" % [RES.get(t.resource, ""), lv]
+	var color := Color("e6d8bb") if lv < 6 else Color("f0b75a")
+	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	canvas.draw_string_outline(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.06, 0.04, 0.03, alpha * 0.8))
+	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, alpha))
+
+func _plaque(o: Vector2, text: String, color: Color) -> void:
+	var fs := int(28 * zoom)
+	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var r := Rect2(o + Vector2(-w / 2 - 16 * zoom, -28 * zoom), Vector2(w + 32 * zoom, 40 * zoom))
+	canvas.draw_rect(r, Color(0.09, 0.06, 0.045, 0.92))
+	canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 3 * zoom)), color)
+	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, 2 * zoom), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.45))
+
+func _peak(o: Vector2, h: Vector2i) -> void:
+	for i in 3:
+		var w: float = [62, 46, 40][i] * zoom
+		var p: Vector2 = o + Vector2([0, -38, 40][i], [10, 24, 28][i]) * zoom
+		var top := p - Vector2(((h.x + i) % 3 - 1) * 8 * zoom, w * 1.35)
+		canvas.draw_colored_polygon(PackedVector2Array([p - Vector2(w, 0), top, p + Vector2(w * 0.15, 0)]), Color("8b8172"))
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.15, 0), top, p + Vector2(w, 0)]), Color("46403a"))
+
+func _grove(o: Vector2, h: Vector2i) -> void:
+	for i in 6:
+		var p := o + Vector2(((h.x * 17 + i * 29) % 80) - 40, ((h.y * 23 + i * 13) % 44) - 26 + i * 3) * zoom
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 6) * zoom, p + Vector2(0, -30) * zoom, p + Vector2(13, 6) * zoom]), Color("2c3a24").lightened(0.04 * (i % 3)))
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 6) * zoom, p + Vector2(0, -30) * zoom, p + Vector2(-1, 6) * zoom]), Color("52603a"))
+
 	if selected.x != -999:
 		var s := PackedVector2Array()
 		for v in _hex:

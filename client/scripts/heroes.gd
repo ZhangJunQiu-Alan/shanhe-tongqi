@@ -30,32 +30,26 @@ func refresh() -> void:
 
 func _grid(ids: Array, own: bool) -> void:
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 3 if own else 4
 	list.add_child(g)
 	for id in ids:
-		g.add_child(hero_tile(id, func(): main.panels.hero(id), own))
+		g.add_child(hero_tile(id, func(): main.panels.hero(id), Vector2(326, 470) if own else Vector2(240, 346)))
 
-static func hero_tile(id: String, action: Callable, own := true) -> Control:
-	var c := G.get_cfg("heroes", id)
+static func hero_tile(id: String, action: Callable, size := Vector2(326, 470)) -> Control:
 	var has: bool = G.player.heroes.has(id)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(238, 350)
+	b.custom_minimum_size = size
+	for k in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
 	b.pressed.connect(action)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
-	v.add_theme_constant_override("separation", 4)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	v.add_child(UI.face(id, Vector2(214, 236)))
-	v.add_child(UI.label("%s %s" % [c.quality, c.name], 27 if c.name.length() < 5 else 22, UI.QUALITY[c.quality]))
+	UI.juice(b, "tab")
+	var note := "尚未结识"
 	if has:
 		var h: Dictionary = G.player.heroes[id]
 		var team := G.hero_team(id)
-		v.add_child(UI.label("%d级 %d星%s" % [int(h.level), int(h.stars), "  队" + team if team != "" else ""], 24, UI.DIM))
-	else:
-		b.modulate = Color(0.55, 0.55, 0.55)
-		v.add_child(UI.label("尚未结识", 24, UI.DIM))
+		note = "%d级%s%s" % [int(h.level), "  " + "★".repeat(int(h.stars)) if int(h.stars) else "", "  第%s队" % team if team != "" else ""]
+	b.add_child(UI.hero_card(id, b.custom_minimum_size, note, not has))
 	return b
 
 func _teams() -> void:
@@ -76,8 +70,7 @@ func _teams() -> void:
 			for k in 3:
 				var hc := G.get_cfg("heroes", t.heroIds[k])
 				var c := UI.col(r, 4)
-				c.add_child(UI.face(t.heroIds[k], Vector2(180, 200)))
-				c.add_child(UI.label(("主将 " if k == 0 else "副将 ") + hc.name, 26))
+				c.add_child(UI.hero_card(t.heroIds[k], Vector2(300, 420), "主将" if k == 0 else "副将"))
 				c.add_child(UI.label("%s %d" % [G.get_cfg("troops", hc.troop).name, int(t.troops[k])], 26, UI.DIM))
 		var a := UI.row(v)
 		a.add_child(UI.button("调整", func(): main.panels.team(id), t.is_empty()))

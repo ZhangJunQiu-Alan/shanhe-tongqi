@@ -14,6 +14,16 @@ func shot(name_: String) -> void:
 func wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
+func reveal_skip() -> void:
+	for c in main.get_children():
+		if c.get("results") != null:
+			c._skip = true
+
+func reveal_close() -> void:
+	for c in main.get_children():
+		if c.get("results") != null:
+			c.queue_free()
+
 func claim_all() -> void:
 	for i in 30:
 		var q := G.quest()
@@ -40,16 +50,18 @@ func _ready() -> void:
 	await shot("扩建中")
 	await wait(2.5)
 	await claim_all()
-	main.go("recruit")
+	await main.go("recruit")
 	await shot("招贤")
 	await main.screen._recruit(10, false)
+	await wait(1.0)
+	await shot("发牌")
+	reveal_skip()
+	await wait(4.0)
 	await shot("十连")
-	UI.close_all()
-	await main.screen._recruit(1, true)
-	await shot("单抽")
-	UI.close_all()
+	reveal_close()
+	await wait(0.3)
 	await claim_all()
-	main.go("heroes")
+	await main.go("heroes")
 	await shot("武将")
 	main.panels.hero(G.sorted_heroes()[0])
 	await shot("武将详情")
@@ -63,7 +75,7 @@ func _ready() -> void:
 	await shot("队伍")
 	await claim_all()
 	await G.req("dev.grant")
-	main.go("campaign")
+	await main.go("campaign")
 	await shot("战役")
 	await main.screen._fight(G.cfg.campaign[0], "1")
 	await wait(2.0)
@@ -79,7 +91,7 @@ func _ready() -> void:
 	await G.req("dev.skipChapter", {"chapter": 6})
 	await wait(0.4)
 	UI.close_all()
-	main.go("world")
+	await main.go("world")
 	await wait(2.5)
 	await shot("天下")
 	main.screen._find_land()

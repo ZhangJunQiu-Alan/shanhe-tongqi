@@ -42,7 +42,7 @@ func building(id: String) -> void:
 		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
 		var now_e: Dictionary = c.levels[lv - 1].effect
 		var open := {"hall": func(): main.go("recruit"), "barracks": barracks, "academy": academy, "forge": forge, "clinic": barracks, "embassy": alliance, "drill": func():
-			main.go("heroes")
+			await main.go("heroes")
 			main.screen.show_teams()}
 		if lv >= c.levels.size():
 			b.add_child(UI.label("已达最高等级", 32))
@@ -163,8 +163,7 @@ func forge() -> void:
 # ---- 武将 ----
 func hero(id: String) -> void:
 	var c := G.get_cfg("heroes", id)
-	UI.modal(c.name, func(b):
-		b.add_child(UI.picture("res://art/heroes/%s.jpg" % id, Vector2(0, 820)))
+	var page := UI.modal(c.name, func(b):
 		var own: bool = G.player.heroes.has(id)
 		var h: Dictionary = G.player.heroes.get(id, {})
 		b.add_child(UI.label("%s  %s  统御 %d" % [c.quality, G.get_cfg("troops", c.troop).name, int(c.command)], 32, UI.QUALITY[c.quality]))
@@ -208,6 +207,47 @@ func hero(id: String) -> void:
 				er.add_child(UI.label(["兵器  ", "甲胄  "][s] + ("空" if item.is_empty() else "%s（%s +%d）" % [item.name, UI.nm(item.stat), int(item.bonus)]), 30))
 				UI.spacer(er)
 				er.add_child(UI.button("更换", func(): _equip(id, s))), 0.86)
+	_portrait_page(page, c)
+
+## 武将页不用弹窗构图：立绘铺满，名字竖排压角，信息从下方墨层升起。
+func _portrait_page(page: ColorRect, c: Dictionary) -> void:
+	page.set_meta("fit", false)
+	page.color = Color(0.04, 0.03, 0.022, 1)
+	var pic := UI.picture("res://art/heroes/%s.jpg" % c.id, Vector2.ZERO)
+	pic.anchor_right = 1
+	pic.anchor_bottom = 0.72
+	pic.material = ShaderMaterial.new()
+	pic.material.shader = load("res://shaders/breathe.gdshader")
+	page.add_child(pic)
+	page.move_child(pic, 0)
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = [Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 1)]
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_to = Vector2(0, 1)
+	shade.texture = gt
+	shade.anchor_top = 0.3
+	shade.anchor_right = 1
+	shade.anchor_bottom = 0.6
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(shade)
+	page.move_child(shade, 1)
+	var nm := UI.vertical(c.name, 96 if c.name.length() < 5 else 62, Color("f3dfae"))
+	nm.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.8))
+	nm.add_theme_constant_override("outline_size", 14)
+	nm.position = Vector2(48, 150)
+	page.add_child(nm)
+	var seal := UI.icon("quality", 92)
+	seal.get_child(0).text = c.quality
+	seal.modulate = UI.QUALITY[c.quality].lightened(0.1)
+	seal.position = Vector2(48, 48)
+	page.add_child(seal)
+	var panel: Control = page.get_child(2)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.anchor_top = 0.46
+	panel.anchor_bottom = 0.985
+	panel.get_child(0).get_child(0).get_child(0).visible = false
 
 func _grow(b: Node, head: String, desc: String, act: String, type: String, id: String, ok: bool) -> void:
 	var r := UI.row(UI.card(b))
@@ -283,19 +323,18 @@ func team(id: String) -> void:
 		var r := UI.row(b)
 		for i in 3:
 			var v := UI.col(r, 6)
-			v.add_child(UI.label("主将" if i == 0 else "副将", 28, UI.BRONZE))
 			if i < s.ids.size():
 				var c := G.get_cfg("heroes", s.ids[i])
 				used += int(c.command)
-				v.add_child(UI.face(s.ids[i], Vector2(220, 250)))
+				v.add_child(UI.hero_card(s.ids[i], Vector2(252, 356), "主将" if i == 0 else ""))
 				v.add_child(UI.label("%s · %s" % [c.name, G.get_cfg("troops", c.troop).name], 25))
 				v.add_child(UI.button("撤下", func():
 					s.ids.remove_at(i)
 					UI.refresh_modal(true)))
 			else:
 				var e := Panel.new()
-				e.custom_minimum_size = Vector2(220, 250)
-				e.add_theme_stylebox_override("panel", UI.box(UI.INK, UI.EDGE, 2, 4))
+				e.custom_minimum_size = Vector2(252, 356)
+				e.add_theme_stylebox_override("panel", UI.skin("tab"))
 				v.add_child(e)
 		b.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
 		for x in G.cfg.bonds:
@@ -318,7 +357,7 @@ func team(id: String) -> void:
 				UI.close_modal(), true, s.ids.size() == 3 and used <= limit))
 		b.add_child(UI.label("点选武将上阵", 28, UI.DIM))
 		var g := GridContainer.new()
-		g.columns = 4
+		g.columns = 3
 		b.add_child(g)
 		for hid in G.sorted_heroes():
 			var other := G.hero_team(hid)
@@ -327,8 +366,7 @@ func team(id: String) -> void:
 			var tile = preload("res://scripts/heroes.gd").hero_tile(hid, func():
 				if s.ids.size() < 3:
 					s.ids.append(hid)
-					UI.refresh_modal(true))
-			tile.custom_minimum_size.x = 226
+					UI.refresh_modal(true), Vector2(276, 398))
 			g.add_child(tile), 0.9)
 
 func _best(id: String, limit: int) -> Array:
@@ -360,7 +398,7 @@ func pick_team(heading: String, action: Callable) -> void:
 			var r := UI.row(v)
 			for i in 3:
 				var c := UI.col(r, 2)
-				c.add_child(UI.face(t.heroIds[i], Vector2(150, 168)))
+				c.add_child(UI.hero_card(t.heroIds[i], Vector2(190, 268)))
 				c.add_child(UI.label(str(int(t.troops[i])), 25, UI.DIM))
 			r.add_child(UI.button("第%s队\n出征" % t.teamId, func(): await action.call(t.teamId), true))
 		b.add_child(UI.label("出征前会自动补满兵员。", 26, UI.DIM)), 0.55)
@@ -664,6 +702,33 @@ func more() -> void:
 			e.release_focus()
 			if await G.req("player.rename", {"name": n}) != null:
 				UI.toast("名号已更改")))
+		b.add_child(UI.label("声音与触感", 34))
+		for k in [["bgm", "配乐"], ["sfx", "音效"]]:
+			var vr := UI.row(b, 20)
+			vr.add_child(UI.label(k[1], 30, UI.DIM))
+			var sl := HSlider.new()
+			sl.max_value = 1.0
+			sl.step = 0.05
+			sl.value = Sfx.volume[k[0]]
+			sl.custom_minimum_size.y = 72
+			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sl.add_theme_stylebox_override("slider", UI.skin("bar", 8))
+			for f in ["grabber_area", "grabber_area_highlight"]:
+				sl.add_theme_stylebox_override(f, UI.fill("gold"))
+			for f in ["grabber", "grabber_highlight"]:
+				sl.add_theme_icon_override(f, UI.knob())
+			sl.value_changed.connect(func(v): Sfx.set_volume(k[0], v))
+			sl.drag_ended.connect(func(_c): Sfx.play("tap"))
+			vr.add_child(sl)
+		var hb := UI.button("", func(): pass)
+		var show_h := func(): hb.text = "触感反馈：开" if Sfx.haptic else "触感反馈：关"
+		show_h.call()
+		hb.pressed.connect(func():
+			Sfx.haptic = not Sfx.haptic
+			Sfx.save()
+			Sfx.buzz(25)
+			show_h.call())
+		b.add_child(hb)
 		if float(s.timeScale) > 1:
 			b.add_child(UI.title("试玩工具（仅测试服有效）", 36))
 			b.add_child(UI.label("当前时间流速 %d 倍" % int(s.timeScale), 28, UI.DIM))

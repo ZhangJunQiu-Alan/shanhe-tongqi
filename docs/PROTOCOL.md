@@ -40,4 +40,3 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 type 取 normal / tactic / burn / stunned；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。
 坐标：轴向六边形 (q,r)，地图存储为 odd-r 偏移，换算写在 shared/hex 说明中。
-player 对象结构由服务器定义，写入 docs/PLAYER_SCHEMA.md，并附一份真实样例 docs/player.sample.json。
