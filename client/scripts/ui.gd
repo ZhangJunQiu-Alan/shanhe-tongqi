@@ -18,6 +18,8 @@ func nm(k: String) -> String:
 
 var body_font: Font = preload("res://fonts/body.otf")
 var title_font: Font = preload("res://fonts/title.otf")
+## 毛笔字，只含战法名、数字与战果用字
+var brush_font: Font = preload("res://fonts/brush.ttf")
 var theme := Theme.new()
 var root: Control
 var _modals: Array = []

@@ -14,16 +14,22 @@ var area: Control
 ## 士卒与箭矢所在的层，在武将牌之下
 var field: Control
 static var _pace := 1.0
+var _zoom: Tween
+var _cut: CutIn
 
 func _ready() -> void:
 	z_index = 40
 	Sfx.play("march")
 	Sfx.music("bgm_battle", 0.8)
-	tree_exited.connect(func(): Sfx.music("bgm_city"))
+	Sfx.ambience("amb_battle")
+	tree_exited.connect(func():
+		Sfx.music("bgm_city")
+		Sfx.ambience(""))
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var bg := UI.picture("res://art/scenes/battle.jpg", Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	bg.modulate = Color(0.9, 0.88, 0.88)
 	add_child(bg)
 	area = Control.new()
 	area.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -55,6 +61,7 @@ func _ready() -> void:
 		var top: bool = s != mine
 		for i in 3:
 			_unit(s, i, top)
+	_warm()
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	bar.offset_top = -130
@@ -69,8 +76,33 @@ func _ready() -> void:
 		_pace = speed
 		sp.text = names[speed])
 	bar.add_child(sp)
-	bar.add_child(UI.button("跳过", func(): skipping = true))
+	bar.add_child(UI.button("跳过", func():
+		skipping = true
+		if is_instance_valid(_cut):
+			_cut.halt = true))
 	_play()
+
+## 列阵时先把特写要用的图、声、着色器备好，免得头一回出招时卡顿。
+func _warm() -> void:
+	var paths := []
+	for u in units.values():
+		paths.append("res://art/masks/%s.png" % u.hero)
+		paths.append("res://art/battle/%s_back_act.png" % u.troop)
+	for p in paths:
+		UI.tex(p)
+	for id in ["cut_in", "cut_slash", "stamp", "skill_force", "skill_mind", "skill_heal"]:
+		Sfx.ready_up(id)
+	for path in ["res://shaders/cut_in.gdshader", "res://shaders/crescent.gdshader"]:
+		var r := ColorRect.new()
+		var m := ShaderMaterial.new()
+		m.shader = load(path)
+		if path.contains("cut_in"):
+			m.set_shader_parameter("grain", CutIn.grain())
+		r.material = m
+		r.size = Vector2(2, 2)
+		r.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(r)
+		r.create_tween().tween_callback(r.queue_free).set_delay(0.6)
 
 ## 武将立于阵后，士卒列于阵前。
 func _unit(s: int, i: int, top: bool) -> void:
@@ -101,7 +133,7 @@ func _unit(s: int, i: int, top: bool) -> void:
 	q.foe = top
 	q.position = Vector2(x, card_y + 545 if top else card_y - 135) + Vector2(0, 0 if i else (44 if top else -44))
 	field.add_child(q)
-	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.position, "full": float(d.troops), "troop": c.troop, "dealt": 0, "lost": 0, "healed": 0}
+	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.position, "full": float(d.troops), "troop": c.troop, "cast": false, "dealt": 0, "lost": 0, "healed": 0}
 
 func _wait(t: float) -> void:
 	var left := t / speed
@@ -109,65 +141,41 @@ func _wait(t: float) -> void:
 		await get_tree().process_frame
 		left -= get_process_delta_time()
 
+## 伤害数字：毛笔字猛然放大再收住，随后飘散。
 func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
-	var l := UI.title(text, 62 if big else 46, color)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 12)
+	var l := UI.title(text, 104 if big else 66, color)
+	l.add_theme_font_override("font", UI.brush_font)
+	l.add_theme_color_override("font_outline_color", Color(0.07, 0.025, 0.015))
+	l.add_theme_constant_override("outline_size", 20 if big else 14)
 	area.add_child(l)
-	l.position = u.squad.position + Vector2(-60, -70 if u.top else -150)
+	l.reset_size()
+	l.pivot_offset = l.size / 2
+	l.position = u.home + Vector2(randf_range(-24, 24), -30 if u.top else -90) - l.size / 2
+	l.scale = Vector2(2.1, 2.1) if big else Vector2(1.5, 1.5)
 	var t := l.create_tween()
-	t.tween_property(l, "position:y", l.position.y - 110, 0.75 / speed)
-	t.parallel().tween_property(l, "modulate:a", 0.0, 0.75 / speed).set_ease(Tween.EASE_IN)
+	t.tween_property(l, "scale", Vector2.ONE, 0.13 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.22 / speed)
+	t.tween_property(l, "position:y", l.position.y - 90, 0.5 / speed)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.5 / speed).set_ease(Tween.EASE_IN)
 	t.tween_callback(l.queue_free)
 
-## 战法特写：墨带横贯，武将探身，战法名压在墨上。
-func _cut_in(u: Dictionary, text: String) -> void:
-	var c := Control.new()
-	c.mouse_filter = MOUSE_FILTER_IGNORE
-	c.clip_contents = true
-	c.size = Vector2(size.x, 340)
-	c.position = Vector2(0, size.y * 0.5 - 190)
+## 战法特写：首次出手全屏，再次为斜幅短版。
+func _cut_in(u: Dictionary, tactic: Dictionary) -> void:
+	var c := CutIn.new()
+	c.hero = u.hero
+	c.title = tactic.name
+	c.kind = tactic.get("kind", "force")
+	c.troop = u.troop
+	c.foe = u.top
+	c.full = not u.cast
+	c.speed = speed
+	u.cast = true
 	add_child(c)
-	var ink := UI.picture("res://art/ui/ink.png", Vector2.ZERO)
-	ink.stretch_mode = TextureRect.STRETCH_SCALE
-	ink.size = Vector2(size.x * 1.2, 340)
-	c.add_child(ink)
-	var pic := TextureRect.new()
-	var side := -1.0 if u.top else 1.0
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.size = Vector2(520, 340)
-	pic.stretch_mode = TextureRect.STRETCH_SCALE
-	pic.texture = UI.tex("res://art/heroes/%s.jpg" % u.hero)
-	var soft := ShaderMaterial.new()
-	soft.shader = preload("res://shaders/feather.gdshader")
-	pic.material = soft
-	c.add_child(pic)
-	var l := UI.title(text, 84, Color("f3dfae"))
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-	l.add_theme_constant_override("outline_size", 14)
-	c.add_child(l)
-	l.position.y = 118
-	Sfx.play("draw", 0.02)
-	round_label.modulate.a = 0
-	log_label.modulate.a = 0
-	var home := 20.0 if side > 0 else size.x - 540
-	var tx := 540.0 if side > 0 else 60.0
-	var k := 1.0 / speed
-	var t := c.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	t.tween_property(ink, "position:x", -size.x * 0.1, 0.2 * k).from(-size.x * 1.3 * side)
-	t.tween_property(pic, "position:x", home, 0.3 * k).from(home - 420 * side)
-	t.tween_property(l, "position:x", tx, 0.3 * k).from(tx + 360 * side)
-	await _wait(0.72)
-	if not is_inside_tree():
-		return
-	round_label.modulate.a = 1
-	log_label.modulate.a = 1
-	var o := c.create_tween()
-	o.tween_property(c, "modulate:a", 0.0, 0.12 * k)
-	o.tween_callback(c.queue_free)
+	_cut = c
+	await c.run()
 
 ## 兵刃破空：一道收束的刃光，受击者后仰泛白，火星迸散。
-func _slash(u: Dictionary, big: bool, fire: bool) -> void:
+func _slash(u: Dictionary, big: bool, fire: bool, bow := false) -> void:
 	var at: Vector2 = u.squad.position + Vector2(0, -30)
 	var n: Control = u.squad
 	n.modulate = Color(2.2, 1.9, 1.6)
@@ -177,28 +185,41 @@ func _slash(u: Dictionary, big: bool, fire: bool) -> void:
 	n.position = u.home + push
 	n.create_tween().tween_property(n, "position", u.home, 0.4 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	UI.sparks(area.position + at, Color("ff8a3c") if fire else Color("f0c07a"), 34 if big else 14)
-	if fire:
+	if big:
+		_ring(u)
+	if fire or bow:
 		return
 	for i in 3 if big else 1:
-		var line := Line2D.new()
-		var ang := randf_range(-0.9, -0.5) + i * 0.75
-		var dir := Vector2.from_angle(ang) * (260 if big else 190)
-		var bend := dir.orthogonal() * 0.16
-		for j in 13:
-			var f := j / 12.0
-			line.add_point(at + dir * (f * 2 - 1) + bend * (1 - pow(f * 2 - 1, 2)))
-		var curve := Curve.new()
-		curve.add_point(Vector2(0, 0))
-		curve.add_point(Vector2(0.6, 1))
-		curve.add_point(Vector2(1, 0))
-		line.width_curve = curve
-		line.width = 30 if big else 18
-		line.default_color = Color(1, 0.93, 0.78, 0.95)
-		area.add_child(line)
-		var t := line.create_tween()
-		t.tween_interval(i * 0.05 / speed)
-		t.tween_property(line, "width", 0.0, 0.24 / speed).set_ease(Tween.EASE_IN)
-		t.tween_callback(line.queue_free)
+		var arc := ColorRect.new()
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/crescent.gdshader")
+		arc.material = m
+		arc.mouse_filter = MOUSE_FILTER_IGNORE
+		arc.size = Vector2(760, 620) if big else Vector2(430, 350)
+		arc.pivot_offset = arc.size / 2
+		arc.position = at - arc.size / 2
+		arc.rotation = [-0.45, 0.6, 3.0][i] + randf_range(-0.2, 0.2) + (PI if u.top else 0.0)
+		area.add_child(arc)
+		var t := arc.create_tween()
+		t.tween_interval(i * 0.07 / speed)
+		t.tween_method(func(v): m.set_shader_parameter("progress", v), 0.0, 1.0, (0.34 if big else 0.24) / speed).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		t.tween_callback(arc.queue_free)
+
+## 地面震开的尘环。
+func _ring(u: Dictionary) -> void:
+	var r := Control.new()
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	r.position = u.home
+	r.modulate = Color(0.9, 0.74, 0.5, 0.8)
+	r.scale = Vector2(0.2, 0.09)
+	r.draw.connect(func():
+		for i in 6:
+			r.draw_arc(Vector2.ZERO, 300 - i * 9, 0, TAU, 64, Color(1, 1, 1, 0.5 - i * 0.08), 16))
+	field.add_child(r)
+	var t := r.create_tween().set_parallel()
+	t.tween_property(r, "scale", Vector2(1.25, 0.5), 0.45 / speed).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	t.tween_property(r, "modulate:a", 0.0, 0.45 / speed)
+	t.chain().tween_callback(r.queue_free)
 
 func _aura(u: Dictionary, color: Color) -> void:
 	var g := UI.picture("res://art/ui/glow.png", Vector2.ZERO)
@@ -213,12 +234,17 @@ func _aura(u: Dictionary, color: Color) -> void:
 	t.tween_property(g, "modulate:a", 0.0, 0.5 / speed)
 	t.tween_callback(g.queue_free)
 
-## 战法落下时镜头一震。
-func _shake() -> void:
-	var t := area.create_tween()
+## 落招一震：镜头朝受击处猛推，再缓缓收回。
+func _punch(at: Vector2, amount: float) -> void:
+	if _zoom:
+		_zoom.kill()
+	area.pivot_offset = at
+	area.scale = Vector2.ONE * (1 + amount)
+	_zoom = area.create_tween()
 	for i in 5:
-		t.tween_property(area, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (16 - i * 3), 0.035)
-	t.tween_property(area, "position", Vector2.ZERO, 0.05)
+		_zoom.tween_property(area, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * (320 - i * 60), 0.03)
+	_zoom.tween_property(area, "position", Vector2.ZERO, 0.04)
+	_zoom.parallel().tween_property(area, "scale", Vector2.ONE, 0.32 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _tag(u: Dictionary, text: String) -> void:
 	var l := UI.label(text, 28, Color("d9c48f"))
@@ -258,6 +284,7 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String) -> void:
 		goal += x.home
 	goal /= foes.size()
 	if kind == "mind" and skill:
+		Sfx.play("loose", 0.06)
 		for x in foes:
 			var v := _volley(u.home, x.home)
 			v.fire = true
@@ -267,13 +294,16 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String) -> void:
 		return
 	if u.troop == "bow":
 		q.acting = true
-		for x in foes:
-			_volley(u.home, x.home)
-		Sfx.play("tab", 0.1)
-		await _wait(0.5)
+		for i in 3 if skill else 1:
+			for x in foes:
+				_volley(u.home, x.home)
+			Sfx.play("loose", 0.06)
+			await _wait(0.12 if skill else 0.0)
+		await _wait(0.4 if skill else 0.5)
 		q.acting = false
 		return
 	q.acting = true
+	Sfx.play("charge_horse" if u.troop == "horse" else "charge_foot", 0.06, -3.0)
 	q.dust = 1.0
 	q.z_index = 1
 	var stop: Vector2 = goal + Vector2(0, 170 if u.top == false else -170)
@@ -328,13 +358,19 @@ func _play() -> void:
 				"stunned": log_label.text = "%s 军心震动，未能行动" % u.name
 				_: log_label.text = "%s %s" % [u.name, {"bow": "放箭", "horse": "突骑", "shield": "推盾", "spear": "进枪"}[u.troop]]
 			if skill and not skipping:
-				await _cut_in(u, tactic.name)
+				await _cut_in(u, tactic)
 			log_label.add_theme_color_override("font_color", UI.BRONZE if skill else UI.TEXT)
 			var foes := []
 			for t in a.targets:
 				if int(t.damage) > 0 and t.id != a.actor:
 					foes.append(units[t.id])
 			if not skipping and a.type in ["tactic", "normal"]:
+				# 冲阵时给士卒让出中央
+				for l in [round_label, log_label]:
+					var t: Tween = l.create_tween()
+					t.tween_property(l, "self_modulate:a", 0.25, 0.15 / speed)
+					t.tween_interval(0.5 / speed)
+					t.tween_property(l, "self_modulate:a", 1.0, 0.2 / speed)
 				if skill:
 					u.face.modulate = Color(1.5, 1.3, 1.0)
 					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
@@ -342,10 +378,20 @@ func _play() -> void:
 			if not is_inside_tree():
 				return
 			if not skipping:
-				Sfx.play("skill" if skill else "hit", 0.08)
-				if skill:
-					Sfx.buzz(30)
-					_shake()
+				if a.type == "burn":
+					Sfx.play("burn", 0.06, -3.0)
+				elif skill:
+					Sfx.play("skill_" + tactic.get("kind", "force"), 0.03)
+					Sfx.duck(0.5)
+				elif foes.size():
+					Sfx.play("hit_" + u.troop, 0.07, -2.0)
+				if foes.size() and a.type in ["tactic", "normal"]:
+					var at := Vector2.ZERO
+					for x in foes:
+						at += x.home / foes.size()
+					_punch(at, 0.07 if skill else 0.02)
+					if skill:
+						Sfx.buzz(45)
 			for t in a.targets:
 				var x: Dictionary = units[t.id]
 				x.hp.value = t.troopsLeft
@@ -356,12 +402,14 @@ func _play() -> void:
 					u.dealt += int(t.damage)
 				u.healed += int(t.heal)
 				if int(t.troopsLeft) == 0:
+					if not skipping and x.node.modulate == Color.WHITE:
+						Sfx.play("rout", 0.05)
 					x.node.modulate = Color(0.42, 0.4, 0.4)
 				x.morale.value = t.morale
 				if skipping:
 					continue
 				if int(t.damage) > 0:
-					_slash(x, skill, a.type == "burn")
+					_slash(x, skill, a.type == "burn" or (skill and tactic.get("kind", "force") == "mind"), u.troop == "bow")
 					if a.type == "burn":
 						_blaze(x, false)
 				if int(t.heal) > 0 or int(t.shield) > 0:
@@ -400,7 +448,10 @@ func _result() -> void:
 	var r: String = report.result
 	if mine == 1 and r != "draw":
 		r = "loss" if r == "win" else "win"
+	Sfx.ambience("")
 	Sfx.play("win" if r == "win" else "lose", 0)
+	if r == "win":
+		Sfx.play("cheer", 0.02, -3.0)
 	round_label.visible = false
 	log_label.visible = false
 	var shade := ColorRect.new()

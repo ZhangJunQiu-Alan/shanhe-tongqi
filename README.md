@@ -22,4 +22,4 @@ godot --path ../client
 手机与电脑需在同一网络，登录页填写 `电脑IP:8787`。
 
 ## 版权
-代码与美术保留所有权利，未授权不得商用或再分发。字体为 Noto CJK（SIL OFL 1.1，见 `client/fonts/OFL.txt`）。
+代码与美术保留所有权利，未授权不得商用或再分发。字体为 Noto CJK 与马善政楷书（均 SIL OFL 1.1，见 `client/fonts/`）。战场音效的实录素材均为 CC0，出处见 `art/audio_src/CREDITS.md`。

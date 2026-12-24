@@ -83,9 +83,10 @@ func _ready() -> void:
 	await shot("战斗")
 	for c in main.get_children():
 		if c.get("skipping") != null:
-			c._cut_in(c.units["0-0"], "特写演示")
-			await wait(0.4)
+			c._cut_in(c.units["0-0"], G.cfg.tactics[0])
+			await wait(1.0)
 			await shot("战法特写")
+			c._cut.halt = true
 			for k in 3:
 				c._slash(c.units["1-%d" % k], true, false)
 			await wait(0.06)

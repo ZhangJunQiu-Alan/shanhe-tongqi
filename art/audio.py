@@ -1,4 +1,4 @@
-"""全部音效与配乐由本脚本合成，无第三方素材。输出到 client/audio。"""
+"""界面音效与配乐：全部合成。战场音效见 audio_battle.py。输出到 client/audio。"""
 from pathlib import Path
 import numpy as np
 from scipy.signal import butter,lfilter,fftconvolve
@@ -47,8 +47,6 @@ save('reward',room(mix(1.9,(0,drum(80,.6,.5)),*[(.05+i*.07,pluck(N(7+k),1.4,.9,.
 save('draw',room(mix(1.5,(0,swish(1.1,200,4200,.8)),(.0,drum(48,1.2,.6)),(1.05,drum(72,.45,1)))),.7)
 save('reveal',room(mix(1.2,(0,drum(66,.8)),(.02,pluck(N(5),1.1,.7,.7)))),.65)
 save('legend',room(mix(3.4,(0,drum(46,1.6)),(.0,bell(196,3.2,.8)),(.25,drum(58,1,.7)),*[(.3+i*.09,pluck(N(5+k),2.4,.9,.5)) for i,k in enumerate([0,2,3,5,7])],(.8,bell(784,2.4,.35)))),.85)
-save('hit',mix(.35,(0,drum(110,.3)),(0,swish(.12,900,5200,.6))),.6)
-save('skill',room(mix(1.1,(0,swish(.4,300,5200,.8)),(.22,drum(60,.8)),(.24,bell(330,.8,.3)))),.75)
 save('march',room(mix(1.4,(0,drum(80,.5)),(.28,drum(80,.5,.7)),(.42,drum(80,.5,.7)),(.7,drum(64,.7)))),.7)
 save('win',room(mix(3.2,*[(i*.16,drum(70+i*4,.6,.8)) for i in range(4)],(.66,bell(294,2.4,.7)),*[(.66+i*.1,pluck(N(5+k),2.2,.9,.6)) for i,k in enumerate([0,3,5,7])])),.8)
 save('lose',room(mix(2.8,(0,drum(48,1.5)),(.1,pluck(N(3),2.4,.3)),(.7,pluck(N(1),2.2,.3,.9)),(1.3,pluck(N(0)/2,1.5,.2)))),.7)

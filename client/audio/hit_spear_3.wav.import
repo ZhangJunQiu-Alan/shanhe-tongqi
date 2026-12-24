@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dg1pxr43udopx"
-path="res://.godot/imported/skill.wav-32b27cf32a4130923516a6e4930d6995.sample"
+uid="uid://c56cj6nbx0ygv"
+path="res://.godot/imported/hit_spear_3.wav-c186330f35c39a8f2ebd72136ce3a484.sample"
 
 [deps]
 
-source_file="res://audio/skill.wav"
-dest_files=["res://.godot/imported/skill.wav-32b27cf32a4130923516a6e4930d6995.sample"]
+source_file="res://audio/hit_spear_3.wav"
+dest_files=["res://.godot/imported/hit_spear_3.wav-c186330f35c39a8f2ebd72136ce3a484.sample"]
 
 [params]
 

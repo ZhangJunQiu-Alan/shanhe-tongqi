@@ -451,7 +451,7 @@ func _burst(h: Vector2i, big: bool, mine: bool) -> void:
 	bursts.append({"h": h, "at": Time.get_ticks_msec(), "big": big})
 	var p := _screen(pos(h.x, h.y))
 	if Rect2(Vector2.ZERO, size).has_point(p):
-		Sfx.play("hit")
+		Sfx.play("hit_horse" if big else "hit_spear", 0.06, -5.0)
 		UI.sparks(p, Color("f0a04a"), 60 if big else 30)
 		if mine:
 			Sfx.buzz(30)

@@ -9,6 +9,9 @@ var _pool: Array[AudioStreamPlayer] = []
 var _music: Array[AudioStreamPlayer] = []
 var _track := ""
 var _cache := {}
+var _last := {}
+var _amb: AudioStreamPlayer
+var _duck: AudioEffectAmplify
 
 func _ready() -> void:
 	var f := ConfigFile.new()
@@ -19,7 +22,7 @@ func _ready() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, k)
 	haptic = f.get_value("audio", "haptic", true)
 	guide = f.get_value("audio", "guide", true)
-	for i in 10:
+	for i in 24:
 		var p := AudioStreamPlayer.new()
 		p.bus = "sfx"
 		add_child(p)
@@ -29,6 +32,12 @@ func _ready() -> void:
 		m.bus = "bgm"
 		add_child(m)
 		_music.append(m)
+	_amb = AudioStreamPlayer.new()
+	_amb.bus = "sfx"
+	add_child(_amb)
+	_duck = AudioEffectAmplify.new()
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("bgm"), _duck)
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	_apply()
 
 func _apply() -> void:
@@ -54,25 +63,71 @@ func _stream(id: String) -> AudioStream:
 		_cache[id] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[id]
 
-func play(id: String, vary := 0.04) -> void:
-	var s := _stream(id)
+func ready_up(id: String) -> void:
+	_pick(id)
+
+## 同名音效若有 _1、_2… 多个版本，随机取一且不连着重复。
+func _pick(id: String) -> AudioStream:
+	var one := _stream(id)
+	if one != null:
+		return one
+	var n := 0
+	while _stream("%s_%d" % [id, n + 1]) != null:
+		n += 1
+	if n == 0:
+		return null
+	var k := randi_range(1, n)
+	if n > 1 and k == _last.get(id, 0):
+		k = k % n + 1
+	_last[id] = k
+	return _stream("%s_%d" % [id, k])
+
+func play(id: String, vary := 0.04, db := 0.0) -> void:
+	var s := _pick(id)
 	if s == null:
 		return
 	for p in _pool:
 		if not p.playing:
 			p.stream = s
+			p.volume_db = db - 3.0
 			p.pitch_scale = randf_range(1 - vary, 1 + vary)
 			p.play()
 			return
 
-func music(id: String, fade := 1.6) -> void:
-	if id == _track:
+## 环境声：铺在配乐之下循环，空串为停。
+func ambience(id: String, db := -6.0) -> void:
+	if not is_inside_tree():
 		return
-	_track = id
-	var s := _stream(id)
+	var s := _stream(id) if id != "" else null
+	var t := create_tween()
+	if s == null:
+		t.tween_property(_amb, "volume_db", -50.0, 0.8)
+		t.tween_callback(_amb.stop)
+		return
+	_loop(s)
+	_amb.stream = s
+	_amb.volume_db = -40
+	_amb.play()
+	t.tween_property(_amb, "volume_db", db, 1.0)
+
+## 大招时压低配乐，给打击声让路。
+func duck(hold: float) -> void:
+	var t := create_tween()
+	t.tween_property(_duck, "volume_db", -9.0, 0.08)
+	t.tween_interval(hold)
+	t.tween_property(_duck, "volume_db", 0.0, 0.7)
+
+func _loop(s: AudioStream) -> void:
 	if s is AudioStreamWAV:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_end = int(s.get_length() * s.mix_rate)
+
+func music(id: String, fade := 1.6) -> void:
+	if id == _track or not is_inside_tree():
+		return
+	_track = id
+	var s := _stream(id)
+	_loop(s)
 	_music.reverse()
 	var into := _music[0]
 	var out := _music[1]

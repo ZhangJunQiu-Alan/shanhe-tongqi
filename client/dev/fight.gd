@@ -50,3 +50,8 @@ func _ready() -> void:
 	_shot("90-result")
 	print("DONE")
 	get_tree().quit()
+
+## 窗口被遮住时系统会停画，录像须强制出帧
+func _process(_d: float) -> void:
+	if "--write-movie" in OS.get_cmdline_args() or OS.has_feature("movie"):
+		RenderingServer.force_draw(false)
