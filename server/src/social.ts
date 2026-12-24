@@ -1,13 +1,13 @@
 import {cfg,check,own,byId,str,values,integer,object,type Data} from './config.ts'
 import {uid,newAlliance,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
-import {index} from './hex.ts'
+import {N,index} from './hex.ts'
 import type {Context} from './context.ts'
 import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
 export function coordinate(d:Data){
- const pt={q:integer(d.q,-49,99),r:integer(d.r,0,99)}
+ const pt={q:integer(d.q,-N,N),r:integer(d.r,0,N-1)}
  check(index(pt)>=0,'坐标超出地图')
  return pt
 }

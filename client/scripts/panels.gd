@@ -756,6 +756,16 @@ func more() -> void:
 			Sfx.guide = not Sfx.guide
 			Sfx.save()
 			show_g.call())
+		var nb := UI.button("", func(): pass)
+		var show_n := func(): nb.text = "军情传报：开" if Sfx.herald else "军情传报：关"
+		show_n.call()
+		nb.pressed.connect(func():
+			Sfx.herald = not Sfx.herald
+			Sfx.save()
+			Herald.refresh(true)
+			show_n.call())
+		b.add_child(nb)
+		b.add_child(UI.label("离线时，敌军来犯、盟中集结、营建完工、队伍归营都会在手机上告知。战事约十五分钟查问一次。", 26, UI.DIM, true))
 		var two := UI.row(b)
 		for x in [hb, gb]:
 			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL

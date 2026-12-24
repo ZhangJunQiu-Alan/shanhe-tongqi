@@ -21,7 +21,12 @@ func _ready() -> void:
 	await G.save_team("1", main.panels._best("1", int(G.effect("drill").command)), "wedge")
 	UI.close_all()
 	await main.go("world")
-	await _wait(3.0)
+	await _wait(1.5)
+	for n in 6:
+		var at: Vector2i = Vector2i(int(G.player.home.q), int(G.player.home.r)) + [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)][n]
+		if main.screen.tile(at).get("level", 0) and await G.req("dev.land", {"q": at.x, "r": at.y}, true) != null:
+			break
+	await _wait(4.0) # 对手在此间插旗
 	await G.req("state.get", {}, true)
 	UI.close_all()
 	var w = main.screen
@@ -67,12 +72,10 @@ func _ready() -> void:
 	_shot("7-after")
 	print("LANDS ", G.player.lands.size(), " MAIL ", G.player.mail.slice(0, 2).map(func(m): return m.title + m.text))
 	var gate := {}
-	for line in G.cfg.map.roads:
-		for p in line:
-			var t: Dictionary = w.tile(Vector2i(int(p[0]), int(p[1])))
-			if t.terrain == "pass" and t.cityId == null:
-				gate = {"q": p[0], "r": p[1]}
-	for x in [["8-pass", gate], ["9-heart", {"q": 25, "r": 50}], ["9-middle", {"q": 60, "r": 43}]]:
+	for t in G.cfg.map.cities:
+		if t.get("kind") == "gate":
+			gate = t
+	for x in [["8-pass", gate], ["9-heart", {"q": 38, "r": 75}], ["9-middle", {"q": 90, "r": 64}]]:
 		w._center(x[1])
 		await _wait(1.0)
 		_shot(x[0])

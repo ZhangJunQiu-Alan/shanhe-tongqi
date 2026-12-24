@@ -6,11 +6,14 @@ import {join} from 'node:path'
 import {WebSocket} from 'ws'
 import {listen} from '../src/server.ts'
 import {sqlite} from '../src/storage.ts'
+import {cfg} from '../src/config.ts'
+import {index} from '../src/hex.ts'
 if(process.env.LOAD_DIR){
  const app=await listen({port:0,host:'127.0.0.1',scale:60,dev:true,trust:true,db:sqlite(join(process.env.LOAD_DIR,'load.sqlite'))})
  process.send!({port:app.port})
  let cpu=process.cpuUsage(),worst=0,last=performance.now()
  setInterval(()=>{const t=performance.now();worst=Math.max(worst,t-last-20);last=t},20)
+ process.on('disconnect',()=>process.exit())
  process.on('message',m=>{
   if(m==='mark'){cpu=process.cpuUsage();worst=0}
   else{const u=process.cpuUsage(cpu);process.send!({cpu:(u.user+u.system)/1e6,rss:Math.round(process.memoryUsage().rss/1e6),stall:Math.round(worst)})}
@@ -54,7 +57,7 @@ if(process.env.LOAD_DIR){
    if(x<.3)await b.call('map.view',{q:b.home.q,r:b.home.r,radius:12})
    else if(x<.5)await b.call('city.collect')
    else if(x<.62)await b.call('state.get')
-   else if(x<.74){const v=await b.call('map.view',{q:b.home.q,r:b.home.r,radius:2});const t=pick(v.tiles.filter((t:any)=>!t.owner&&!t.home&&t.level));if(t)await b.call('march.start',{q:t.q,r:t.r,teamId:'1',action:'scout'})}
+   else if(x<.74){const v=await b.call('map.view',{q:b.home.q,r:b.home.r,radius:2});const t=v&&pick(v.tiles.filter((t:any)=>!t.owner&&!t.home&&cfg.map.tiles[index(t)].level));if(t)await b.call('march.start',{q:t.q,r:t.r,teamId:'1',action:'occupy',stay:true})}
    else if(x<.8)await b.call('chat.send',{channel:'world',text:'第'+i+'路斥候报平安'+b.n})
    else if(x<.9)await b.call('rank.list',{kind:'player'})
    else await b.call('troop.train',{troop:'spear',count:10})

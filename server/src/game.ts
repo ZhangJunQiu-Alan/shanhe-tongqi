@@ -116,7 +116,7 @@ export class Game {
   check(p,'请先登录','AUTH')
   const en=cfg.lang.en as Record<string,string>
   const fill=(text:string,args:(string|number)[],f=(x:string)=>x)=>f(text).replace(/\{(\d)\}/g,(_,i)=>f(String(args[+i])))
-  return {now:this.now(),alerts:(p.alerts??[]).filter(a=>a.at>since).map(a=>({at:a.at,zh:fill(a.text,a.args),en:fill(a.text,a.args,x=>en[x]??x)}))}
+  return {now:this.now(),alerts:(p.alerts??[]).filter(a=>a.at>since).map(a=>({at:a.at,zh:fill(a.text,a.args),en:fill(a.text,a.args,x=>en[x]??x.replace(/^城主(?=[0-9a-f]{6}$)/,'Lord'))}))}
  }
  private rooms=new Map<string,Map<string,Point&{radius:number}>>()
  private watchers(realmId:string){

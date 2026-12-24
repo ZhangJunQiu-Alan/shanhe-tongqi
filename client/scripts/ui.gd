@@ -590,9 +590,13 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	shade.add_child(p)
 	var v := col(p, 22)
 	var head := row(v)
-	head.add_child(title(text))
-	spacer(head)
-	head.add_child(button("关闭", close_modal))
+	var name_l := title(text)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_l)
+	var shut := button("关闭", close_modal)
+	shut.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(shut)
 	var body := scroll(v)
 	shade.set_meta("body", body)
 	shade.set_meta("builder", builder)
@@ -606,7 +610,7 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	p.modulate.a = 0
 	var fit := func():
 		if is_instance_valid(p) and is_instance_valid(body) and shade.get_meta("fit", true):
-			var need: float = body.get_combined_minimum_size().y + 250
+			var need: float = body.get_combined_minimum_size().y + maxf(250, head.get_combined_minimum_size().y + 164)
 			var h := clampf(need, 420, root.size.y * height)
 			p.anchor_top = 0.5 - h / root.size.y / 2
 			p.anchor_bottom = 0.5 + h / root.size.y / 2
@@ -765,13 +769,21 @@ func has_modal() -> bool:
 	return not _modals.is_empty()
 
 ## 弹窗内的分页签；点选后重建内容。
-func tabs(parent: Node, list: Array, now: String, choose: Callable) -> HBoxContainer:
-	var r := row(parent, 4)
+func tabs(parent: Node, list: Array, now: String, choose: Callable) -> Container:
+	var r: Container = row(parent, 4) if list.size() < 7 else GridContainer.new()
+	if r is GridContainer:
+		r.columns = ceili(list.size() / 2.0)
+		for side in ["h_separation", "v_separation"]:
+			r.add_theme_constant_override(side, 4)
+		parent.add_child(r)
 	for t in list:
 		var b := button(t[1], func():
 			choose.call(t[0])
 			refresh_modal(true))
 		b.custom_minimum_size = Vector2(0, 80)
+		for g in b.get_groups(): # 页签与同名按钮不可混淆，免得军师指错
+			if g.begins_with("g_"):
+				b.remove_from_group(g)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if list.size() > 4 or Lang.en:
 			b.add_theme_font_size_override("font_size", 27 if not Lang.en else 28 if list.size() < 5 else 24)

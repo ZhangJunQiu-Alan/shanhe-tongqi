@@ -194,6 +194,9 @@ func login(address: String, code := "") -> String:
 	await _after_login()
 	return ""
 
+func session() -> Dictionary:
+	return {"base": ("https://" if secure else "http://") + host, "token": _token}
+
 func _after_login() -> void:
 	online = true
 	var s = await req("season.info", {}, true)
@@ -203,6 +206,7 @@ func _after_login() -> void:
 
 ## 注销后抹去本机凭据，回到登录画面。
 func forget() -> void:
+	Herald.stop()
 	online = false
 	_token = ""
 	_ws.close()

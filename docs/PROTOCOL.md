@@ -31,29 +31,41 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | tech.research | techId | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
 | map.enter | - | 出生点, player |
-| map.view | q, r, radius(<=14) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻）, cities[], marches[] |
-| march.plan | q, r, from? | seconds（无路则 null）, hunger |
-| march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout/raid/raze), from?（要塞） | march |
+| map.view | q, r, radius(<=18) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻）, cities[]（hp、守军、城郊、holder）, holds[], builds[], camps, marches[]（视野内的与自己的全部） |
+| march.plan | q, r, teamId? | seconds（无路则 null）, hunger, cost 体力 |
+| march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout/raid/raze/farm/drill/relieve), stay?（true 为战后驻留）, times?（作业轮数 1-5）, arrive?（约定抵达时刻，毫秒整数） | march |
 | march.recall | marchId | march |
 | map.abandon | q, r | player |
+| map.powers / map.home | - / q, r | 各盟势力 / 主城城防与臣服状态 |
+| map.move / map.wander | q, r / - | player |
+| hold.raise / hold.upgrade / hold.remove | kind(branch/stockade), q, r, name / q, r | … |
+| city.brace / vassal.ransom / valor.claim | - | player |
+| troop.muster | teamIds[]（候补队伍） | player |
+| trend.list / trend.claim | - / id | … |
+| lab.run / lab.meta | a, b / - | 胜率、战损、战报 / 武将与阵容统计 |
+| friend.add/remove/list、player.find | playerId / name | … |
+| route.draw / route.erase | points[], text, color / routeId | alliance |
+| report.shared | id | report（分享后留存 7 天） |
 | alliance.create/search/apply/approve/reject/leave/kick/setRole/donate/tech/help/info/mark | … | alliance |
-| rally.create / rally.join | q, r, teamId, engine(none/ram/ladder/catapult), from? / rallyId, teamId, from? | rally |
+| rally.create / rally.join | q, r, teamId, engine(none/ram/ladder/catapult), wait(120/600/1800/3600) / rallyId, teamId | rally |
 | war.info / war.notice / war.declare | - / text / allianceId | … |
 | group.save / group.remove | groupId?, name, leader, members[] / groupId | … |
-| order.issue / order.heed / order.cancel | type, q, r, group, text / orderId | … |
+| order.issue / order.heed / order.cancel | type, q, r, group, text, strike?（约定时刻） / orderId | … |
 | pact.offer / pact.accept / pact.refuse / pact.break | allianceId / pactId | … |
 | build.raise / build.repair / build.remove | kind(fort/depot/beacon/barricade/works), q, r / q, r | … |
 | chronicle.list | - | rows |
-| chat.send / chat.history | channel(world/alliance), text | message(s) |
+| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标或战报） | message(s) |
 | mail.list / mail.read / mail.claim / report.list / report.get | … | … |
 | rank.list | kind | rows |
 | season.info | - | season |
-| dev.grant / dev.skipChapter | 仅 DEV=1 | player |
+| dev.grant / dev.skipChapter / dev.land | 仅 DEV=1 | player |
 
 | chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
 | player.block / player.unblock | playerId | player |
 
 聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
+
+`GET /alerts?since=毫秒`，请求头 `Authorization: Bearer 登录令牌`，返回 `{now, alerts:[{at, zh, en}]}`，供手机离线查问战事。
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses}`。

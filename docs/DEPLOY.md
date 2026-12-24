@@ -16,7 +16,7 @@ sudo bash setup.sh game.example.com   # 重复执行即为更新，更新前自�
 脚本装好 Node、Caddy（自动申请 HTTPS 证书）、游戏服务与每小时备份。
 
 ## 客户端
-把 `https://game.example.com` 写进 `client/server.txt` 再导出安装包，玩家便无须填写地址。
+把 `https://game.example.com` 写进 `client/server.txt` 再运行 `bash native/apk.sh` 导出安装包，玩家便无须填写地址。
 
 ## 日常
 | 事项 | 命令 |

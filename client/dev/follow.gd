@@ -51,6 +51,8 @@ func _ready() -> void:
 		if not is_instance_valid(b):
 			stuck += 1
 			for c in main.get_children():
+				if c is Story:
+					c._end()
 				if c.get("skipping") != null:
 					c.skipping = true
 				if c.get("results") != null:

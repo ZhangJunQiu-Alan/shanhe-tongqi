@@ -15,6 +15,7 @@ Lang="*res://scripts/lang.gd"
 Sfx="*res://scripts/sfx.gd"
 G="*res://scripts/g.gd"
 UI="*res://scripts/ui.gd"
+Herald="*res://scripts/herald.gd"
 
 [display]
 window/size/viewport_width=1080

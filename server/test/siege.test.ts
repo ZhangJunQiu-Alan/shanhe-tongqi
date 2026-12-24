@@ -198,3 +198,11 @@ test('路线、势力图、急报与沙盘',t=>{
  assert.throws(()=>a.call('lab.run',{a:{teamId:'1'},b:{heroIds:['h1','h1','h3']}}))
  assert.ok(a.call('lab.meta').heroes)
 })
+
+test('全图各角的地块都可查看',t=>{
+ const {a}=rivals(t)
+ for(const i of [0,cfg.map.width-1,cfg.map.tiles.length-cfg.map.width,cfg.map.tiles.length-1]){
+  const x=cfg.map.tiles[i]
+  assert.ok(a.call('map.view',{q:x.q,r:x.r,radius:2}).tiles.some((y:any)=>y.q===x.q&&y.r===x.r))
+ }
+})

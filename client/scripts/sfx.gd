@@ -5,6 +5,7 @@ const SAVE := "user://settings.cfg"
 var volume := {"bgm": 0.7, "sfx": 0.9}
 var haptic := true
 var guide := true
+var herald := true
 var _pool: Array[AudioStreamPlayer] = []
 var _music: Array[AudioStreamPlayer] = []
 var _track := ""
@@ -22,6 +23,7 @@ func _ready() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, k)
 	haptic = f.get_value("audio", "haptic", true)
 	guide = f.get_value("audio", "guide", true)
+	herald = f.get_value("audio", "herald", true)
 	for i in 24:
 		var p := AudioStreamPlayer.new()
 		p.bus = "sfx"
@@ -55,6 +57,7 @@ func save() -> void:
 		f.set_value("audio", k, volume[k])
 	f.set_value("audio", "haptic", haptic)
 	f.set_value("audio", "guide", guide)
+	f.set_value("audio", "herald", herald)
 	f.save(SAVE)
 
 func _stream(id: String) -> AudioStream:

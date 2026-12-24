@@ -157,7 +157,7 @@ func _draw() -> void:
 		var o := _at(G.player.home.q, G.player.home.r)
 		draw_circle(o, 15, Color("1b120c"))
 		draw_circle(o, 11, Color("d2452f"))
-		_word(o + Vector2(18, 10), Lang.say("主城"), 30, Color("ffe6b0"), false)
+		_word(o + Vector2(0, 42), Lang.say("主城"), 28, Color("ffe6b0"))
 	var h: Vector2i = world.at(world.cam)
 	var n: float = world.wide
 	var span: Vector2 = world.size / world.zoom / Vector2(world.S * sqrt(3.0) * (n + 0.5), world.S * 1.5 * n) * _full()
