@@ -1,0 +1,142 @@
+import {randomBytes,createHash} from 'node:crypto'
+import type {Storage} from './storage.ts'
+import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
+import {newRealm,newPlayer,seasonInfo,type Player,type Realm} from './model.ts'
+import {Context,nextWake,type Push} from './context.ts'
+import {city,claim,earn} from './economy.ts'
+import {heroes} from './heroes.ts'
+import {campaign} from './campaign.ts'
+import {alliance,social} from './social.ts'
+import {world,arrivals} from './world.ts'
+import {phase} from './season.ts'
+
+const hash=(key:string)=>createHash('sha256').update(key).digest('hex')
+const random=()=>randomBytes(32).toString('base64url')
+type Account={id:string,realmId:string,secretHash:string,tokenHash:string}
+export type Session={id:string,realmId:string}
+const shapes:Record<string,string>={
+ 'auth.guest':'deviceId secret','auth.resume':'token','player.rename':'name','state.get':'',
+ 'city.upgrade':'building','city.cancel':'queueId','city.speedup':'queueId','city.collect':'',
+ 'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
+ 'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId',
+ 'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
+ 'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId',
+ 'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
+ 'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id',
+ 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action','march.recall':'marchId',
+ 'alliance.create':'name','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
+ 'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
+ 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text',
+ 'rally.create':'q r teamId','rally.join':'rallyId teamId','chat.send':'channel text','chat.history':'channel',
+ 'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
+ 'dev.grant':'resources items','dev.skipChapter':'chapter'
+}
+function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
+ switch(type.split('.')[0]){
+ case 'player':
+  p.name=str(d.name,16);return {player:p}
+ case 'state':return {player:p}
+ case 'city':case 'troop':case 'tech':return city(p,c.w,c.now,type,d)
+ case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
+ case 'campaign':return campaign(c,p,type,d)
+ case 'quest':case 'daily':case 'sign':case 'achv':case 'event':return claim(p,c.w,type,d)
+ case 'alliance':return alliance(c,p,type,d)
+ case 'map':case 'march':case 'rally':return world(c,p,type,d)
+ case 'season':return {season:seasonInfo(c.w,c.now)}
+ case 'dev':{
+  check(dev,'测试接口未开启','FORBIDDEN')
+  if(type==='dev.grant'){
+   if(!Object.keys(d).length)earn(p,c.w,Object.fromEntries([...resources,...Object.keys(p.items)].map(k=>[k,10000])))
+   for(const [kind,entries] of Object.entries(d)){
+    object(entries)
+    for(const [key,n] of Object.entries(entries)){
+     check(Object.hasOwn(kind==='items'?p.items:p.resources,key))
+     earn(p,c.w,{[key]:integer(n,1)})
+    }
+   }
+  }else{
+   const n=integer(d.chapter,1,10)
+   p.quests=cfg.quests.filter(q=>q.chapter<=n||p.quests.includes(q.id)).map(q=>q.id)
+   p.buildings.keep=Math.max(p.buildings.keep,[2,3,4,6,7,8,9,10,12,15][n-1])
+   p.queues=p.queues.filter(j=>j.target!=='keep')
+  }
+  return {player:p}
+ }
+ default:return social(c,p,type,d)
+ }
+}
+export class Game {
+ db:Storage
+ scale:number
+ dev:boolean
+ now:()=>number
+ send:(push:Push)=>void
+ constructor(db:Storage,{scale=1,dev=false,now=Date.now,send=(_push:Push)=>{}}={}){
+  check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
+  this.db=db;this.scale=scale;this.dev=dev;this.now=now;this.send=send
+ }
+ tick(t=this.now()){
+  for(const key of this.db.due(t)){
+   const events=this.db.transaction(()=>{
+    const w=this.db.get<Realm>(key)!
+    const c=new Context(this.db,w,t)
+    while(nextWake(w)<=t){
+     c.now=nextWake(w)
+     phase(c)
+     arrivals(c)
+    }
+    return c.flush()
+   })
+   for(const e of events)this.send(e)
+  }
+ }
+ request(session:Session|null,type:string,d:unknown={}):{session:Session,data:unknown}{
+  object(d)
+  check(Object.hasOwn(shapes,type),'不支持的消息类型','UNKNOWN')
+  check(Object.keys(d).every(k=>k.length&&shapes[type].split(' ').includes(k)))
+  if(typeof d.teamId==='number')d={...d,teamId:String(integer(d.teamId,1,6))}
+  const input=d as Data
+  const t=this.now()
+  this.tick(t)
+  const result=this.db.transaction(()=>{
+   let auth:Data={},p:Player|undefined,w:Realm|undefined
+   if(type==='auth.guest'){
+    const device=str(input.deviceId,128)
+    const k='device:'+hash(device)
+    const account=this.db.get<Account>(k)
+    const secret=input.secret===undefined?random():str(input.secret,128,16)
+    if(account){
+     check(account.secretHash===hash(secret),'设备凭据无效','AUTH')
+     session={id:account.id,realmId:account.realmId}
+     this.db.remove('token:'+account.tokenHash)
+    }else{
+     check(input.secret===undefined,'首次登录请省略凭据','AUTH')
+     const realmId=this.db.get<string>('newcomers')
+     w=this.db.get<Realm>('realm:'+realmId)
+     if(!w||w.season!==1||w.phase!==0||w.scale!==this.scale||Object.keys(w.roster).length>=500){
+      w=newRealm(t,this.scale);this.db.put('newcomers',w.id)
+     }
+     p=newPlayer(w,t);session={id:p.id,realmId:w.id}
+    }
+    const token=random()
+    this.db.put(k,{...session,secretHash:hash(secret),tokenHash:hash(token)})
+    this.db.put('token:'+hash(token),session)
+    auth={secret,token}
+   }else if(type==='auth.resume'){
+    session=this.db.get<Session>('token:'+hash(str(input.token,128,16)))??null
+   }
+   check(session,'请先登录','AUTH')
+   w??=this.db.get<Realm>('realm:'+session.realmId)
+   check(w,'未找到所在赛区')
+   const c=new Context(this.db,w,t)
+   if(p){
+    c.players.set(p.id,p)
+    c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250})
+   }else p=c.player(session.id)
+   const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
+   return {session,data,pushes:c.flush()}
+  })
+  for(const e of result.pushes)this.send(e)
+  return {session:result.session,data:result.data}
+ }
+}

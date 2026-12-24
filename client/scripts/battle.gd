@@ -1,0 +1,202 @@
+extends Control
+## 战报回放。
+
+signal closed
+const FX := {"burn": "灼烧", "stun": "眩晕", "silence": "封技", "force": "武力升", "force-": "武力降", "mind": "谋略升", "mind-": "谋略降", "guard": "统率升", "guard-": "统率降", "speed": "速度升", "speed-": "速度降", "morale": "战意升", "morale-": "战意降"}
+var report := {}
+var rewards := {}
+var units := {}
+var log_label: Label
+var round_label: Label
+var speed := 1.0
+var skipping := false
+var area: Control
+
+func _ready() -> void:
+	z_index = 40
+	mouse_filter = MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var bg := UI.picture("res://art/scenes/battle.jpg", Vector2.ZERO)
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(bg)
+	area = Control.new()
+	area.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(area)
+	round_label = UI.title("两军列阵", 54)
+	round_label.set_anchors_and_offsets_preset(PRESET_CENTER)
+	round_label.grow_horizontal = GROW_DIRECTION_BOTH
+	round_label.offset_top = -90
+	area.add_child(round_label)
+	log_label = UI.label("", 32, UI.DIM)
+	log_label.set_anchors_and_offsets_preset(PRESET_CENTER)
+	log_label.grow_horizontal = GROW_DIRECTION_BOTH
+	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	log_label.offset_top = 10
+	area.add_child(log_label)
+	var mine := int(report.get("side", 0))
+	for s in 2:
+		var top: bool = s != mine
+		for i in 3:
+			_unit(s, i, top)
+	var bar := HBoxContainer.new()
+	bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	bar.offset_top = -130
+	bar.offset_bottom = -30
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(bar)
+	var sp: Button
+	sp = UI.button("一倍速", func():
+		speed = 2.0 if speed == 1.0 else 1.0
+		sp.text = "二倍速" if speed == 2.0 else "一倍速")
+	bar.add_child(sp)
+	bar.add_child(UI.button("跳过", func(): skipping = true))
+	_play()
+
+func _unit(s: int, i: int, top: bool) -> void:
+	var d: Dictionary = report.sides[s][i]
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(300, 0)
+	v.add_theme_constant_override("separation", 4)
+	area.add_child(v)
+	var slot: int = [1, 0, 2][i]
+	v.anchor_left = 0.5
+	v.anchor_right = 0.5
+	v.offset_left = -500 + slot * 350
+	v.offset_right = v.offset_left + 300
+	var anchor := 0.09 if top else 0.6
+	v.anchor_top = anchor
+	v.anchor_bottom = anchor
+	if i == 0:
+		v.offset_top = 40 if top else -40
+	var f := UI.face(d.heroId, Vector2(300, 330))
+	v.add_child(f)
+	var c := G.get_cfg("heroes", d.heroId)
+	v.add_child(UI.label("%s%s · %s" % ["主将 " if i == 0 else "", c.name, G.get_cfg("troops", d.troop).name], 27))
+	var hp := UI.bar(d.troops, d.troops, 20)
+	hp.add_theme_stylebox_override("fill", UI.box(Color("7d8f4e") if not top else UI.RED, UI.EDGE, 0, 4))
+	v.add_child(hp)
+	var morale := UI.bar(30 if i == 0 else 0, 100, 10)
+	v.add_child(morale)
+	var n := UI.label(str(int(d.troops)), 26, UI.DIM)
+	v.add_child(n)
+	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top}
+
+func _wait(t: float) -> void:
+	var left := t / speed
+	while left > 0 and not skipping and is_inside_tree():
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+
+func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
+	var l := UI.title(text, 62 if big else 46, color)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 12)
+	area.add_child(l)
+	l.position = u.node.position + Vector2(80, 130)
+	var t := l.create_tween()
+	t.tween_property(l, "position:y", l.position.y - 110, 0.75 / speed)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.75 / speed).set_ease(Tween.EASE_IN)
+	t.tween_callback(l.queue_free)
+
+func _tag(u: Dictionary, text: String) -> void:
+	var l := UI.label(text, 28, Color("d9c48f"))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 10)
+	area.add_child(l)
+	l.position = u.node.position + Vector2(20, 280)
+	var t := l.create_tween()
+	t.tween_interval(0.7 / speed)
+	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
+	t.tween_callback(l.queue_free)
+
+func _play() -> void:
+	await _wait(0.8)
+	for i in report.rounds.size():
+		round_label.text = "第 %d 回合" % (i + 1)
+		await _wait(0.35)
+		for a in report.rounds[i].actions:
+			if not is_inside_tree():
+				return
+			var u: Dictionary = units[a.actor]
+			var skill: bool = a.type == "tactic"
+			match a.type:
+				"tactic": log_label.text = "%s 发动「%s」" % [u.name, G.get_cfg("tactics", a.tacticId).name]
+				"burn": log_label.text = "%s 受灼烧所困" % u.name
+				"stunned": log_label.text = "%s 军心震动，未能行动" % u.name
+				_: log_label.text = "%s 进击" % u.name
+			log_label.add_theme_color_override("font_color", UI.BRONZE if skill else UI.DIM)
+			if not skipping and a.type in ["tactic", "normal"]:
+				var n: Control = u.node
+				var y := n.position.y
+				var tw := n.create_tween()
+				tw.tween_property(n, "position:y", y + (46 if u.top else -46), 0.12 / speed)
+				tw.tween_property(n, "position:y", y, 0.16 / speed)
+				if skill:
+					u.face.modulate = Color(1.5, 1.3, 1.0)
+					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
+			await _wait(0.16)
+			for t in a.targets:
+				var x: Dictionary = units[t.id]
+				x.hp.value = t.troopsLeft
+				x.count.text = str(int(t.troopsLeft))
+				if int(t.troopsLeft) == 0:
+					x.node.modulate = Color(0.4, 0.4, 0.4)
+				x.morale.value = t.morale
+				if skipping:
+					continue
+				if int(t.damage) > 0:
+					_float(x, "-%d" % int(t.damage), Color("e08a62"), skill)
+				if int(t.heal) > 0:
+					_float(x, "+%d" % int(t.heal), Color("a9c37e"), skill)
+				var words := PackedStringArray()
+				if int(t.shield) != 0:
+					words.append("护盾 +%d" % int(t.shield) if int(t.shield) > 0 else "抵挡 %d" % -int(t.shield))
+				for f in t.fx:
+					if FX.has(f):
+						words.append(FX[f])
+				if words.size():
+					_tag(x, "  ".join(words))
+			u.morale.value = a.moraleAfter
+			await _wait(0.55 if skill else 0.36)
+	_result()
+
+func _result() -> void:
+	if not is_inside_tree():
+		return
+	var mine := int(report.get("side", 0))
+	var r: String = report.result
+	if mine == 1 and r != "draw":
+		r = "loss" if r == "win" else "win"
+	round_label.visible = false
+	log_label.visible = false
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(shade)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.box(Color("1b140f"), UI.BRONZE, 3, 10, 40))
+	p.anchor_left = 0.08
+	p.anchor_right = 0.92
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.grow_vertical = GROW_DIRECTION_BOTH
+	shade.add_child(p)
+	var v := UI.col(p, 22)
+	var t := UI.title({"win": "大捷", "loss": "败退", "draw": "胜负未分"}[r], 92, UI.BRONZE if r == "win" else UI.DIM)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var dead := 0
+	var hurt := 0
+	for x in report.losses:
+		if x.id.begins_with(str(mine)):
+			dead += int(x.dead)
+			hurt += int(x.wounded)
+	v.add_child(UI.label("我军阵亡 %d，伤兵 %d（可在医馆治疗）" % [dead, hurt], 30, UI.DIM, true))
+	if rewards.size():
+		v.add_child(UI.label("缴获", 30, UI.BRONZE))
+		v.add_child(UI.amounts(rewards))
+	if r != "win":
+		v.add_child(UI.label("可尝试：提升武将等级、调整兵种克制（盾克弓，弓克枪，枪克骑，骑克盾）、征补兵员。", 28, UI.DIM, true))
+	v.add_child(UI.button("返回", func():
+		closed.emit()
+		queue_free(), true))

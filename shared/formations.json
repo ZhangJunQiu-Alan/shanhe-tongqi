@@ -1,0 +1,26 @@
+[
+  {
+    "id": "wedge",
+    "name": "锋矢",
+    "stat": "force",
+    "bonus": 14
+  },
+  {
+    "id": "square",
+    "name": "方圆",
+    "stat": "guard",
+    "bonus": 16
+  },
+  {
+    "id": "wing",
+    "name": "鹤翼",
+    "stat": "mind",
+    "bonus": 17
+  },
+  {
+    "id": "line",
+    "name": "雁行",
+    "stat": "speed",
+    "bonus": 19
+  }
+]

@@ -1,0 +1,229 @@
+{
+  "tasks": [
+    {
+      "id": "d1",
+      "name": "收取物资",
+      "metric": "collect",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d2",
+      "name": "招募武将",
+      "metric": "draw",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d3",
+      "name": "完成征兵",
+      "metric": "train",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d4",
+      "name": "升级建筑",
+      "metric": "build",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d5",
+      "name": "挑战战役",
+      "metric": "fight",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d6",
+      "name": "提升武将",
+      "metric": "level",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d7",
+      "name": "研究科技",
+      "metric": "research",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d8",
+      "name": "锻造装备",
+      "metric": "forgeCount",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d9",
+      "name": "捐献物资",
+      "metric": "donate",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d10",
+      "name": "占领土地",
+      "metric": "occupy",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    }
+  ],
+  "chests": [
+    {
+      "id": "chest1",
+      "points": 20,
+      "rewards": {
+        "tokens": 1,
+        "elixir": 3,
+        "speedups": 2
+      }
+    },
+    {
+      "id": "chest2",
+      "points": 40,
+      "rewards": {
+        "tokens": 2,
+        "elixir": 6,
+        "speedups": 4
+      }
+    },
+    {
+      "id": "chest3",
+      "points": 60,
+      "rewards": {
+        "tokens": 3,
+        "elixir": 9,
+        "speedups": 6
+      }
+    },
+    {
+      "id": "chest4",
+      "points": 80,
+      "rewards": {
+        "tokens": 4,
+        "elixir": 12,
+        "speedups": 8
+      }
+    },
+    {
+      "id": "chest5",
+      "points": 100,
+      "rewards": {
+        "tokens": 5,
+        "elixir": 15,
+        "speedups": 10
+      }
+    }
+  ],
+  "sign": [
+    {
+      "id": "day1",
+      "rewards": {
+        "tokens": 1,
+        "shards": 5,
+        "elixir": 3
+      }
+    },
+    {
+      "id": "day2",
+      "rewards": {
+        "tokens": 2,
+        "shards": 10,
+        "elixir": 6
+      }
+    },
+    {
+      "id": "day3",
+      "rewards": {
+        "tokens": 3,
+        "shards": 15,
+        "elixir": 9
+      }
+    },
+    {
+      "id": "day4",
+      "rewards": {
+        "tokens": 4,
+        "shards": 20,
+        "elixir": 12
+      }
+    },
+    {
+      "id": "day5",
+      "rewards": {
+        "tokens": 5,
+        "shards": 25,
+        "elixir": 15
+      }
+    },
+    {
+      "id": "day6",
+      "rewards": {
+        "tokens": 6,
+        "shards": 30,
+        "elixir": 18
+      }
+    },
+    {
+      "id": "day7",
+      "rewards": {
+        "tokens": 7,
+        "shards": 35,
+        "elixir": 21
+      }
+    }
+  ]
+}

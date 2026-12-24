@@ -1,0 +1,38 @@
+[
+  {
+    "id": "event1",
+    "name": "鼓角连营",
+    "metric": "fight",
+    "target": 4,
+    "days": 3,
+    "rewards": {
+      "elixir": 15,
+      "tokens": 4,
+      "manual": 10
+    }
+  },
+  {
+    "id": "event2",
+    "name": "匠心筑城",
+    "metric": "build",
+    "target": 3,
+    "days": 3,
+    "rewards": {
+      "elixir": 15,
+      "tokens": 4,
+      "manual": 10
+    }
+  },
+  {
+    "id": "event3",
+    "name": "访贤山野",
+    "metric": "draw",
+    "target": 2,
+    "days": 3,
+    "rewards": {
+      "elixir": 15,
+      "tokens": 4,
+      "manual": 10
+    }
+  }
+]

@@ -1,0 +1,1022 @@
+[
+  {
+    "id": "q1-1",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "收取城中物资",
+    "metric": "collect",
+    "target": 1,
+    "goto": "city",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q1-2",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "改建主城至二级",
+    "metric": "keep",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q1-3",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "在招贤馆招募一次",
+    "metric": "draw",
+    "target": 1,
+    "goto": "recruit",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q1-4",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "编成第一支队伍",
+    "metric": "team",
+    "target": 1,
+    "goto": "team",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q1-5",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "修整农田",
+    "metric": "farm",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q2-1",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "扩建林场",
+    "metric": "forest",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q2-2",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "通过渡口第一关",
+    "metric": "stage",
+    "target": 1,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q2-3",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "为武将提升等级",
+    "metric": "level",
+    "target": 1,
+    "goto": "hero",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q2-4",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "扩建仓库",
+    "metric": "store",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q2-5",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "将主城升至三级",
+    "metric": "keep",
+    "target": 3,
+    "goto": "city",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q3-1",
+    "chapter": 3,
+    "chapterName": "备粮修垒",
+    "name": "扩建石矿",
+    "metric": "quarry",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q3-2",
+    "chapter": 3,
+    "chapterName": "备粮修垒",
+    "name": "扩建铁矿",
+    "metric": "mine",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q3-3",
+    "chapter": 3,
+    "chapterName": "备粮修垒",
+    "name": "通过渡口第三关",
+    "metric": "stage",
+    "target": 3,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q3-4",
+    "chapter": 3,
+    "chapterName": "备粮修垒",
+    "name": "修筑三级城墙",
+    "metric": "wall",
+    "target": 3,
+    "goto": "city",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q3-5",
+    "chapter": 3,
+    "chapterName": "备粮修垒",
+    "name": "将主城升至四级",
+    "metric": "keep",
+    "target": 4,
+    "goto": "city",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-1",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "扩建兵营至二级",
+    "metric": "barracks",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-2",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "完成一次征兵",
+    "metric": "train",
+    "target": 1,
+    "goto": "troop",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-3",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "在书院完成一项研究",
+    "metric": "research",
+    "target": 1,
+    "goto": "tech",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-4",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "将主城升至五级",
+    "metric": "keep",
+    "target": 5,
+    "goto": "city",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-5",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "扩建四级校场",
+    "metric": "drill",
+    "target": 4,
+    "goto": "city",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q4-6",
+    "chapter": 4,
+    "chapterName": "整军出关",
+    "name": "将主城升至六级",
+    "metric": "keep",
+    "target": 6,
+    "goto": "city",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q5-1",
+    "chapter": 5,
+    "chapterName": "山河初见",
+    "name": "迁入出生州",
+    "metric": "enter",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q5-2",
+    "chapter": 5,
+    "chapterName": "山河初见",
+    "name": "派出斥候",
+    "metric": "scout",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q5-3",
+    "chapter": 5,
+    "chapterName": "山河初见",
+    "name": "占领一块资源地",
+    "metric": "occupy",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q5-4",
+    "chapter": 5,
+    "chapterName": "山河初见",
+    "name": "锻造一件装备",
+    "metric": "forgeCount",
+    "target": 1,
+    "goto": "equip",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q5-5",
+    "chapter": 5,
+    "chapterName": "山河初见",
+    "name": "将主城升至七级",
+    "metric": "keep",
+    "target": 7,
+    "goto": "city",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q6-1",
+    "chapter": 6,
+    "chapterName": "歃盟守望",
+    "name": "加入或创建同盟",
+    "metric": "join",
+    "target": 1,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q6-2",
+    "chapter": 6,
+    "chapterName": "歃盟守望",
+    "name": "为同盟捐献一次",
+    "metric": "donate",
+    "target": 1,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q6-3",
+    "chapter": 6,
+    "chapterName": "歃盟守望",
+    "name": "累计占领三块地",
+    "metric": "occupy",
+    "target": 3,
+    "goto": "map",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q6-4",
+    "chapter": 6,
+    "chapterName": "歃盟守望",
+    "name": "通过渡口第八关",
+    "metric": "stage",
+    "target": 8,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q6-5",
+    "chapter": 6,
+    "chapterName": "歃盟守望",
+    "name": "将主城升至八级",
+    "metric": "keep",
+    "target": 8,
+    "goto": "city",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q7-1",
+    "chapter": 7,
+    "chapterName": "旌旗相望",
+    "name": "在己方领地驻守",
+    "metric": "garrison",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 7015,
+      "food": 7015,
+      "iron": 7015,
+      "stone": 7015,
+      "coin": 820,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q7-2",
+    "chapter": 7,
+    "chapterName": "旌旗相望",
+    "name": "累计完成三项研究",
+    "metric": "research",
+    "target": 3,
+    "goto": "tech",
+    "rewards": {
+      "wood": 7015,
+      "food": 7015,
+      "iron": 7015,
+      "stone": 7015,
+      "coin": 820,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q7-3",
+    "chapter": 7,
+    "chapterName": "旌旗相望",
+    "name": "提升一次战法等级",
+    "metric": "skill",
+    "target": 1,
+    "goto": "tactic",
+    "rewards": {
+      "wood": 7015,
+      "food": 7015,
+      "iron": 7015,
+      "stone": 7015,
+      "coin": 820,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q7-4",
+    "chapter": 7,
+    "chapterName": "旌旗相望",
+    "name": "通过北麓第四关",
+    "metric": "stage",
+    "target": 12,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 7015,
+      "food": 7015,
+      "iron": 7015,
+      "stone": 7015,
+      "coin": 820,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q7-5",
+    "chapter": 7,
+    "chapterName": "旌旗相望",
+    "name": "将主城升至九级",
+    "metric": "keep",
+    "target": 9,
+    "goto": "city",
+    "rewards": {
+      "wood": 7015,
+      "food": 7015,
+      "iron": 7015,
+      "stone": 7015,
+      "coin": 820,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q8-1",
+    "chapter": 8,
+    "chapterName": "城下会师",
+    "name": "参与一次集结",
+    "metric": "rally",
+    "target": 1,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 9040,
+      "food": 9040,
+      "iron": 9040,
+      "stone": 9040,
+      "coin": 920,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q8-2",
+    "chapter": 8,
+    "chapterName": "城下会师",
+    "name": "累计捐献五次",
+    "metric": "donate",
+    "target": 5,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 9040,
+      "food": 9040,
+      "iron": 9040,
+      "stone": 9040,
+      "coin": 920,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q8-3",
+    "chapter": 8,
+    "chapterName": "城下会师",
+    "name": "累计锻造三件装备",
+    "metric": "forgeCount",
+    "target": 3,
+    "goto": "equip",
+    "rewards": {
+      "wood": 9040,
+      "food": 9040,
+      "iron": 9040,
+      "stone": 9040,
+      "coin": 920,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q8-4",
+    "chapter": 8,
+    "chapterName": "城下会师",
+    "name": "通过北麓第八关",
+    "metric": "stage",
+    "target": 16,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 9040,
+      "food": 9040,
+      "iron": 9040,
+      "stone": 9040,
+      "coin": 920,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q8-5",
+    "chapter": 8,
+    "chapterName": "城下会师",
+    "name": "将主城升至十级",
+    "metric": "keep",
+    "target": 10,
+    "goto": "city",
+    "rewards": {
+      "wood": 9040,
+      "food": 9040,
+      "iron": 9040,
+      "stone": 9040,
+      "coin": 920,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q9-1",
+    "chapter": 9,
+    "chapterName": "百战砺兵",
+    "name": "累计占领八块地",
+    "metric": "occupy",
+    "target": 8,
+    "goto": "map",
+    "rewards": {
+      "wood": 11335,
+      "food": 11335,
+      "iron": 11335,
+      "stone": 11335,
+      "coin": 1020,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q9-2",
+    "chapter": 9,
+    "chapterName": "百战砺兵",
+    "name": "完成一次武将修为提升",
+    "metric": "cultivate",
+    "target": 1,
+    "goto": "hero",
+    "rewards": {
+      "wood": 11335,
+      "food": 11335,
+      "iron": 11335,
+      "stone": 11335,
+      "coin": 1020,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q9-3",
+    "chapter": 9,
+    "chapterName": "百战砺兵",
+    "name": "累计完成六项研究",
+    "metric": "research",
+    "target": 6,
+    "goto": "tech",
+    "rewards": {
+      "wood": 11335,
+      "food": 11335,
+      "iron": 11335,
+      "stone": 11335,
+      "coin": 1020,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q9-4",
+    "chapter": 9,
+    "chapterName": "百战砺兵",
+    "name": "通过危城第八关",
+    "metric": "stage",
+    "target": 24,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 11335,
+      "food": 11335,
+      "iron": 11335,
+      "stone": 11335,
+      "coin": 1020,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q9-5",
+    "chapter": 9,
+    "chapterName": "百战砺兵",
+    "name": "将主城升至十二级",
+    "metric": "keep",
+    "target": 12,
+    "goto": "city",
+    "rewards": {
+      "wood": 11335,
+      "food": 11335,
+      "iron": 11335,
+      "stone": 11335,
+      "coin": 1020,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q10-1",
+    "chapter": 10,
+    "chapterName": "万里同风",
+    "name": "累计征兵十次",
+    "metric": "train",
+    "target": 10,
+    "goto": "troop",
+    "rewards": {
+      "wood": 13900,
+      "food": 13900,
+      "iron": 13900,
+      "stone": 13900,
+      "coin": 1120,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q10-2",
+    "chapter": 10,
+    "chapterName": "万里同风",
+    "name": "累计招募三十次",
+    "metric": "draw",
+    "target": 30,
+    "goto": "recruit",
+    "rewards": {
+      "wood": 13900,
+      "food": 13900,
+      "iron": 13900,
+      "stone": 13900,
+      "coin": 1120,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q10-3",
+    "chapter": 10,
+    "chapterName": "万里同风",
+    "name": "通过江心第八关",
+    "metric": "stage",
+    "target": 32,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 13900,
+      "food": 13900,
+      "iron": 13900,
+      "stone": 13900,
+      "coin": 1120,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q10-4",
+    "chapter": 10,
+    "chapterName": "万里同风",
+    "name": "将主城升至十五级",
+    "metric": "keep",
+    "target": 15,
+    "goto": "city",
+    "rewards": {
+      "wood": 13900,
+      "food": 13900,
+      "iron": 13900,
+      "stone": 13900,
+      "coin": 1120,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q10-5",
+    "chapter": 10,
+    "chapterName": "万里同风",
+    "name": "通过雁塞第八关",
+    "metric": "stage",
+    "target": 40,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 13900,
+      "food": 13900,
+      "iron": 13900,
+      "stone": 13900,
+      "coin": 1120,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  }
+]

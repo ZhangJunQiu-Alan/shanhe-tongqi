@@ -1,0 +1,28 @@
+{
+  "starters": [
+    "h10",
+    "h21",
+    "h11"
+  ],
+  "militiaFloor": 240,
+  "levelXp": 65,
+  "starShards": 30,
+  "cultivationElixir": 3,
+  "learnManual": 5,
+  "upgradeManual": 3,
+  "upgradeCoin": 75,
+  "allianceCost": 500,
+  "donationLimit": 10,
+  "allianceResearch": 600,
+  "staminaCap": 120,
+  "staminaSeconds": 300,
+  "queues": 2,
+  "speedupSeconds": 60,
+  "healFood": 1,
+  "levelCap": 60,
+  "starCap": 5,
+  "cultivationCap": 100,
+  "donation": 300,
+  "helpSeconds": 60,
+  "helpLimit": 10
+}

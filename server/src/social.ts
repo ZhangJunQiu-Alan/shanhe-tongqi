@@ -1,0 +1,150 @@
+import {cfg,check,own,byId,str,values,integer,type Data} from './config.ts'
+import {uid,type Player,type Realm,type Alliance,type Message} from './model.ts'
+import {need,pay,earn,accelerate,record,effect} from './economy.ts'
+import {index} from './hex.ts'
+import type {Context} from './context.ts'
+
+export function coordinate(d:Data){
+ const pt={q:integer(d.q,-49,99),r:integer(d.r,0,99)}
+ check(index(pt)>=0,'坐标超出地图')
+ return pt
+}
+export function guild(w:Realm,p:Player){
+ check(p.allianceId,'请先加入同盟')
+ return own(w.alliances,p.allianceId)
+}
+export const roles=['leader','deputy','officer','member']
+export const rank=(a:Alliance,id:string)=>roles.indexOf(own(a.roles,id))
+export function syncMembers(c:Context,a:Alliance){
+ for(const id of Object.keys(a.roles))c.player(id)
+}
+function applyMembership(c:Context,p:Player,a:Alliance,role:string){
+ p.allianceId=a.id;a.roles[p.id]=role;record(p,'join')
+ for(const other of values(c.w.alliances))other.applications=other.applications.filter(id=>id!==p.id)
+}
+function leave(c:Context,a:Alliance,id:string){
+ const p=c.player(id)
+ check(!values(c.w.marches).some(m=>m.playerId===id),'请先召回全部队伍')
+ if(a.roles[id]==='leader'){
+  check(Object.keys(a.roles).length===1,'请先移交盟主')
+  for(const city of a.cities)c.w.cities[city].allianceId=null
+  delete c.w.alliances[a.id]
+  delete c.w.chat[a.id]
+ }
+ delete a.roles[id];p.allianceId=null
+ c.push('alliance.update',null,[id])
+}
+export function alliance(c:Context,p:Player,type:string,d:Data){
+ const w=c.w
+ need(p,7)
+ let a:Alliance
+ switch(type){
+ case 'alliance.search':{
+  const query=d.query===undefined?'':str(d.query,24,0)
+  return {alliances:values(w.alliances).filter(a=>a.name.includes(query)||a.id===query).slice(0,50).map(({id,name,roles,cities,capacity})=>({id,name,count:Object.keys(roles).length,cities,capacity}))}
+ }
+ case 'alliance.create':{
+  const name=str(d.name,16)
+  check(!p.allianceId&&!values(w.alliances).some(a=>a.name===name),'已有同盟或名称已使用')
+  pay(p,{coin:cfg.rules.allianceCost})
+  a={id:uid(),name,roles:{},applications:[],funds:0,techs:{harvest:0,guard:0,force:0},cities:[],marks:[],capacity:effect(p,'embassy').members}
+  w.alliances[a.id]=a;applyMembership(c,p,a,'leader')
+  break
+ }
+ case 'alliance.apply':{
+  a=own(w.alliances,str(d.allianceId))
+  check(!p.allianceId&&!a.applications.includes(p.id)&&Object.keys(a.roles).length<a.capacity,'无法重复申请或同盟已满')
+  a.applications.push(p.id);break
+ }
+ default:{
+  a=guild(w,p)
+  const level=rank(a,p.id)
+  switch(type){
+  case 'alliance.info':return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
+   requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(j=>j.kind==='build').map(j=>({playerId:id,queueId:j.id,end:j.end})))}
+  case 'alliance.approve':case 'alliance.reject':{
+   const id=str(d.playerId)
+   check(level<=2&&a.applications.includes(id),'无权审批或申请已失效')
+   if(type==='alliance.approve'){
+    const target=c.player(id)
+    check(!target.allianceId&&Object.keys(a.roles).length<a.capacity,'同盟已满或对方已有同盟')
+    applyMembership(c,target,a,'member')
+   }else a.applications.splice(a.applications.indexOf(id),1)
+   break
+  }
+  case 'alliance.leave':leave(c,a,p.id);break
+  case 'alliance.kick':{
+   const id=str(d.playerId)
+   check(level<=1&&level<rank(a,id),'无权移除此人')
+   leave(c,a,id);break
+  }
+  case 'alliance.setRole':{
+   const id=str(d.playerId),role=str(d.role)
+   check(level===0&&id!==p.id&&Object.hasOwn(a.roles,id)&&roles.includes(role),'无权调整职位')
+   if(role==='leader'){a.roles[p.id]='deputy';a.capacity=effect(c.player(id),'embassy').members}
+   a.roles[id]=role;break
+  }
+  case 'alliance.donate':{
+   check((p.daily.donate??0)<cfg.rules.donationLimit,'今日捐献已达上限')
+   pay(p,{coin:cfg.rules.donation});a.funds+=cfg.rules.donation;record(p,'donate');break
+  }
+  case 'alliance.tech':{
+   const tech=byId(cfg.season.allianceTechs,d.techId),n=a.techs[tech.id],cost=(1+n)*cfg.rules.allianceResearch
+   check(level<=1&&n<tech.maxLevel&&a.funds>=cost,'权限或同盟资金不足，或已满级')
+   syncMembers(c,a);a.funds-=cost;a.techs[tech.id]++;break
+  }
+  case 'alliance.help':{
+   const id=str(d.playerId)
+   check(id!==p.id&&Object.hasOwn(a.roles,id),'只能帮助其他盟友')
+   const target=c.player(id),j=byId(target.queues,d.queueId)
+   check(j.kind==='build'&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
+   j.helpers.push(p.id);accelerate(target,w,j,c.now,cfg.rules.helpSeconds);break
+  }
+  case 'alliance.mark':{
+   check(level<=2,'无权设置标记')
+   a.marks.unshift({...coordinate(d),text:str(d.text,48)});a.marks.length=Math.min(20,a.marks.length);break
+  }
+  }
+ }
+ }
+ c.push('alliance.update',a,Object.keys(a.roles))
+ return {alliance:p.allianceId?a:null}
+}
+export function social(c:Context,p:Player,type:string,d:Data){
+ const w=c.w
+ switch(type){
+ case 'chat.history':case 'chat.send':{
+  const channel=str(d.channel)
+  check(channel==='world'||channel==='alliance')
+  const a=channel==='alliance'?guild(w,p):null
+  const history=w.chat[a?.id??'world']??=[]
+  if(type==='chat.history')return {messages:history}
+  check(!history.some(m=>m.playerId===p.id&&c.now-m.at<1000),'发言过快')
+  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text:str(d.text,180),at:c.now}
+  history.push(message);if(history.length>100)history.shift()
+  c.push('chat.message',message,a?Object.keys(a.roles):undefined)
+  return {message}
+ }
+ case 'mail.list':return {mails:p.mail}
+ case 'mail.read':case 'mail.claim':{
+  const mail=byId(p.mail,d.mailId??d.id)
+  mail.read=true
+  if(type==='mail.claim'){
+   check(!mail.claimed,'附件已领取')
+   earn(p,w,mail.rewards);mail.claimed=true
+  }
+  return {mail,player:p}
+ }
+ case 'report.list':return {reports:p.reports}
+ case 'report.get':{
+  const meta=byId(p.reports,d.reportId??d.id)
+  return {report:c.db.get('report:'+p.id+':'+meta.id)}
+ }
+ case 'rank.list':{
+  check(d.kind==='player'||d.kind==='alliance')
+  const rows=d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
+   values(w.alliances).map(a=>({id:a.id,name:a.name,score:a.cities.length}))
+  return {rows:rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,100)}
+ }
+ }
+}

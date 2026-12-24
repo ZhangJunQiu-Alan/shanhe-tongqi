@@ -1,0 +1,274 @@
+extends Node
+## 网络连接与玩家数据。所有数值以服务器为准。
+
+signal player_changed
+signal pushed(kind: String, data)
+signal connection_changed(online: bool)
+
+class Waiter extends RefCounted:
+	signal done(msg)
+
+const SAVE := "user://account.cfg"
+var cfg := {}
+var index := {}
+var player := {}
+var season := {}
+var host := ""
+var offset := 0.0
+var online := false
+
+var _ws: WebSocketPeer
+var _pending := {}
+var _seq := 0
+var _dirty := false
+var _token := ""
+var _retry := 0.0
+var _syncing := false
+
+func now() -> float:
+	return Time.get_unix_time_from_system() * 1000.0 + offset
+
+func _process(delta: float) -> void:
+	if _dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_dirty = false
+		player_changed.emit()
+	if _ws == null:
+		return
+	_ws.poll()
+	while _ws != null and _ws.get_available_packet_count() > 0:
+		_receive(_ws.get_packet().get_string_from_utf8())
+	if _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		if online:
+			online = false
+			connection_changed.emit(false)
+		for id in _pending.keys():
+			_resolve(id, {"ok": false, "error": {"code": "NET", "message": "连接已断开"}})
+		if _token != "":
+			_retry -= delta
+			if _retry <= 0.0:
+				_retry = 4.0
+				_reconnect()
+
+func _receive(text: String) -> void:
+	var msg = JSON.parse_string(text)
+	if typeof(msg) != TYPE_DICTIONARY:
+		return
+	if msg.has("push"):
+		if msg.push == "player.update":
+			set_player(msg.data)
+		pushed.emit(msg.push, msg.data)
+	elif msg.get("id") != null:
+		_resolve(int(msg.id), msg)
+
+func _resolve(id: int, msg: Dictionary) -> void:
+	if _pending.has(id):
+		var w: Waiter = _pending[id]
+		_pending.erase(id)
+		w.done.emit(msg)
+
+func set_player(p) -> void:
+	if typeof(p) == TYPE_DICTIONARY:
+		player = p
+		_dirty = true
+
+## 返回 data；失败返回 null，并弹出服务器给的原因。
+func req(type: String, data := {}, quiet := false):
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		if not quiet:
+			UI.toast("尚未连接服务器")
+		return null
+	_seq += 1
+	var id := _seq
+	var w := Waiter.new()
+	_pending[id] = w
+	_ws.send_text(JSON.stringify({"id": id, "type": type, "data": data}))
+	get_tree().create_timer(12.0).timeout.connect(func():
+		_resolve(id, {"ok": false, "error": {"code": "TIMEOUT", "message": "服务器没有回应"}}))
+	var msg = await w.done
+	if not msg.ok:
+		if not quiet:
+			UI.toast(msg.error.message)
+		return null
+	if typeof(msg.data) == TYPE_DICTIONARY and msg.data.get("player") != null:
+		set_player(msg.data.player)
+	return msg.data
+
+func sync() -> void:
+	if _syncing:
+		return
+	_syncing = true
+	await req("state.get", {}, true)
+	_syncing = false
+
+func _http(path: String):
+	var h := HTTPRequest.new()
+	h.timeout = 15.0
+	add_child(h)
+	if h.request("http://%s%s" % [host, path]) != OK:
+		h.queue_free()
+		return null
+	var r = await h.request_completed
+	h.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
+		return null
+	return JSON.parse_string(r[3].get_string_from_utf8())
+
+func _open() -> bool:
+	_ws = WebSocketPeer.new()
+	_ws.inbound_buffer_size = 1 << 21
+	_ws.max_queued_packets = 4096
+	if _ws.connect_to_url("ws://%s/ws" % host) != OK:
+		return false
+	for i in 200:
+		await get_tree().process_frame
+		var s := _ws.get_ready_state()
+		if s == WebSocketPeer.STATE_OPEN:
+			return true
+		if s == WebSocketPeer.STATE_CLOSED:
+			return false
+		await get_tree().create_timer(0.03).timeout
+	return false
+
+func saved_host() -> String:
+	var f := ConfigFile.new()
+	f.load(SAVE)
+	return f.get_value("net", "host", "")
+
+## 连接并登录，返回错误文字；成功返回空串。
+func login(address: String) -> String:
+	host = address.strip_edges()
+	_token = ""
+	var health = await _http("/health")
+	if health == null:
+		return "连不上服务器，请检查地址，并确认手机和电脑在同一个 Wi-Fi"
+	offset = float(health.now) - Time.get_unix_time_from_system() * 1000.0
+	var c = await _http("/config")
+	if c == null:
+		return "游戏数据下载失败，请重试"
+	_index(c)
+	if not await _open():
+		return "登录通道没有打开，请重试"
+	var f := ConfigFile.new()
+	f.load(SAVE)
+	var device: String = f.get_value("account", "device", "")
+	if device == "":
+		device = Crypto.new().generate_random_bytes(16).hex_encode()
+	var args := {"deviceId": device}
+	var section := "secret:" + host
+	var secret: String = f.get_value(section, "value", "")
+	if secret != "":
+		args.secret = secret
+	var d = await req("auth.guest", args, args.has("secret"))
+	if d == null and args.has("secret"):
+		# 服务器上已无此账号（例如测试服重置）时，按新玩家注册；账号仍在则会被服务器拒绝
+		args.erase("secret")
+		d = await req("auth.guest", args)
+	if d == null:
+		return "登录失败"
+	f.set_value("account", "device", device)
+	f.set_value(section, "value", d.secret)
+	f.set_value("net", "host", host)
+	f.save(SAVE)
+	_token = d.token
+	await _after_login()
+	return ""
+
+func _after_login() -> void:
+	online = true
+	var s = await req("season.info", {}, true)
+	if s != null:
+		season = s.season
+	connection_changed.emit(true)
+
+func _reconnect() -> void:
+	var token := _token
+	if await _open():
+		var d = await req("auth.resume", {"token": token}, true)
+		if d != null:
+			await _after_login()
+
+func _index(c: Dictionary) -> void:
+	cfg = c
+	index = {}
+	for kind in ["buildings", "heroes", "tactics", "formations", "troops", "equipment", "techs", "campaign", "quests"]:
+		var m := {}
+		for x in c[kind]:
+			m[x.id] = x
+		index[kind] = m
+
+# ---- 便捷读取 ----
+func get_cfg(kind: String, id) -> Dictionary:
+	return index[kind].get(id, {})
+
+func keep() -> int:
+	return int(player.buildings.keep)
+
+func effect(b: String) -> Dictionary:
+	return get_cfg("buildings", b).levels[int(player.buildings[b]) - 1].effect
+
+func have(id: String) -> int:
+	return int(player.resources.get(id, player.items.get(id, 0)))
+
+func quest() -> Dictionary:
+	var i: int = player.quests.size()
+	return cfg.quests[i] if i < cfg.quests.size() else {}
+
+func quest_value(q: Dictionary) -> int:
+	return int(player.buildings.get(q.metric, player.stats.get(q.metric, 0)))
+
+func map_open() -> bool:
+	if keep() < 6:
+		return false
+	var n := 0
+	for q in cfg.quests:
+		if int(q.chapter) <= 4:
+			n += 1
+	return player.quests.size() >= n
+
+func hero_power(id: String) -> int:
+	var h: Dictionary = player.heroes[id]
+	var c := get_cfg("heroes", id)
+	return int(c.force + c.mind + c.guard + c.speed + int(h.level) * 8 + int(h.stars) * 24 + int(h.cultivation) * 4)
+
+func sorted_heroes() -> Array:
+	var ids: Array = player.heroes.keys()
+	ids.sort_custom(func(a, b): return hero_power(a) > hero_power(b))
+	return ids
+
+func hero_team(id: String) -> String:
+	for t in player.teams.values():
+		if id in t.heroIds:
+			return t.teamId
+	return ""
+
+## 按兵种把可用兵力平均分给队伍，并受单将带兵上限约束。
+func fill_troops(team_id: String, ids: Array) -> Array:
+	var free: Dictionary = player.troops.duplicate()
+	for t in player.teams.values():
+		if t.teamId != team_id:
+			for i in 3:
+				free[get_cfg("heroes", t.heroIds[i]).troop] -= t.troops[i]
+	var share := {}
+	for id in ids:
+		var k: String = get_cfg("heroes", id).troop
+		share[k] = share.get(k, 0) + 1
+	var cap := int(effect("keep").unitCap)
+	return ids.map(func(id):
+		var k: String = get_cfg("heroes", id).troop
+		return clampi(int(free[k]) / int(share[k]), 0, cap))
+
+func save_team(team_id: String, ids: Array, formation: String) -> bool:
+	var troops := fill_troops(team_id, ids)
+	if troops.min() < 1:
+		UI.toast("兵力不足，请先征兵或治疗伤兵")
+		return false
+	return await req("team.save", {"teamId": team_id, "heroIds": ids, "formation": formation, "troops": troops}) != null
+
+## 出征前自动补满；兵力没变就不发请求。
+func refill(team_id: String) -> bool:
+	var t: Dictionary = player.teams[team_id]
+	var want := fill_troops(team_id, t.heroIds)
+	for i in 3:
+		if want[i] > int(t.troops[i]):
+			return await save_team(team_id, t.heroIds, t.formation)
+	return true

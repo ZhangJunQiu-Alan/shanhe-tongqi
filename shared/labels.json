@@ -1,0 +1,22 @@
+{
+  "food": "粮食",
+  "wood": "木材",
+  "stone": "石料",
+  "iron": "铁矿",
+  "coin": "铜钱",
+  "tokens": "求贤令",
+  "shards": "通用将魂",
+  "manual": "兵书残页",
+  "xp": "阅历",
+  "elixir": "砺心丹",
+  "ore": "锻钢",
+  "speedups": "督造令",
+  "force": "武力",
+  "mind": "谋略",
+  "guard": "统率",
+  "speed": "速度",
+  "leader": "盟主",
+  "deputy": "副盟主",
+  "officer": "官员",
+  "member": "成员"
+}

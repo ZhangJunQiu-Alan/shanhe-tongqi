@@ -1,0 +1,46 @@
+{
+  "days": 60,
+  "phases": [
+    {
+      "day": 1,
+      "name": "开荒"
+    },
+    {
+      "day": 8,
+      "name": "争州"
+    },
+    {
+      "day": 31,
+      "name": "逐鹿"
+    },
+    {
+      "day": 56,
+      "name": "结算"
+    }
+  ],
+  "starBase": 2,
+  "cultivationBase": 10,
+  "meritPerToken": 100,
+  "tokensPerCity": 3,
+  "allianceTechs": [
+    {
+      "id": "harvest",
+      "name": "仓廪有余",
+      "bonus": 4,
+      "maxLevel": 10
+    },
+    {
+      "id": "guard",
+      "name": "连营互保",
+      "bonus": 4,
+      "maxLevel": 10
+    },
+    {
+      "id": "force",
+      "name": "合刃齐攻",
+      "bonus": 4,
+      "maxLevel": 10
+    }
+  ],
+  "cityBonus": 3
+}

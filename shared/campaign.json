@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "stage1",
+    "chapter": 1,
+    "stage": 1,
+    "chapterName": "渡口初烽",
+    "name": "查探前哨",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h13",
+        "h21",
+        "h35"
+      ],
+      "formation": "square",
+      "level": 2,
+      "troops": [
+        60,
+        62,
+        64
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 146,
+      "shards": 3,
+      "ore": 2,
+      "food": 112,
+      "coin": 57
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 205,
+      "stone": 195
+    }
+  },
+  {
+    "id": "stage2",
+    "chapter": 1,
+    "stage": 2,
+    "chapterName": "渡口初烽",
+    "name": "护送辎重",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h21",
+        "h35",
+        "h24"
+      ],
+      "formation": "wing",
+      "level": 4,
+      "troops": [
+        94,
+        96,
+        98
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 167,
+      "shards": 4,
+      "ore": 1,
+      "food": 124,
+      "coin": 64
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 240,
+      "stone": 230
+    }
+  },
+  {
+    "id": "stage3",
+    "chapter": 1,
+    "stage": 3,
+    "chapterName": "渡口初烽",
+    "name": "抢占高坡",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h35",
+        "h24",
+        "h13"
+      ],
+      "formation": "line",
+      "level": 6,
+      "troops": [
+        128,
+        130,
+        132
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 188,
+      "shards": 2,
+      "ore": 2,
+      "food": 136,
+      "coin": 71
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 275,
+      "stone": 265
+    }
+  },
+  {
+    "id": "stage4",
+    "chapter": 1,
+    "stage": 4,
+    "chapterName": "渡口初烽",
+    "name": "清剿游骑",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h24",
+        "h13",
+        "h21"
+      ],
+      "formation": "wedge",
+      "level": 7,
+      "troops": [
+        145,
+        147,
+        149
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 209,
+      "shards": 3,
+      "ore": 1,
+      "food": 148,
+      "coin": 78
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 310,
+      "stone": 300
+    }
+  },
+  {
+    "id": "stage5",
+    "chapter": 1,
+    "stage": 5,
+    "chapterName": "渡口初烽",
+    "name": "截断粮道",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h13",
+        "h21",
+        "h35"
+      ],
+      "formation": "square",
+      "level": 9,
+      "troops": [
+        179,
+        181,
+        183
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 230,
+      "shards": 4,
+      "ore": 2,
+      "food": 160,
+      "coin": 85
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 345,
+      "stone": 335
+    }
+  },
+  {
+    "id": "stage6",
+    "chapter": 1,
+    "stage": 6,
+    "chapterName": "渡口初烽",
+    "name": "解救友军",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h21",
+        "h35",
+        "h24"
+      ],
+      "formation": "wing",
+      "level": 11,
+      "troops": [
+        213,
+        215,
+        217
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 251,
+      "shards": 2,
+      "ore": 1,
+      "food": 172,
+      "coin": 92
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 380,
+      "stone": 370
+    }
+  },
+  {
+    "id": "stage7",
+    "chapter": 1,
+    "stage": 7,
+    "chapterName": "渡口初烽",
+    "name": "夹击中军",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h35",
+        "h24",
+        "h13"
+      ],
+      "formation": "line",
+      "level": 12,
+      "troops": [
+        230,
+        232,
+        234
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 272,
+      "shards": 3,
+      "ore": 2,
+      "food": 184,
+      "coin": 99
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 415,
+      "stone": 405
+    }
+  },
+  {
+    "id": "stage8",
+    "chapter": 1,
+    "stage": 8,
+    "chapterName": "渡口初烽",
+    "name": "拔除主寨",
+    "unlock": 2,
+    "enemy": {
+      "heroIds": [
+        "h8",
+        "h24",
+        "h13"
+      ],
+      "formation": "wedge",
+      "level": 14,
+      "troops": [
+        264,
+        266,
+        268
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 293,
+      "shards": 4,
+      "ore": 1,
+      "food": 196,
+      "coin": 106
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 450,
+      "stone": 440
+    }
+  },
+  {
+    "id": "stage9",
+    "chapter": 2,
+    "stage": 1,
+    "chapterName": "北麓疑兵",
+    "name": "查探前哨",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h10",
+        "h22",
+        "h17"
+      ],
+      "formation": "square",
+      "level": 16,
+      "troops": [
+        298,
+        300,
+        302
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 314,
+      "shards": 2,
+      "ore": 2,
+      "food": 208,
+      "coin": 113
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 485,
+      "stone": 475
+    }
+  },
+  {
+    "id": "stage10",
+    "chapter": 2,
+    "stage": 2,
+    "chapterName": "北麓疑兵",
+    "name": "护送辎重",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h22",
+        "h17",
+        "h19"
+      ],
+      "formation": "wing",
+      "level": 17,
+      "troops": [
+        315,
+        317,
+        319
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 335,
+      "shards": 3,
+      "ore": 1,
+      "food": 220,
+      "coin": 120
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 520,
+      "stone": 510
+    }
+  },
+  {
+    "id": "stage11",
+    "chapter": 2,
+    "stage": 3,
+    "chapterName": "北麓疑兵",
+    "name": "抢占高坡",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h17",
+        "h19",
+        "h16"
+      ],
+      "formation": "line",
+      "level": 19,
+      "troops": [
+        349,
+        351,
+        353
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 356,
+      "shards": 4,
+      "ore": 2,
+      "food": 232,
+      "coin": 127
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 555,
+      "stone": 545
+    }
+  },
+  {
+    "id": "stage12",
+    "chapter": 2,
+    "stage": 4,
+    "chapterName": "北麓疑兵",
+    "name": "清剿游骑",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h19",
+        "h16",
+        "h10"
+      ],
+      "formation": "wedge",
+      "level": 21,
+      "troops": [
+        383,
+        385,
+        387
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 377,
+      "shards": 2,
+      "ore": 1,
+      "food": 244,
+      "coin": 134
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 590,
+      "stone": 580
+    }
+  },
+  {
+    "id": "stage13",
+    "chapter": 2,
+    "stage": 5,
+    "chapterName": "北麓疑兵",
+    "name": "截断粮道",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h16",
+        "h10",
+        "h22"
+      ],
+      "formation": "square",
+      "level": 23,
+      "troops": [
+        417,
+        419,
+        421
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 398,
+      "shards": 3,
+      "ore": 2,
+      "food": 256,
+      "coin": 141
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 625,
+      "stone": 615
+    }
+  },
+  {
+    "id": "stage14",
+    "chapter": 2,
+    "stage": 6,
+    "chapterName": "北麓疑兵",
+    "name": "解救友军",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h10",
+        "h22",
+        "h17"
+      ],
+      "formation": "wing",
+      "level": 24,
+      "troops": [
+        434,
+        436,
+        438
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 419,
+      "shards": 4,
+      "ore": 1,
+      "food": 268,
+      "coin": 148
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 660,
+      "stone": 650
+    }
+  },
+  {
+    "id": "stage15",
+    "chapter": 2,
+    "stage": 7,
+    "chapterName": "北麓疑兵",
+    "name": "夹击中军",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h22",
+        "h17",
+        "h19"
+      ],
+      "formation": "line",
+      "level": 26,
+      "troops": [
+        468,
+        470,
+        472
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 440,
+      "shards": 2,
+      "ore": 2,
+      "food": 280,
+      "coin": 155
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 695,
+      "stone": 685
+    }
+  },
+  {
+    "id": "stage16",
+    "chapter": 2,
+    "stage": 8,
+    "chapterName": "北麓疑兵",
+    "name": "拔除主寨",
+    "unlock": 4,
+    "enemy": {
+      "heroIds": [
+        "h1",
+        "h17",
+        "h19"
+      ],
+      "formation": "wedge",
+      "level": 28,
+      "troops": [
+        502,
+        504,
+        506
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 461,
+      "shards": 3,
+      "ore": 1,
+      "food": 292,
+      "coin": 162
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 730,
+      "stone": 720
+    }
+  },
+  {
+    "id": "stage17",
+    "chapter": 3,
+    "stage": 1,
+    "chapterName": "危城听雨",
+    "name": "查探前哨",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h33",
+        "h29",
+        "h36"
+      ],
+      "formation": "square",
+      "level": 29,
+      "troops": [
+        519,
+        521,
+        523
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 482,
+      "shards": 4,
+      "ore": 2,
+      "food": 304,
+      "coin": 169
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 765,
+      "stone": 755
+    }
+  },
+  {
+    "id": "stage18",
+    "chapter": 3,
+    "stage": 2,
+    "chapterName": "危城听雨",
+    "name": "护送辎重",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h29",
+        "h36",
+        "h32"
+      ],
+      "formation": "wing",
+      "level": 31,
+      "troops": [
+        553,
+        555,
+        557
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 503,
+      "shards": 2,
+      "ore": 1,
+      "food": 316,
+      "coin": 176
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 800,
+      "stone": 790
+    }
+  },
+  {
+    "id": "stage19",
+    "chapter": 3,
+    "stage": 3,
+    "chapterName": "危城听雨",
+    "name": "抢占高坡",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h36",
+        "h32",
+        "h33"
+      ],
+      "formation": "line",
+      "level": 33,
+      "troops": [
+        587,
+        589,
+        591
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 524,
+      "shards": 3,
+      "ore": 2,
+      "food": 328,
+      "coin": 183
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 835,
+      "stone": 825
+    }
+  },
+  {
+    "id": "stage20",
+    "chapter": 3,
+    "stage": 4,
+    "chapterName": "危城听雨",
+    "name": "清剿游骑",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h32",
+        "h33",
+        "h29"
+      ],
+      "formation": "wedge",
+      "level": 34,
+      "troops": [
+        604,
+        606,
+        608
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 545,
+      "shards": 4,
+      "ore": 1,
+      "food": 340,
+      "coin": 190
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 870,
+      "stone": 860
+    }
+  },
+  {
+    "id": "stage21",
+    "chapter": 3,
+    "stage": 5,
+    "chapterName": "危城听雨",
+    "name": "截断粮道",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h33",
+        "h29",
+        "h36"
+      ],
+      "formation": "square",
+      "level": 36,
+      "troops": [
+        638,
+        640,
+        642
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 566,
+      "shards": 2,
+      "ore": 2,
+      "food": 352,
+      "coin": 197
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 905,
+      "stone": 895
+    }
+  },
+  {
+    "id": "stage22",
+    "chapter": 3,
+    "stage": 6,
+    "chapterName": "危城听雨",
+    "name": "解救友军",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h29",
+        "h36",
+        "h32"
+      ],
+      "formation": "wing",
+      "level": 38,
+      "troops": [
+        672,
+        674,
+        676
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 587,
+      "shards": 3,
+      "ore": 1,
+      "food": 364,
+      "coin": 204
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 940,
+      "stone": 930
+    }
+  },
+  {
+    "id": "stage23",
+    "chapter": 3,
+    "stage": 7,
+    "chapterName": "危城听雨",
+    "name": "夹击中军",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h36",
+        "h32",
+        "h33"
+      ],
+      "formation": "line",
+      "level": 40,
+      "troops": [
+        706,
+        708,
+        710
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 608,
+      "shards": 4,
+      "ore": 2,
+      "food": 376,
+      "coin": 211
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 975,
+      "stone": 965
+    }
+  },
+  {
+    "id": "stage24",
+    "chapter": 3,
+    "stage": 8,
+    "chapterName": "危城听雨",
+    "name": "拔除主寨",
+    "unlock": 5,
+    "enemy": {
+      "heroIds": [
+        "h25",
+        "h32",
+        "h33"
+      ],
+      "formation": "wedge",
+      "level": 41,
+      "troops": [
+        723,
+        725,
+        727
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 629,
+      "shards": 2,
+      "ore": 1,
+      "food": 388,
+      "coin": 218
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 1010,
+      "stone": 1000
+    }
+  },
+  {
+    "id": "stage25",
+    "chapter": 4,
+    "stage": 1,
+    "chapterName": "江心夜渡",
+    "name": "查探前哨",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h18",
+        "h20",
+        "h12"
+      ],
+      "formation": "square",
+      "level": 43,
+      "troops": [
+        757,
+        759,
+        761
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 650,
+      "shards": 3,
+      "ore": 2,
+      "food": 400,
+      "coin": 225
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1045,
+      "stone": 1035
+    }
+  },
+  {
+    "id": "stage26",
+    "chapter": 4,
+    "stage": 2,
+    "chapterName": "江心夜渡",
+    "name": "护送辎重",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h20",
+        "h12",
+        "h9"
+      ],
+      "formation": "wing",
+      "level": 45,
+      "troops": [
+        791,
+        793,
+        795
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 671,
+      "shards": 4,
+      "ore": 1,
+      "food": 412,
+      "coin": 232
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1080,
+      "stone": 1070
+    }
+  },
+  {
+    "id": "stage27",
+    "chapter": 4,
+    "stage": 3,
+    "chapterName": "江心夜渡",
+    "name": "抢占高坡",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h12",
+        "h9",
+        "h18"
+      ],
+      "formation": "line",
+      "level": 46,
+      "troops": [
+        808,
+        810,
+        812
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 692,
+      "shards": 2,
+      "ore": 2,
+      "food": 424,
+      "coin": 239
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1115,
+      "stone": 1105
+    }
+  },
+  {
+    "id": "stage28",
+    "chapter": 4,
+    "stage": 4,
+    "chapterName": "江心夜渡",
+    "name": "清剿游骑",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h9",
+        "h18",
+        "h20"
+      ],
+      "formation": "wedge",
+      "level": 48,
+      "troops": [
+        842,
+        844,
+        846
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 713,
+      "shards": 3,
+      "ore": 1,
+      "food": 436,
+      "coin": 246
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1150,
+      "stone": 1140
+    }
+  },
+  {
+    "id": "stage29",
+    "chapter": 4,
+    "stage": 5,
+    "chapterName": "江心夜渡",
+    "name": "截断粮道",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h18",
+        "h20",
+        "h12"
+      ],
+      "formation": "square",
+      "level": 50,
+      "troops": [
+        876,
+        878,
+        880
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 734,
+      "shards": 4,
+      "ore": 2,
+      "food": 448,
+      "coin": 253
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1185,
+      "stone": 1175
+    }
+  },
+  {
+    "id": "stage30",
+    "chapter": 4,
+    "stage": 6,
+    "chapterName": "江心夜渡",
+    "name": "解救友军",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h20",
+        "h12",
+        "h9"
+      ],
+      "formation": "wing",
+      "level": 51,
+      "troops": [
+        893,
+        895,
+        897
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 755,
+      "shards": 2,
+      "ore": 1,
+      "food": 460,
+      "coin": 260
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1220,
+      "stone": 1210
+    }
+  },
+  {
+    "id": "stage31",
+    "chapter": 4,
+    "stage": 7,
+    "chapterName": "江心夜渡",
+    "name": "夹击中军",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h12",
+        "h9",
+        "h18"
+      ],
+      "formation": "line",
+      "level": 53,
+      "troops": [
+        927,
+        929,
+        931
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 776,
+      "shards": 3,
+      "ore": 2,
+      "food": 472,
+      "coin": 267
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1255,
+      "stone": 1245
+    }
+  },
+  {
+    "id": "stage32",
+    "chapter": 4,
+    "stage": 8,
+    "chapterName": "江心夜渡",
+    "name": "拔除主寨",
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h7",
+        "h9",
+        "h18"
+      ],
+      "formation": "wedge",
+      "level": 55,
+      "troops": [
+        961,
+        963,
+        965
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 797,
+      "shards": 4,
+      "ore": 1,
+      "food": 484,
+      "coin": 274
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 1290,
+      "stone": 1280
+    }
+  },
+  {
+    "id": "stage33",
+    "chapter": 5,
+    "stage": 1,
+    "chapterName": "雁塞长歌",
+    "name": "查探前哨",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h31",
+        "h30",
+        "h27"
+      ],
+      "formation": "square",
+      "level": 57,
+      "troops": [
+        995,
+        997,
+        999
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 818,
+      "shards": 2,
+      "ore": 2,
+      "food": 496,
+      "coin": 281
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1325,
+      "stone": 1315
+    }
+  },
+  {
+    "id": "stage34",
+    "chapter": 5,
+    "stage": 2,
+    "chapterName": "雁塞长歌",
+    "name": "护送辎重",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h30",
+        "h27",
+        "h26"
+      ],
+      "formation": "wing",
+      "level": 58,
+      "troops": [
+        1012,
+        1014,
+        1016
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 839,
+      "shards": 3,
+      "ore": 1,
+      "food": 508,
+      "coin": 288
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1360,
+      "stone": 1350
+    }
+  },
+  {
+    "id": "stage35",
+    "chapter": 5,
+    "stage": 3,
+    "chapterName": "雁塞长歌",
+    "name": "抢占高坡",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h27",
+        "h26",
+        "h34"
+      ],
+      "formation": "line",
+      "level": 60,
+      "troops": [
+        1046,
+        1048,
+        1050
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 860,
+      "shards": 4,
+      "ore": 2,
+      "food": 520,
+      "coin": 295
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1395,
+      "stone": 1385
+    }
+  },
+  {
+    "id": "stage36",
+    "chapter": 5,
+    "stage": 4,
+    "chapterName": "雁塞长歌",
+    "name": "清剿游骑",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h26",
+        "h34",
+        "h31"
+      ],
+      "formation": "wedge",
+      "level": 62,
+      "troops": [
+        1080,
+        1082,
+        1084
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 881,
+      "shards": 2,
+      "ore": 1,
+      "food": 532,
+      "coin": 302
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1430,
+      "stone": 1420
+    }
+  },
+  {
+    "id": "stage37",
+    "chapter": 5,
+    "stage": 5,
+    "chapterName": "雁塞长歌",
+    "name": "截断粮道",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h34",
+        "h31",
+        "h30"
+      ],
+      "formation": "square",
+      "level": 63,
+      "troops": [
+        1097,
+        1099,
+        1101
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 902,
+      "shards": 3,
+      "ore": 2,
+      "food": 544,
+      "coin": 309
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1465,
+      "stone": 1455
+    }
+  },
+  {
+    "id": "stage38",
+    "chapter": 5,
+    "stage": 6,
+    "chapterName": "雁塞长歌",
+    "name": "解救友军",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h31",
+        "h30",
+        "h27"
+      ],
+      "formation": "wing",
+      "level": 65,
+      "troops": [
+        1131,
+        1133,
+        1135
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 923,
+      "shards": 4,
+      "ore": 1,
+      "food": 556,
+      "coin": 316
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1500,
+      "stone": 1490
+    }
+  },
+  {
+    "id": "stage39",
+    "chapter": 5,
+    "stage": 7,
+    "chapterName": "雁塞长歌",
+    "name": "夹击中军",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h30",
+        "h27",
+        "h26"
+      ],
+      "formation": "line",
+      "level": 67,
+      "troops": [
+        1165,
+        1167,
+        1169
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 944,
+      "shards": 2,
+      "ore": 2,
+      "food": 568,
+      "coin": 323
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1535,
+      "stone": 1525
+    }
+  },
+  {
+    "id": "stage40",
+    "chapter": 5,
+    "stage": 8,
+    "chapterName": "雁塞长歌",
+    "name": "拔除主寨",
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h28",
+        "h27",
+        "h26"
+      ],
+      "formation": "wedge",
+      "level": 68,
+      "troops": [
+        1182,
+        1184,
+        1186
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 965,
+      "shards": 3,
+      "ore": 1,
+      "food": 580,
+      "coin": 330
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 1570,
+      "stone": 1560
+    }
+  }
+]

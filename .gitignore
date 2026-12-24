@@ -1,0 +1,13 @@
+node_modules/
+.godot/
+*.apk
+*.idsig
+*.keystore
+server/data/
+.DS_Store
+client/android/
+build/
+client/server.txt
+art/try/
+client/.godot/
+*.log

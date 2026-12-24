@@ -1,0 +1,23 @@
+# 山河同契
+
+安卓竖屏多人 SLG：先经营一座城，再走向天下。三国人物与各国名将同台，养成为主，不卖数值。开发中。
+
+| 目录 | 内容 |
+|---|---|
+| `client/` | Godot 4.7 客户端 |
+| `server/` | Node + TypeScript 权威服务器（所有数值由服务器结算） |
+| `shared/` | 游戏数据，由 `server/scripts/catalog.ts` 生成，请勿手改 |
+| `art/` | 原画与贴图裁切脚本 |
+| `docs/` | [策划案](docs/GDD.md) · [通信协议](docs/PROTOCOL.md) · [品质标准](docs/QUALITY.md) |
+
+## 运行
+```bash
+cd server && npm install
+npm run dev      # 测试服：60 倍速，开放试玩工具
+npm test         # 自动化测试
+godot --path ../client
+```
+手机与电脑需在同一网络，登录页填写 `电脑IP:8787`。
+
+## 版权
+代码与美术保留所有权利，未授权不得商用或再分发。字体为 Noto CJK（SIL OFL 1.1，见 `client/fonts/OFL.txt`）。

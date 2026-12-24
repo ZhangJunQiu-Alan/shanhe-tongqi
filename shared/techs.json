@@ -1,0 +1,314 @@
+[
+  {
+    "id": "tech1",
+    "name": "深沟引水",
+    "stat": "food",
+    "bonus": 6,
+    "level": 1,
+    "seconds": 45,
+    "cost": {
+      "coin": 180,
+      "wood": 215,
+      "iron": 95
+    }
+  },
+  {
+    "id": "tech2",
+    "name": "林班轮采",
+    "stat": "wood",
+    "bonus": 7,
+    "level": 1,
+    "seconds": 120,
+    "cost": {
+      "coin": 290,
+      "wood": 345,
+      "iron": 195
+    }
+  },
+  {
+    "id": "tech3",
+    "name": "岩层勘验",
+    "stat": "stone",
+    "bonus": 8,
+    "level": 2,
+    "seconds": 195,
+    "cost": {
+      "coin": 400,
+      "wood": 475,
+      "iron": 295
+    }
+  },
+  {
+    "id": "tech4",
+    "name": "炉火控温",
+    "stat": "iron",
+    "bonus": 6,
+    "level": 2,
+    "seconds": 270,
+    "cost": {
+      "coin": 510,
+      "wood": 605,
+      "iron": 395
+    }
+  },
+  {
+    "id": "tech5",
+    "name": "廊市通商",
+    "stat": "coin",
+    "bonus": 7,
+    "level": 3,
+    "seconds": 345,
+    "cost": {
+      "coin": 620,
+      "wood": 735,
+      "iron": 495
+    }
+  },
+  {
+    "id": "tech6",
+    "name": "夹仓防潮",
+    "stat": "capacity",
+    "bonus": 8,
+    "level": 3,
+    "seconds": 420,
+    "cost": {
+      "coin": 730,
+      "wood": 865,
+      "iron": 595
+    }
+  },
+  {
+    "id": "tech7",
+    "name": "分队合练",
+    "stat": "force",
+    "bonus": 6,
+    "level": 4,
+    "seconds": 495,
+    "cost": {
+      "coin": 840,
+      "wood": 995,
+      "iron": 695
+    }
+  },
+  {
+    "id": "tech8",
+    "name": "行军算筹",
+    "stat": "mind",
+    "bonus": 7,
+    "level": 4,
+    "seconds": 570,
+    "cost": {
+      "coin": 950,
+      "wood": 1125,
+      "iron": 795
+    }
+  },
+  {
+    "id": "tech9",
+    "name": "方盾并列",
+    "stat": "guard",
+    "bonus": 8,
+    "level": 5,
+    "seconds": 645,
+    "cost": {
+      "coin": 1060,
+      "wood": 1255,
+      "iron": 895
+    }
+  },
+  {
+    "id": "tech10",
+    "name": "疾行换马",
+    "stat": "speed",
+    "bonus": 6,
+    "level": 5,
+    "seconds": 720,
+    "cost": {
+      "coin": 1170,
+      "wood": 1385,
+      "iron": 995
+    }
+  },
+  {
+    "id": "tech11",
+    "name": "坡田蓄雨",
+    "stat": "food",
+    "bonus": 7,
+    "level": 6,
+    "seconds": 795,
+    "cost": {
+      "coin": 1280,
+      "wood": 1515,
+      "iron": 1095
+    }
+  },
+  {
+    "id": "tech12",
+    "name": "水碓解木",
+    "stat": "wood",
+    "bonus": 8,
+    "level": 6,
+    "seconds": 870,
+    "cost": {
+      "coin": 1390,
+      "wood": 1645,
+      "iron": 1195
+    }
+  },
+  {
+    "id": "tech13",
+    "name": "索桥运石",
+    "stat": "stone",
+    "bonus": 6,
+    "level": 7,
+    "seconds": 945,
+    "cost": {
+      "coin": 1500,
+      "wood": 1775,
+      "iron": 1295
+    }
+  },
+  {
+    "id": "tech14",
+    "name": "双炉鼓风",
+    "stat": "iron",
+    "bonus": 7,
+    "level": 7,
+    "seconds": 1020,
+    "cost": {
+      "coin": 1610,
+      "wood": 1905,
+      "iron": 1395
+    }
+  },
+  {
+    "id": "tech15",
+    "name": "盐道互市",
+    "stat": "coin",
+    "bonus": 8,
+    "level": 8,
+    "seconds": 1095,
+    "cost": {
+      "coin": 1720,
+      "wood": 2035,
+      "iron": 1495
+    }
+  },
+  {
+    "id": "tech16",
+    "name": "分廪转运",
+    "stat": "capacity",
+    "bonus": 6,
+    "level": 8,
+    "seconds": 1170,
+    "cost": {
+      "coin": 1830,
+      "wood": 2165,
+      "iron": 1595
+    }
+  },
+  {
+    "id": "tech17",
+    "name": "短兵对练",
+    "stat": "force",
+    "bonus": 7,
+    "level": 9,
+    "seconds": 1245,
+    "cost": {
+      "coin": 1940,
+      "wood": 2295,
+      "iron": 1695
+    }
+  },
+  {
+    "id": "tech18",
+    "name": "星图定位",
+    "stat": "mind",
+    "bonus": 8,
+    "level": 9,
+    "seconds": 1320,
+    "cost": {
+      "coin": 2050,
+      "wood": 2425,
+      "iron": 1795
+    }
+  },
+  {
+    "id": "tech19",
+    "name": "牛皮覆盾",
+    "stat": "guard",
+    "bonus": 6,
+    "level": 10,
+    "seconds": 1395,
+    "cost": {
+      "coin": 2160,
+      "wood": 2555,
+      "iron": 1895
+    }
+  },
+  {
+    "id": "tech20",
+    "name": "驿道传骑",
+    "stat": "speed",
+    "bonus": 7,
+    "level": 10,
+    "seconds": 1470,
+    "cost": {
+      "coin": 2270,
+      "wood": 2685,
+      "iron": 1995
+    }
+  },
+  {
+    "id": "tech21",
+    "name": "秋耕留种",
+    "stat": "food",
+    "bonus": 8,
+    "level": 11,
+    "seconds": 1545,
+    "cost": {
+      "coin": 2380,
+      "wood": 2815,
+      "iron": 2095
+    }
+  },
+  {
+    "id": "tech22",
+    "name": "林苗套植",
+    "stat": "wood",
+    "bonus": 6,
+    "level": 11,
+    "seconds": 1620,
+    "cost": {
+      "coin": 2490,
+      "wood": 2945,
+      "iron": 2195
+    }
+  },
+  {
+    "id": "tech23",
+    "name": "滚木移山",
+    "stat": "stone",
+    "bonus": 7,
+    "level": 12,
+    "seconds": 1695,
+    "cost": {
+      "coin": 2600,
+      "wood": 3075,
+      "iron": 2295
+    }
+  },
+  {
+    "id": "tech24",
+    "name": "淘砂选矿",
+    "stat": "iron",
+    "bonus": 8,
+    "level": 12,
+    "seconds": 1770,
+    "cost": {
+      "coin": 2710,
+      "wood": 3205,
+      "iron": 2395
+    }
+  }
+]

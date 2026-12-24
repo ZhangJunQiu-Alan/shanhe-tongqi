@@ -1,0 +1,194 @@
+[
+  {
+    "id": "gear1",
+    "name": "桐木短戟",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 8,
+    "level": 1,
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear2",
+    "name": "竹骨羽扇",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 8,
+    "level": 1,
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear3",
+    "name": "青麻袍",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 8,
+    "level": 1,
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear4",
+    "name": "草履",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 8,
+    "level": 1,
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear5",
+    "name": "雁翎刀",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 16,
+    "level": 5,
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear6",
+    "name": "铜匣弩机",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 16,
+    "level": 5,
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear7",
+    "name": "柳叶甲",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 16,
+    "level": 5,
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear8",
+    "name": "鹿皮靴",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 16,
+    "level": 5,
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear9",
+    "name": "乌梢长枪",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 26,
+    "level": 10,
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear10",
+    "name": "玄石砚",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 26,
+    "level": 10,
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear11",
+    "name": "山纹铠",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 26,
+    "level": 10,
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear12",
+    "name": "赤缨马具",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 26,
+    "level": 10,
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear13",
+    "name": "断岳重刃",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 38,
+    "level": 15,
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear14",
+    "name": "星野图卷",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 38,
+    "level": 15,
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear15",
+    "name": "玄鳞衣",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 38,
+    "level": 15,
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear16",
+    "name": "踏雪鞍",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 38,
+    "level": 15,
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  }
+]

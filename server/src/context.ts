@@ -1,0 +1,58 @@
+import type {Storage} from './storage.ts'
+import {cfg,values,check,type Amounts} from './config.ts'
+import {uid,ms,type Realm,type Player,type Mail} from './model.ts'
+import {settle} from './economy.ts'
+import type {Report} from './battle.ts'
+
+export type Push={push:string,data:unknown,to:string[]}
+export function nextWake(w:Realm){
+ const phase=cfg.season.phases[w.phase+1]
+ let next=w.start+ms(w,86400*(phase?phase.day-1:cfg.season.days))
+ for(const m of values(w.marches))if(m.status!=='stationed'&&m.status!=='waiting')next=Math.min(next,m.end)
+ for(const r of values(w.rallies))next=Math.min(next,r.end)
+ return next
+}
+export class Context {
+ db:Storage
+ w:Realm
+ now:number
+ players=new Map<string,Player>()
+ pushes:Push[]=[]
+ constructor(db:Storage,w:Realm,t:number){this.db=db;this.w=w;this.now=t}
+ player(id:string){
+  let p=this.players.get(id)
+  if(!p){
+   p=this.db.get<Player>('player:'+id)
+   check(p&&p.realmId===this.w.id,'角色不存在')
+   this.players.set(id,p)
+  }
+  settle(p,this.w,this.now)
+  return p
+ }
+ push(push:string,data:unknown,to=Object.keys(this.w.roster)){
+  this.pushes.push({push,data,to})
+ }
+ mail(p:Player,title:string,text:string,rewards:Amounts={}){
+  const mail:Mail={id:uid(),at:this.now,title,text,rewards,read:false,claimed:false}
+  p.mail.unshift(mail)
+  this.push('mail.new',mail,[p.id])
+ }
+ report(p:Player,title:string,b:Report,side=0){
+  const meta={id:uid(),at:this.now,title,result:b.result}
+  const report={...b,...meta,side}
+  this.db.put('report:'+p.id+':'+meta.id,report)
+  p.reports.unshift(meta)
+  if(p.reports.length>100)this.db.remove('report:'+p.id+':'+p.reports.pop()!.id)
+  this.push('report.new',meta,[p.id])
+  return report
+ }
+ flush(){
+  for(const [id,p] of this.players){
+   this.db.put('player:'+id,p)
+   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId}
+   this.push('player.update',p,[id])
+  }
+  this.db.put('realm:'+this.w.id,this.w,nextWake(this.w))
+  return this.pushes
+ }
+}

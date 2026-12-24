@@ -1,0 +1,162 @@
+[
+  {
+    "id": "bond1",
+    "name": "桃园旧誓",
+    "need": 3,
+    "stat": "force",
+    "bonus": 12,
+    "heroIds": [
+      "h2",
+      "h4",
+      "h5"
+    ]
+  },
+  {
+    "id": "bond2",
+    "name": "虎臣列阵",
+    "need": 3,
+    "stat": "force",
+    "bonus": 10,
+    "heroIds": [
+      "h4",
+      "h5",
+      "h6",
+      "h9",
+      "h12"
+    ]
+  },
+  {
+    "id": "bond3",
+    "name": "江东同舟",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 10,
+    "heroIds": [
+      "h3",
+      "h8",
+      "h18",
+      "h13",
+      "h24",
+      "h21"
+    ]
+  },
+  {
+    "id": "bond4",
+    "name": "魏武旧部",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 10,
+    "heroIds": [
+      "h1",
+      "h10",
+      "h16",
+      "h17",
+      "h19",
+      "h22"
+    ]
+  },
+  {
+    "id": "bond5",
+    "name": "运筹帷幄",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 10,
+    "heroIds": [
+      "h7",
+      "h11",
+      "h15",
+      "h23",
+      "h8",
+      "h18"
+    ]
+  },
+  {
+    "id": "bond6",
+    "name": "隆中遗志",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h2",
+      "h7",
+      "h20"
+    ]
+  },
+  {
+    "id": "bond7",
+    "name": "越海争锋",
+    "need": 3,
+    "stat": "speed",
+    "bonus": 12,
+    "heroIds": [
+      "h25",
+      "h32",
+      "h35",
+      "h24"
+    ]
+  },
+  {
+    "id": "bond8",
+    "name": "孤胆守关",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h34",
+      "h19",
+      "h10",
+      "h36"
+    ]
+  },
+  {
+    "id": "bond9",
+    "name": "远征之主",
+    "need": 3,
+    "stat": "force",
+    "bonus": 12,
+    "heroIds": [
+      "h26",
+      "h27",
+      "h28",
+      "h30"
+    ]
+  },
+  {
+    "id": "bond10",
+    "name": "巾帼旌旗",
+    "need": 2,
+    "stat": "speed",
+    "bonus": 10,
+    "heroIds": [
+      "h13",
+      "h29"
+    ]
+  },
+  {
+    "id": "bond11",
+    "name": "铁骑如风",
+    "need": 3,
+    "stat": "speed",
+    "bonus": 10,
+    "heroIds": [
+      "h6",
+      "h12",
+      "h17",
+      "h14",
+      "h26",
+      "h31"
+    ]
+  },
+  {
+    "id": "bond12",
+    "name": "焚天之计",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h8",
+      "h18",
+      "h33"
+    ]
+  }
+]

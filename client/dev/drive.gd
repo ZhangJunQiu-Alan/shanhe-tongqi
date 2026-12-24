@@ -1,0 +1,107 @@
+extends Node
+## 自动试玩：真连服务器走流程并截图。不打进安装包。
+var main
+var out := ""
+var n := 0
+
+func shot(name_: String) -> void:
+	await get_tree().create_timer(0.3).timeout
+	RenderingServer.force_draw(false)
+	n += 1
+	get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [out, n, name_])
+	print("SHOT ", name_)
+
+func wait(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+func claim_all() -> void:
+	for i in 30:
+		var q := G.quest()
+		if q.is_empty() or G.quest_value(q) < int(q.target):
+			return
+		var d = await G.req("quest.claim", {"questId": q.id})
+		if d == null:
+			return
+
+func _ready() -> void:
+	while not G.online:
+		await wait(0.2)
+	await wait(1.0)
+	await shot("开场")
+	UI.close_all()
+	await shot("城池")
+	await main.goto_quest(G.quest())
+	await wait(0.5)
+	await claim_all()
+	main.panels.building("keep")
+	await shot("主城")
+	await G.req("city.upgrade", {"building": "keep"})
+	UI.close_all()
+	await shot("扩建中")
+	await wait(2.5)
+	await claim_all()
+	main.go("recruit")
+	await shot("招贤")
+	await main.screen._recruit(10, false)
+	await shot("十连")
+	UI.close_all()
+	await main.screen._recruit(1, true)
+	await shot("单抽")
+	UI.close_all()
+	await claim_all()
+	main.go("heroes")
+	await shot("武将")
+	main.panels.hero(G.sorted_heroes()[0])
+	await shot("武将详情")
+	UI.close_all()
+	main.panels.team("1")
+	await shot("编队")
+	var best: Array = main.panels._best("1", int(G.effect("drill").command))
+	print("TEAM ", await G.save_team("1", best, "wedge"))
+	UI.close_all()
+	main.screen.show_teams()
+	await shot("队伍")
+	await claim_all()
+	await G.req("dev.grant")
+	main.go("campaign")
+	await shot("战役")
+	await main.screen._fight(G.cfg.campaign[0], "1")
+	await wait(2.0)
+	await shot("战斗")
+	for c in main.get_children():
+		if c.get("skipping") != null:
+			c.skipping = true
+	await wait(1.0)
+	await shot("战果")
+	for c in main.get_children():
+		if c.get("skipping") != null:
+			c.queue_free()
+	await G.req("dev.skipChapter", {"chapter": 6})
+	await wait(0.4)
+	UI.close_all()
+	main.go("world")
+	await wait(2.5)
+	await shot("天下")
+	main.screen._find_land()
+	await shot("地块")
+	UI.close_all()
+	print("REFILL ", await G.refill("1"))
+	var s: Vector2i = main.screen.selected
+	print("OCCUPY ", s, " ", await G.req("march.start", {"teamId": "1", "q": s.x, "r": s.y, "action": "occupy"}) != null)
+	await shot("行军")
+	await wait(3.0)
+	print("LANDS ", G.player.lands.size(), " reports ", G.player.reports.size())
+	await shot("占领后")
+	for p in ["daily", "barracks", "academy", "forge", "mail", "reports", "ranks", "more"]:
+		await main.panels.call(p)
+		await shot(p)
+		UI.close_all()
+	await G.req("chat.send", {"channel": "world", "text": "初到贵地，诸位多关照"})
+	await main.panels.chat()
+	await shot("聊天")
+	UI.close_all()
+	await G.req("alliance.create", {"name": "山河盟%d" % (randi() % 9999)})
+	await main.panels.alliance()
+	await shot("同盟")
+	print("DONE")
+	get_tree().quit()

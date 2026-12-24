@@ -1,0 +1,413 @@
+extends GameScreen
+## 六边形大地图。静态地形取自配置，归属与行军取自服务器。
+
+const S := 74.0
+const COLORS := {"plain": Color("6d5d3a"), "forest": Color("3d4a30"), "mountain": Color("3c3835"), "river": Color("33474f"), "pass": Color("75502f")}
+const RES := {"food": "粮", "wood": "木", "stone": "石", "iron": "铁", "coin": "钱"}
+var cam := Vector2.ZERO
+var zoom := 1.0
+var owners := {}
+var homes := {}
+var cities := {}
+var marches := {}
+var selected := Vector2i(-999, 0)
+var canvas: Control
+var march_box: VBoxContainer
+var info: Label
+var _press := Vector2.ZERO
+var _moved := false
+var _last_center := Vector2i(-999, 0)
+var _touches := {}
+var _pinch := 0.0
+var _textures := {}
+var _hex := PackedVector2Array()
+
+func setup() -> void:
+	for i in 6:
+		_hex.append(Vector2.from_angle(PI / 6 + i * PI / 3) * S)
+	for i in COLORS.size():
+		_textures[COLORS.keys()[i]] = UI.tex("res://art/terrain/%s.jpg" % COLORS.keys()[i])
+	canvas = Control.new()
+	canvas.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	canvas.clip_contents = true
+	canvas.mouse_filter = MOUSE_FILTER_STOP
+	canvas.draw.connect(_paint)
+	canvas.gui_input.connect(_input_map)
+	add_child(canvas)
+	move_child(canvas, 0)
+	var top := UI.row(body)
+	info = UI.label("", 28, UI.TEXT)
+	info.add_theme_color_override("font_outline_color", Color.BLACK)
+	info.add_theme_constant_override("outline_size", 8)
+	top.add_child(info)
+	UI.spacer(top)
+	top.add_child(UI.button("回城", func(): _center(G.player.home)))
+	top.add_child(UI.button("寻地", _find_land))
+	top.add_child(UI.button("城池", func(): main.panels.city_list(func(c): _center(c); selected = Vector2i(int(c.q), int(c.r)); _tile_panel())))
+	march_box = UI.col(body, 6)
+	march_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	march_box.custom_minimum_size.x = 480
+	G.pushed.connect(_on_push)
+	var t := Timer.new()
+	t.wait_time = 12
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(func(): _last_center.x = -999)
+	_enter()
+
+func _enter() -> void:
+	if G.player.home == null:
+		var d = await G.req("map.enter")
+		if d == null:
+			main.go("city")
+			return
+		UI.toast("已在此地立下基业，新手保护期内主城不会被攻打")
+	elif G.quest().get("metric", "") == "enter":
+		await G.req("map.enter")
+	if is_inside_tree():
+		_center(G.player.home)
+
+func pos(q: float, r: float) -> Vector2:
+	return Vector2(S * sqrt(3.0) * (q + r / 2.0), S * 1.5 * r)
+
+func at(p: Vector2) -> Vector2i:
+	var q := (sqrt(3.0) / 3.0 * p.x - p.y / 3.0) / S
+	var r := (2.0 / 3.0 * p.y) / S
+	var x := roundf(q)
+	var z := roundf(r)
+	var y := roundf(-q - r)
+	if absf(x - q) > absf(y + q + r) and absf(x - q) > absf(z - r):
+		x = -y - z
+	elif absf(z - r) >= absf(y + q + r):
+		z = -x - y
+	return Vector2i(int(x), int(z))
+
+func tile(h: Vector2i) -> Dictionary:
+	var c := h.x + floori(h.y / 2.0)
+	if h.y < 0 or h.y > 99 or c < 0 or c > 99:
+		return {}
+	return G.cfg.map.tiles[h.y * 100 + c]
+
+func _center(p) -> void:
+	if p != null:
+		cam = pos(p.q, p.r)
+		canvas.queue_redraw()
+
+func _screen(p: Vector2) -> Vector2:
+	return (p - cam) * zoom + size / 2
+
+func _process(_d: float) -> void:
+	if canvas == null or G.player.is_empty() or G.player.home == null:
+		return
+	var c := at(cam)
+	if _hexdist(c, _last_center) >= 4:
+		_last_center = c
+		_load(c)
+	if marches.size() > 0:
+		canvas.queue_redraw()
+
+func _hexdist(a: Vector2i, b: Vector2i) -> int:
+	var d := a - b
+	return maxi(maxi(absi(d.x), absi(d.y)), absi(d.x + d.y))
+
+func _load(c: Vector2i) -> void:
+	var r := clampi(c.y, 0, 99)
+	var column := clampi(c.x + floori(c.y / 2.0), 0, 99)
+	var d = await G.req("map.view", {"q": column - floori(r / 2.0), "r": r, "radius": 14}, true)
+	if d == null or not is_inside_tree():
+		return
+	for t in d.tiles:
+		var k := Vector2i(int(t.q), int(t.r))
+		owners[k] = t.owner
+		homes[k] = t.home
+	for x in d.cities:
+		cities[Vector2i(int(x.q), int(x.r))] = x
+	marches.clear()
+	for m in d.marches:
+		marches[m.id] = m
+	_march_list()
+	canvas.queue_redraw()
+
+func _on_push(kind: String, data) -> void:
+	if kind == "map.update":
+		var k := Vector2i(int(data.q), int(data.r))
+		if data.has("owner"):
+			owners[k] = data.owner
+		if data.has("home"):
+			homes[k] = data.home
+		if data.has("cityId") and cities.has(k):
+			cities[k].merge(data, true)
+		canvas.queue_redraw()
+	elif kind == "march.update":
+		marches[data.id] = data
+		if data.status == "done":
+			marches.erase(data.id)
+		_march_list()
+
+func refresh() -> void:
+	if info == null:
+		return
+	info.text = "领地 %d/%d   赛季第 %d 天 · %s" % [G.player.lands.size(), int(G.effect("keep").landCap), int(G.season.get("day", 1)), G.season.get("phase", "")]
+	canvas.queue_redraw()
+
+func _march_list() -> void:
+	UI.clear(march_box)
+	for m in marches.values():
+		if m.playerId != G.player.id or m.status == "done":
+			continue
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UI.box(Color(0.09, 0.066, 0.05, 0.92), UI.EDGE, 1, 4, 10))
+		march_box.add_child(p)
+		var h := UI.row(p)
+		var what: String = {"occupy": "占领", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察"}[m.action]
+		if m.status == "stationed":
+			h.add_child(UI.label("%s队 驻守中" % m.teamId, 26))
+			UI.spacer(h)
+		else:
+			h.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "待发" if m.status == "waiting" else what]))
+		if m.status != "returning":
+			var b := UI.button("召回", func():
+				var d = await G.req("march.recall", {"marchId": m.id})
+				if d != null:
+					_on_push("march.update", d.march))
+			b.custom_minimum_size = Vector2(110, 64)
+			b.add_theme_font_size_override("font_size", 26)
+			h.add_child(b)
+
+func _input_map(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch = 0.0
+	elif e is InputEventScreenDrag:
+		_touches[e.index] = e.position
+		if _touches.size() == 2:
+			var v: Array = _touches.values()
+			var d: float = v[0].distance_to(v[1])
+			if _pinch > 0:
+				_zoom(d / _pinch)
+			_pinch = d
+			_moved = true
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			_zoom(1.08)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			_zoom(0.92)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_press = e.position
+				_moved = false
+			elif not _moved:
+				var h := at((e.position - size / 2) / zoom + cam)
+				if not tile(h).is_empty():
+					selected = h
+					canvas.queue_redraw()
+					_tile_panel()
+	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and _touches.size() < 2:
+		if e.position.distance_to(_press) > 16:
+			_moved = true
+		if _moved:
+			cam -= e.relative / zoom
+			var edge := pos(50, 99)
+			cam = cam.clamp(Vector2.ZERO, Vector2(S * sqrt(3.0) * 100, edge.y))
+			canvas.queue_redraw()
+
+func _zoom(f: float) -> void:
+	zoom = clampf(zoom * f, 0.55, 1.6)
+	canvas.queue_redraw()
+
+func relation(id) -> String:
+	if id == null or id == "":
+		return ""
+	if id == G.player.id:
+		return "mine"
+	var a = G.player.allianceId
+	if a != null and main.panels.members.has(id):
+		return "ally"
+	return "enemy"
+
+const REL := {"mine": Color("c79a4b"), "ally": Color("6f8f62"), "enemy": Color("a13a2e")}
+
+func _paint() -> void:
+	var half := size / 2 / zoom
+	var r0 := floori((cam.y - half.y) / (S * 1.5)) - 1
+	var r1 := ceili((cam.y + half.y) / (S * 1.5)) + 1
+	var font := UI.body_font
+	for r in range(maxi(r0, 0), mini(r1, 99) + 1):
+		var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
+		var c1 := ceili((cam.x + half.x) / (S * sqrt(3.0))) + 1
+		for c in range(maxi(c0, 0), mini(c1, 99) + 1):
+			var h := Vector2i(c - floori(r / 2.0), r)
+			var t := tile(h)
+			var o := _screen(pos(h.x, h.y))
+			var pts := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			for v in _hex:
+				pts.append(o + v * zoom * 0.985)
+				uvs.append(Vector2(0.5, 0.5) + (v / S) * 0.22 + Vector2(((h.x * 7 + r * 3) % 5 - 2) * 0.13, ((h.x * 3 + r * 5) % 5 - 2) * 0.13))
+			var tx: Texture2D = _textures[t.terrain]
+			var shade := 0.86 + 0.14 * float((h.x * 13 + r * 7) % 5 + 4) / 8.0
+			if tx != null:
+				canvas.draw_colored_polygon(pts, Color(shade, shade, shade), uvs, tx)
+			else:
+				canvas.draw_colored_polygon(pts, COLORS[t.terrain] * Color(shade, shade, shade))
+			var rel := relation(homes.get(h) if homes.get(h) != null else owners.get(h))
+			if rel != "":
+				var tint: Color = REL[rel]
+				tint.a = 0.3
+				canvas.draw_colored_polygon(pts, tint)
+				pts.append(pts[0])
+				canvas.draw_polyline(pts, REL[rel], 4 * zoom)
+			if homes.get(h) != null:
+				_icon(o, "主城", REL[rel])
+			elif t.cityId != null:
+				var ct: Dictionary = cities.get(h, {})
+				var ours: bool = ct.get("allianceId") != null and ct.get("allianceId") == G.player.allianceId
+				_icon(o, _city(t.cityId).name, REL["ally"] if ours else REL["enemy"] if ct.get("allianceId") != null else Color("d8c49a"))
+			elif int(t.level) > 0 and zoom > 0.6:
+				var text := "%s%d" % [RES.get(t.resource, ""), int(t.level)]
+				var fs := int(27 * zoom)
+				var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				canvas.draw_string_outline(font, o + Vector2(-w / 2, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.7))
+				canvas.draw_string(font, o + Vector2(-w / 2, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e6d8bb"))
+	if selected.x != -999:
+		var s := PackedVector2Array()
+		for v in _hex:
+			s.append(_screen(pos(selected.x, selected.y)) + v * zoom)
+		s.append(s[0])
+		canvas.draw_polyline(s, Color("f2e3bd"), 5)
+	for m in marches.values():
+		if m.status in ["stationed", "waiting", "done"]:
+			continue
+		var a := _screen(pos(m.from.q, m.from.r))
+		var b := _screen(pos(m.to.q, m.to.r))
+		if m.status == "returning":
+			var x := a
+			a = b
+			b = x
+		var rel2 := relation(m.playerId)
+		canvas.draw_dashed_line(a, b, REL[rel2], 5, 18)
+		var k := clampf((G.now() - m.start) / maxf(m.end - m.start, 1), 0, 1)
+		var p := a.lerp(b, k)
+		canvas.draw_circle(p, 17 * zoom, Color("17110d"))
+		canvas.draw_circle(p, 12 * zoom, REL[rel2])
+
+func _icon(o: Vector2, text: String, color: Color) -> void:
+	var z := zoom
+	canvas.draw_rect(Rect2(o + Vector2(-30, -26) * z, Vector2(60, 34) * z), Color("2b2019"))
+	canvas.draw_colored_polygon(PackedVector2Array([o + Vector2(-42, -24) * z, o + Vector2(0, -52) * z, o + Vector2(42, -24) * z]), color.darkened(0.2))
+	canvas.draw_rect(Rect2(o + Vector2(-9, -12) * z, Vector2(18, 20) * z), color)
+	var fs := int(26 * z)
+	var w := UI.body_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	canvas.draw_string_outline(UI.body_font, o + Vector2(-w / 2, 38 * z), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.8))
+	canvas.draw_string(UI.body_font, o + Vector2(-w / 2, 38 * z), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.3))
+
+func _city(id: String) -> Dictionary:
+	for c in G.cfg.map.cities:
+		if c.id == id:
+			return c
+	return {}
+
+func _adjacent(h: Vector2i) -> bool:
+	for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
+		var n: Vector2i = h + d
+		if relation(owners.get(n)) in ["mine", "ally"] or relation(homes.get(n)) in ["mine", "ally"]:
+			return true
+		var c: Dictionary = cities.get(n, {})
+		if c.get("allianceId") != null and c.allianceId == G.player.allianceId:
+			return true
+	return false
+
+func _find_land() -> void:
+	var best := Vector2i(-999, 0)
+	var score := 999
+	for h in owners:
+		var t := tile(h)
+		if int(t.get("level", 0)) > 0 and owners[h] == null and homes.get(h) == null and t.terrain != "mountain" and _adjacent(h):
+			if int(t.level) < score:
+				score = int(t.level)
+				best = h
+	if score == 999:
+		UI.toast("附近没有可占领的空地")
+		return
+	selected = best
+	_center({"q": best.x, "r": best.y})
+	_tile_panel()
+
+func _tile_panel() -> void:
+	var h := selected
+	var t := tile(h)
+	var terrain := ""
+	for x in G.cfg.map.terrain:
+		if x.id == t.terrain:
+			terrain = x.name
+	var region := ""
+	for x in G.cfg.map.regions:
+		if int(x.id) == int(t.region):
+			region = x.name
+	var city := _city(t.cityId) if t.cityId != null else {}
+	var heading: String = city.name if not city.is_empty() else "%s · %s" % [region, terrain]
+	UI.modal(heading, func(b):
+		b.add_child(UI.label("坐标（%d，%d）  %s州" % [h.x, h.y, region], 28, UI.DIM))
+		var owner = homes.get(h) if homes.get(h) != null else owners.get(h)
+		var rel := relation(owner)
+		if rel != "":
+			b.add_child(UI.label({"mine": "归属：我方", "ally": "归属：盟友", "enemy": "归属：其他城主"}[rel], 32, REL[rel].lightened(0.2)))
+		var here := {"q": h.x, "r": h.y}
+		if t.terrain == "mountain":
+			b.add_child(UI.label("山势险绝，部队无法通行。", 30, UI.DIM))
+			return
+		if not city.is_empty():
+			var st: Dictionary = cities.get(h, {})
+			b.add_child(UI.label("%d 档城池，城防 %s / %s" % [int(city.tier), UI.num(st.get("hp", city.hp)), UI.num(city.hp)], 30))
+			b.add_child(UI.label("攻占后全盟产出与战力提升。需由同盟官员发起集结，至少两名成员参加。", 28, UI.DIM, true))
+			_guard(b, city.enemy)
+			b.add_child(UI.button("发起集结", func(): main.panels.pick_team("集结 · " + city.name, func(id):
+				if await G.refill(id) and await G.req("rally.create", here.merged({"teamId": id})) != null:
+					UI.close_all()
+					UI.toast("集结令已发出，请盟友在同盟界面加入")), true, G.player.allianceId != null))
+			b.add_child(UI.button("侦察", func(): _march(here, "scout")))
+			return
+		if homes.get(h) != null:
+			if rel == "enemy":
+				b.add_child(UI.button("攻城", func(): _march(here, "siege"), true))
+				b.add_child(UI.button("侦察", func(): _march(here, "scout")))
+			else:
+				b.add_child(UI.button("驻守", func(): _march(here, "garrison")))
+			return
+		if int(t.level) > 0:
+			var g: Dictionary = G.cfg.map.guards[int(t.level) - 1]
+			b.add_child(UI.label("%d 级%s地，每小时产出 %d" % [int(t.level), UI.nm(t.resource), int(g.hourly)], 32))
+			if rel == "":
+				_guard(b, g.enemy)
+				var adj := _adjacent(h)
+				if not adj:
+					b.add_child(UI.label("只能占领与己方或盟友领地相连的地块。", 28, Color("d2705c"), true))
+				b.add_child(UI.button("占领", func(): _march(here, "occupy"), true, adj))
+		if rel == "mine":
+			b.add_child(UI.button("扫荡游骑", func(): _march(here, "sweep"), true))
+			b.add_child(UI.button("驻守", func(): _march(here, "garrison")))
+			b.add_child(UI.button("放弃领地", func():
+				if await G.req("map.abandon", here) != null:
+					UI.close_all()))
+		elif rel == "ally":
+			b.add_child(UI.button("协防驻守", func(): _march(here, "garrison"), true))
+		b.add_child(UI.button("侦察", func(): _march(here, "scout"))), 0.56)
+
+func _guard(b: Node, e: Dictionary) -> void:
+	var r := UI.row(b)
+	for id in e.heroIds:
+		r.add_child(UI.face(id, Vector2(116, 130)))
+	r.add_child(UI.label("守军 %d 级\n兵力 %d" % [int(e.level), int(e.troops[0] + e.troops[1] + e.troops[2])], 28, UI.DIM))
+
+func _march(here: Dictionary, action: String) -> void:
+	main.panels.pick_team("选择队伍", func(id):
+		if not await G.refill(id):
+			return
+		var d = await G.req("march.start", here.merged({"teamId": id, "action": action}))
+		if d != null:
+			UI.close_all()
+			marches[d.march.id] = d.march
+			_march_list())
