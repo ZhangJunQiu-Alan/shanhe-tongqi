@@ -471,14 +471,14 @@ func _level(o: Vector2, t: Dictionary) -> void:
 	canvas.draw_string_outline(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.06, 0.04, 0.03, alpha * 0.8))
 	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, alpha))
 
-func _plaque(o: Vector2, text: String, color: Color) -> void:
+func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = canvas) -> void:
 	text = Lang.say(text)
 	var fs := int(28 * zoom)
 	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(o + Vector2(-w / 2 - 16 * zoom, -28 * zoom), Vector2(w + 32 * zoom, 40 * zoom))
-	canvas.draw_rect(r, Color(0.09, 0.06, 0.045, 0.92))
-	canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 3 * zoom)), color)
-	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, 2 * zoom), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.45))
+	on.draw_rect(r, Color(0.09, 0.06, 0.045, 0.92))
+	on.draw_rect(Rect2(r.position, Vector2(r.size.x, 3 * zoom)), color)
+	on.draw_string(UI.title_font, o + Vector2(-w / 2, 2 * zoom), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.45))
 
 func _peak(o: Vector2, h: Vector2i) -> void:
 	for i in 3:
@@ -541,7 +541,23 @@ func _unit_art(m: Dictionary) -> String:
 		return {"spear": "foot", "shield": "foot", "bow": "archers", "horse": "cavalry"}.get(G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).troop, "foot")
 	return "foot"
 
+## 军令落在图上：插旗为号，盟友一眼可见。
+func _orders() -> void:
+	var g: Dictionary = main.panels.guild.info
+	if g.is_empty() or G.player.allianceId == null:
+		return
+	for x in g.alliance.orders:
+		if float(x.until) < G.now():
+			continue
+		var o := _screen(pos(x.q, x.r))
+		if not Rect2(-120, -120, size.x + 240, size.y + 240).has_point(o):
+			continue
+		var lift := sin(Time.get_ticks_msec() * 0.003) * 6 * zoom
+		_put("b_banner", o + Vector2(0, -20 * zoom + lift), S * 1.1)
+		_plaque(o + Vector2(0, -92 * zoom + lift), G.find(G.cfg.war.orders, x.type).name, Color("e6b25a"), over)
+
 func _paint_over() -> void:
+	_orders()
 	var now := Time.get_ticks_msec()
 	for m in marches.values():
 		if m.status == "done":

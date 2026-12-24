@@ -469,6 +469,7 @@ func _on_push(kind: String, data) -> void:
 		Sfx.buzz(60)
 		UI.toast("烽燧示警：%s的军队正逼近（%d，%d）" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], int(data.march.to.q), int(data.march.to.r)])
 	elif kind == "order":
+		panels.guild._load()
 		UI.toast("新军令：%s（%d，%d）" % [G.find(G.cfg.war.orders, data.order.type).name, int(data.order.q), int(data.order.r)])
 	elif kind == "chronicle":
 		UI.toast(data.text)
