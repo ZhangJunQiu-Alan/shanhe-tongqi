@@ -6,3 +6,8 @@ if grep -lq "mipmaps/generate=false" art/{masks,map,icons,heroes,battle,gear,tec
   sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/{masks,map,icons,heroes,battle,gear,techs,troops,orn,posters}/*.import
   godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
 fi
+# 照片类原图本就是 JPEG，按有损存放，免得安装包虚胖
+if grep -q "compress/mode=0" art/{heroes,posters,scenes}/*.jpg.import; then
+  sed -i '' 's/compress\/mode=0/compress\/mode=1/; s/compress\/lossy_quality=.*/compress\/lossy_quality=0.92/' art/{heroes,posters,scenes}/*.jpg.import
+  godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
+fi
