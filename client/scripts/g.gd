@@ -150,6 +150,8 @@ func login(address: String) -> String:
 		return "登录通道没有打开，请重试"
 	var f := ConfigFile.new()
 	f.load(SAVE)
+	if OS.is_debug_build() and "--fresh" in OS.get_cmdline_user_args():
+		f.clear()
 	var device: String = f.get_value("account", "device", "")
 	if device == "":
 		device = Crypto.new().generate_random_bytes(16).hex_encode()

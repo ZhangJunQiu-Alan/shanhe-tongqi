@@ -8,6 +8,9 @@ const SPOTS := {
 	"hall": Vector2(0.7, 0.366), "drill": Vector2(0.24, 0.432), "forge": Vector2(0.84, 0.44),
 	"houses": Vector2(0.2, 0.545), "clinic": Vector2(0.73, 0.52), "embassy": Vector2(0.78, 0.605),
 	"wall": Vector2(0.42, 0.7), "forest": Vector2(0.14, 0.775), "farm": Vector2(0.68, 0.79)}
+var mat: ShaderMaterial
+var tiers := {}
+var works := {}
 var pan := -1.0
 var _goal := 0.0
 var _speed := 0.0
@@ -15,7 +18,50 @@ var _drag := false
 var plates := {}
 var queue_box: VBoxContainer
 
+## 建筑年景：0 草创，1 成城，2 鼎盛。
+static func look(level: int) -> int:
+	return 0 if level < 3 else 1 if level < 10 else 2
+
+## 按各建筑等级生成低分辨率分区图，由着色器在三幅城池画之间混合。
+func _look() -> void:
+	var now := {}
+	for id in SPOTS:
+		now[id] = look(int(G.player.buildings[id])) * 0.5
+	if now == tiers:
+		return
+	var old: Dictionary = tiers if tiers.size() else now
+	var im := Image.create_empty(48, 72, false, Image.FORMAT_RGB8)
+	for y in 72:
+		for x in 48:
+			var p := Vector2((x + 0.5) / 48, (y + 0.5) / 72)
+			var w := 0.0
+			var a := 0.0
+			var b := 0.0
+			for id in SPOTS:
+				# 木牌挂在屋檐下，建筑主体在其上方
+				var d: Vector2 = (p - SPOTS[id] + Vector2(0, 0.035)) * Vector2(1, 1.5)
+				var k := exp(-d.length_squared() * 110) + 0.000001
+				w += k
+				a += k * old[id]
+				b += k * now[id]
+			im.set_pixel(x, y, Color(a / w, b / w, 0))
+	mat.set_shader_parameter("mask", ImageTexture.create_from_image(im))
+	if tiers.size():
+		mat.set_shader_parameter("t", 0.0)
+		create_tween().tween_property(mat, "shader_parameter/t", 1.0, 1.6).set_delay(0.5)
+		for id in now:
+			if now[id] != tiers[id] and plates.has(id):
+				UI.sparks(plates[id].global_position + plates[id].size / 2, Color("e0a552"), 60)
+	else:
+		mat.set_shader_parameter("t", 1.0)
+	tiers = now
+
 func setup() -> void:
+	mat = ShaderMaterial.new()
+	mat.shader = preload("res://shaders/city.gdshader")
+	mat.set_shader_parameter("low", UI.tex("res://art/scenes/city_low.jpg"))
+	mat.set_shader_parameter("high", UI.tex("res://art/scenes/city_high.jpg"))
+	main.bg.material = mat
 	mouse_filter = MOUSE_FILTER_PASS
 	for id in SPOTS:
 		var b := UI.button("", func(): main.panels.building(id))
@@ -25,6 +71,12 @@ func setup() -> void:
 		add_child(b)
 		move_child(b, 0)
 		plates[id] = b
+		var w := UI.picture("res://art/map/scaffold.png", Vector2(230, 200))
+		w.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		w.visible = false
+		add_child(w)
+		move_child(w, 0)
+		works[id] = w
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	queue_box.custom_minimum_size.x = 400
@@ -56,6 +108,8 @@ func step(delta: float) -> void:
 	pan = lerpf(pan, _goal, minf(delta * 14, 1))
 	for id in plates:
 		var b: Button = plates[id]
+		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
+		works[id].position = spot - Vector2(115, 225)
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
 
 func _guide() -> String:
@@ -81,7 +135,9 @@ func refresh() -> void:
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		p.add_child(UI.countdown(j.start, j.end, nm + "  "))
 		queue_box.add_child(p)
+	_look()
 	for id in plates:
+		works[id].visible = working.has(id)
 		var c := G.get_cfg("buildings", id)
 		var lv := int(G.player.buildings[id])
 		var b: Button = plates[id]

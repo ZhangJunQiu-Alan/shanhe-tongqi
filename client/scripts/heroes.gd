@@ -33,6 +33,8 @@ func _grid(ids: Array, own: bool) -> void:
 	g.columns = 3 if own else 4
 	list.add_child(g)
 	for id in ids:
+		if own and g.get_child_count() == 1:
+			g.get_child(0).add_to_group("g_hero")
 		g.add_child(hero_tile(id, func(): main.panels.hero(id), Vector2(326, 470) if own else Vector2(240, 346)))
 
 static func hero_tile(id: String, action: Callable, size := Vector2(326, 470)) -> Control:

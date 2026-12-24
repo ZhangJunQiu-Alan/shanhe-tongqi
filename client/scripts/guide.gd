@@ -1,0 +1,177 @@
+extends Control
+## 情境引导：荀彧随任务出言，聚光落在下一步该点的控件上。只提示、不拦操作。
+
+# 任务 → 荀彧的话。只有写在这里的任务才有引导。
+const LINES := {
+	"q1-1": "主公初至，仓廪尚空。农官已在田头候着，先把城中物资收进来吧。",
+	"q1-2": "城是立身之本。主城每高一级，诸般营造才有余地。",
+	"q1-3": "独木难支。招贤馆外已有人递了名帖，主公不妨见一见。",
+	"q1-4": "有将还须成队。三人各司其职，胜过一人独勇。",
+	"q1-5": "兵马未动，粮草先行。农田该修整了。",
+	"q2-1": "营造处处用木，林场不可荒着。",
+	"q2-2": "渡口有流寇出没。敌少我多，正好试一试锋刃。",
+	"q2-3": "此战所得阅历，可用来磨砺武将。",
+	"q2-4": "库房将满，再收的物资便要白白霉坏。",
+	"q3-3": "渡口还剩几处营寨。若战不利，先看兵种克制，再议增兵。",
+	"q3-4": "四方渐知此处有城。墙，要赶在客人之前修好。",
+	"q4-2": "兵营既成，可以募兵了。伤亡之后，也从这里补员。",
+	"q4-3": "书院藏书已理出头绪，择一卷研习，长远受用。",
+	"q5-1": "城门可以开了。门外，便是天下。",
+	"q5-2": "未知虚实，不可轻动。先遣斥候一探。",
+	"q5-3": "取地当由近及远，挑守军最弱的一块下手。",
+	"q5-4": "铁匠铺炉火正旺，为将士添一件趁手的兵器。",
+	"q6-1": "孤城难守。寻一处同盟，彼此照应。"}
+const PATHS := {
+	"draw": ["reveal", "draw", "quest"],
+	"team": ["save", "auto", "team", "quest"],
+	"stage": ["back", "march", "fight", "save", "auto", "team", "stage", "quest"],
+	"level": ["level", "hero", "quest"],
+	"train": ["train", "quest"], "research": ["tech", "quest"], "forgeCount": ["forge", "quest"],
+	"scout": ["march", "scout", "find", "quest"], "occupy": ["march", "occupy", "find", "quest"]}
+var main
+var shade: ColorRect
+var talk: PanelContainer
+var line: Label
+var target: Control
+var said := ""
+var speaking := false
+var _rect := Rect2()
+var _wait := 0.0
+var _calm := 0.0
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	z_index = 75
+	shade = ColorRect.new()
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	shade.show_behind_parent = true
+	shade.material = ShaderMaterial.new()
+	shade.material.shader = preload("res://shaders/spot.gdshader")
+	shade.material.set_shader_parameter("dark", 0.0)
+	add_child(shade)
+	talk = PanelContainer.new()
+	talk.add_theme_stylebox_override("panel", UI.skin("silk", 36))
+	talk.mouse_filter = MOUSE_FILTER_IGNORE
+	talk.anchor_left = 0.03
+	talk.anchor_right = 0.97
+	talk.visible = false
+	add_child(talk)
+	var r := UI.row(talk, 26)
+	r.add_child(UI.hero_card("h11", Vector2(190, 268)))
+	var v := UI.col(r, 10)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	line = UI.label("", 34, Color("2e2118"), true)
+	v.add_child(line)
+	v.add_child(UI.label("轻触任意处继续", 24, Color("8a7352")))
+
+func _input(e: InputEvent) -> void:
+	if speaking and _wait > 0.5 and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
+		_hush()
+
+func _hush() -> void:
+	speaking = false
+	var t := create_tween().set_parallel()
+	t.tween_property(talk, "modulate:a", 0.0, 0.18)
+	t.tween_property(shade.material, "shader_parameter/dark", 0.0, 0.25)
+	t.chain().tween_callback(func(): talk.visible = speaking)
+
+func _speak(id: String) -> void:
+	said = id
+	speaking = true
+	_wait = 0.0
+	line.text = LINES[id]
+	line.visible_ratio = 0
+	talk.visible = true
+	talk.modulate.a = 0
+	var low := _rect.get_center().y > size.y * 0.5
+	talk.anchor_top = 0.2 if low else 0.62
+	talk.anchor_bottom = talk.anchor_top
+	Sfx.play("page")
+	var t := create_tween().set_parallel()
+	t.tween_property(talk, "modulate:a", 1.0, 0.25)
+	t.tween_property(line, "visible_ratio", 1.0, LINES[id].length() * 0.035)
+	t.tween_property(shade.material, "shader_parameter/dark", 0.62, 0.3)
+
+## 当前最上层；只有它里面的控件才点得到。
+func _layer() -> Node:
+	var top: Node = null
+	for c in main.get_children():
+		if c != self and c is Control and c.visible and (c.get("results") != null or c.get("skipping") != null):
+			top = c
+	return top if top != null else UI._modals.back() if UI.has_modal() else null
+
+func _find() -> Control:
+	var q := G.quest()
+	if q.is_empty() or not LINES.has(q.id) or not Sfx.guide or main.current == "":
+		return null
+	var done: bool = G.quest_value(q) >= int(q.target)
+	var keys: Array = ["ok"]
+	if done:
+		keys += ["reveal", "back", "quest"]
+	elif G.player.buildings.has(q.metric):
+		for j in G.player.queues:
+			if j.kind == "build" and j.target == q.metric:
+				return null
+		keys += ["upgrade", "quest"]
+	else:
+		for j in G.player.queues:
+			if j.kind == q.metric:
+				return null
+		if main.current == "world" and main.screen != null and main.screen.get("marches") != null:
+			for m in main.screen.marches.values():
+				if m.playerId == G.player.id and m.action == q.metric and m.status == "outbound":
+					return null
+		keys += PATHS.get(q.metric, ["quest"])
+	if done:
+		keys.append("close")
+	var layer := _layer()
+	for k in keys:
+		for n in get_tree().get_nodes_in_group("g_" + k):
+			if n.is_visible_in_tree() and not n.is_queued_for_deletion() and not (n is BaseButton and n.disabled) and (layer == null or layer.is_ancestor_of(n)):
+				return n
+	return null
+
+func _process(delta: float) -> void:
+	_wait += delta
+	var was := target
+	target = _find()
+	if target == null:
+		if speaking:
+			_hush()
+		_rect = Rect2()
+		queue_redraw()
+		return
+	var goal := target.get_global_rect().grow(14)
+	_rect = goal if was == null or _rect.size == Vector2.ZERO else Rect2(_rect.position.lerp(goal.position, minf(delta * 16, 1)), _rect.size.lerp(goal.size, minf(delta * 16, 1)))
+	shade.material.set_shader_parameter("hole", Vector4(_rect.position.x, _rect.position.y, _rect.size.x, _rect.size.y))
+	shade.material.set_shader_parameter("screen", size)
+	var q := G.quest()
+	# 等奖励飞完、弹窗收起再开口
+	_calm = _calm + delta if said != q.id and _layer() == null and not UI.has_modal() else 0.0
+	if _calm > 1.7:
+		_calm = 0.0
+		_speak(q.id)
+	queue_redraw()
+
+func _draw() -> void:
+	if target == null:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var r := _rect.grow(6 + sin(t * 4.5) * 6)
+	var c := Color("f0c878")
+	var l := minf(38, r.size.y * 0.4)
+	for i in 4:
+		var x := Vector2(r.position.x if i % 2 == 0 else r.end.x, r.position.y if i < 2 else r.end.y)
+		var dx := Vector2(l if i % 2 == 0 else -l, 0)
+		var dy := Vector2(0, l if i < 2 else -l)
+		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), Color(0.06, 0.04, 0.03, 0.8), 13)
+		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), c, 7)
+	# 朱砂箭簇
+	var up := _rect.position.y > 190
+	var tip := Vector2(r.get_center().x, (r.position.y - 16) if up else (r.end.y + 16))
+	tip.y += (-1 if up else 1) * absf(sin(t * 3.2)) * 22
+	var s := -1.0 if up else 1.0
+	for k in [[1.25, Color(0.06, 0.04, 0.03, 0.85)], [1.0, Color("c23a26")]]:
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(30, 40 * s) * k[0], tip + Vector2(0, 28 * s) * k[0], tip + Vector2(-30, 40 * s) * k[0]]), k[1])

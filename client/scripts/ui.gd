@@ -96,6 +96,9 @@ func title(text: String, size := 44, color := TEXT) -> Label:
 	l.add_theme_font_override("font", title_font)
 	return l
 
+## 按钮文字对应的引导标记，见 guide.gd。
+const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研习": "tech", "锻造": "forge", "今日免费": "draw", "再访一人": "draw", "收入麾下": "reveal", "升级": "level", "占领": "occupy", "侦察": "scout", "寻地": "find", "返回": "back", "知道了": "ok", "关闭": "close"}
+
 func button(text: String, action: Callable, primary := false, enabled := true) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -106,6 +109,9 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 		b.add_theme_stylebox_override("hover", skin("red"))
 		b.add_theme_stylebox_override("pressed", skin("red_down"))
 		b.add_theme_font_override("font", title_font)
+	for k in GUIDE:
+		if text.contains(k):
+			b.add_to_group("g_" + GUIDE[k])
 	juice(b)
 	b.pressed.connect(func():
 		if b.has_meta("busy"):

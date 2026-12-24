@@ -4,7 +4,7 @@ from PIL import Image
 R=Path(__file__).parent; C=R.parent/'client/art'
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
 for f in (R/'scenes').glob('*.png'):
-    if f.stem not in('terrain','buildings','icons','mapobj','appicon'):
+    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
@@ -23,6 +23,15 @@ def seamless(name,ids,s=384,pad=96):
         save(Image.fromarray(e.clip(0,255).astype('uint8')),C/'terrain'/f'{n}.jpg',90)
 seamless('terrain',['plain','forest','mountain','river','farm','quarry'])
 
+def city_looks():
+    """城池旧貌/盛貌；专画的图未就绪时由现有城池画调色代替。"""
+    from PIL import ImageEnhance as E
+    base=Image.open(R/'scenes/city.png').convert('RGB')
+    for n,sat,lum in (('city_low',.42,.66),('city_high',1.3,1.2)):
+        if not (R/'scenes'/f'{n}.png').exists():
+            im=E.Brightness(E.Color(base).enhance(sat)).enhance(lum); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{n}.jpg')
+city_looks()
+
 def keyed(name,ids,out,size):
     """绿幕素材抠图：去绿、去溢色、按内容裁边。"""
     import numpy as np
@@ -38,6 +47,7 @@ def keyed(name,ids,out,size):
         o=o.crop(b); o.thumbnail((size,size),Image.LANCZOS); p=C/out/f'{n}.png'; p.parent.mkdir(parents=True,exist_ok=True); o.save(p)
 keyed('icons',['food','wood','stone','iron','coin','tokens','shards','manual','xp','ore','elixir','speedups','spear','shield','bow','horse'],'icons',128)
 keyed('mapobj',['mountain0','mountain1','mountain2','mountain3','forest0','forest1','forest2','forest3','city1','city2','city3','pass','food','wood','stone','iron'],'map',300)
+keyed('troops',['foot','cavalry','archers','rider','tower','ram','catapult','cart','camp','post','scaffold','works','smoke','fire','flag','broken'],'map',300)
 f=R/'scenes/appicon.png'
 if f.exists(): (C/'icon').mkdir(exist_ok=True); Image.open(f).convert('RGB').resize((192,192),Image.LANCZOS).save(C/'icon/192.png')
 def boot():

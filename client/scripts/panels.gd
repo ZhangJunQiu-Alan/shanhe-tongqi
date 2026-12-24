@@ -31,7 +31,8 @@ func chapter(q: Dictionary) -> void:
 ## 建筑小景：取自城池画的对应位置，与城内所见一致。
 func _view(id: String) -> TextureRect:
 	var t := AtlasTexture.new()
-	t.atlas = UI.tex("res://art/scenes/city.jpg")
+	var look: int = preload("res://scripts/city.gd").look(int(G.player.buildings[id]))
+	t.atlas = UI.tex("res://art/scenes/%s.jpg" % ["city_low", "city", "city_high"][look])
 	var full := t.atlas.get_size()
 	var s := Vector2(290, 290)
 	var at: Vector2 = preload("res://scripts/city.gd").SPOTS[id] * full - Vector2(s.x / 2, s.y * 0.62)
@@ -52,6 +53,8 @@ func building(id: String) -> void:
 		var v := UI.col(h)
 		v.add_child(UI.label("%d 级" % lv, 40, UI.BRONZE))
 		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
+		if lv < 10:
+			v.add_child(UI.label("%d 级时焕然一新" % (3 if lv < 3 else 10), 26, UI.BRONZE))
 		var now_e: Dictionary = c.levels[lv - 1].effect
 		var open := {"hall": func(): main.go("recruit"), "barracks": barracks, "academy": academy, "forge": forge, "clinic": barracks, "embassy": alliance, "drill": func():
 			await main.go("heroes")
@@ -741,7 +744,17 @@ func more() -> void:
 			Sfx.save()
 			Sfx.buzz(25)
 			show_h.call())
-		b.add_child(hb)
+		var gb := UI.button("", func(): pass)
+		var show_g := func(): gb.text = "军师指引：开" if Sfx.guide else "军师指引：关"
+		show_g.call()
+		gb.pressed.connect(func():
+			Sfx.guide = not Sfx.guide
+			Sfx.save()
+			show_g.call())
+		var two := UI.row(b)
+		for x in [hb, gb]:
+			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			two.add_child(x)
 		if float(s.timeScale) > 1:
 			b.add_child(UI.title("试玩工具（仅测试服有效）", 36))
 			b.add_child(UI.label("当前时间流速 %d 倍" % int(s.timeScale), 28, UI.DIM))

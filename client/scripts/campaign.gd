@@ -54,6 +54,8 @@ func refresh() -> void:
 		b.position = ROAD[n] * route.size - b.size / 2
 		b.position.x = clampf(b.position.x, 0, route.size.x - b.size.x)
 		b.pressed.connect(func(): _stage(i, open))
+		if open and stars == 0:
+			b.add_to_group("g_stage")
 		route.add_child(b)
 		var v := VBoxContainer.new()
 		v.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 14)

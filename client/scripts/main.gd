@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 	var a := Input.get_accelerometer()
 	_sway = _sway.lerp(Vector2(clampf(a.x, -4, 4), 0) * 5.0, delta * 3)
 	var t := Time.get_ticks_msec() / 1000.0
-	if current == "city" and screen != null:
+	if current == "city" and screen != null and screen.has_method("step"):
 		var h := maxf(size.y, size.x * 1.5)
 		bg.size = Vector2(h / 1.5, h)
 		bg.scale = Vector2.ONE
@@ -146,7 +146,7 @@ func _login() -> void:
 			if a.begins_with("--host="):
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
-				var d = load("res://dev/drive.gd").new()
+				var d = load("res://dev/%s.gd" % ("follow" if "--follow" in OS.get_cmdline_user_args() else "drive")).new()
 				d.main = self
 				d.out = a.trim_prefix("--drive=")
 				add_child(d)
@@ -238,6 +238,9 @@ func _build() -> void:
 		if G.online:
 			G.sync())
 	go("city")
+	var guide = preload("res://scripts/guide.gd").new()
+	guide.main = self
+	add_child(guide)
 	_refresh()
 
 func go(tab: String) -> void:
@@ -259,6 +262,7 @@ func go(tab: String) -> void:
 	Sfx.music("bgm_world" if tab in ["world", "campaign"] else "bgm_city")
 	if screen != null:
 		screen.queue_free()
+	bg.material = null
 	screen = load("res://scripts/%s.gd" % tab).new()
 	screen.main = self
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -366,11 +370,14 @@ func _quest() -> void:
 		else:
 			goto_quest(q), true)
 	b.custom_minimum_size.x = 190
+	b.add_to_group("g_quest")
 	h.add_child(b)
 	if int(q.chapter) != seen_chapter:
 		seen_chapter = int(q.chapter)
 		if q.id.ends_with("-1") and not done and not UI.has_modal():
-			panels.chapter.call_deferred(q)
+			get_tree().create_timer(0.1 if seen_chapter == 1 else 1.7).timeout.connect(func():
+				if G.quest().get("id", "") == q.id and not UI.has_modal():
+					panels.chapter(q))
 
 func goto_quest(q: Dictionary) -> void:
 	var m: String = q.metric

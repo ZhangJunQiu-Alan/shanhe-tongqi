@@ -38,6 +38,7 @@ func _ready() -> void:
 		await wait(0.2)
 	await wait(1.0)
 	await shot("开场")
+	Sfx.guide = "--guide" in OS.get_cmdline_user_args()
 	UI.close_all()
 	await shot("城池")
 	await main.goto_quest(G.quest())
