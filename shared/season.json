@@ -40,7 +40,41 @@
       "name": "合刃齐攻",
       "bonus": 4,
       "maxLevel": 10
+    },
+    {
+      "id": "march",
+      "name": "轻车熟路",
+      "bonus": 4,
+      "maxLevel": 10
+    },
+    {
+      "id": "siege",
+      "name": "百工攻城",
+      "bonus": 4,
+      "maxLevel": 10
     }
   ],
-  "cityBonus": 3
+  "cityBonus": 3,
+  "places": [
+    {
+      "rank": 1,
+      "tokens": 60
+    },
+    {
+      "rank": 2,
+      "tokens": 45
+    },
+    {
+      "rank": 3,
+      "tokens": 35
+    },
+    {
+      "rank": 10,
+      "tokens": 20
+    },
+    {
+      "rank": 1000,
+      "tokens": 8
+    }
+  ]
 }

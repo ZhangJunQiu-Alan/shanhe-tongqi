@@ -24,5 +24,9 @@
   "cultivationCap": 100,
   "donation": 300,
   "helpSeconds": 60,
-  "helpLimit": 10
+  "helpLimit": 10,
+  "chainBonus": 15,
+  "breakAt": 75,
+  "breakLoss": 15,
+  "talentEvery": 5
 }

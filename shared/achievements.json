@@ -198,5 +198,855 @@
       "tokens": 4,
       "shards": 30
     }
+  },
+  {
+    "id": "a21",
+    "name": "旧史新读·一",
+    "metric": "legend",
+    "target": 1,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a22",
+    "name": "旧史新读·二",
+    "metric": "legend",
+    "target": 6,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a23",
+    "name": "旧史新读·三",
+    "metric": "legend",
+    "target": 12,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a24",
+    "name": "旧史新读·四",
+    "metric": "legend",
+    "target": 18,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a25",
+    "name": "旧史新读·五",
+    "metric": "legend",
+    "target": 24,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a26",
+    "name": "高台百尺·一",
+    "metric": "tower",
+    "target": 5,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a27",
+    "name": "高台百尺·二",
+    "metric": "tower",
+    "target": 20,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a28",
+    "name": "高台百尺·三",
+    "metric": "tower",
+    "target": 45,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a29",
+    "name": "高台百尺·四",
+    "metric": "tower",
+    "target": 70,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a30",
+    "name": "高台百尺·五",
+    "metric": "tower",
+    "target": 100,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a31",
+    "name": "擂上春秋·一",
+    "metric": "arena",
+    "target": 5,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a32",
+    "name": "擂上春秋·二",
+    "metric": "arena",
+    "target": 30,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a33",
+    "name": "擂上春秋·三",
+    "metric": "arena",
+    "target": 100,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a34",
+    "name": "擂上春秋·四",
+    "metric": "arena",
+    "target": 250,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a35",
+    "name": "擂上春秋·五",
+    "metric": "arena",
+    "target": 500,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a36",
+    "name": "荡寇·一",
+    "metric": "camp",
+    "target": 5,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a37",
+    "name": "荡寇·二",
+    "metric": "camp",
+    "target": 30,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a38",
+    "name": "荡寇·三",
+    "metric": "camp",
+    "target": 100,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a39",
+    "name": "荡寇·四",
+    "metric": "camp",
+    "target": 250,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a40",
+    "name": "荡寇·五",
+    "metric": "camp",
+    "target": 600,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a41",
+    "name": "千锤·一",
+    "metric": "enhance",
+    "target": 5,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a42",
+    "name": "千锤·二",
+    "metric": "enhance",
+    "target": 30,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a43",
+    "name": "千锤·三",
+    "metric": "enhance",
+    "target": 100,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a44",
+    "name": "千锤·四",
+    "metric": "enhance",
+    "target": 250,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a45",
+    "name": "千锤·五",
+    "metric": "enhance",
+    "target": 500,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a46",
+    "name": "易筋·一",
+    "metric": "reforge",
+    "target": 1,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a47",
+    "name": "易筋·二",
+    "metric": "reforge",
+    "target": 10,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a48",
+    "name": "易筋·三",
+    "metric": "reforge",
+    "target": 30,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a49",
+    "name": "易筋·四",
+    "metric": "reforge",
+    "target": 80,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a50",
+    "name": "易筋·五",
+    "metric": "reforge",
+    "target": 200,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a51",
+    "name": "令行禁止·一",
+    "metric": "heed",
+    "target": 3,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a52",
+    "name": "令行禁止·二",
+    "metric": "heed",
+    "target": 20,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a53",
+    "name": "令行禁止·三",
+    "metric": "heed",
+    "target": 60,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a54",
+    "name": "令行禁止·四",
+    "metric": "heed",
+    "target": 150,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a55",
+    "name": "令行禁止·五",
+    "metric": "heed",
+    "target": 400,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a56",
+    "name": "破城·一",
+    "metric": "capture",
+    "target": 1,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a57",
+    "name": "破城·二",
+    "metric": "capture",
+    "target": 5,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a58",
+    "name": "破城·三",
+    "metric": "capture",
+    "target": 15,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a59",
+    "name": "破城·四",
+    "metric": "capture",
+    "target": 40,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a60",
+    "name": "破城·五",
+    "metric": "capture",
+    "target": 80,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a61",
+    "name": "守土·一",
+    "metric": "defend",
+    "target": 1,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a62",
+    "name": "守土·二",
+    "metric": "defend",
+    "target": 10,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a63",
+    "name": "守土·三",
+    "metric": "defend",
+    "target": 30,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a64",
+    "name": "守土·四",
+    "metric": "defend",
+    "target": 80,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a65",
+    "name": "守土·五",
+    "metric": "defend",
+    "target": 200,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a66",
+    "name": "夺地·一",
+    "metric": "seize",
+    "target": 1,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a67",
+    "name": "夺地·二",
+    "metric": "seize",
+    "target": 10,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a68",
+    "name": "夺地·三",
+    "metric": "seize",
+    "target": 40,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a69",
+    "name": "夺地·四",
+    "metric": "seize",
+    "target": 100,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a70",
+    "name": "夺地·五",
+    "metric": "seize",
+    "target": 250,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a71",
+    "name": "筑垒·一",
+    "metric": "raise",
+    "target": 1,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a72",
+    "name": "筑垒·二",
+    "metric": "raise",
+    "target": 5,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a73",
+    "name": "筑垒·三",
+    "metric": "raise",
+    "target": 15,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a74",
+    "name": "筑垒·四",
+    "metric": "raise",
+    "target": 30,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a75",
+    "name": "筑垒·五",
+    "metric": "raise",
+    "target": 60,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a76",
+    "name": "拔寨·一",
+    "metric": "raze",
+    "target": 1,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a77",
+    "name": "拔寨·二",
+    "metric": "raze",
+    "target": 5,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a78",
+    "name": "拔寨·三",
+    "metric": "raze",
+    "target": 15,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a79",
+    "name": "拔寨·四",
+    "metric": "raze",
+    "target": 40,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a80",
+    "name": "拔寨·五",
+    "metric": "raze",
+    "target": 80,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a81",
+    "name": "百战·一",
+    "metric": "fight",
+    "target": 20,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a82",
+    "name": "百战·二",
+    "metric": "fight",
+    "target": 100,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a83",
+    "name": "百战·三",
+    "metric": "fight",
+    "target": 300,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a84",
+    "name": "百战·四",
+    "metric": "fight",
+    "target": 800,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a85",
+    "name": "百战·五",
+    "metric": "fight",
+    "target": 2000,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a86",
+    "name": "斩获·一",
+    "metric": "kills",
+    "target": 10000,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a87",
+    "name": "斩获·二",
+    "metric": "kills",
+    "target": 100000,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a88",
+    "name": "斩获·三",
+    "metric": "kills",
+    "target": 500000,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a89",
+    "name": "斩获·四",
+    "metric": "kills",
+    "target": 2000000,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a90",
+    "name": "斩获·五",
+    "metric": "kills",
+    "target": 10000000,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a91",
+    "name": "山河同契·一",
+    "metric": "stage",
+    "target": 48,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a92",
+    "name": "山河同契·二",
+    "metric": "stage",
+    "target": 60,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a93",
+    "name": "山河同契·三",
+    "metric": "stage",
+    "target": 72,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a94",
+    "name": "山河同契·四",
+    "metric": "stage",
+    "target": 84,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a95",
+    "name": "山河同契·五",
+    "metric": "stage",
+    "target": 96,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a96",
+    "name": "将路·一",
+    "metric": "talent",
+    "target": 1,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a97",
+    "name": "将路·二",
+    "metric": "talent",
+    "target": 10,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a98",
+    "name": "将路·三",
+    "metric": "talent",
+    "target": 30,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a99",
+    "name": "将路·四",
+    "metric": "talent",
+    "target": 60,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a100",
+    "name": "将路·五",
+    "metric": "talent",
+    "target": 120,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a101",
+    "name": "岁功·一",
+    "metric": "passLevel",
+    "target": 5,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a102",
+    "name": "岁功·二",
+    "metric": "passLevel",
+    "target": 20,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
+  },
+  {
+    "id": "a103",
+    "name": "岁功·三",
+    "metric": "passLevel",
+    "target": 50,
+    "rewards": {
+      "tokens": 2,
+      "shards": 15
+    }
+  },
+  {
+    "id": "a104",
+    "name": "岁功·四",
+    "metric": "passLevel",
+    "target": 100,
+    "rewards": {
+      "tokens": 4,
+      "shards": 30
+    }
+  },
+  {
+    "id": "a105",
+    "name": "岁功·五",
+    "metric": "passLevel",
+    "target": 200,
+    "rewards": {
+      "tokens": 6,
+      "shards": 45
+    }
   }
 ]

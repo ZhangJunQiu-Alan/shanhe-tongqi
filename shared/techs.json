@@ -5,6 +5,7 @@
     "stat": "food",
     "bonus": 6,
     "level": 1,
+    "icon": "tech1",
     "seconds": 45,
     "cost": {
       "coin": 180,
@@ -18,6 +19,7 @@
     "stat": "wood",
     "bonus": 7,
     "level": 1,
+    "icon": "tech2",
     "seconds": 120,
     "cost": {
       "coin": 290,
@@ -31,6 +33,7 @@
     "stat": "stone",
     "bonus": 8,
     "level": 2,
+    "icon": "tech3",
     "seconds": 195,
     "cost": {
       "coin": 400,
@@ -44,6 +47,7 @@
     "stat": "iron",
     "bonus": 6,
     "level": 2,
+    "icon": "tech4",
     "seconds": 270,
     "cost": {
       "coin": 510,
@@ -57,6 +61,7 @@
     "stat": "coin",
     "bonus": 7,
     "level": 3,
+    "icon": "tech5",
     "seconds": 345,
     "cost": {
       "coin": 620,
@@ -70,6 +75,7 @@
     "stat": "capacity",
     "bonus": 8,
     "level": 3,
+    "icon": "tech6",
     "seconds": 420,
     "cost": {
       "coin": 730,
@@ -83,6 +89,7 @@
     "stat": "force",
     "bonus": 6,
     "level": 4,
+    "icon": "tech7",
     "seconds": 495,
     "cost": {
       "coin": 840,
@@ -96,6 +103,7 @@
     "stat": "mind",
     "bonus": 7,
     "level": 4,
+    "icon": "tech8",
     "seconds": 570,
     "cost": {
       "coin": 950,
@@ -109,6 +117,7 @@
     "stat": "guard",
     "bonus": 8,
     "level": 5,
+    "icon": "tech9",
     "seconds": 645,
     "cost": {
       "coin": 1060,
@@ -122,6 +131,7 @@
     "stat": "speed",
     "bonus": 6,
     "level": 5,
+    "icon": "tech10",
     "seconds": 720,
     "cost": {
       "coin": 1170,
@@ -135,6 +145,7 @@
     "stat": "food",
     "bonus": 7,
     "level": 6,
+    "icon": "tech11",
     "seconds": 795,
     "cost": {
       "coin": 1280,
@@ -148,6 +159,7 @@
     "stat": "wood",
     "bonus": 8,
     "level": 6,
+    "icon": "tech12",
     "seconds": 870,
     "cost": {
       "coin": 1390,
@@ -161,6 +173,7 @@
     "stat": "stone",
     "bonus": 6,
     "level": 7,
+    "icon": "tech13",
     "seconds": 945,
     "cost": {
       "coin": 1500,
@@ -174,6 +187,7 @@
     "stat": "iron",
     "bonus": 7,
     "level": 7,
+    "icon": "tech14",
     "seconds": 1020,
     "cost": {
       "coin": 1610,
@@ -187,6 +201,7 @@
     "stat": "coin",
     "bonus": 8,
     "level": 8,
+    "icon": "tech15",
     "seconds": 1095,
     "cost": {
       "coin": 1720,
@@ -200,6 +215,7 @@
     "stat": "capacity",
     "bonus": 6,
     "level": 8,
+    "icon": "tech16",
     "seconds": 1170,
     "cost": {
       "coin": 1830,
@@ -213,6 +229,7 @@
     "stat": "force",
     "bonus": 7,
     "level": 9,
+    "icon": "tech17",
     "seconds": 1245,
     "cost": {
       "coin": 1940,
@@ -226,6 +243,7 @@
     "stat": "mind",
     "bonus": 8,
     "level": 9,
+    "icon": "tech18",
     "seconds": 1320,
     "cost": {
       "coin": 2050,
@@ -239,6 +257,7 @@
     "stat": "guard",
     "bonus": 6,
     "level": 10,
+    "icon": "tech19",
     "seconds": 1395,
     "cost": {
       "coin": 2160,
@@ -252,6 +271,7 @@
     "stat": "speed",
     "bonus": 7,
     "level": 10,
+    "icon": "tech20",
     "seconds": 1470,
     "cost": {
       "coin": 2270,
@@ -265,6 +285,7 @@
     "stat": "food",
     "bonus": 8,
     "level": 11,
+    "icon": "tech21",
     "seconds": 1545,
     "cost": {
       "coin": 2380,
@@ -278,6 +299,7 @@
     "stat": "wood",
     "bonus": 6,
     "level": 11,
+    "icon": "tech22",
     "seconds": 1620,
     "cost": {
       "coin": 2490,
@@ -291,6 +313,7 @@
     "stat": "stone",
     "bonus": 7,
     "level": 12,
+    "icon": "tech23",
     "seconds": 1695,
     "cost": {
       "coin": 2600,
@@ -304,11 +327,348 @@
     "stat": "iron",
     "bonus": 8,
     "level": 12,
+    "icon": "tech24",
     "seconds": 1770,
     "cost": {
       "coin": 2710,
       "wood": 3205,
       "iron": 2395
+    }
+  },
+  {
+    "id": "tech25",
+    "name": "三班营造",
+    "stat": "build",
+    "bonus": 10,
+    "level": 12,
+    "icon": "tech24",
+    "seconds": 2400,
+    "cost": {
+      "coin": 3600,
+      "wood": 5200,
+      "iron": 4300
+    }
+  },
+  {
+    "id": "tech26",
+    "name": "军医随营",
+    "stat": "clinic",
+    "bonus": 12,
+    "level": 12,
+    "icon": "tech13",
+    "seconds": 3300,
+    "cost": {
+      "coin": 4120,
+      "wood": 5960,
+      "iron": 4940
+    }
+  },
+  {
+    "id": "tech27",
+    "name": "轻装疾行",
+    "stat": "march",
+    "bonus": 10,
+    "level": 12,
+    "icon": "tech20",
+    "seconds": 4200,
+    "cost": {
+      "coin": 4640,
+      "wood": 6720,
+      "iron": 5580
+    }
+  },
+  {
+    "id": "tech28",
+    "name": "撞木包铁",
+    "stat": "siege",
+    "bonus": 12,
+    "level": 13,
+    "icon": "tech23",
+    "seconds": 5100,
+    "cost": {
+      "coin": 5160,
+      "wood": 7480,
+      "iron": 6220
+    }
+  },
+  {
+    "id": "tech29",
+    "name": "募兵乡册",
+    "stat": "train",
+    "bonus": 12,
+    "level": 13,
+    "icon": "tech7",
+    "seconds": 6000,
+    "cost": {
+      "coin": 5680,
+      "wood": 8240,
+      "iron": 6860
+    }
+  },
+  {
+    "id": "tech30",
+    "name": "以战养战",
+    "stat": "gather",
+    "bonus": 10,
+    "level": 13,
+    "icon": "tech16",
+    "seconds": 6900,
+    "cost": {
+      "coin": 6200,
+      "wood": 9000,
+      "iron": 7500
+    }
+  },
+  {
+    "id": "tech31",
+    "name": "重甲锻接",
+    "stat": "guard",
+    "bonus": 7,
+    "level": 14,
+    "icon": "tech19",
+    "seconds": 7800,
+    "cost": {
+      "coin": 6720,
+      "wood": 9760,
+      "iron": 8140
+    }
+  },
+  {
+    "id": "tech32",
+    "name": "长兵短用",
+    "stat": "force",
+    "bonus": 7,
+    "level": 14,
+    "icon": "tech17",
+    "seconds": 8700,
+    "cost": {
+      "coin": 7240,
+      "wood": 10520,
+      "iron": 8780
+    }
+  },
+  {
+    "id": "tech33",
+    "name": "沙盘推演",
+    "stat": "mind",
+    "bonus": 7,
+    "level": 14,
+    "icon": "tech18",
+    "seconds": 9600,
+    "cost": {
+      "coin": 7760,
+      "wood": 11280,
+      "iron": 9420
+    }
+  },
+  {
+    "id": "tech34",
+    "name": "马蹄加铁",
+    "stat": "speed",
+    "bonus": 7,
+    "level": 15,
+    "icon": "tech10",
+    "seconds": 10500,
+    "cost": {
+      "coin": 8280,
+      "wood": 12040,
+      "iron": 10060
+    }
+  },
+  {
+    "id": "tech35",
+    "name": "官道驿亭",
+    "stat": "march",
+    "bonus": 10,
+    "level": 15,
+    "icon": "tech13",
+    "seconds": 11400,
+    "cost": {
+      "coin": 8800,
+      "wood": 12800,
+      "iron": 10700
+    }
+  },
+  {
+    "id": "tech36",
+    "name": "木作标准",
+    "stat": "build",
+    "bonus": 10,
+    "level": 15,
+    "icon": "tech12",
+    "seconds": 12300,
+    "cost": {
+      "coin": 9320,
+      "wood": 13560,
+      "iron": 11340
+    }
+  },
+  {
+    "id": "tech37",
+    "name": "配重抛石",
+    "stat": "siege",
+    "bonus": 12,
+    "level": 16,
+    "icon": "tech13",
+    "seconds": 13200,
+    "cost": {
+      "coin": 9840,
+      "wood": 14320,
+      "iron": 11980
+    }
+  },
+  {
+    "id": "tech38",
+    "name": "金疮新方",
+    "stat": "clinic",
+    "bonus": 12,
+    "level": 16,
+    "icon": "tech21",
+    "seconds": 14100,
+    "cost": {
+      "coin": 10360,
+      "wood": 15080,
+      "iron": 12620
+    }
+  },
+  {
+    "id": "tech39",
+    "name": "千仓万箱",
+    "stat": "capacity",
+    "bonus": 7,
+    "level": 16,
+    "icon": "tech16",
+    "seconds": 15000,
+    "cost": {
+      "coin": 10880,
+      "wood": 15840,
+      "iron": 13260
+    }
+  },
+  {
+    "id": "tech40",
+    "name": "屯田军户",
+    "stat": "harvest",
+    "bonus": 7,
+    "level": 17,
+    "icon": "tech11",
+    "seconds": 15900,
+    "cost": {
+      "coin": 11400,
+      "wood": 16600,
+      "iron": 13900
+    }
+  },
+  {
+    "id": "tech41",
+    "name": "新兵速成",
+    "stat": "train",
+    "bonus": 12,
+    "level": 17,
+    "icon": "tech7",
+    "seconds": 16800,
+    "cost": {
+      "coin": 11920,
+      "wood": 17360,
+      "iron": 14540
+    }
+  },
+  {
+    "id": "tech42",
+    "name": "搜山检海",
+    "stat": "gather",
+    "bonus": 10,
+    "level": 17,
+    "icon": "tech18",
+    "seconds": 17700,
+    "cost": {
+      "coin": 12440,
+      "wood": 18120,
+      "iron": 15180
+    }
+  },
+  {
+    "id": "tech43",
+    "name": "连环锁甲",
+    "stat": "guard",
+    "bonus": 7,
+    "level": 18,
+    "icon": "tech9",
+    "seconds": 18600,
+    "cost": {
+      "coin": 12960,
+      "wood": 18880,
+      "iron": 15820
+    }
+  },
+  {
+    "id": "tech44",
+    "name": "破阵枪诀",
+    "stat": "force",
+    "bonus": 7,
+    "level": 18,
+    "icon": "tech17",
+    "seconds": 19500,
+    "cost": {
+      "coin": 13480,
+      "wood": 19640,
+      "iron": 16460
+    }
+  },
+  {
+    "id": "tech45",
+    "name": "奇正相生",
+    "stat": "mind",
+    "bonus": 7,
+    "level": 18,
+    "icon": "tech8",
+    "seconds": 20400,
+    "cost": {
+      "coin": 14000,
+      "wood": 20400,
+      "iron": 17100
+    }
+  },
+  {
+    "id": "tech46",
+    "name": "昼夜兼程",
+    "stat": "march",
+    "bonus": 10,
+    "level": 19,
+    "icon": "tech20",
+    "seconds": 21300,
+    "cost": {
+      "coin": 14520,
+      "wood": 21160,
+      "iron": 17740
+    }
+  },
+  {
+    "id": "tech47",
+    "name": "地道攻城",
+    "stat": "siege",
+    "bonus": 12,
+    "level": 19,
+    "icon": "tech3",
+    "seconds": 22200,
+    "cost": {
+      "coin": 15040,
+      "wood": 21920,
+      "iron": 18380
+    }
+  },
+  {
+    "id": "tech48",
+    "name": "万石之储",
+    "stat": "harvest",
+    "bonus": 7,
+    "level": 19,
+    "icon": "tech6",
+    "seconds": 23100,
+    "cost": {
+      "coin": 15560,
+      "wood": 22680,
+      "iron": 19020
     }
   }
 ]

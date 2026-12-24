@@ -1,0 +1,327 @@
+{
+  "list": [
+    {
+      "id": "guild",
+      "name": "同盟军需",
+      "currency": "honor"
+    },
+    {
+      "id": "arena",
+      "name": "擂台兑换",
+      "currency": "laurel"
+    },
+    {
+      "id": "market",
+      "name": "行商",
+      "currency": "coin"
+    }
+  ],
+  "wares": [
+    {
+      "id": "guild1",
+      "shop": "guild",
+      "gives": {
+        "shards": 10
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 120
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "guild2",
+      "shop": "guild",
+      "gives": {
+        "tokens": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 150
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "guild3",
+      "shop": "guild",
+      "gives": {
+        "manual": 10
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 80
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "guild4",
+      "shop": "guild",
+      "gives": {
+        "steel": 3
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 180
+      },
+      "limit": 4,
+      "period": "week"
+    },
+    {
+      "id": "guild5",
+      "shop": "guild",
+      "gives": {
+        "whet": 3
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 120
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "guild6",
+      "shop": "guild",
+      "gives": {
+        "elixir": 10
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 60
+      },
+      "limit": 7,
+      "period": "week"
+    },
+    {
+      "id": "guild7",
+      "shop": "guild",
+      "gives": {
+        "speedups": 5
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 60
+      },
+      "limit": 7,
+      "period": "week"
+    },
+    {
+      "id": "arena1",
+      "shop": "arena",
+      "gives": {
+        "shards": 10
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 80
+      },
+      "limit": 6,
+      "period": "week"
+    },
+    {
+      "id": "arena2",
+      "shop": "arena",
+      "gives": {
+        "tokens": 1
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 100
+      },
+      "limit": 6,
+      "period": "week"
+    },
+    {
+      "id": "arena3",
+      "shop": "arena",
+      "gives": {
+        "steel": 3
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 120
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "arena4",
+      "shop": "arena",
+      "gives": {
+        "whet": 4
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 90
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "arena5",
+      "shop": "arena",
+      "gives": {
+        "xp": 2000
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 40
+      },
+      "limit": 10,
+      "period": "week"
+    },
+    {
+      "id": "arena6",
+      "shop": "arena",
+      "gives": {
+        "elixir": 15
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 60
+      },
+      "limit": 7,
+      "period": "week"
+    },
+    {
+      "id": "market1",
+      "shop": "market",
+      "gives": {
+        "wood": 1500
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 300
+      },
+      "limit": 3,
+      "period": "day"
+    },
+    {
+      "id": "market2",
+      "shop": "market",
+      "gives": {
+        "iron": 1500
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 300
+      },
+      "limit": 3,
+      "period": "day"
+    },
+    {
+      "id": "market3",
+      "shop": "market",
+      "gives": {
+        "food": 1500
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 300
+      },
+      "limit": 3,
+      "period": "day"
+    },
+    {
+      "id": "market4",
+      "shop": "market",
+      "gives": {
+        "stone": 1500
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 300
+      },
+      "limit": 3,
+      "period": "day"
+    },
+    {
+      "id": "market5",
+      "shop": "market",
+      "gives": {
+        "ore": 6
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 900
+      },
+      "limit": 3,
+      "period": "day"
+    },
+    {
+      "id": "market6",
+      "shop": "market",
+      "gives": {
+        "manual": 4
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 700
+      },
+      "limit": 2,
+      "period": "day"
+    },
+    {
+      "id": "market7",
+      "shop": "market",
+      "gives": {
+        "speedups": 3
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 500
+      },
+      "limit": 2,
+      "period": "day"
+    },
+    {
+      "id": "market8",
+      "shop": "market",
+      "gives": {
+        "whet": 1
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 1200
+      },
+      "limit": 1,
+      "period": "day"
+    },
+    {
+      "id": "bookskill163",
+      "shop": "guild",
+      "gives": {},
+      "tactic": "skill163",
+      "cost": {
+        "honor": 1000
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "bookskill164",
+      "shop": "guild",
+      "gives": {},
+      "tactic": "skill164",
+      "cost": {
+        "honor": 1800
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "bookskill165",
+      "shop": "arena",
+      "gives": {},
+      "tactic": "skill165",
+      "cost": {
+        "laurel": 1500
+      },
+      "limit": 1,
+      "period": "week"
+    }
+  ]
+}

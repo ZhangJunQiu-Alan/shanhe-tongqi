@@ -1,0 +1,207 @@
+{
+  "structures": [
+    {
+      "id": "fort",
+      "name": "要塞",
+      "cost": 9000,
+      "seconds": 1800,
+      "hp": 3600,
+      "range": 12,
+      "limit": 4,
+      "note": "盟友可由此出兵，近处作战不受断粮之苦。"
+    },
+    {
+      "id": "depot",
+      "name": "粮台",
+      "cost": 5000,
+      "seconds": 1200,
+      "hp": 2000,
+      "range": 14,
+      "limit": 6,
+      "note": "把粮道向前延伸。粮台一失，前方诸军战力大减。"
+    },
+    {
+      "id": "beacon",
+      "name": "烽燧",
+      "cost": 2500,
+      "seconds": 600,
+      "hp": 1200,
+      "range": 9,
+      "limit": 8,
+      "note": "敌军逼近时点火示警，全盟皆知。"
+    },
+    {
+      "id": "barricade",
+      "name": "拒马",
+      "cost": 1500,
+      "seconds": 300,
+      "hp": 1500,
+      "range": 2,
+      "limit": 12,
+      "note": "敌军经过时步履维艰，行军大为迟缓。"
+    },
+    {
+      "id": "works",
+      "name": "器械营",
+      "cost": 7000,
+      "seconds": 1500,
+      "hp": 2400,
+      "range": 10,
+      "limit": 3,
+      "note": "附近的攻城战，攻城值提高四成。"
+    }
+  ],
+  "engines": [
+    {
+      "id": "none",
+      "name": "轻装",
+      "cost": 0,
+      "mods": {},
+      "note": "不带器械，说走就走。"
+    },
+    {
+      "id": "ram",
+      "name": "冲车",
+      "cost": 900,
+      "mods": {
+        "siege": 60
+      },
+      "note": "攻城值+60%。"
+    },
+    {
+      "id": "ladder",
+      "name": "云梯",
+      "cost": 700,
+      "mods": {
+        "first": 25,
+        "morale": 10
+      },
+      "note": "首回合伤害+25%，初始战意+10。"
+    },
+    {
+      "id": "catapult",
+      "name": "投石车",
+      "cost": 1200,
+      "mods": {
+        "crack": 18
+      },
+      "note": "守军统率-18%。"
+    }
+  ],
+  "orders": [
+    {
+      "id": "attack",
+      "name": "进攻",
+      "actions": [
+        "contest",
+        "siege",
+        "raze"
+      ]
+    },
+    {
+      "id": "defend",
+      "name": "驻防",
+      "actions": [
+        "garrison"
+      ]
+    },
+    {
+      "id": "gather",
+      "name": "会合",
+      "actions": [
+        "garrison",
+        "occupy"
+      ]
+    },
+    {
+      "id": "clear",
+      "name": "清剿",
+      "actions": [
+        "raid",
+        "sweep"
+      ]
+    },
+    {
+      "id": "scout",
+      "name": "侦察",
+      "actions": [
+        "scout"
+      ]
+    }
+  ],
+  "camps": [
+    {
+      "id": "bandit",
+      "name": "山寨",
+      "loot": {
+        "xp": 160,
+        "steel": 0.25,
+        "ore": 1
+      },
+      "note": "占山为王的溃兵，抢来的东西堆了半山。"
+    },
+    {
+      "id": "caravan",
+      "name": "遇劫商队",
+      "loot": {
+        "coin": 220,
+        "tokens": 0.18,
+        "whet": 0.2
+      },
+      "note": "替他们赶走强人，掌柜自有重谢。"
+    },
+    {
+      "id": "ruins",
+      "name": "残碑旧垒",
+      "loot": {
+        "manual": 0.8,
+        "shards": 0.9,
+        "elixir": 1
+      },
+      "note": "前朝的营垒，地下还埋着没来得及带走的东西。"
+    }
+  ],
+  "campCount": 110,
+  "campHours": 8,
+  "campStamina": 5,
+  "groups": 5,
+  "maxOrders": 12,
+  "orderHours": 12,
+  "orderHonor": 40,
+  "warCost": 3000,
+  "warPrepHours": 1,
+  "warHours": 48,
+  "breakHours": 12,
+  "maxPacts": 3,
+  "maxWars": 3,
+  "supplyRange": 12,
+  "supplyStep": 2,
+  "supplyMax": 30,
+  "slow": 3,
+  "tributeHour": [
+    0,
+    40,
+    120,
+    400
+  ],
+  "pointsHour": [
+    0,
+    1,
+    3,
+    12
+  ],
+  "grandEvery": 3,
+  "score": {
+    "win": 3,
+    "tile": 5,
+    "raze": 40,
+    "city": 200
+  },
+  "honor": {
+    "donate": 20,
+    "win": 6,
+    "rally": 30,
+    "capture": 80
+  },
+  "rallyCap": 20
+}

@@ -1018,5 +1018,605 @@
       "manual": 2,
       "speedups": 1
     }
+  },
+  {
+    "id": "q11-1",
+    "chapter": 11,
+    "chapterName": "旧史新火",
+    "name": "重演一场名战",
+    "metric": "legend",
+    "target": 1,
+    "goto": "legend",
+    "rewards": {
+      "wood": 16735,
+      "food": 16735,
+      "iron": 16735,
+      "stone": 16735,
+      "coin": 1220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q11-2",
+    "chapter": 11,
+    "chapterName": "旧史新火",
+    "name": "登上百战台五层",
+    "metric": "tower",
+    "target": 5,
+    "goto": "tower",
+    "rewards": {
+      "wood": 16735,
+      "food": 16735,
+      "iron": 16735,
+      "stone": 16735,
+      "coin": 1220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q11-3",
+    "chapter": 11,
+    "chapterName": "旧史新火",
+    "name": "强化装备三次",
+    "metric": "enhance",
+    "target": 3,
+    "goto": "equip",
+    "rewards": {
+      "wood": 16735,
+      "food": 16735,
+      "iron": 16735,
+      "stone": 16735,
+      "coin": 1220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q11-4",
+    "chapter": 11,
+    "chapterName": "旧史新火",
+    "name": "清剿三处据点",
+    "metric": "camp",
+    "target": 3,
+    "goto": "map",
+    "rewards": {
+      "wood": 16735,
+      "food": 16735,
+      "iron": 16735,
+      "stone": 16735,
+      "coin": 1220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q11-5",
+    "chapter": 11,
+    "chapterName": "旧史新火",
+    "name": "通过赤流第八关",
+    "metric": "stage",
+    "target": 48,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 16735,
+      "food": 16735,
+      "iron": 16735,
+      "stone": 16735,
+      "coin": 1220,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q12-1",
+    "chapter": 12,
+    "chapterName": "擂上知交",
+    "name": "打擂三场",
+    "metric": "arena",
+    "target": 3,
+    "goto": "arena",
+    "rewards": {
+      "wood": 19840,
+      "food": 19840,
+      "iron": 19840,
+      "stone": 19840,
+      "coin": 1320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q12-2",
+    "chapter": 12,
+    "chapterName": "擂上知交",
+    "name": "点亮三处将路",
+    "metric": "talent",
+    "target": 3,
+    "goto": "hero",
+    "rewards": {
+      "wood": 19840,
+      "food": 19840,
+      "iron": 19840,
+      "stone": 19840,
+      "coin": 1320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q12-3",
+    "chapter": 12,
+    "chapterName": "擂上知交",
+    "name": "重演五场名战",
+    "metric": "legend",
+    "target": 5,
+    "goto": "legend",
+    "rewards": {
+      "wood": 19840,
+      "food": 19840,
+      "iron": 19840,
+      "stone": 19840,
+      "coin": 1320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q12-4",
+    "chapter": 12,
+    "chapterName": "擂上知交",
+    "name": "通过官渡第八关",
+    "metric": "stage",
+    "target": 56,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 19840,
+      "food": 19840,
+      "iron": 19840,
+      "stone": 19840,
+      "coin": 1320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q12-5",
+    "chapter": 12,
+    "chapterName": "擂上知交",
+    "name": "将主城升至十六级",
+    "metric": "keep",
+    "target": 16,
+    "goto": "city",
+    "rewards": {
+      "wood": 19840,
+      "food": 19840,
+      "iron": 19840,
+      "stone": 19840,
+      "coin": 1320,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q13-1",
+    "chapter": 13,
+    "chapterName": "军令如山",
+    "name": "响应三次军令",
+    "metric": "heed",
+    "target": 3,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 23215,
+      "food": 23215,
+      "iron": 23215,
+      "stone": 23215,
+      "coin": 1420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q13-2",
+    "chapter": 13,
+    "chapterName": "军令如山",
+    "name": "累计参与五次集结",
+    "metric": "rally",
+    "target": 5,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 23215,
+      "food": 23215,
+      "iron": 23215,
+      "stone": 23215,
+      "coin": 1420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q13-3",
+    "chapter": 13,
+    "chapterName": "军令如山",
+    "name": "登上百战台二十层",
+    "metric": "tower",
+    "target": 20,
+    "goto": "tower",
+    "rewards": {
+      "wood": 23215,
+      "food": 23215,
+      "iron": 23215,
+      "stone": 23215,
+      "coin": 1420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q13-4",
+    "chapter": 13,
+    "chapterName": "军令如山",
+    "name": "通过栈道第八关",
+    "metric": "stage",
+    "target": 64,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 23215,
+      "food": 23215,
+      "iron": 23215,
+      "stone": 23215,
+      "coin": 1420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q13-5",
+    "chapter": 13,
+    "chapterName": "军令如山",
+    "name": "将主城升至十七级",
+    "metric": "keep",
+    "target": 17,
+    "goto": "city",
+    "rewards": {
+      "wood": 23215,
+      "food": 23215,
+      "iron": 23215,
+      "stone": 23215,
+      "coin": 1420,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q14-1",
+    "chapter": 14,
+    "chapterName": "雪岭回望",
+    "name": "累计完成二十项研究",
+    "metric": "research",
+    "target": 20,
+    "goto": "tech",
+    "rewards": {
+      "wood": 26860,
+      "food": 26860,
+      "iron": 26860,
+      "stone": 26860,
+      "coin": 1520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q14-2",
+    "chapter": 14,
+    "chapterName": "雪岭回望",
+    "name": "强化装备三十次",
+    "metric": "enhance",
+    "target": 30,
+    "goto": "equip",
+    "rewards": {
+      "wood": 26860,
+      "food": 26860,
+      "iron": 26860,
+      "stone": 26860,
+      "coin": 1520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q14-3",
+    "chapter": 14,
+    "chapterName": "雪岭回望",
+    "name": "重演十二场名战",
+    "metric": "legend",
+    "target": 12,
+    "goto": "legend",
+    "rewards": {
+      "wood": 26860,
+      "food": 26860,
+      "iron": 26860,
+      "stone": 26860,
+      "coin": 1520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q14-4",
+    "chapter": 14,
+    "chapterName": "雪岭回望",
+    "name": "通过雪岭第八关",
+    "metric": "stage",
+    "target": 72,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 26860,
+      "food": 26860,
+      "iron": 26860,
+      "stone": 26860,
+      "coin": 1520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q14-5",
+    "chapter": 14,
+    "chapterName": "雪岭回望",
+    "name": "将主城升至十八级",
+    "metric": "keep",
+    "target": 18,
+    "goto": "city",
+    "rewards": {
+      "wood": 26860,
+      "food": 26860,
+      "iron": 26860,
+      "stone": 26860,
+      "coin": 1520,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q15-1",
+    "chapter": 15,
+    "chapterName": "众志成城",
+    "name": "清剿三十处据点",
+    "metric": "camp",
+    "target": 30,
+    "goto": "map",
+    "rewards": {
+      "wood": 30775,
+      "food": 30775,
+      "iron": 30775,
+      "stone": 30775,
+      "coin": 1620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q15-2",
+    "chapter": 15,
+    "chapterName": "众志成城",
+    "name": "登上百战台四十层",
+    "metric": "tower",
+    "target": 40,
+    "goto": "tower",
+    "rewards": {
+      "wood": 30775,
+      "food": 30775,
+      "iron": 30775,
+      "stone": 30775,
+      "coin": 1620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q15-3",
+    "chapter": 15,
+    "chapterName": "众志成城",
+    "name": "通过关口第八关",
+    "metric": "stage",
+    "target": 80,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 30775,
+      "food": 30775,
+      "iron": 30775,
+      "stone": 30775,
+      "coin": 1620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q15-4",
+    "chapter": 15,
+    "chapterName": "众志成城",
+    "name": "通过平原第八关",
+    "metric": "stage",
+    "target": 88,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 30775,
+      "food": 30775,
+      "iron": 30775,
+      "stone": 30775,
+      "coin": 1620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q15-5",
+    "chapter": 15,
+    "chapterName": "众志成城",
+    "name": "将主城升至十九级",
+    "metric": "keep",
+    "target": 19,
+    "goto": "city",
+    "rewards": {
+      "wood": 30775,
+      "food": 30775,
+      "iron": 30775,
+      "stone": 30775,
+      "coin": 1620,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q16-1",
+    "chapter": 16,
+    "chapterName": "与诸君共",
+    "name": "重演二十场名战",
+    "metric": "legend",
+    "target": 20,
+    "goto": "legend",
+    "rewards": {
+      "wood": 34960,
+      "food": 34960,
+      "iron": 34960,
+      "stone": 34960,
+      "coin": 1720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q16-2",
+    "chapter": 16,
+    "chapterName": "与诸君共",
+    "name": "登上百战台六十层",
+    "metric": "tower",
+    "target": 60,
+    "goto": "tower",
+    "rewards": {
+      "wood": 34960,
+      "food": 34960,
+      "iron": 34960,
+      "stone": 34960,
+      "coin": 1720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q16-3",
+    "chapter": 16,
+    "chapterName": "与诸君共",
+    "name": "将主城升至二十级",
+    "metric": "keep",
+    "target": 20,
+    "goto": "city",
+    "rewards": {
+      "wood": 34960,
+      "food": 34960,
+      "iron": 34960,
+      "stone": 34960,
+      "coin": 1720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q16-4",
+    "chapter": 16,
+    "chapterName": "与诸君共",
+    "name": "走完山河同契",
+    "metric": "stage",
+    "target": 96,
+    "goto": "campaign",
+    "rewards": {
+      "wood": 34960,
+      "food": 34960,
+      "iron": 34960,
+      "stone": 34960,
+      "coin": 1720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
+  },
+  {
+    "id": "q16-5",
+    "chapter": 16,
+    "chapterName": "与诸君共",
+    "name": "累计招募一百次",
+    "metric": "draw",
+    "target": 100,
+    "goto": "recruit",
+    "rewards": {
+      "wood": 34960,
+      "food": 34960,
+      "iron": 34960,
+      "stone": 34960,
+      "coin": 1720,
+      "xp": 200,
+      "tokens": 1,
+      "manual": 2,
+      "speedups": 1
+    }
   }
 ]

@@ -108,7 +108,7 @@ test('phase gates and season reset, keep list, newcomer isolation',t=>{
  p.heroes.h10.stars=4;p.heroes.h10.cultivation=22
  p.cosmetics=['青羽'];p.achievements=['a1'];p.tactics.skill3=2;p.merit=310
  p.techs=['tech1'];p.pity.绝=33;p.items.tokens=81
- p.equipment=[{id:'i1',recipeId:'gear1'}]
+ p.equipment=[{id:'i1',recipeId:'gear1',level:3,affixes:[]}]
  p.heroes.h10.equipment[0]='i1'
  db.put('player:'+p.id,p)
  const w=a.realm()
@@ -129,7 +129,7 @@ test('phase gates and season reset, keep list, newcomer isolation',t=>{
  assert.equal(next.troops.bow,1250)
  assert.equal(next.resources.wood,3100)
  assert.equal(next.home,null)
- assert.equal(next.mail[0].rewards.tokens,7)
+ assert.equal(next.mail[0].rewards.tokens,67)
  assert.equal(a.realm().cities[city.id].allianceId,null)
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)

@@ -119,6 +119,54 @@
         "elixir": 2,
         "manual": 2
       }
+    },
+    {
+      "id": "d11",
+      "name": "清剿据点",
+      "metric": "camp",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d12",
+      "name": "登百战台",
+      "metric": "tower",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d13",
+      "name": "擂台切磋",
+      "metric": "arena",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
+    },
+    {
+      "id": "d14",
+      "name": "强化装备",
+      "metric": "enhance",
+      "target": 1,
+      "points": 20,
+      "rewards": {
+        "coin": 180,
+        "elixir": 2,
+        "manual": 2
+      }
     }
   ],
   "chests": [

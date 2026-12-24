@@ -1,0 +1,3196 @@
+{
+  "floors": [
+    {
+      "floor": 1,
+      "enemy": {
+        "heroIds": [
+          "h43",
+          "h72",
+          "h1"
+        ],
+        "formation": "wedge",
+        "level": 9,
+        "troops": [
+          179,
+          181,
+          183
+        ]
+      },
+      "rewards": {
+        "xp": 230,
+        "coin": 132,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 2,
+      "enemy": {
+        "heroIds": [
+          "h56",
+          "h85",
+          "h14"
+        ],
+        "formation": "square",
+        "level": 11,
+        "troops": [
+          213,
+          215,
+          217
+        ]
+      },
+      "rewards": {
+        "xp": 260,
+        "coin": 144,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 3,
+      "enemy": {
+        "heroIds": [
+          "h69",
+          "h98",
+          "h27"
+        ],
+        "formation": "wing",
+        "level": 12,
+        "troops": [
+          230,
+          232,
+          234
+        ]
+      },
+      "rewards": {
+        "xp": 290,
+        "coin": 156,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 4,
+      "enemy": {
+        "heroIds": [
+          "h82",
+          "h11",
+          "h40"
+        ],
+        "formation": "line",
+        "level": 13,
+        "troops": [
+          247,
+          249,
+          251
+        ]
+      },
+      "rewards": {
+        "xp": 320,
+        "coin": 168,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 5,
+      "enemy": {
+        "heroIds": [
+          "h95",
+          "h24",
+          "h53"
+        ],
+        "formation": "wedge",
+        "level": 15,
+        "troops": [
+          281,
+          283,
+          285
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 6,
+      "enemy": {
+        "heroIds": [
+          "h8",
+          "h37",
+          "h66"
+        ],
+        "formation": "square",
+        "level": 16,
+        "troops": [
+          298,
+          300,
+          302
+        ]
+      },
+      "rewards": {
+        "xp": 380,
+        "coin": 192,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 7,
+      "enemy": {
+        "heroIds": [
+          "h21",
+          "h50",
+          "h79"
+        ],
+        "formation": "wing",
+        "level": 17,
+        "troops": [
+          315,
+          317,
+          319
+        ]
+      },
+      "rewards": {
+        "xp": 410,
+        "coin": 204,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 8,
+      "enemy": {
+        "heroIds": [
+          "h34",
+          "h63",
+          "h92"
+        ],
+        "formation": "line",
+        "level": 19,
+        "troops": [
+          349,
+          351,
+          353
+        ]
+      },
+      "rewards": {
+        "xp": 440,
+        "coin": 216,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 9,
+      "enemy": {
+        "heroIds": [
+          "h47",
+          "h76",
+          "h5"
+        ],
+        "formation": "wedge",
+        "level": 20,
+        "troops": [
+          366,
+          368,
+          370
+        ]
+      },
+      "rewards": {
+        "xp": 470,
+        "coin": 228,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 10,
+      "enemy": {
+        "heroIds": [
+          "h60",
+          "h89",
+          "h18"
+        ],
+        "formation": "square",
+        "level": 22,
+        "troops": [
+          400,
+          402,
+          404
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 11,
+      "enemy": {
+        "heroIds": [
+          "h73",
+          "h2",
+          "h31"
+        ],
+        "formation": "wing",
+        "level": 23,
+        "troops": [
+          417,
+          419,
+          421
+        ]
+      },
+      "rewards": {
+        "xp": 530,
+        "coin": 252,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 12,
+      "enemy": {
+        "heroIds": [
+          "h86",
+          "h15",
+          "h44"
+        ],
+        "formation": "line",
+        "level": 24,
+        "troops": [
+          434,
+          436,
+          438
+        ]
+      },
+      "rewards": {
+        "xp": 560,
+        "coin": 264,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 13,
+      "enemy": {
+        "heroIds": [
+          "h99",
+          "h28",
+          "h57"
+        ],
+        "formation": "wedge",
+        "level": 26,
+        "troops": [
+          468,
+          470,
+          472
+        ]
+      },
+      "rewards": {
+        "xp": 590,
+        "coin": 276,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 14,
+      "enemy": {
+        "heroIds": [
+          "h12",
+          "h41",
+          "h70"
+        ],
+        "formation": "square",
+        "level": 27,
+        "troops": [
+          485,
+          487,
+          489
+        ]
+      },
+      "rewards": {
+        "xp": 620,
+        "coin": 288,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 15,
+      "enemy": {
+        "heroIds": [
+          "h25",
+          "h54",
+          "h83"
+        ],
+        "formation": "wing",
+        "level": 28,
+        "troops": [
+          502,
+          504,
+          506
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 16,
+      "enemy": {
+        "heroIds": [
+          "h38",
+          "h67",
+          "h96"
+        ],
+        "formation": "line",
+        "level": 30,
+        "troops": [
+          536,
+          538,
+          540
+        ]
+      },
+      "rewards": {
+        "xp": 680,
+        "coin": 312,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 17,
+      "enemy": {
+        "heroIds": [
+          "h51",
+          "h80",
+          "h9"
+        ],
+        "formation": "wedge",
+        "level": 31,
+        "troops": [
+          553,
+          555,
+          557
+        ]
+      },
+      "rewards": {
+        "xp": 710,
+        "coin": 324,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 18,
+      "enemy": {
+        "heroIds": [
+          "h64",
+          "h93",
+          "h22"
+        ],
+        "formation": "square",
+        "level": 32,
+        "troops": [
+          570,
+          572,
+          574
+        ]
+      },
+      "rewards": {
+        "xp": 740,
+        "coin": 336,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 19,
+      "enemy": {
+        "heroIds": [
+          "h77",
+          "h6",
+          "h35"
+        ],
+        "formation": "wing",
+        "level": 34,
+        "troops": [
+          604,
+          606,
+          608
+        ]
+      },
+      "rewards": {
+        "xp": 770,
+        "coin": 348,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 20,
+      "enemy": {
+        "heroIds": [
+          "h90",
+          "h19",
+          "h48"
+        ],
+        "formation": "line",
+        "level": 35,
+        "troops": [
+          621,
+          623,
+          625
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 21,
+      "enemy": {
+        "heroIds": [
+          "h3",
+          "h32",
+          "h61"
+        ],
+        "formation": "wedge",
+        "level": 36,
+        "troops": [
+          638,
+          640,
+          642
+        ]
+      },
+      "rewards": {
+        "xp": 830,
+        "coin": 372,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 22,
+      "enemy": {
+        "heroIds": [
+          "h16",
+          "h45",
+          "h74"
+        ],
+        "formation": "square",
+        "level": 38,
+        "troops": [
+          672,
+          674,
+          676
+        ]
+      },
+      "rewards": {
+        "xp": 860,
+        "coin": 384,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 23,
+      "enemy": {
+        "heroIds": [
+          "h29",
+          "h58",
+          "h87"
+        ],
+        "formation": "wing",
+        "level": 39,
+        "troops": [
+          689,
+          691,
+          693
+        ]
+      },
+      "rewards": {
+        "xp": 890,
+        "coin": 396,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 24,
+      "enemy": {
+        "heroIds": [
+          "h42",
+          "h71",
+          "h100"
+        ],
+        "formation": "line",
+        "level": 40,
+        "troops": [
+          706,
+          708,
+          710
+        ],
+        "skills": [
+          [
+            "skill149"
+          ],
+          [
+            "skill160"
+          ],
+          [
+            "skill126"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 920,
+        "coin": 408,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 25,
+      "enemy": {
+        "heroIds": [
+          "h55",
+          "h84",
+          "h13"
+        ],
+        "formation": "wedge",
+        "level": 42,
+        "troops": [
+          740,
+          742,
+          744
+        ],
+        "skills": [
+          [
+            "skill154"
+          ],
+          [
+            "skill165"
+          ],
+          [
+            "skill131"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 26,
+      "enemy": {
+        "heroIds": [
+          "h68",
+          "h97",
+          "h26"
+        ],
+        "formation": "square",
+        "level": 43,
+        "troops": [
+          757,
+          759,
+          761
+        ],
+        "skills": [
+          [
+            "skill159"
+          ],
+          [
+            "skill125"
+          ],
+          [
+            "skill136"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 980,
+        "coin": 432,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 27,
+      "enemy": {
+        "heroIds": [
+          "h81",
+          "h10",
+          "h39"
+        ],
+        "formation": "wing",
+        "level": 44,
+        "troops": [
+          774,
+          776,
+          778
+        ],
+        "skills": [
+          [
+            "skill164"
+          ],
+          [
+            "skill130"
+          ],
+          [
+            "skill141"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1010,
+        "coin": 444,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 28,
+      "enemy": {
+        "heroIds": [
+          "h94",
+          "h23",
+          "h52"
+        ],
+        "formation": "line",
+        "level": 46,
+        "troops": [
+          808,
+          810,
+          812
+        ],
+        "skills": [
+          [
+            "skill124"
+          ],
+          [
+            "skill135"
+          ],
+          [
+            "skill146"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1040,
+        "coin": 456,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 29,
+      "enemy": {
+        "heroIds": [
+          "h7",
+          "h36",
+          "h65"
+        ],
+        "formation": "wedge",
+        "level": 47,
+        "troops": [
+          825,
+          827,
+          829
+        ],
+        "skills": [
+          [
+            "skill129"
+          ],
+          [
+            "skill140"
+          ],
+          [
+            "skill151"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1070,
+        "coin": 468,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 30,
+      "enemy": {
+        "heroIds": [
+          "h20",
+          "h49",
+          "h78"
+        ],
+        "formation": "square",
+        "level": 49,
+        "troops": [
+          859,
+          861,
+          863
+        ],
+        "skills": [
+          [
+            "skill134"
+          ],
+          [
+            "skill145"
+          ],
+          [
+            "skill156"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 31,
+      "enemy": {
+        "heroIds": [
+          "h33",
+          "h62",
+          "h91"
+        ],
+        "formation": "wing",
+        "level": 50,
+        "troops": [
+          876,
+          878,
+          880
+        ],
+        "skills": [
+          [
+            "skill139"
+          ],
+          [
+            "skill150"
+          ],
+          [
+            "skill161"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1130,
+        "coin": 492,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 32,
+      "enemy": {
+        "heroIds": [
+          "h46",
+          "h75",
+          "h4"
+        ],
+        "formation": "line",
+        "level": 51,
+        "troops": [
+          893,
+          895,
+          897
+        ],
+        "skills": [
+          [
+            "skill144"
+          ],
+          [
+            "skill155"
+          ],
+          [
+            "skill121"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1160,
+        "coin": 504,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 33,
+      "enemy": {
+        "heroIds": [
+          "h59",
+          "h88",
+          "h17"
+        ],
+        "formation": "wedge",
+        "level": 53,
+        "troops": [
+          927,
+          929,
+          931
+        ],
+        "skills": [
+          [
+            "skill149"
+          ],
+          [
+            "skill160"
+          ],
+          [
+            "skill126"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1190,
+        "coin": 516,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 34,
+      "enemy": {
+        "heroIds": [
+          "h72",
+          "h1",
+          "h30"
+        ],
+        "formation": "square",
+        "level": 54,
+        "troops": [
+          944,
+          946,
+          948
+        ],
+        "skills": [
+          [
+            "skill154"
+          ],
+          [
+            "skill165"
+          ],
+          [
+            "skill131"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1220,
+        "coin": 528,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 35,
+      "enemy": {
+        "heroIds": [
+          "h85",
+          "h14",
+          "h43"
+        ],
+        "formation": "wing",
+        "level": 55,
+        "troops": [
+          961,
+          963,
+          965
+        ],
+        "skills": [
+          [
+            "skill159"
+          ],
+          [
+            "skill125"
+          ],
+          [
+            "skill136"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 36,
+      "enemy": {
+        "heroIds": [
+          "h98",
+          "h27",
+          "h56"
+        ],
+        "formation": "line",
+        "level": 57,
+        "troops": [
+          995,
+          997,
+          999
+        ],
+        "skills": [
+          [
+            "skill164"
+          ],
+          [
+            "skill130"
+          ],
+          [
+            "skill141"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1280,
+        "coin": 552,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 37,
+      "enemy": {
+        "heroIds": [
+          "h11",
+          "h40",
+          "h69"
+        ],
+        "formation": "wedge",
+        "level": 58,
+        "troops": [
+          1012,
+          1014,
+          1016
+        ],
+        "skills": [
+          [
+            "skill124"
+          ],
+          [
+            "skill135"
+          ],
+          [
+            "skill146"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1310,
+        "coin": 564,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 38,
+      "enemy": {
+        "heroIds": [
+          "h24",
+          "h53",
+          "h82"
+        ],
+        "formation": "square",
+        "level": 59,
+        "troops": [
+          1029,
+          1031,
+          1033
+        ],
+        "skills": [
+          [
+            "skill129"
+          ],
+          [
+            "skill140"
+          ],
+          [
+            "skill151"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1340,
+        "coin": 576,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 39,
+      "enemy": {
+        "heroIds": [
+          "h37",
+          "h66",
+          "h95"
+        ],
+        "formation": "wing",
+        "level": 61,
+        "troops": [
+          1063,
+          1065,
+          1067
+        ],
+        "skills": [
+          [
+            "skill134"
+          ],
+          [
+            "skill145"
+          ],
+          [
+            "skill156"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1370,
+        "coin": 588,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 40,
+      "enemy": {
+        "heroIds": [
+          "h50",
+          "h79",
+          "h8"
+        ],
+        "formation": "line",
+        "level": 62,
+        "troops": [
+          1080,
+          1082,
+          1084
+        ],
+        "skills": [
+          [
+            "skill139"
+          ],
+          [
+            "skill150"
+          ],
+          [
+            "skill161"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 41,
+      "enemy": {
+        "heroIds": [
+          "h63",
+          "h92",
+          "h21"
+        ],
+        "formation": "wedge",
+        "level": 63,
+        "troops": [
+          1097,
+          1099,
+          1101
+        ],
+        "skills": [
+          [
+            "skill144"
+          ],
+          [
+            "skill155"
+          ],
+          [
+            "skill121"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1430,
+        "coin": 612,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 42,
+      "enemy": {
+        "heroIds": [
+          "h76",
+          "h5",
+          "h34"
+        ],
+        "formation": "square",
+        "level": 65,
+        "troops": [
+          1131,
+          1133,
+          1135
+        ],
+        "skills": [
+          [
+            "skill149"
+          ],
+          [
+            "skill160"
+          ],
+          [
+            "skill126"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1460,
+        "coin": 624,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 43,
+      "enemy": {
+        "heroIds": [
+          "h89",
+          "h18",
+          "h47"
+        ],
+        "formation": "wing",
+        "level": 66,
+        "troops": [
+          1148,
+          1150,
+          1152
+        ],
+        "skills": [
+          [
+            "skill154"
+          ],
+          [
+            "skill165"
+          ],
+          [
+            "skill131"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1490,
+        "coin": 636,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 44,
+      "enemy": {
+        "heroIds": [
+          "h2",
+          "h31",
+          "h60"
+        ],
+        "formation": "line",
+        "level": 67,
+        "troops": [
+          1165,
+          1167,
+          1169
+        ],
+        "skills": [
+          [
+            "skill159"
+          ],
+          [
+            "skill125"
+          ],
+          [
+            "skill136"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1520,
+        "coin": 648,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 45,
+      "enemy": {
+        "heroIds": [
+          "h15",
+          "h44",
+          "h73"
+        ],
+        "formation": "wedge",
+        "level": 69,
+        "troops": [
+          1199,
+          1201,
+          1203
+        ],
+        "skills": [
+          [
+            "skill164"
+          ],
+          [
+            "skill130"
+          ],
+          [
+            "skill141"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 46,
+      "enemy": {
+        "heroIds": [
+          "h28",
+          "h57",
+          "h86"
+        ],
+        "formation": "square",
+        "level": 70,
+        "troops": [
+          1216,
+          1218,
+          1220
+        ],
+        "skills": [
+          [
+            "skill124"
+          ],
+          [
+            "skill135"
+          ],
+          [
+            "skill146"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1580,
+        "coin": 672,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 47,
+      "enemy": {
+        "heroIds": [
+          "h41",
+          "h70",
+          "h99"
+        ],
+        "formation": "wing",
+        "level": 71,
+        "troops": [
+          1233,
+          1235,
+          1237
+        ],
+        "skills": [
+          [
+            "skill129"
+          ],
+          [
+            "skill140"
+          ],
+          [
+            "skill151"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1610,
+        "coin": 684,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 48,
+      "enemy": {
+        "heroIds": [
+          "h54",
+          "h83",
+          "h12"
+        ],
+        "formation": "line",
+        "level": 73,
+        "troops": [
+          1263,
+          1265,
+          1267
+        ],
+        "skills": [
+          [
+            "skill134"
+          ],
+          [
+            "skill145"
+          ],
+          [
+            "skill156"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1640,
+        "coin": 696,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 49,
+      "enemy": {
+        "heroIds": [
+          "h67",
+          "h96",
+          "h25"
+        ],
+        "formation": "wedge",
+        "level": 74,
+        "troops": [
+          1276,
+          1278,
+          1280
+        ],
+        "skills": [
+          [
+            "skill139"
+          ],
+          [
+            "skill150"
+          ],
+          [
+            "skill161"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1670,
+        "coin": 708,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 50,
+      "enemy": {
+        "heroIds": [
+          "h80",
+          "h9",
+          "h38"
+        ],
+        "formation": "square",
+        "level": 76,
+        "troops": [
+          1302,
+          1304,
+          1306
+        ],
+        "skills": [
+          [
+            "skill144"
+          ],
+          [
+            "skill155"
+          ],
+          [
+            "skill121"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 51,
+      "enemy": {
+        "heroIds": [
+          "h93",
+          "h22",
+          "h51"
+        ],
+        "formation": "wing",
+        "level": 77,
+        "troops": [
+          1315,
+          1317,
+          1319
+        ],
+        "skills": [
+          [
+            "skill149"
+          ],
+          [
+            "skill160"
+          ],
+          [
+            "skill126"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1730,
+        "coin": 732,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 52,
+      "enemy": {
+        "heroIds": [
+          "h6",
+          "h35",
+          "h64"
+        ],
+        "formation": "line",
+        "level": 78,
+        "troops": [
+          1328,
+          1330,
+          1332
+        ],
+        "skills": [
+          [
+            "skill154"
+          ],
+          [
+            "skill165"
+          ],
+          [
+            "skill131"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1760,
+        "coin": 744,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 53,
+      "enemy": {
+        "heroIds": [
+          "h19",
+          "h48",
+          "h77"
+        ],
+        "formation": "wedge",
+        "level": 80,
+        "troops": [
+          1354,
+          1356,
+          1358
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1790,
+        "coin": 756,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 54,
+      "enemy": {
+        "heroIds": [
+          "h32",
+          "h61",
+          "h90"
+        ],
+        "formation": "square",
+        "level": 81,
+        "troops": [
+          1367,
+          1369,
+          1371
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1820,
+        "coin": 768,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 55,
+      "enemy": {
+        "heroIds": [
+          "h45",
+          "h74",
+          "h3"
+        ],
+        "formation": "wing",
+        "level": 82,
+        "troops": [
+          1380,
+          1382,
+          1384
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 56,
+      "enemy": {
+        "heroIds": [
+          "h58",
+          "h87",
+          "h16"
+        ],
+        "formation": "line",
+        "level": 84,
+        "troops": [
+          1406,
+          1408,
+          1410
+        ],
+        "skills": [
+          [
+            "skill129",
+            "skill146"
+          ],
+          [
+            "skill140",
+            "skill157"
+          ],
+          [
+            "skill151",
+            "skill123"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1880,
+        "coin": 792,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 57,
+      "enemy": {
+        "heroIds": [
+          "h71",
+          "h100",
+          "h29"
+        ],
+        "formation": "wedge",
+        "level": 85,
+        "troops": [
+          1419,
+          1421,
+          1423
+        ],
+        "skills": [
+          [
+            "skill134",
+            "skill151"
+          ],
+          [
+            "skill145",
+            "skill162"
+          ],
+          [
+            "skill156",
+            "skill128"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1910,
+        "coin": 804,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 58,
+      "enemy": {
+        "heroIds": [
+          "h84",
+          "h13",
+          "h42"
+        ],
+        "formation": "square",
+        "level": 86,
+        "troops": [
+          1432,
+          1434,
+          1436
+        ],
+        "skills": [
+          [
+            "skill139",
+            "skill156"
+          ],
+          [
+            "skill150",
+            "skill122"
+          ],
+          [
+            "skill161",
+            "skill133"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1940,
+        "coin": 816,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 59,
+      "enemy": {
+        "heroIds": [
+          "h97",
+          "h26",
+          "h55"
+        ],
+        "formation": "wing",
+        "level": 88,
+        "troops": [
+          1458,
+          1460,
+          1462
+        ],
+        "skills": [
+          [
+            "skill144",
+            "skill161"
+          ],
+          [
+            "skill155",
+            "skill127"
+          ],
+          [
+            "skill121",
+            "skill138"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 1970,
+        "coin": 828,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 60,
+      "enemy": {
+        "heroIds": [
+          "h10",
+          "h39",
+          "h68"
+        ],
+        "formation": "line",
+        "level": 89,
+        "troops": [
+          1471,
+          1473,
+          1475
+        ],
+        "skills": [
+          [
+            "skill149",
+            "skill121"
+          ],
+          [
+            "skill160",
+            "skill132"
+          ],
+          [
+            "skill126",
+            "skill143"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 61,
+      "enemy": {
+        "heroIds": [
+          "h23",
+          "h52",
+          "h81"
+        ],
+        "formation": "wedge",
+        "level": 90,
+        "troops": [
+          1484,
+          1486,
+          1488
+        ],
+        "skills": [
+          [
+            "skill154",
+            "skill126"
+          ],
+          [
+            "skill165",
+            "skill137"
+          ],
+          [
+            "skill131",
+            "skill148"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2030,
+        "coin": 852,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 62,
+      "enemy": {
+        "heroIds": [
+          "h36",
+          "h65",
+          "h94"
+        ],
+        "formation": "square",
+        "level": 92,
+        "troops": [
+          1510,
+          1512,
+          1514
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2060,
+        "coin": 864,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 63,
+      "enemy": {
+        "heroIds": [
+          "h49",
+          "h78",
+          "h7"
+        ],
+        "formation": "wing",
+        "level": 93,
+        "troops": [
+          1523,
+          1525,
+          1527
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2090,
+        "coin": 876,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 64,
+      "enemy": {
+        "heroIds": [
+          "h62",
+          "h91",
+          "h20"
+        ],
+        "formation": "line",
+        "level": 94,
+        "troops": [
+          1536,
+          1538,
+          1540
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2120,
+        "coin": 888,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 65,
+      "enemy": {
+        "heroIds": [
+          "h75",
+          "h4",
+          "h33"
+        ],
+        "formation": "wedge",
+        "level": 96,
+        "troops": [
+          1562,
+          1564,
+          1566
+        ],
+        "skills": [
+          [
+            "skill129",
+            "skill146"
+          ],
+          [
+            "skill140",
+            "skill157"
+          ],
+          [
+            "skill151",
+            "skill123"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 66,
+      "enemy": {
+        "heroIds": [
+          "h88",
+          "h17",
+          "h46"
+        ],
+        "formation": "square",
+        "level": 97,
+        "troops": [
+          1575,
+          1577,
+          1579
+        ],
+        "skills": [
+          [
+            "skill134",
+            "skill151"
+          ],
+          [
+            "skill145",
+            "skill162"
+          ],
+          [
+            "skill156",
+            "skill128"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2180,
+        "coin": 912,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 67,
+      "enemy": {
+        "heroIds": [
+          "h1",
+          "h30",
+          "h59"
+        ],
+        "formation": "wing",
+        "level": 98,
+        "troops": [
+          1588,
+          1590,
+          1592
+        ],
+        "skills": [
+          [
+            "skill139",
+            "skill156"
+          ],
+          [
+            "skill150",
+            "skill122"
+          ],
+          [
+            "skill161",
+            "skill133"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2210,
+        "coin": 924,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 68,
+      "enemy": {
+        "heroIds": [
+          "h14",
+          "h43",
+          "h72"
+        ],
+        "formation": "line",
+        "level": 100,
+        "troops": [
+          1614,
+          1616,
+          1618
+        ],
+        "skills": [
+          [
+            "skill144",
+            "skill161"
+          ],
+          [
+            "skill155",
+            "skill127"
+          ],
+          [
+            "skill121",
+            "skill138"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2240,
+        "coin": 936,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 69,
+      "enemy": {
+        "heroIds": [
+          "h27",
+          "h56",
+          "h85"
+        ],
+        "formation": "wedge",
+        "level": 101,
+        "troops": [
+          1627,
+          1629,
+          1631
+        ],
+        "skills": [
+          [
+            "skill149",
+            "skill121"
+          ],
+          [
+            "skill160",
+            "skill132"
+          ],
+          [
+            "skill126",
+            "skill143"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2270,
+        "coin": 948,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 70,
+      "enemy": {
+        "heroIds": [
+          "h40",
+          "h69",
+          "h98"
+        ],
+        "formation": "square",
+        "level": 103,
+        "troops": [
+          1653,
+          1655,
+          1657
+        ],
+        "skills": [
+          [
+            "skill154",
+            "skill126"
+          ],
+          [
+            "skill165",
+            "skill137"
+          ],
+          [
+            "skill131",
+            "skill148"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 71,
+      "enemy": {
+        "heroIds": [
+          "h53",
+          "h82",
+          "h11"
+        ],
+        "formation": "wing",
+        "level": 104,
+        "troops": [
+          1666,
+          1668,
+          1670
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2330,
+        "coin": 972,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 72,
+      "enemy": {
+        "heroIds": [
+          "h66",
+          "h95",
+          "h24"
+        ],
+        "formation": "line",
+        "level": 105,
+        "troops": [
+          1679,
+          1681,
+          1683
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2360,
+        "coin": 984,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 73,
+      "enemy": {
+        "heroIds": [
+          "h79",
+          "h8",
+          "h37"
+        ],
+        "formation": "wedge",
+        "level": 107,
+        "troops": [
+          1705,
+          1707,
+          1709
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2390,
+        "coin": 996,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 74,
+      "enemy": {
+        "heroIds": [
+          "h92",
+          "h21",
+          "h50"
+        ],
+        "formation": "square",
+        "level": 108,
+        "troops": [
+          1718,
+          1720,
+          1722
+        ],
+        "skills": [
+          [
+            "skill129",
+            "skill146"
+          ],
+          [
+            "skill140",
+            "skill157"
+          ],
+          [
+            "skill151",
+            "skill123"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2420,
+        "coin": 1008,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 75,
+      "enemy": {
+        "heroIds": [
+          "h5",
+          "h34",
+          "h63"
+        ],
+        "formation": "wing",
+        "level": 109,
+        "troops": [
+          1731,
+          1733,
+          1735
+        ],
+        "skills": [
+          [
+            "skill134",
+            "skill151"
+          ],
+          [
+            "skill145",
+            "skill162"
+          ],
+          [
+            "skill156",
+            "skill128"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 76,
+      "enemy": {
+        "heroIds": [
+          "h18",
+          "h47",
+          "h76"
+        ],
+        "formation": "line",
+        "level": 111,
+        "troops": [
+          1757,
+          1759,
+          1761
+        ],
+        "skills": [
+          [
+            "skill139",
+            "skill156"
+          ],
+          [
+            "skill150",
+            "skill122"
+          ],
+          [
+            "skill161",
+            "skill133"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2480,
+        "coin": 1032,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 77,
+      "enemy": {
+        "heroIds": [
+          "h31",
+          "h60",
+          "h89"
+        ],
+        "formation": "wedge",
+        "level": 112,
+        "troops": [
+          1770,
+          1772,
+          1774
+        ],
+        "skills": [
+          [
+            "skill144",
+            "skill161"
+          ],
+          [
+            "skill155",
+            "skill127"
+          ],
+          [
+            "skill121",
+            "skill138"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2510,
+        "coin": 1044,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 78,
+      "enemy": {
+        "heroIds": [
+          "h44",
+          "h73",
+          "h2"
+        ],
+        "formation": "square",
+        "level": 113,
+        "troops": [
+          1783,
+          1785,
+          1787
+        ],
+        "skills": [
+          [
+            "skill149",
+            "skill121"
+          ],
+          [
+            "skill160",
+            "skill132"
+          ],
+          [
+            "skill126",
+            "skill143"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2540,
+        "coin": 1056,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 79,
+      "enemy": {
+        "heroIds": [
+          "h57",
+          "h86",
+          "h15"
+        ],
+        "formation": "wing",
+        "level": 115,
+        "troops": [
+          1809,
+          1811,
+          1813
+        ],
+        "skills": [
+          [
+            "skill154",
+            "skill126"
+          ],
+          [
+            "skill165",
+            "skill137"
+          ],
+          [
+            "skill131",
+            "skill148"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2570,
+        "coin": 1068,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 80,
+      "enemy": {
+        "heroIds": [
+          "h70",
+          "h99",
+          "h28"
+        ],
+        "formation": "line",
+        "level": 116,
+        "troops": [
+          1822,
+          1824,
+          1826
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 81,
+      "enemy": {
+        "heroIds": [
+          "h83",
+          "h12",
+          "h41"
+        ],
+        "formation": "wedge",
+        "level": 117,
+        "troops": [
+          1835,
+          1837,
+          1839
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2630,
+        "coin": 1092,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 82,
+      "enemy": {
+        "heroIds": [
+          "h96",
+          "h25",
+          "h54"
+        ],
+        "formation": "square",
+        "level": 119,
+        "troops": [
+          1861,
+          1863,
+          1865
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2660,
+        "coin": 1104,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 83,
+      "enemy": {
+        "heroIds": [
+          "h9",
+          "h38",
+          "h67"
+        ],
+        "formation": "wing",
+        "level": 120,
+        "troops": [
+          1874,
+          1876,
+          1878
+        ],
+        "skills": [
+          [
+            "skill129",
+            "skill146"
+          ],
+          [
+            "skill140",
+            "skill157"
+          ],
+          [
+            "skill151",
+            "skill123"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2690,
+        "coin": 1116,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 84,
+      "enemy": {
+        "heroIds": [
+          "h22",
+          "h51",
+          "h80"
+        ],
+        "formation": "line",
+        "level": 121,
+        "troops": [
+          1887,
+          1889,
+          1891
+        ],
+        "skills": [
+          [
+            "skill134",
+            "skill151"
+          ],
+          [
+            "skill145",
+            "skill162"
+          ],
+          [
+            "skill156",
+            "skill128"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2720,
+        "coin": 1128,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 85,
+      "enemy": {
+        "heroIds": [
+          "h35",
+          "h64",
+          "h93"
+        ],
+        "formation": "wedge",
+        "level": 123,
+        "troops": [
+          1913,
+          1915,
+          1917
+        ],
+        "skills": [
+          [
+            "skill139",
+            "skill156"
+          ],
+          [
+            "skill150",
+            "skill122"
+          ],
+          [
+            "skill161",
+            "skill133"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 86,
+      "enemy": {
+        "heroIds": [
+          "h48",
+          "h77",
+          "h6"
+        ],
+        "formation": "square",
+        "level": 124,
+        "troops": [
+          1926,
+          1928,
+          1930
+        ],
+        "skills": [
+          [
+            "skill144",
+            "skill161"
+          ],
+          [
+            "skill155",
+            "skill127"
+          ],
+          [
+            "skill121",
+            "skill138"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2780,
+        "coin": 1152,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 87,
+      "enemy": {
+        "heroIds": [
+          "h61",
+          "h90",
+          "h19"
+        ],
+        "formation": "wing",
+        "level": 125,
+        "troops": [
+          1939,
+          1941,
+          1943
+        ],
+        "skills": [
+          [
+            "skill149",
+            "skill121"
+          ],
+          [
+            "skill160",
+            "skill132"
+          ],
+          [
+            "skill126",
+            "skill143"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2810,
+        "coin": 1164,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 88,
+      "enemy": {
+        "heroIds": [
+          "h74",
+          "h3",
+          "h32"
+        ],
+        "formation": "line",
+        "level": 127,
+        "troops": [
+          1965,
+          1967,
+          1969
+        ],
+        "skills": [
+          [
+            "skill154",
+            "skill126"
+          ],
+          [
+            "skill165",
+            "skill137"
+          ],
+          [
+            "skill131",
+            "skill148"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2840,
+        "coin": 1176,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 89,
+      "enemy": {
+        "heroIds": [
+          "h87",
+          "h16",
+          "h45"
+        ],
+        "formation": "wedge",
+        "level": 128,
+        "troops": [
+          1978,
+          1980,
+          1982
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2870,
+        "coin": 1188,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 90,
+      "enemy": {
+        "heroIds": [
+          "h100",
+          "h29",
+          "h58"
+        ],
+        "formation": "square",
+        "level": 130,
+        "troops": [
+          2004,
+          2006,
+          2008
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    },
+    {
+      "floor": 91,
+      "enemy": {
+        "heroIds": [
+          "h13",
+          "h42",
+          "h71"
+        ],
+        "formation": "wing",
+        "level": 131,
+        "troops": [
+          2017,
+          2019,
+          2021
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2930,
+        "coin": 1212,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 92,
+      "enemy": {
+        "heroIds": [
+          "h26",
+          "h55",
+          "h84"
+        ],
+        "formation": "line",
+        "level": 132,
+        "troops": [
+          2030,
+          2032,
+          2034
+        ],
+        "skills": [
+          [
+            "skill129",
+            "skill146"
+          ],
+          [
+            "skill140",
+            "skill157"
+          ],
+          [
+            "skill151",
+            "skill123"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2960,
+        "coin": 1224,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 93,
+      "enemy": {
+        "heroIds": [
+          "h39",
+          "h68",
+          "h97"
+        ],
+        "formation": "wedge",
+        "level": 134,
+        "troops": [
+          2056,
+          2058,
+          2060
+        ],
+        "skills": [
+          [
+            "skill134",
+            "skill151"
+          ],
+          [
+            "skill145",
+            "skill162"
+          ],
+          [
+            "skill156",
+            "skill128"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 2990,
+        "coin": 1236,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 94,
+      "enemy": {
+        "heroIds": [
+          "h52",
+          "h81",
+          "h10"
+        ],
+        "formation": "square",
+        "level": 135,
+        "troops": [
+          2069,
+          2071,
+          2073
+        ],
+        "skills": [
+          [
+            "skill139",
+            "skill156"
+          ],
+          [
+            "skill150",
+            "skill122"
+          ],
+          [
+            "skill161",
+            "skill133"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 3020,
+        "coin": 1248,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 95,
+      "enemy": {
+        "heroIds": [
+          "h65",
+          "h94",
+          "h23"
+        ],
+        "formation": "wing",
+        "level": 136,
+        "troops": [
+          2082,
+          2084,
+          2086
+        ],
+        "skills": [
+          [
+            "skill144",
+            "skill161"
+          ],
+          [
+            "skill155",
+            "skill127"
+          ],
+          [
+            "skill121",
+            "skill138"
+          ]
+        ]
+      },
+      "rewards": {
+        "shards": 12,
+        "whet": 3,
+        "ore": 6
+      }
+    },
+    {
+      "floor": 96,
+      "enemy": {
+        "heroIds": [
+          "h78",
+          "h7",
+          "h36"
+        ],
+        "formation": "line",
+        "level": 138,
+        "troops": [
+          2108,
+          2110,
+          2112
+        ],
+        "skills": [
+          [
+            "skill149",
+            "skill121"
+          ],
+          [
+            "skill160",
+            "skill132"
+          ],
+          [
+            "skill126",
+            "skill143"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 3080,
+        "coin": 1272,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 97,
+      "enemy": {
+        "heroIds": [
+          "h91",
+          "h20",
+          "h49"
+        ],
+        "formation": "wedge",
+        "level": 139,
+        "troops": [
+          2121,
+          2123,
+          2125
+        ],
+        "skills": [
+          [
+            "skill154",
+            "skill126"
+          ],
+          [
+            "skill165",
+            "skill137"
+          ],
+          [
+            "skill131",
+            "skill148"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 3110,
+        "coin": 1284,
+        "ore": 2
+      }
+    },
+    {
+      "floor": 98,
+      "enemy": {
+        "heroIds": [
+          "h4",
+          "h33",
+          "h62"
+        ],
+        "formation": "square",
+        "level": 140,
+        "troops": [
+          2134,
+          2136,
+          2138
+        ],
+        "skills": [
+          [
+            "skill159",
+            "skill131"
+          ],
+          [
+            "skill125",
+            "skill142"
+          ],
+          [
+            "skill136",
+            "skill153"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 3140,
+        "coin": 1296,
+        "ore": 3
+      }
+    },
+    {
+      "floor": 99,
+      "enemy": {
+        "heroIds": [
+          "h17",
+          "h46",
+          "h75"
+        ],
+        "formation": "wing",
+        "level": 142,
+        "troops": [
+          2160,
+          2162,
+          2164
+        ],
+        "skills": [
+          [
+            "skill164",
+            "skill136"
+          ],
+          [
+            "skill130",
+            "skill147"
+          ],
+          [
+            "skill141",
+            "skill158"
+          ]
+        ]
+      },
+      "rewards": {
+        "xp": 3170,
+        "coin": 1308,
+        "ore": 1
+      }
+    },
+    {
+      "floor": 100,
+      "enemy": {
+        "heroIds": [
+          "h30",
+          "h59",
+          "h88"
+        ],
+        "formation": "line",
+        "level": 143,
+        "troops": [
+          2173,
+          2175,
+          2177
+        ],
+        "skills": [
+          [
+            "skill124",
+            "skill141"
+          ],
+          [
+            "skill135",
+            "skill152"
+          ],
+          [
+            "skill146",
+            "skill163"
+          ]
+        ]
+      },
+      "rewards": {
+        "tokens": 4,
+        "steel": 4,
+        "shards": 25
+      }
+    }
+  ],
+  "stamina": 2
+}

@@ -1,0 +1,182 @@
+// 日常、活动、成就、商店、同盟建筑与赛季册。
+import {pair,t} from './lang.ts'
+const range=<T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
+type Amounts=Record<string,number>
+
+export const labels=Object.fromEntries(`food|粮食=Grain
+wood|木材=Timber
+stone|石料=Stone
+iron|铁矿=Iron
+coin|铜钱=Coin
+tokens|求贤令=Recruit Writ
+shards|通用将魂=Hero Soul
+manual|兵书残页=War Manual Page
+xp|阅历=Experience
+elixir|砺心丹=Tempering Pill
+ore|锻钢=Forged Steel
+speedups|督造令=Builder's Writ
+steel|玄铁=Meteoric Iron
+whet|砥石=Whetstone
+honor|盟勋=Alliance Honour
+laurel|擂勋=Arena Laurel
+force|武力=Might
+mind|谋略=Wit
+guard|统率=Command
+speed|速度=Speed
+normal|普攻伤害=Normal attack
+skill|战法伤害=Tactic damage
+first|首回合伤害=First-round damage
+reduce|受伤减免=Damage taken
+burn|持续伤害=Damage over time
+heal|治疗与护盾=Healing and shields
+shield|护盾=Shields
+leech|攻击回复=Attack recovery
+thorns|反弹伤害=Reflected damage
+morale|初始战意=Opening Morale
+siege|攻城值=Siege power
+march|行军速度=March speed
+train|征兵速度=Training speed
+clinic|疗伤速度=Treatment speed
+build|营建速度=Building speed
+gather|据点所得=Camp spoils
+harvest|资源产出=Resource output
+capacity|仓储上限=Storage cap
+leader|盟主=Leader
+deputy|副盟主=Deputy
+officer|官员=Officer
+member|成员=Member`.split('\n').map(l=>{const [k,v]=l.split('|');return [k,pair(v)]}))
+
+// 限时活动：三日一轮，三档目标
+export const events=`鼓角连营=Drums Over the Camps|fight|4 10 20
+匠心筑城=Builders' Days|build|3 6 10
+访贤山野=Search for Talent|draw|2 6 12
+炉火照天=Furnace Nights|enhance|2 6 12
+群盗如毛=Bandit Season|camp|2 5 9
+书声彻夜=Lamps in the Academy|research|1 2 4
+沙场点兵=Muster on the Plain|trainCount|1000 4000 10000
+百战登台=Climb the Terrace|tower|2 5 10
+以武会友=Friends by the Sword|arena|3 8 14
+旧史重温=Old Battles Again|legend|1 3 5`.split('\n').map((l,i)=>{
+  const [name,metric,goals]=l.split('|')
+  return {id:'event'+(i+1),name:pair(name),metric,days:3,tiers:goals.split(' ').map((n,k)=>({target:+n,rewards:[
+    {elixir:15,manual:10},{tokens:4,ore:12,shards:15},{tokens:6,steel:4,shards:30,honor:60}][k] as Amounts}))}
+})
+export const weekly=`登城巡视七次=Collect goods 7 times|collect|7
+出战二十五次=Fight 25 battles|fight|25
+征兵两千人=Train 2,000 soldiers|trainCount|2000
+清剿据点十处=Clear 10 camps|camp|10
+捐献二十次=Donate 20 times|donate|20
+领命十次=Answer 10 alliance orders|heed|10
+打擂十二场=Fight 12 arena bouts|arena|12
+强化装备八次=Enhance gear 8 times|enhance|8`.split('\n').map((l,i)=>{
+  const [name,metric,target]=l.split('|')
+  return {id:'w'+(i+1),name:pair(name),metric,target:+target,points:60,rewards:{coin:1200,shards:12,steel:2} as Amounts}
+})
+// 岁功册：全部免费，活跃即得
+export const pass={step:100,levels:range(50,i=>({level:i,rewards:(i%10===0?{tokens:10,steel:6,shards:40}:i%5===0?{tokens:5,whet:4,shards:20}:
+  [{coin:800},{manual:6},{ore:8},{elixir:12}][i%4]) as Amounts}))}
+
+const tiers=(name:string,metric:string,goals:number[])=>({name,metric,goals})
+const numerals=['一','二','三','四','五'],roman=['I','II','III','IV','V']
+const legacy=`初营新筑=First Foundations|build|5
+百堵皆兴=A Hundred Walls|build|60
+千门万户=Ten Thousand Doors|build|180
+初访贤士=First Visitor|draw|10
+群英荟萃=Gathering of Heroes|draw|100
+天下归心=The Realm Comes to You|draw|300
+初试锋芒=First Blood|stage|8
+帷幄之间=Behind the Curtain Walls|stage|20
+尽阅关山=Every Pass and Peak|stage|40
+初辟田土=First Field|occupy|3
+开疆之志=Eyes on the Horizon|occupy|20
+阡陌相连=Field Beside Field|occupy|60
+炉火初燃=First Sparks|forgeCount|1
+锻火不息=The Forge Never Cools|forgeCount|12
+将星初升=A Star Rises|star|1
+群星在野=Stars Over the Plain|star|20
+砺心如磨=Heart on the Whetstone|cultivate|30
+通晓百家=Master of the Hundred Schools|research|24
+兵临城下=At the Gates|rally|1
+同舟共济=In the Same Boat|donate|50`
+const more=[
+  tiers('旧史新读=History Reread','legend',[1,6,12,18,24]),tiers('高台百尺=The High Terrace','tower',[5,20,45,70,100]),tiers('擂上春秋=Seasons in the Arena','arena',[5,30,100,250,500]),
+  tiers('荡寇=Bane of Bandits','camp',[5,30,100,250,600]),tiers('千锤=A Thousand Hammers','enhance',[5,30,100,250,500]),tiers('易筋=New Edge','reforge',[1,10,30,80,200]),
+  tiers('令行禁止=As Ordered','heed',[3,20,60,150,400]),tiers('破城=Breaker of Cities','capture',[1,5,15,40,80]),tiers('守土=Hold the Line','defend',[1,10,30,80,200]),
+  tiers('夺地=Contested Ground','seize',[1,10,40,100,250]),tiers('筑垒=Rampart Builder','raise',[1,5,15,30,60]),tiers('拔寨=Down Come the Stakes','raze',[1,5,15,40,80]),
+  tiers('百战=A Hundred Fights','fight',[20,100,300,800,2000]),tiers('斩获=The Tally of the Field','kills',[1e4,1e5,5e5,2e6,1e7].map(Number)),tiers('山河同契=The Covenant','stage',[48,60,72,84,96]),
+  tiers('将路=The General\'s Road','talent',[1,10,30,60,120]),tiers('岁功=Work of the Year','passLevel',[5,20,50,100,200])
+]
+export const achievements=[
+  ...legacy.split('\n').map(l=>{const [name,metric,target]=l.split('|');return {name:pair(name),metric,target:+target}}),
+  ...more.flatMap(x=>{const [a,b]=x.name.split('=');return x.goals.map((target,i)=>({name:t(`${a}·${numerals[i]}`,`${b} ${roman[i]}`),metric:x.metric,target}))})
+].map((a,i)=>({id:'a'+(i+1),...a,rewards:{tokens:2+i%3*2,shards:15+i%3*15} as Amounts}))
+
+// 商店：货币、限购周期。mystery 类由客户端直接显示所得
+const goods=(shop:string,text:string)=>text.split('\n').map((l,i)=>{
+  const [gives,cost,limit,period]=l.split('|')
+  const amounts=(s:string)=>Object.fromEntries(s.split(' ').map(x=>{const [k,n]=x.split(':');return [k,+n]})) as Amounts
+  return {id:shop+(i+1),shop,gives:amounts(gives),tactic:'',cost:amounts(cost),limit:+limit,period}
+})
+export const shops=[{id:'guild',name:pair('同盟军需=Alliance Stores'),currency:'honor'},{id:'arena',name:pair('擂台兑换=Arena Exchange'),currency:'laurel'},{id:'market',name:pair('行商=Travelling Merchant'),currency:'coin'}]
+export const wares=[
+  ...goods('guild',`shards:10|honor:120|5|week
+tokens:1|honor:150|5|week
+manual:10|honor:80|5|week
+steel:3|honor:180|4|week
+whet:3|honor:120|5|week
+elixir:10|honor:60|7|week
+speedups:5|honor:60|7|week`),
+  ...goods('arena',`shards:10|laurel:80|6|week
+tokens:1|laurel:100|6|week
+steel:3|laurel:120|5|week
+whet:4|laurel:90|5|week
+xp:2000|laurel:40|10|week
+elixir:15|laurel:60|7|week`),
+  ...goods('market',`wood:1500|coin:300|3|day
+iron:1500|coin:300|3|day
+food:1500|coin:300|3|day
+stone:1500|coin:300|3|day
+ore:6|coin:900|3|day
+manual:4|coin:700|2|day
+speedups:3|coin:500|2|day
+whet:1|coin:1200|1|day`)
+]
+
+// 同盟建筑。range 为作用半径，limit 为全盟数量上限
+export const structures=`fort|要塞=Fortress|9000|1800|3600|12|4|盟友可由此出兵，近处作战不受断粮之苦。=Allies may march from here, and fight nearby without supply trouble.
+depot|粮台=Supply Depot|5000|1200|2000|14|6|把粮道向前延伸。粮台一失，前方诸军战力大减。=Carries the supply line forward. Lose it and every army beyond it weakens.
+beacon|烽燧=Beacon|2500|600|1200|9|8|敌军逼近时点火示警，全盟皆知。=Lights when hostile armies draw near. The whole alliance is warned.
+barricade|拒马=Barricade|1500|300|1500|2|12|敌军经过时步履维艰，行军大为迟缓。=Hostile armies passing close by are slowed to a crawl.
+works|器械营=Siege Works|7000|1500|2400|10|3|附近的攻城战，攻城值提高四成。=Raises siege power by 40% in battles nearby.`.split('\n').map(l=>{
+  const [id,name,cost,seconds,hp,radius,limit,note]=l.split('|')
+  return {id,name:pair(name),cost:+cost,seconds:+seconds,hp:+hp,range:+radius,limit:+limit,note:pair(note)}
+})
+export const engines=`none|轻装=Light Order|0||不带器械，说走就走。=No engines. Quick to leave.
+ram|冲车=Battering Ram|900|siege:60|攻城值+60%。=Siege power +60%.
+ladder|云梯=Scaling Ladders|700|first:25,morale:10|首回合伤害+25%，初始战意+10。=First-round damage +25%, opening Morale +10.
+catapult|投石车=Catapults|1200|crack:18|守军统率-18%。=Defenders' Command -18%.`.split('\n').map(l=>{
+  const [id,name,cost,mods,note]=l.split('|')
+  return {id,name:pair(name),cost:+cost,mods:Object.fromEntries(mods.split(',').filter(Boolean).map(x=>{const [k,v]=x.split(':');return [k,+v]})) as Amounts,note:pair(note)}
+})
+export const orders=`attack|进攻=Attack|contest siege raze
+defend|驻防=Defend|garrison
+gather|会合=Assemble|garrison occupy
+clear|清剿=Clear Out|raid sweep
+scout|侦察=Scout|scout`.split('\n').map(l=>{const [id,name,actions]=l.split('|');return {id,name:pair(name),actions:actions.split(' ')}})
+export const camps=`bandit|山寨=Bandit Hideout|xp:160 steel:.25 ore:1|占山为王的溃兵，抢来的东西堆了半山。=Deserters who made themselves kings of a hill. Half of it is stolen goods.
+caravan|遇劫商队=Robbed Caravan|coin:220 tokens:.18 whet:.2|替他们赶走强人，掌柜自有重谢。=Drive off the robbers and the merchants will be generous.
+ruins|残碑旧垒=Broken Stones|manual:.8 shards:.9 elixir:1|前朝的营垒，地下还埋着没来得及带走的东西。=A camp of the old dynasty. Things were buried here in a hurry.`.split('\n').map(l=>{
+  const [id,name,loot,note]=l.split('|')
+  return {id,name:pair(name),loot:Object.fromEntries(loot.split(' ').map(x=>{const [k,v]=x.split(':');return [k,+v]})) as Amounts,note:pair(note)}
+})
+export const war={
+  structures,engines,orders,camps,campCount:110,campHours:8,campStamina:5,
+  groups:5,maxOrders:12,orderHours:12,orderHonor:40,
+  warCost:3000,warPrepHours:1,warHours:48,breakHours:12,maxPacts:3,maxWars:3,
+  supplyRange:12,supplyStep:2,supplyMax:30,slow:3,
+  tributeHour:[0,40,120,400],pointsHour:[0,1,3,12],grandEvery:3,
+  score:{win:3,tile:5,raze:40,city:200},honor:{donate:20,win:6,rally:30,capture:80},rallyCap:20
+}
+export const tower={floors:100,stamina:2}
+export const arena={attempts:5,reach:12,floorSize:60,
+  daily:[[1,200],[3,170],[10,140],[30,110],[60,80],[100,60],[1e6,40]].map(([rank,laurel])=>({rank,laurel}))}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "w1",
+    "name": "登城巡视七次",
+    "metric": "collect",
+    "target": 7,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w2",
+    "name": "出战二十五次",
+    "metric": "fight",
+    "target": 25,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w3",
+    "name": "征兵两千人",
+    "metric": "trainCount",
+    "target": 2000,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w4",
+    "name": "清剿据点十处",
+    "metric": "camp",
+    "target": 10,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w5",
+    "name": "捐献二十次",
+    "metric": "donate",
+    "target": 20,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w6",
+    "name": "领命十次",
+    "metric": "heed",
+    "target": 10,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w7",
+    "name": "打擂十二场",
+    "metric": "arena",
+    "target": 12,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  },
+  {
+    "id": "w8",
+    "name": "强化装备八次",
+    "metric": "enhance",
+    "target": 8,
+    "points": 60,
+    "rewards": {
+      "coin": 1200,
+      "shards": 12,
+      "steel": 2
+    }
+  }
+]

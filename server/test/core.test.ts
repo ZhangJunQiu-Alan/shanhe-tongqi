@@ -9,11 +9,11 @@ import {catalog} from '../scripts/catalog.ts'
 
 test('catalog regeneration, coordinates, references and coverage',()=>{
  assert.deepEqual(cfg,catalog)
- assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,36,52,40,24,10000,20])
+ assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,100,165,96,48,10000,20])
  assert.ok(cfg.buildings.every(b=>b.levels.length===20))
- for(let n=1;n<=10;n++){
+ for(let n=1;n<=cfg.questChapters.length;n++){
   const qs=cfg.quests.filter(q=>q.chapter===n)
-  assert.ok(qs.length>=5&&qs.length<=7&&qs.every(q=>q.goto))
+  assert.ok(qs.length>=4&&qs.length<=7&&qs.every(q=>q.goto))
  }
  cfg.map.tiles.forEach((t,i)=>{assert.equal(index(t),i);assert.equal(index(point(i)),i)})
  for(const stage of cfg.campaign)assert.equal(army(stage.enemy).length,3)

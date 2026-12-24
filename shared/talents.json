@@ -1,0 +1,80 @@
+[
+  {
+    "id": "valor",
+    "name": "骁勇",
+    "nodes": [
+      {
+        "stat": "force",
+        "value": 4
+      },
+      {
+        "stat": "normal",
+        "value": 8
+      },
+      {
+        "stat": "first",
+        "value": 12
+      },
+      {
+        "stat": "leech",
+        "value": 6
+      },
+      {
+        "stat": "skill",
+        "value": 10
+      }
+    ]
+  },
+  {
+    "id": "bastion",
+    "name": "坚城",
+    "nodes": [
+      {
+        "stat": "guard",
+        "value": 4
+      },
+      {
+        "stat": "reduce",
+        "value": 4
+      },
+      {
+        "stat": "shield",
+        "value": 12
+      },
+      {
+        "stat": "thorns",
+        "value": 8
+      },
+      {
+        "stat": "reduce",
+        "value": 7
+      }
+    ]
+  },
+  {
+    "id": "insight",
+    "name": "奇谋",
+    "nodes": [
+      {
+        "stat": "mind",
+        "value": 4
+      },
+      {
+        "stat": "skill",
+        "value": 5
+      },
+      {
+        "stat": "burn",
+        "value": 14
+      },
+      {
+        "stat": "heal",
+        "value": 14
+      },
+      {
+        "stat": "morale",
+        "value": 20
+      }
+    ]
+  }
+]

@@ -1,8 +1,9 @@
 import {cfg,check,own,byId,str,values,integer,type Data} from './config.ts'
-import {uid,type Player,type Realm,type Alliance,type Message} from './model.ts'
+import {uid,newAlliance,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {index} from './hex.ts'
 import type {Context} from './context.ts'
+import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
 export function coordinate(d:Data){
@@ -29,10 +30,11 @@ function leave(c:Context,a:Alliance,id:string){
  if(a.roles[id]==='leader'){
   check(Object.keys(a.roles).length===1,'请先移交盟主')
   for(const city of a.cities)c.w.cities[city].allianceId=null
-  delete c.w.alliances[a.id]
+  delete c.w.alliances[a.id];disband(c.w,a.id)
   delete c.w.chat[a.id]
  }
  delete a.roles[id];p.allianceId=null
+ for(const g of a.groups){g.members=g.members.filter(x=>x!==id);if(g.leader===id)g.leader=null}
  c.push('alliance.update',null,[id])
 }
 export function alliance(c:Context,p:Player,type:string,d:Data){
@@ -48,7 +50,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   const name=clean(str(d.name,16))
   check(!p.allianceId&&!values(w.alliances).some(a=>a.name===name),'已有同盟或名称已使用')
   pay(p,{coin:cfg.rules.allianceCost})
-  a={id:uid(),name,roles:{},applications:[],funds:0,techs:{harvest:0,guard:0,force:0},cities:[],marks:[],capacity:effect(p,'embassy').members}
+  a=newAlliance(uid(),name,effect(p,'embassy').members,c.now)
   w.alliances[a.id]=a;applyMembership(c,p,a,'leader')
   break
  }
@@ -61,7 +63,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   a=guild(w,p)
   const level=rank(a,p.id)
   switch(type){
-  case 'alliance.info':return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
+  case 'alliance.info':tally(w,a,c.now);return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
    requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(j=>j.kind==='build').map(j=>({playerId:id,queueId:j.id,end:j.end})))}
   case 'alliance.approve':case 'alliance.reject':{
    const id=str(d.playerId)
@@ -87,12 +89,12 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   }
   case 'alliance.donate':{
    check((p.daily.donate??0)<cfg.rules.donationLimit,'今日捐献已达上限')
-   pay(p,{coin:cfg.rules.donation});a.funds+=cfg.rules.donation;record(p,'donate');break
+   pay(p,{coin:cfg.rules.donation});a.funds+=cfg.rules.donation;honor(p,cfg.war.honor.donate);record(p,'donate');break
   }
   case 'alliance.tech':{
-   const tech=byId(cfg.season.allianceTechs,d.techId),n=a.techs[tech.id],cost=(1+n)*cfg.rules.allianceResearch
+   const tech=byId(cfg.season.allianceTechs,d.techId),n=a.techs[tech.id]??0,cost=(1+n)*cfg.rules.allianceResearch
    check(level<=1&&n<tech.maxLevel&&a.funds>=cost,'权限或同盟资金不足，或已满级')
-   syncMembers(c,a);a.funds-=cost;a.techs[tech.id]++;break
+   syncMembers(c,a);a.funds-=cost;a.techs[tech.id]=n+1;break
   }
   case 'alliance.help':{
    const id=str(d.playerId)
@@ -158,6 +160,7 @@ export function social(c:Context,p:Player,type:string,d:Data){
   c.push('chat.message',message,a?Object.keys(a.roles):undefined)
   return {message}
  }
+ case 'chronicle.list':return {rows:w.chronicle}
  case 'mail.list':return {mails:p.mail}
  case 'mail.read':case 'mail.claim':{
   const mail=byId(p.mail,d.mailId??d.id)
@@ -176,7 +179,7 @@ export function social(c:Context,p:Player,type:string,d:Data){
  case 'rank.list':{
   check(d.kind==='player'||d.kind==='alliance')
   const rows=d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
-   values(w.alliances).map(a=>({id:a.id,name:a.name,score:a.cities.length}))
+   values(w.alliances).map(a=>{tally(w,a,c.now);return {id:a.id,name:a.name,score:Math.floor(a.points),cities:a.cities.length}})
   return {rows:rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,100)}
  }
  }

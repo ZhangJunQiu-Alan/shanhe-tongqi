@@ -3,36 +3,320 @@
     "id": "event1",
     "name": "鼓角连营",
     "metric": "fight",
-    "target": 4,
     "days": 3,
-    "rewards": {
-      "elixir": 15,
-      "tokens": 4,
-      "manual": 10
-    }
+    "tiers": [
+      {
+        "target": 4,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 10,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 20,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
   },
   {
     "id": "event2",
     "name": "匠心筑城",
     "metric": "build",
-    "target": 3,
     "days": 3,
-    "rewards": {
-      "elixir": 15,
-      "tokens": 4,
-      "manual": 10
-    }
+    "tiers": [
+      {
+        "target": 3,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 6,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 10,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
   },
   {
     "id": "event3",
     "name": "访贤山野",
     "metric": "draw",
-    "target": 2,
     "days": 3,
-    "rewards": {
-      "elixir": 15,
-      "tokens": 4,
-      "manual": 10
-    }
+    "tiers": [
+      {
+        "target": 2,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 6,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 12,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event4",
+    "name": "炉火照天",
+    "metric": "enhance",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 2,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 6,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 12,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event5",
+    "name": "群盗如毛",
+    "metric": "camp",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 2,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 5,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 9,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event6",
+    "name": "书声彻夜",
+    "metric": "research",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 1,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 2,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 4,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event7",
+    "name": "沙场点兵",
+    "metric": "trainCount",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 1000,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 4000,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 10000,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event8",
+    "name": "百战登台",
+    "metric": "tower",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 2,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 5,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 10,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event9",
+    "name": "以武会友",
+    "metric": "arena",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 3,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 8,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 14,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "event10",
+    "name": "旧史重温",
+    "metric": "legend",
+    "days": 3,
+    "tiers": [
+      {
+        "target": 1,
+        "rewards": {
+          "elixir": 15,
+          "manual": 10
+        }
+      },
+      {
+        "target": 3,
+        "rewards": {
+          "tokens": 4,
+          "ore": 12,
+          "shards": 15
+        }
+      },
+      {
+        "target": 5,
+        "rewards": {
+          "tokens": 6,
+          "steel": 4,
+          "shards": 30,
+          "honor": 60
+        }
+      }
+    ]
   }
 ]

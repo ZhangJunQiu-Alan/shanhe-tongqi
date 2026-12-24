@@ -1,0 +1,325 @@
+{
+  "step": 100,
+  "levels": [
+    {
+      "level": 1,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 2,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 3,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 4,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 5,
+      "rewards": {
+        "tokens": 5,
+        "whet": 4,
+        "shards": 20
+      }
+    },
+    {
+      "level": 6,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 7,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 8,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 9,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 10,
+      "rewards": {
+        "tokens": 10,
+        "steel": 6,
+        "shards": 40
+      }
+    },
+    {
+      "level": 11,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 12,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 13,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 14,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 15,
+      "rewards": {
+        "tokens": 5,
+        "whet": 4,
+        "shards": 20
+      }
+    },
+    {
+      "level": 16,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 17,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 18,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 19,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 20,
+      "rewards": {
+        "tokens": 10,
+        "steel": 6,
+        "shards": 40
+      }
+    },
+    {
+      "level": 21,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 22,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 23,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 24,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 25,
+      "rewards": {
+        "tokens": 5,
+        "whet": 4,
+        "shards": 20
+      }
+    },
+    {
+      "level": 26,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 27,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 28,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 29,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 30,
+      "rewards": {
+        "tokens": 10,
+        "steel": 6,
+        "shards": 40
+      }
+    },
+    {
+      "level": 31,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 32,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 33,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 34,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 35,
+      "rewards": {
+        "tokens": 5,
+        "whet": 4,
+        "shards": 20
+      }
+    },
+    {
+      "level": 36,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 37,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 38,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 39,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 40,
+      "rewards": {
+        "tokens": 10,
+        "steel": 6,
+        "shards": 40
+      }
+    },
+    {
+      "level": 41,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 42,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 43,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 44,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 45,
+      "rewards": {
+        "tokens": 5,
+        "whet": 4,
+        "shards": 20
+      }
+    },
+    {
+      "level": 46,
+      "rewards": {
+        "ore": 8
+      }
+    },
+    {
+      "level": 47,
+      "rewards": {
+        "elixir": 12
+      }
+    },
+    {
+      "level": 48,
+      "rewards": {
+        "coin": 800
+      }
+    },
+    {
+      "level": 49,
+      "rewards": {
+        "manual": 6
+      }
+    },
+    {
+      "level": 50,
+      "rewards": {
+        "tokens": 10,
+        "steel": 6,
+        "shards": 40
+      }
+    }
+  ]
+}

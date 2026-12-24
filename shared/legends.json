@@ -1,0 +1,1451 @@
+[
+  {
+    "id": "legend1",
+    "name": "长坂坡",
+    "place": "208年 当阳",
+    "heroIds": [
+      "h17",
+      "h10",
+      "h1"
+    ],
+    "formation": "wedge",
+    "level": 18,
+    "own": {
+      "speed": 12
+    },
+    "foe": {
+      "normal": 12
+    },
+    "rule": "乱军之中：我军速度+12%，敌军普攻伤害+12%",
+    "goal": {
+      "type": "hero",
+      "value": "h6"
+    },
+    "before": "曹军五千精骑一日一夜行三百里，追上了拖着十余万百姓的刘备。二十余骑守住断桥，另有一人掉头向北，冲进了人潮。",
+    "after": "他把孩子交到父亲手上，甲缝里的血已经干了。桥那头，再没有人敢过来。",
+    "stamina": 8,
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h17",
+        "h10",
+        "h1"
+      ],
+      "formation": "wedge",
+      "level": 18,
+      "troops": [
+        332,
+        334,
+        336
+      ]
+    },
+    "rewards": {
+      "xp": 900,
+      "shards": 6,
+      "coin": 300
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend2",
+    "name": "合肥",
+    "place": "215年 逍遥津",
+    "heroIds": [
+      "h3",
+      "h24",
+      "h41"
+    ],
+    "formation": "wing",
+    "level": 24,
+    "own": {
+      "first": 35
+    },
+    "foe": {
+      "guard": 10
+    },
+    "rule": "拂晓突击：我军首回合伤害+35%，敌军统率+10%",
+    "goal": {
+      "type": "rounds",
+      "value": 5
+    },
+    "before": "孙权十万人扎营未稳。城中七千守军面面相觑，张辽拆开曹操留下的密函：若敌至，张、李出战，乐进守。",
+    "after": "八百人从清晨杀到中午。被围的部下喊，将军要丢下我们吗？他又折了回去。",
+    "stamina": 8,
+    "unlock": 6,
+    "enemy": {
+      "heroIds": [
+        "h3",
+        "h24",
+        "h41"
+      ],
+      "formation": "wing",
+      "level": 24,
+      "troops": [
+        434,
+        436,
+        438
+      ]
+    },
+    "rewards": {
+      "xp": 990,
+      "shards": 6,
+      "coin": 340
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend3",
+    "name": "赤壁",
+    "place": "208年 乌林",
+    "heroIds": [
+      "h1",
+      "h55",
+      "h57"
+    ],
+    "formation": "line",
+    "level": 30,
+    "own": {
+      "burn": 60
+    },
+    "foe": {
+      "guard": 15
+    },
+    "rule": "铁锁连舟：我军持续伤害+60%，敌军统率+15%",
+    "goal": {
+      "type": "camp",
+      "value": "wu"
+    },
+    "before": "北军不习水土，疫病先于战火而至。船连着船，如履平地。黄盖说，寇众我寡，难与持久，然而可烧而走也。",
+    "after": "船尽，火延岸上营寨。周瑜在南岸看了一夜，没有说话。那年他三十四岁。",
+    "stamina": 8,
+    "unlock": 7,
+    "enemy": {
+      "heroIds": [
+        "h1",
+        "h55",
+        "h57"
+      ],
+      "formation": "line",
+      "level": 30,
+      "troops": [
+        536,
+        538,
+        540
+      ]
+    },
+    "rewards": {
+      "xp": 1080,
+      "shards": 6,
+      "coin": 380
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend4",
+    "name": "官渡",
+    "place": "200年 官渡",
+    "heroIds": [
+      "h72",
+      "h68",
+      "h43"
+    ],
+    "formation": "square",
+    "level": 34,
+    "own": {
+      "morale": 15
+    },
+    "foe": {
+      "shield": 30
+    },
+    "rule": "粮尽一搏：我军初始战意+15，敌军护盾+30%",
+    "goal": {
+      "type": "loss",
+      "value": 45
+    },
+    "before": "相持百余日，曹操对运粮的士卒说，再过十五日为你们破袁绍，不再劳苦你们了。其实他自己也不知道。",
+    "after": "乌巢火起时，袁绍说就算他破了淳于琼，我也去拔他的大营。他派了张郃。张郃降了。",
+    "stamina": 8,
+    "unlock": 7,
+    "enemy": {
+      "heroIds": [
+        "h72",
+        "h68",
+        "h43"
+      ],
+      "formation": "square",
+      "level": 34,
+      "troops": [
+        604,
+        606,
+        608
+      ]
+    },
+    "rewards": {
+      "xp": 1170,
+      "shards": 6,
+      "coin": 420
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend5",
+    "name": "定军山",
+    "place": "219年 汉中",
+    "heroIds": [
+      "h44",
+      "h43",
+      "h16"
+    ],
+    "formation": "wedge",
+    "level": 38,
+    "own": {
+      "force": 12
+    },
+    "foe": {
+      "speed": 20
+    },
+    "rule": "居高临下：我军武力+12%，敌军速度+20%",
+    "goal": {
+      "type": "hero",
+      "value": "h9"
+    },
+    "before": "夏侯渊分兵去救东围，自己带四百人补鹿角。山上有个人看了很久，说了两个字。",
+    "after": "曹操听说后，说我就知道刘备想不出这个，必是有人教他。",
+    "stamina": 8,
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h44",
+        "h43",
+        "h16"
+      ],
+      "formation": "wedge",
+      "level": 38,
+      "troops": [
+        672,
+        674,
+        676
+      ]
+    },
+    "rewards": {
+      "xp": 1260,
+      "shards": 6,
+      "coin": 460
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend6",
+    "name": "夷陵",
+    "place": "222年 猇亭",
+    "heroIds": [
+      "h2",
+      "h9",
+      "h12"
+    ],
+    "formation": "line",
+    "level": 42,
+    "own": {
+      "burn": 45
+    },
+    "foe": {
+      "force": 15
+    },
+    "rule": "七百里连营：我军持续伤害+45%，敌军武力+15%",
+    "goal": {
+      "type": "hero",
+      "value": "h18"
+    },
+    "before": "从正月到六月，陆逊一步不动。诸将都是老臣宿将，当面就敢笑他。",
+    "after": "他烧了四十余营。事后有人问，当初为什么不说明白？他说，说了你们也不信。",
+    "stamina": 8,
+    "unlock": 8,
+    "enemy": {
+      "heroIds": [
+        "h2",
+        "h9",
+        "h12"
+      ],
+      "formation": "line",
+      "level": 42,
+      "troops": [
+        740,
+        742,
+        744
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1350,
+      "shards": 6,
+      "coin": 500
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend7",
+    "name": "渭水",
+    "place": "211年 潼关",
+    "heroIds": [
+      "h12",
+      "h59",
+      "h50"
+    ],
+    "formation": "wedge",
+    "level": 46,
+    "own": {
+      "shield": 35
+    },
+    "foe": {
+      "speed": 18
+    },
+    "rule": "冰沙筑城：我军护盾+35%，敌军速度+18%",
+    "goal": {
+      "type": "hero",
+      "value": "h45"
+    },
+    "before": "曹操坐在胡床上指挥渡河，万余骑忽然杀到，箭如雨下。许褚左手举鞍，右手撑船。",
+    "after": "沙地扎不成营，天冷，有人献计浇水成冰。一夜之间，城就立了起来。",
+    "stamina": 8,
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h12",
+        "h59",
+        "h50"
+      ],
+      "formation": "wedge",
+      "level": 46,
+      "troops": [
+        808,
+        810,
+        812
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1440,
+      "shards": 6,
+      "coin": 540
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend8",
+    "name": "街亭",
+    "place": "228年 陇右",
+    "heroIds": [
+      "h43",
+      "h44",
+      "h58"
+    ],
+    "formation": "square",
+    "level": 50,
+    "own": {
+      "reduce": 8
+    },
+    "foe": {
+      "skill": 14
+    },
+    "rule": "断水孤山：我军受伤-8%，敌军战法伤害+14%",
+    "goal": {
+      "type": "hero",
+      "value": "h62"
+    },
+    "before": "诸葛亮再三嘱咐当道扎营。马谡读过很多兵书，他记得居高临下这一句。",
+    "after": "溃军之中，只有王平的一千人鸣着鼓慢慢往回走。回到汉中，诸葛亮哭着下了那道军令。",
+    "stamina": 8,
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h43",
+        "h44",
+        "h58"
+      ],
+      "formation": "square",
+      "level": 50,
+      "troops": [
+        876,
+        878,
+        880
+      ],
+      "skills": [
+        [
+          "skill139"
+        ],
+        [
+          "skill150"
+        ],
+        [
+          "skill161"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1530,
+      "shards": 6,
+      "coin": 580
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend9",
+    "name": "五丈原",
+    "place": "234年 渭南",
+    "heroIds": [
+      "h37",
+      "h46",
+      "h43"
+    ],
+    "formation": "square",
+    "level": 56,
+    "own": {
+      "mind": 12
+    },
+    "foe": {
+      "reduce": 14
+    },
+    "rule": "坚壁不出：我军谋略+12%，敌军受伤-14%",
+    "goal": {
+      "type": "hero",
+      "value": "h7"
+    },
+    "before": "使者说，丞相夙兴夜寐，罚二十以上皆亲览，所食不过数升。司马懿对左右说，他活不久了。",
+    "after": "蜀军退后，司马懿巡视空营，看灶、看井、看水沟。他说，天下奇才。",
+    "stamina": 8,
+    "unlock": 10,
+    "enemy": {
+      "heroIds": [
+        "h37",
+        "h46",
+        "h43"
+      ],
+      "formation": "square",
+      "level": 56,
+      "troops": [
+        978,
+        980,
+        982
+      ],
+      "skills": [
+        [
+          "skill144"
+        ],
+        [
+          "skill155"
+        ],
+        [
+          "skill121"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1620,
+      "shards": 6,
+      "coin": 620
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend10",
+    "name": "马拉松",
+    "place": "前490年 阿提卡",
+    "heroIds": [
+      "h80",
+      "h99",
+      "h73"
+    ],
+    "formation": "line",
+    "level": 28,
+    "own": {
+      "guard": 12
+    },
+    "foe": {
+      "normal": 14
+    },
+    "rule": "跑步接敌：我军统率+12%，敌军普攻伤害+14%",
+    "goal": {
+      "type": "troop",
+      "value": "spear"
+    },
+    "before": "波斯人看见一万重装步兵跑着冲下来，没有弓手，没有骑兵，都以为他们疯了。",
+    "after": "两翼合拢，中央才刚刚站稳。那天傍晚他们又急行军回城，赶在敌舰之前立在了岸上。",
+    "stamina": 8,
+    "unlock": 10,
+    "enemy": {
+      "heroIds": [
+        "h80",
+        "h99",
+        "h73"
+      ],
+      "formation": "line",
+      "level": 28,
+      "troops": [
+        502,
+        504,
+        506
+      ]
+    },
+    "rewards": {
+      "xp": 1710,
+      "shards": 6,
+      "coin": 660
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend11",
+    "name": "温泉关",
+    "place": "前480年 马利斯",
+    "heroIds": [
+      "h80",
+      "h82",
+      "h98"
+    ],
+    "formation": "wing",
+    "level": 52,
+    "own": {
+      "reduce": 16
+    },
+    "foe": {
+      "force": 18
+    },
+    "rule": "狭路：我军受伤-16%，敌军武力+18%",
+    "goal": {
+      "type": "hero",
+      "value": "h34"
+    },
+    "before": "有人说波斯人的箭多得遮住太阳。一个斯巴达人说，好消息，我们可以在阴凉里打仗。",
+    "after": "后来那里立了一块石头，请过路的人捎句话回去，说我们照吩咐躺在这里。",
+    "stamina": 8,
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h80",
+        "h82",
+        "h98"
+      ],
+      "formation": "wing",
+      "level": 52,
+      "troops": [
+        910,
+        912,
+        914
+      ],
+      "skills": [
+        [
+          "skill154"
+        ],
+        [
+          "skill165"
+        ],
+        [
+          "skill131"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1800,
+      "shards": 6,
+      "coin": 700
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend12",
+    "name": "高加米拉",
+    "place": "前331年 美索不达米亚",
+    "heroIds": [
+      "h80",
+      "h96",
+      "h95"
+    ],
+    "formation": "wing",
+    "level": 60,
+    "own": {
+      "first": 30
+    },
+    "foe": {
+      "speed": 14
+    },
+    "rule": "斜向推进：我军首回合伤害+30%，敌军速度+14%",
+    "goal": {
+      "type": "hero",
+      "value": "h26"
+    },
+    "before": "大流士叫人把平原铲平，好让战车跑起来。亚历山大带着右翼一直往右走，走到快要出了那片平地。",
+    "after": "对面的阵列跟着他拉长，终于裂开一道口子。他等的就是那一下，掉头直奔王旗。",
+    "stamina": 8,
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h80",
+        "h96",
+        "h95"
+      ],
+      "formation": "wing",
+      "level": 60,
+      "troops": [
+        1046,
+        1048,
+        1050
+      ],
+      "skills": [
+        [
+          "skill159"
+        ],
+        [
+          "skill125"
+        ],
+        [
+          "skill136"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1890,
+      "shards": 6,
+      "coin": 740
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend13",
+    "name": "坎尼",
+    "place": "前216年 阿普利亚",
+    "heroIds": [
+      "h83",
+      "h27",
+      "h36"
+    ],
+    "formation": "square",
+    "level": 64,
+    "own": {
+      "skill": 16
+    },
+    "foe": {
+      "guard": 20
+    },
+    "rule": "新月阵：我军战法伤害+16%，敌军统率+20%",
+    "goal": {
+      "type": "hero",
+      "value": "h30"
+    },
+    "before": "罗马人把步兵排得比往常都深，八万人，像一堵往前走的墙。汉尼拔让最弱的兵站在正中。",
+    "after": "墙往里走，两边的门关上了。一个部将说可以直取罗马，汉尼拔想了一夜，没有去。",
+    "stamina": 8,
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h83",
+        "h27",
+        "h36"
+      ],
+      "formation": "square",
+      "level": 64,
+      "troops": [
+        1114,
+        1116,
+        1118
+      ],
+      "skills": [
+        [
+          "skill164"
+        ],
+        [
+          "skill130"
+        ],
+        [
+          "skill141"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 1980,
+      "shards": 6,
+      "coin": 780
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend14",
+    "name": "扎马",
+    "place": "前202年 北非",
+    "heroIds": [
+      "h30",
+      "h86",
+      "h82"
+    ],
+    "formation": "wedge",
+    "level": 66,
+    "own": {
+      "mind": 14
+    },
+    "foe": {
+      "first": 30
+    },
+    "rule": "战象冲阵：我军谋略+14%，敌军首回合伤害+30%",
+    "goal": {
+      "type": "hero",
+      "value": "h83"
+    },
+    "before": "战前两人见了一面，只带翻译。汉尼拔说，命运是会变的，我就是例子。",
+    "after": "八十头象从让开的通道里跑了过去。多年后两人在以弗所重逢，还在争论谁是第一名将。",
+    "stamina": 8,
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h30",
+        "h86",
+        "h82"
+      ],
+      "formation": "wedge",
+      "level": 66,
+      "troops": [
+        1148,
+        1150,
+        1152
+      ],
+      "skills": [
+        [
+          "skill124"
+        ],
+        [
+          "skill135"
+        ],
+        [
+          "skill146"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2070,
+      "shards": 6,
+      "coin": 820
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend15",
+    "name": "阿莱西亚",
+    "place": "前52年 高卢",
+    "heroIds": [
+      "h86",
+      "h85",
+      "h84"
+    ],
+    "formation": "square",
+    "level": 68,
+    "own": {
+      "shield": 40
+    },
+    "foe": {
+      "normal": 18
+    },
+    "rule": "内外两重墙：我军护盾+40%，敌军普攻伤害+18%",
+    "goal": {
+      "type": "hero",
+      "value": "h27"
+    },
+    "before": "他围住了城，又在自己背后筑了一道墙，因为有二十五万人正赶来围他。",
+    "after": "他换上红斗篷，好让两边的人都看得见。第二天，一个高大的高卢人骑马出城，把剑放在地上。",
+    "stamina": 8,
+    "unlock": 13,
+    "enemy": {
+      "heroIds": [
+        "h86",
+        "h85",
+        "h84"
+      ],
+      "formation": "square",
+      "level": 68,
+      "troops": [
+        1182,
+        1184,
+        1186
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2160,
+      "shards": 6,
+      "coin": 860
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend16",
+    "name": "长篠",
+    "place": "1575年 三河",
+    "heroIds": [
+      "h75",
+      "h78",
+      "h76"
+    ],
+    "formation": "wedge",
+    "level": 58,
+    "own": {
+      "normal": 30
+    },
+    "foe": {
+      "speed": 22
+    },
+    "rule": "木栅与轮射：我军普攻伤害+30%，敌军速度+22%",
+    "goal": {
+      "type": "troop",
+      "value": "bow"
+    },
+    "before": "雨停了。织田的人在河后立起木栅，三千支铁炮架在缝里。对面是天下最好的骑兵。",
+    "after": "从日出打到过午。信玄留下的老将，大半倒在栅前。",
+    "stamina": 8,
+    "unlock": 13,
+    "enemy": {
+      "heroIds": [
+        "h75",
+        "h78",
+        "h76"
+      ],
+      "formation": "wedge",
+      "level": 58,
+      "troops": [
+        1012,
+        1014,
+        1016
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2250,
+      "shards": 6,
+      "coin": 900
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend17",
+    "name": "川中岛",
+    "place": "1561年 信浓",
+    "heroIds": [
+      "h76",
+      "h78",
+      "h79"
+    ],
+    "formation": "wing",
+    "level": 54,
+    "own": {
+      "guard": 14
+    },
+    "foe": {
+      "morale": 15
+    },
+    "rule": "晨雾：我军统率+14%，敌军初始战意+15",
+    "goal": {
+      "type": "hero",
+      "value": "h75"
+    },
+    "before": "啄木鸟敲树，虫从另一头出来。武田派一万二千人夜里上山，要把上杉赶下来。",
+    "after": "雾散时，上杉已经在山下列好了阵。相传一骑白巾直冲本阵，三刀砍下，信玄用铁扇接住了。",
+    "stamina": 8,
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h76",
+        "h78",
+        "h79"
+      ],
+      "formation": "wing",
+      "level": 54,
+      "troops": [
+        944,
+        946,
+        948
+      ],
+      "skills": [
+        [
+          "skill139"
+        ],
+        [
+          "skill150"
+        ],
+        [
+          "skill161"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2340,
+      "shards": 6,
+      "coin": 940
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend18",
+    "name": "关原",
+    "place": "1600年 美浓",
+    "heroIds": [
+      "h78",
+      "h77",
+      "h25"
+    ],
+    "formation": "line",
+    "level": 70,
+    "own": {
+      "reduce": 10
+    },
+    "foe": {
+      "force": 16
+    },
+    "rule": "山上观望者：我军受伤-10%，敌军武力+16%",
+    "goal": {
+      "type": "hero",
+      "value": "h74"
+    },
+    "before": "松尾山上有一万五千人，两边都以为是自己人。打到中午，他们还没有动。",
+    "after": "家康下令朝山上放铳，催他们下决心。他们冲下来，打的是另一边。天下只用了一天。",
+    "stamina": 8,
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h78",
+        "h77",
+        "h25"
+      ],
+      "formation": "line",
+      "level": 70,
+      "troops": [
+        1216,
+        1218,
+        1220
+      ],
+      "skills": [
+        [
+          "skill144"
+        ],
+        [
+          "skill155"
+        ],
+        [
+          "skill121"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2430,
+      "shards": 6,
+      "coin": 980
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend19",
+    "name": "鸣梁",
+    "place": "1597年 珍岛",
+    "heroIds": [
+      "h25",
+      "h77",
+      "h74"
+    ],
+    "formation": "wing",
+    "level": 72,
+    "own": {
+      "speed": 20
+    },
+    "foe": {
+      "force": 22
+    },
+    "rule": "潮流倒转：我军速度+20%，敌军武力+22%",
+    "goal": {
+      "type": "hero",
+      "value": "h32"
+    },
+    "before": "水道窄处不过三百步，潮水一日倒流四回，声响像人在哭。他有十三条船。",
+    "after": "起初只有他的船在前面，别的都落在一里之外。潮转之后，一百三十多艘大船互相撞在一起。",
+    "stamina": 8,
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h25",
+        "h77",
+        "h74"
+      ],
+      "formation": "wing",
+      "level": 72,
+      "troops": [
+        1250,
+        1252,
+        1254
+      ],
+      "skills": [
+        [
+          "skill149"
+        ],
+        [
+          "skill160"
+        ],
+        [
+          "skill126"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2520,
+      "shards": 6,
+      "coin": 1020
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend20",
+    "name": "奥尔良",
+    "place": "1429年 卢瓦尔",
+    "heroIds": [
+      "h88",
+      "h93",
+      "h89"
+    ],
+    "formation": "square",
+    "level": 62,
+    "own": {
+      "heal": 40
+    },
+    "foe": {
+      "guard": 18
+    },
+    "rule": "旗在前头：我军治疗+40%，敌军统率+18%",
+    "goal": {
+      "type": "hero",
+      "value": "h29"
+    },
+    "before": "城被围了七个月。一个十七岁的姑娘进了城，说自己是来解围的，请诸位先别骂人。",
+    "after": "她肩上中了一箭，自己拔出来，又回到墙下。有人看见旗子碰到了城垛，于是所有人都上去了。",
+    "stamina": 8,
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h88",
+        "h93",
+        "h89"
+      ],
+      "formation": "square",
+      "level": 62,
+      "troops": [
+        1080,
+        1082,
+        1084
+      ],
+      "skills": [
+        [
+          "skill154"
+        ],
+        [
+          "skill165"
+        ],
+        [
+          "skill131"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2610,
+      "shards": 6,
+      "coin": 1060
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend21",
+    "name": "哈丁",
+    "place": "1187年 加利利",
+    "heroIds": [
+      "h88",
+      "h87",
+      "h89"
+    ],
+    "formation": "square",
+    "level": 66,
+    "own": {
+      "burn": 50
+    },
+    "foe": {
+      "shield": 40
+    },
+    "rule": "无水之地：我军持续伤害+50%，敌军护盾+40%",
+    "goal": {
+      "type": "hero",
+      "value": "h31"
+    },
+    "before": "他们穿着铁甲，在七月里走了一整天。离湖只剩一座山，山下的草已经点着了。",
+    "after": "王被带进帐篷时说不出话。萨拉丁递给他一杯冰水，说喝吧，王不杀王。",
+    "stamina": 8,
+    "unlock": 16,
+    "enemy": {
+      "heroIds": [
+        "h88",
+        "h87",
+        "h89"
+      ],
+      "formation": "square",
+      "level": 66,
+      "troops": [
+        1148,
+        1150,
+        1152
+      ],
+      "skills": [
+        [
+          "skill159"
+        ],
+        [
+          "skill125"
+        ],
+        [
+          "skill136"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2700,
+      "shards": 6,
+      "coin": 1100
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend22",
+    "name": "白藤江",
+    "place": "1288年 大越",
+    "heroIds": [
+      "h73",
+      "h96",
+      "h95"
+    ],
+    "formation": "wing",
+    "level": 74,
+    "own": {
+      "skill": 18
+    },
+    "foe": {
+      "speed": 18
+    },
+    "rule": "江底木桩：我军战法伤害+18%，敌军速度+18%",
+    "goal": {
+      "type": "hero",
+      "value": "h97"
+    },
+    "before": "老妇人告诉他潮水几时涨、几时落。他谢过她，叫人去山里砍铁木。",
+    "after": "潮水退得很快。船停了下来，水下的东西一根一根露出头。",
+    "stamina": 8,
+    "unlock": 16,
+    "enemy": {
+      "heroIds": [
+        "h73",
+        "h96",
+        "h95"
+      ],
+      "formation": "wing",
+      "level": 74,
+      "troops": [
+        1276,
+        1278,
+        1280
+      ],
+      "skills": [
+        [
+          "skill164"
+        ],
+        [
+          "skill130"
+        ],
+        [
+          "skill141"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2790,
+      "shards": 6,
+      "coin": 1140
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend23",
+    "name": "特拉法加",
+    "place": "1805年 西班牙外海",
+    "heroIds": [
+      "h28",
+      "h94",
+      "h35"
+    ],
+    "formation": "line",
+    "level": 76,
+    "own": {
+      "force": 14
+    },
+    "foe": {
+      "first": 32
+    },
+    "rule": "顶着舷炮直入：我军武力+14%，敌军首回合伤害+32%",
+    "goal": {
+      "type": "hero",
+      "value": "h92"
+    },
+    "before": "两列船迎着对方整排的舷炮慢慢靠过去，风很小，要走将近一个钟头，不能还手。",
+    "after": "他在甲板下问，打下来几艘了？有人说十四五艘。他说，我原以为会有二十艘。",
+    "stamina": 8,
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h28",
+        "h94",
+        "h35"
+      ],
+      "formation": "line",
+      "level": 76,
+      "troops": [
+        1302,
+        1304,
+        1306
+      ],
+      "skills": [
+        [
+          "skill124"
+        ],
+        [
+          "skill135"
+        ],
+        [
+          "skill146"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2880,
+      "shards": 6,
+      "coin": 1180
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  },
+  {
+    "id": "legend24",
+    "name": "奥斯特里茨",
+    "place": "1805年 摩拉维亚",
+    "heroIds": [
+      "h91",
+      "h90",
+      "h93"
+    ],
+    "formation": "square",
+    "level": 80,
+    "own": {
+      "skill": 20
+    },
+    "foe": {
+      "guard": 22
+    },
+    "rule": "故意示弱：我军战法伤害+20%，敌军统率+22%",
+    "goal": {
+      "type": "hero",
+      "value": "h28"
+    },
+    "before": "他放弃了高地，让右翼看上去摇摇欲坠，又派人去求和。对面的年轻皇帝很高兴。",
+    "after": "雾里传来脚步声。他问，走上高地要多久？二十分钟，陛下。那么再等一刻钟。",
+    "stamina": 8,
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h91",
+        "h90",
+        "h93"
+      ],
+      "formation": "square",
+      "level": 80,
+      "troops": [
+        1354,
+        1356,
+        1358
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "rewards": {
+      "xp": 2970,
+      "shards": 6,
+      "coin": 1220
+    },
+    "first": {
+      "tokens": 3,
+      "shards": 20,
+      "steel": 3,
+      "manual": 8
+    }
+  }
+]

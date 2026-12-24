@@ -37,7 +37,9 @@
       "h18",
       "h13",
       "h24",
-      "h21"
+      "h21",
+      "h41",
+      "h42"
     ]
   },
   {
@@ -52,7 +54,10 @@
       "h16",
       "h17",
       "h19",
-      "h22"
+      "h22",
+      "h45",
+      "h55",
+      "h56"
     ]
   },
   {
@@ -67,7 +72,10 @@
       "h15",
       "h23",
       "h8",
-      "h18"
+      "h18",
+      "h37",
+      "h39",
+      "h40"
     ]
   },
   {
@@ -79,7 +87,8 @@
     "heroIds": [
       "h2",
       "h7",
-      "h20"
+      "h20",
+      "h39"
     ]
   },
   {
@@ -92,7 +101,8 @@
       "h25",
       "h32",
       "h35",
-      "h24"
+      "h24",
+      "h92"
     ]
   },
   {
@@ -105,7 +115,9 @@
       "h34",
       "h19",
       "h10",
-      "h36"
+      "h36",
+      "h93",
+      "h61"
     ]
   },
   {
@@ -118,7 +130,9 @@
       "h26",
       "h27",
       "h28",
-      "h30"
+      "h30",
+      "h73",
+      "h96"
     ]
   },
   {
@@ -129,7 +143,12 @@
     "bonus": 10,
     "heroIds": [
       "h13",
-      "h29"
+      "h29",
+      "h64",
+      "h79",
+      "h85",
+      "h98",
+      "h100"
     ]
   },
   {
@@ -144,7 +163,10 @@
       "h17",
       "h14",
       "h26",
-      "h31"
+      "h31",
+      "h44",
+      "h70",
+      "h95"
     ]
   },
   {
@@ -156,7 +178,350 @@
     "heroIds": [
       "h8",
       "h18",
-      "h33"
+      "h33",
+      "h66"
+    ]
+  },
+  {
+    "id": "bond13",
+    "name": "江东基业",
+    "need": 3,
+    "stat": "force",
+    "bonus": 12,
+    "heroIds": [
+      "h49",
+      "h38",
+      "h3",
+      "h67",
+      "h66",
+      "h65"
+    ]
+  },
+  {
+    "id": "bond14",
+    "name": "总角之好",
+    "need": 2,
+    "stat": "speed",
+    "bonus": 10,
+    "heroIds": [
+      "h38",
+      "h8"
+    ]
+  },
+  {
+    "id": "bond15",
+    "name": "卧龙凤雏",
+    "need": 2,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h7",
+      "h39"
+    ]
+  },
+  {
+    "id": "bond16",
+    "name": "奇才佳偶",
+    "need": 2,
+    "stat": "mind",
+    "bonus": 10,
+    "heroIds": [
+      "h7",
+      "h60"
+    ]
+  },
+  {
+    "id": "bond17",
+    "name": "两雄相争",
+    "need": 2,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h7",
+      "h37"
+    ]
+  },
+  {
+    "id": "bond18",
+    "name": "五子良将",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h17",
+      "h56",
+      "h55",
+      "h43",
+      "h16"
+    ]
+  },
+  {
+    "id": "bond19",
+    "name": "陇上诸将",
+    "need": 3,
+    "stat": "speed",
+    "bonus": 10,
+    "heroIds": [
+      "h12",
+      "h59",
+      "h44",
+      "h43",
+      "h40"
+    ]
+  },
+  {
+    "id": "bond20",
+    "name": "凤仪亭畔",
+    "need": 3,
+    "stat": "force",
+    "bonus": 14,
+    "heroIds": [
+      "h14",
+      "h53",
+      "h50"
+    ]
+  },
+  {
+    "id": "bond21",
+    "name": "陷阵营中",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h14",
+      "h69",
+      "h71",
+      "h17"
+    ]
+  },
+  {
+    "id": "bond22",
+    "name": "河北旌旗",
+    "need": 3,
+    "stat": "force",
+    "bonus": 10,
+    "heroIds": [
+      "h72",
+      "h68",
+      "h43",
+      "h70"
+    ]
+  },
+  {
+    "id": "bond23",
+    "name": "南中结义",
+    "need": 2,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h63",
+      "h64"
+    ]
+  },
+  {
+    "id": "bond24",
+    "name": "荆襄老将",
+    "need": 2,
+    "stat": "force",
+    "bonus": 10,
+    "heroIds": [
+      "h9",
+      "h61"
+    ]
+  },
+  {
+    "id": "bond25",
+    "name": "平蜀定吴",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 10,
+    "heroIds": [
+      "h46",
+      "h37",
+      "h48",
+      "h20"
+    ]
+  },
+  {
+    "id": "bond26",
+    "name": "魏室谋臣",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h11",
+      "h57",
+      "h15",
+      "h58",
+      "h23"
+    ]
+  },
+  {
+    "id": "bond27",
+    "name": "仁心妙手",
+    "need": 2,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h52",
+      "h54",
+      "h51"
+    ]
+  },
+  {
+    "id": "bond28",
+    "name": "战国三雄",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 14,
+    "heroIds": [
+      "h25",
+      "h77",
+      "h74"
+    ]
+  },
+  {
+    "id": "bond29",
+    "name": "川中宿敌",
+    "need": 2,
+    "stat": "speed",
+    "bonus": 12,
+    "heroIds": [
+      "h75",
+      "h76"
+    ]
+  },
+  {
+    "id": "bond30",
+    "name": "赤备武者",
+    "need": 2,
+    "stat": "force",
+    "bonus": 10,
+    "heroIds": [
+      "h78",
+      "h75"
+    ]
+  },
+  {
+    "id": "bond31",
+    "name": "东海守御",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h32",
+      "h99",
+      "h97"
+    ]
+  },
+  {
+    "id": "bond32",
+    "name": "扎马之约",
+    "need": 2,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h30",
+      "h83"
+    ]
+  },
+  {
+    "id": "bond33",
+    "name": "罗马之敌",
+    "need": 3,
+    "stat": "force",
+    "bonus": 12,
+    "heroIds": [
+      "h30",
+      "h84",
+      "h85",
+      "h86",
+      "h95",
+      "h98"
+    ]
+  },
+  {
+    "id": "bond34",
+    "name": "尼罗河畔",
+    "need": 2,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h81",
+      "h27",
+      "h82"
+    ]
+  },
+  {
+    "id": "bond35",
+    "name": "第三次东征",
+    "need": 2,
+    "stat": "force",
+    "bonus": 12,
+    "heroIds": [
+      "h88",
+      "h31"
+    ]
+  },
+  {
+    "id": "bond36",
+    "name": "线列之师",
+    "need": 3,
+    "stat": "mind",
+    "bonus": 12,
+    "heroIds": [
+      "h90",
+      "h28",
+      "h93",
+      "h94",
+      "h91"
+    ]
+  },
+  {
+    "id": "bond37",
+    "name": "海陆宿命",
+    "need": 2,
+    "stat": "speed",
+    "bonus": 12,
+    "heroIds": [
+      "h28",
+      "h92"
+    ]
+  },
+  {
+    "id": "bond38",
+    "name": "草原之子",
+    "need": 3,
+    "stat": "speed",
+    "bonus": 14,
+    "heroIds": [
+      "h73",
+      "h95",
+      "h96"
+    ]
+  },
+  {
+    "id": "bond39",
+    "name": "万王之王",
+    "need": 2,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h80",
+      "h26"
+    ]
+  },
+  {
+    "id": "bond40",
+    "name": "骑士之道",
+    "need": 3,
+    "stat": "guard",
+    "bonus": 12,
+    "heroIds": [
+      "h87",
+      "h88",
+      "h89",
+      "h29"
     ]
   }
 ]

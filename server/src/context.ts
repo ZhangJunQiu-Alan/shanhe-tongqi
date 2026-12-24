@@ -1,6 +1,6 @@
 import type {Storage} from './storage.ts'
 import {cfg,values,check,type Amounts} from './config.ts'
-import {uid,ms,type Realm,type Player,type Mail} from './model.ts'
+import {uid,ms,refit,type Realm,type Player,type Mail} from './model.ts'
 import {settle} from './economy.ts'
 import type {Report} from './battle.ts'
 import {key,type Point} from './hex.ts'
@@ -12,7 +12,10 @@ export function nextWake(w:Realm){
  let next=w.start+ms(w,86400*(phase?phase.day-1:cfg.season.days))
  for(const m of values(w.marches))if(m.status!=='stationed'&&m.status!=='waiting')next=Math.min(next,m.end)
  for(const r of values(w.rallies))next=Math.min(next,r.end)
- return next
+ for(const b of values(w.builds))if(b.end)next=Math.min(next,b.end)
+ for(const x of w.pacts)if(x.state==='ending')next=Math.min(next,x.end)
+ for(const x of w.wars)next=Math.min(next,x.end)
+ return Math.min(next,w.campsAt)
 }
 export class Context {
  db:Storage
@@ -26,6 +29,7 @@ export class Context {
   if(!p){
    p=this.db.get<Player>('player:'+id)
    check(p&&p.realmId===this.w.id,'角色不存在')
+   refit(p,this.w)
    this.players.set(id,p)
   }
   settle(p,this.w,this.now)
@@ -38,6 +42,13 @@ export class Context {
  local(push:string,data:unknown,near:Point[],to:(string|null|undefined)[]=[]){
   for(const pt of near)to.push(this.w.owners[key(pt)],this.w.homes[key(pt)])
   this.pushes.push({push,data,near,to:[...new Set(to.filter(id=>typeof id==='string'))]})
+ }
+ // 天下大事：全区可见的大动静
+ chronicle(text:string){
+  const x={at:this.now,text}
+  this.w.chronicle.unshift(x)
+  if(this.w.chronicle.length>60)this.w.chronicle.length=60
+  this.push('chronicle',x)
  }
  mail(p:Player,title:string,text:string,rewards:Amounts={}){
   const mail:Mail={id:uid(),at:this.now,title,text,rewards,read:false,claimed:false}

@@ -1,7 +1,8 @@
 import {randomInt} from 'node:crypto'
 import {byId,cfg,check,integer,own,str,sum,values,type Data,type Amounts} from './config.ts'
-import {uid,newHero,type Realm,type Player,type Team} from './model.ts'
+import {newHero,type Realm,type Player,type Team} from './model.ts'
 import {need,effect,pay,record} from './economy.ts'
+import {gear,talent,wear} from './gear.ts'
 
 export function rarity(pity:Amounts,roll:number){
  const {rates,pity:limits}=cfg.gacha
@@ -61,13 +62,8 @@ export function saveTeam(p:Player,w:Realm,d:Data){
 export function heroes(p:Player,w:Realm,type:string,d:Data){
  if(type==='recruit.draw')return draw(p,d)
  if(type==='team.save')saveTeam(p,w,d)
- else if(type==='equip.forge'){
-  need(p,5)
-  const recipe=byId(cfg.equipment,d.recipeId)
-  check(p.buildings.forge>=recipe.level,'铁匠铺等级不足')
-  pay(p,{...recipe.cost,coin:Math.ceil(recipe.cost.coin*(100-effect(p,'forge').forgeBonus)/100)})
-  p.equipment.push({id:uid(),recipeId:recipe.id});record(p,'forgeCount')
- }else if(type==='tactic.upgrade'){
+ else if(type.startsWith('equip.'))return gear(p,w,type,d)
+ else if(type==='tactic.upgrade'){
   need(p,4)
   const s=byId(cfg.tactics,d.tacticId),level=p.tactics[s.id]??1
   const learned=values(p.heroes).some(h=>h.skills.includes(s.id))||cfg.heroes.some(h=>h.tacticId===s.id&&p.heroes[h.id])
@@ -87,16 +83,14 @@ export function heroes(p:Player,w:Realm,type:string,d:Data){
   case 'hero.cultivate':
    check(hero.cultivation<cfg.rules.cultivationCap,'修为已满')
    pay(p,{elixir:cfg.rules.cultivationElixir+hero.cultivation});hero.cultivation++;record(p,'cultivate');break
-  case 'hero.equip':{
-   need(p,5)
-   const slot=integer(d.slot,0,1),item=byId(p.equipment,d.itemId)
-   check(byId(cfg.equipment,item.recipeId).slot===slot&&!values(p.heroes).some(h=>h.equipment.includes(item.id)),'装备栏不符或装备已被占用')
-   hero.equipment[slot]=item.id;break
-  }
+  case 'hero.equip':wear(p,hero,d);break
+  case 'hero.talent':talent(p,hero,d);break
+  case 'hero.retalent':hero.talents={};break
   case 'tactic.learn':{
    need(p,4)
    const slot=integer(d.slot,0,1),s=byId(cfg.tactics,d.tacticId)
    check(!s.exclusive,'专属战法无法传授')
+   check(p.library.includes(s.id),'尚未悟得此战法')
    check(slot<=hero.skills.length&&!hero.skills.includes(s.id)&&byId(cfg.heroes,id).tacticId!==s.id,'请依次选择不同战法')
    pay(p,{manual:cfg.rules.learnManual});hero.skills[slot]=s.id;break
   }

@@ -6,6 +6,8 @@
     "stat": "force",
     "bonus": 8,
     "level": 1,
+    "grade": "凡",
+    "set": "",
     "cost": {
       "ore": 3,
       "coin": 120
@@ -18,6 +20,8 @@
     "stat": "mind",
     "bonus": 8,
     "level": 1,
+    "grade": "凡",
+    "set": "",
     "cost": {
       "ore": 3,
       "coin": 120
@@ -30,6 +34,8 @@
     "stat": "guard",
     "bonus": 8,
     "level": 1,
+    "grade": "凡",
+    "set": "",
     "cost": {
       "ore": 3,
       "coin": 120
@@ -42,6 +48,8 @@
     "stat": "speed",
     "bonus": 8,
     "level": 1,
+    "grade": "凡",
+    "set": "",
     "cost": {
       "ore": 3,
       "coin": 120
@@ -54,6 +62,8 @@
     "stat": "force",
     "bonus": 16,
     "level": 5,
+    "grade": "良",
+    "set": "",
     "cost": {
       "ore": 8,
       "coin": 480
@@ -66,6 +76,8 @@
     "stat": "mind",
     "bonus": 16,
     "level": 5,
+    "grade": "良",
+    "set": "",
     "cost": {
       "ore": 8,
       "coin": 480
@@ -78,6 +90,8 @@
     "stat": "guard",
     "bonus": 16,
     "level": 5,
+    "grade": "良",
+    "set": "",
     "cost": {
       "ore": 8,
       "coin": 480
@@ -90,6 +104,8 @@
     "stat": "speed",
     "bonus": 16,
     "level": 5,
+    "grade": "良",
+    "set": "",
     "cost": {
       "ore": 8,
       "coin": 480
@@ -102,6 +118,8 @@
     "stat": "force",
     "bonus": 26,
     "level": 10,
+    "grade": "优",
+    "set": "",
     "cost": {
       "ore": 18,
       "coin": 1500
@@ -114,6 +132,8 @@
     "stat": "mind",
     "bonus": 26,
     "level": 10,
+    "grade": "优",
+    "set": "",
     "cost": {
       "ore": 18,
       "coin": 1500
@@ -126,6 +146,8 @@
     "stat": "guard",
     "bonus": 26,
     "level": 10,
+    "grade": "优",
+    "set": "",
     "cost": {
       "ore": 18,
       "coin": 1500
@@ -138,6 +160,8 @@
     "stat": "speed",
     "bonus": 26,
     "level": 10,
+    "grade": "优",
+    "set": "",
     "cost": {
       "ore": 18,
       "coin": 1500
@@ -150,6 +174,8 @@
     "stat": "force",
     "bonus": 38,
     "level": 15,
+    "grade": "绝",
+    "set": "",
     "cost": {
       "ore": 36,
       "coin": 4200
@@ -162,6 +188,8 @@
     "stat": "mind",
     "bonus": 38,
     "level": 15,
+    "grade": "绝",
+    "set": "",
     "cost": {
       "ore": 36,
       "coin": 4200
@@ -174,6 +202,8 @@
     "stat": "guard",
     "bonus": 38,
     "level": 15,
+    "grade": "绝",
+    "set": "",
     "cost": {
       "ore": 36,
       "coin": 4200
@@ -186,9 +216,715 @@
     "stat": "speed",
     "bonus": 38,
     "level": 15,
+    "grade": "绝",
+    "set": "",
     "cost": {
       "ore": 36,
       "coin": 4200
+    }
+  },
+  {
+    "id": "gear17",
+    "name": "河曲青骢",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 8,
+    "level": 1,
+    "grade": "凡",
+    "set": "",
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear18",
+    "name": "山地驮马",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 8,
+    "level": 1,
+    "grade": "凡",
+    "set": "",
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear19",
+    "name": "黄骠",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 16,
+    "level": 5,
+    "grade": "良",
+    "set": "",
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear20",
+    "name": "披甲辕马",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 16,
+    "level": 5,
+    "grade": "良",
+    "set": "",
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear21",
+    "name": "塞北铁骊",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 26,
+    "level": 10,
+    "grade": "优",
+    "set": "",
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear22",
+    "name": "沙漠单峰驼",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 26,
+    "level": 10,
+    "grade": "优",
+    "set": "",
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear23",
+    "name": "照夜白",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 38,
+    "level": 15,
+    "grade": "绝",
+    "set": "",
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear24",
+    "name": "重甲战象",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 38,
+    "level": 15,
+    "grade": "绝",
+    "set": "",
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear25",
+    "name": "木刻兵符",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 8,
+    "level": 1,
+    "grade": "凡",
+    "set": "",
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear26",
+    "name": "龟甲卜辞",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 8,
+    "level": 1,
+    "grade": "凡",
+    "set": "",
+    "cost": {
+      "ore": 3,
+      "coin": 120
+    }
+  },
+  {
+    "id": "gear27",
+    "name": "铁铸军牌",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 16,
+    "level": 5,
+    "grade": "良",
+    "set": "",
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear28",
+    "name": "铜漏壶",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 16,
+    "level": 5,
+    "grade": "良",
+    "set": "",
+    "cost": {
+      "ore": 8,
+      "coin": 480
+    }
+  },
+  {
+    "id": "gear29",
+    "name": "错金腰牌",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 26,
+    "level": 10,
+    "grade": "优",
+    "set": "",
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear30",
+    "name": "浑仪小样",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 26,
+    "level": 10,
+    "grade": "优",
+    "set": "",
+    "cost": {
+      "ore": 18,
+      "coin": 1500
+    }
+  },
+  {
+    "id": "gear31",
+    "name": "断戟令",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 38,
+    "level": 15,
+    "grade": "绝",
+    "set": "",
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear32",
+    "name": "玉琮",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 38,
+    "level": 15,
+    "grade": "绝",
+    "set": "",
+    "cost": {
+      "ore": 36,
+      "coin": 4200
+    }
+  },
+  {
+    "id": "gear33",
+    "name": "虎牢长戟",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "tiger",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear34",
+    "name": "虎牢兽面铠",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "tiger",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear35",
+    "name": "虎牢赤骥",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "tiger",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear36",
+    "name": "虎牢金环",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "tiger",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear37",
+    "name": "隆中羽扇",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "longzhong",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear38",
+    "name": "隆中鹤氅",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "longzhong",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear39",
+    "name": "隆中木牛",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "longzhong",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear40",
+    "name": "隆中七星灯",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "longzhong",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear41",
+    "name": "赤壁火弩",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "redcliff",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear42",
+    "name": "赤壁舟师甲",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "redcliff",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear43",
+    "name": "赤壁艨艟",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "redcliff",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear44",
+    "name": "赤壁风乌",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "redcliff",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear45",
+    "name": "陷阵大橹",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "trapbreaker",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear46",
+    "name": "陷阵重铠",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "trapbreaker",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear47",
+    "name": "陷阵甲骑",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "trapbreaker",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear48",
+    "name": "陷阵战鼓",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "trapbreaker",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear49",
+    "name": "雪岭弯刀",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "snowridge",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear50",
+    "name": "雪岭狼裘",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "snowridge",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear51",
+    "name": "雪岭战象",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "snowridge",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear52",
+    "name": "雪岭铜号",
+    "slot": 3,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "snowridge",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear53",
+    "name": "鹰旗短剑",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "eagle",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear54",
+    "name": "鹰旗胸甲",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "eagle",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear55",
+    "name": "鹰旗辎车",
+    "slot": 2,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "eagle",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear56",
+    "name": "鹰旗军徽",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "eagle",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear57",
+    "name": "朔漠角弓",
+    "slot": 0,
+    "stat": "force",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "steppe",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear58",
+    "name": "朔漠皮甲",
+    "slot": 1,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "steppe",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear59",
+    "name": "朔漠铁蹄",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "steppe",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear60",
+    "name": "朔漠苏鲁锭",
+    "slot": 3,
+    "stat": "force",
+    "bonus": 31,
+    "level": 10,
+    "grade": "优",
+    "set": "steppe",
+    "cost": {
+      "ore": 38,
+      "coin": 3000,
+      "steel": 6
+    }
+  },
+  {
+    "id": "gear61",
+    "name": "青囊铜针",
+    "slot": 0,
+    "stat": "mind",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "satchel",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear62",
+    "name": "青囊葛衣",
+    "slot": 1,
+    "stat": "guard",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "satchel",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear63",
+    "name": "青囊药驴",
+    "slot": 2,
+    "stat": "speed",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "satchel",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
+    }
+  },
+  {
+    "id": "gear64",
+    "name": "青囊医卷",
+    "slot": 3,
+    "stat": "mind",
+    "bonus": 46,
+    "level": 15,
+    "grade": "绝",
+    "set": "satchel",
+    "cost": {
+      "ore": 56,
+      "coin": 8400,
+      "steel": 12
     }
   }
 ]

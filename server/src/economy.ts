@@ -1,5 +1,5 @@
 import {cfg,check,byId,resources,values,integer,sum,type Amounts,type Data} from './config.ts'
-import {ms,dayOf,uid,type Player,type Realm,type Job} from './model.ts'
+import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
 import {index} from './hex.ts'
 
 export function need(p:Player,n:number){
@@ -11,7 +11,7 @@ export function bonus(p:Player,w:Realm,stat:string){
  const local=sum(p.techs.map(id=>byId(cfg.techs,id)).filter(t=>t.stat===stat).map(t=>t.bonus))
  if(!a)return local
  const shared=cfg.season.allianceTechs.find(t=>t.id===stat)
- return local+(shared?a.techs[stat]*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)
+ return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
 }
 export const capacity=(p:Player,w:Realm)=>Math.floor(effect(p,'store').capacity*(1+bonus(p,w,'capacity')/100))
 export function earn(p:Player,w:Realm,rewards:Amounts){
@@ -28,13 +28,22 @@ export function pay(p:Player,cost:Amounts){
   pool[id]-=n
  }
 }
+// 通过某处关卡后，悟得与之相连的战法
+export function enlighten(p:Player,source:string){
+ const x=cfg.tactics.find(t=>t.source===source)
+ if(!x||p.library.includes(x.id))return null
+ p.library.push(x.id)
+ return x.id
+}
 export function record(p:Player,id:string,n=1){
- for(const d of [p.stats,p.lifetime,p.daily,p.eventStats])d[id]=(d[id]??0)+n
+ for(const d of [p.stats,p.lifetime,p.daily,p.eventStats,p.weekly])d[id]=(d[id]??0)+n
 }
 function calendar(p:Player,w:Realm,t:number){
  const day=dayOf(w,t),event=Math.floor((day-1)/cfg.events[0].days)
  if(p.day!==day){p.day=day;p.daily={};p.freeUsed=false;p.claimed=[]}
- if(p.eventIndex!==event){p.eventIndex=event;p.eventStats={};p.eventClaimed=false}
+ if(p.eventIndex!==event){p.eventIndex=event;p.eventStats={};p.eventClaimed=0}
+ const week=weekOf(w,t)
+ if(p.week!==week){p.week=week;p.weekly={};p.weekClaimed=[]}
 }
 export function production(p:Player,w:Realm){
  const rates:Amounts={}
@@ -83,6 +92,8 @@ export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number){
+  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:''}[kind])
+  seconds=Math.ceil(seconds*100/(100+haste))
   const jobs=p.queues.filter(j=>j.kind===kind)
   check(jobs.length<(kind==='build'?cfg.rules.queues:kind==='heal'?4:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
   pay(p,cost)
@@ -119,6 +130,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   need(p,4)
   const troop=byId(cfg.troops,d.troop),count=integer(d.count,1,50000),b=effect(p,'barracks')
   check(sum(values(p.troops))+sum(values(p.wounded))+sum(p.queues.filter(j=>['train','heal'].includes(j.kind)).map(j=>j.count))+count<=b.reserveCap,'兵营已满')
+  record(p,'trainCount',count)
   queue('train',troop.id,count,Object.fromEntries(Object.entries(troop.cost).map(([k,n])=>[k,n*count])),Math.ceil(count/b.trainRate))
   break
  }
@@ -157,15 +169,32 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
   check(p.lastSign!==p.day&&(d.id??d.signId??day.id)===day.id,'签到日期有误或已领取')
   p.signDays++;p.lastSign=p.day;rewards=day.rewards
  }else if(type==='event.claim'){
-  const event=cfg.events[p.eventIndex%cfg.events.length]
-  check(event.id===(d.eventId??d.id)&&!p.eventClaimed&&p.eventStats[event.metric]>=event.target,'活动未达成或已结束')
-  rewards=event.rewards;p.eventClaimed=true
+  const event=cfg.events[p.eventIndex%cfg.events.length],tier=event.tiers[p.eventClaimed]
+  check(event.id===(d.eventId??d.id)&&tier&&p.eventStats[event.metric]>=tier.target,'活动未达成或已结束')
+  rewards=tier.rewards;p.eventClaimed++
+ }else if(type==='week.claim'){
+  need(p,4)
+  const task=byId(cfg.weekly,d.id)
+  check(!p.weekClaimed.includes(task.id)&&p.weekly[task.metric]>=task.target,'本周任务未达成或已领取')
+  p.weekClaimed.push(task.id);p.pass.points+=task.points;rewards=task.rewards
+ }else if(type==='pass.claim'){
+  const next=cfg.pass.levels[p.pass.claimed]
+  check(next&&p.pass.points>=next.level*cfg.pass.step,'岁功未满')
+  p.pass.claimed++;record(p,'passLevel');rewards=next.rewards
+ }else if(type==='shop.buy'){
+  need(p,5)
+  const x=byId(cfg.shops.wares,d.wareId),at=x.period==='day'?p.day:p.week,had=p.bought[x.id]
+  const n=had?.at===at?had.n:0
+  check(n<x.limit,'本期限购已满')
+  check(!x.tactic||!p.library.includes(x.tactic),'已习得此战法')
+  pay(p,x.cost);p.bought[x.id]={at,n:n+1};rewards=x.gives
+  if(x.tactic)p.library.push(x.tactic)
  }else{
   need(p,4)
   if(type==='daily.claim'){
    const task=byId(cfg.daily.tasks,d.dailyId??d.id)
    check(!p.claimed.includes(task.id)&&p.daily[task.metric]>=task.target,'今日任务未达成或已领取')
-   p.claimed.push(task.id);p.daily.points=(p.daily.points??0)+task.points;rewards=task.rewards
+   p.claimed.push(task.id);p.daily.points=(p.daily.points??0)+task.points;p.pass.points+=task.points;rewards=task.rewards
   }else{
    const chest=byId(cfg.daily.chests,d.chestId??d.id)
    check(!p.claimed.includes(chest.id)&&p.daily.points>=chest.points,'活跃不足或已领取')

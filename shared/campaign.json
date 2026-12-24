@@ -292,7 +292,7 @@
     "chapter": 2,
     "stage": 1,
     "chapterName": "北麓疑兵",
-    "name": "查探前哨",
+    "name": "雪线火光",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -328,7 +328,7 @@
     "chapter": 2,
     "stage": 2,
     "chapterName": "北麓疑兵",
-    "name": "护送辎重",
+    "name": "猎户小道",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -364,7 +364,7 @@
     "chapter": 2,
     "stage": 3,
     "chapterName": "北麓疑兵",
-    "name": "抢占高坡",
+    "name": "枯井军书",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -400,7 +400,7 @@
     "chapter": 2,
     "stage": 4,
     "chapterName": "北麓疑兵",
-    "name": "清剿游骑",
+    "name": "断崖吊桥",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -436,7 +436,7 @@
     "chapter": 2,
     "stage": 5,
     "chapterName": "北麓疑兵",
-    "name": "截断粮道",
+    "name": "伏虎坪",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -472,7 +472,7 @@
     "chapter": 2,
     "stage": 6,
     "chapterName": "北麓疑兵",
-    "name": "解救友军",
+    "name": "寒营夜话",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -508,7 +508,7 @@
     "chapter": 2,
     "stage": 7,
     "chapterName": "北麓疑兵",
-    "name": "夹击中军",
+    "name": "鹰嘴隘",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -544,7 +544,7 @@
     "chapter": 2,
     "stage": 8,
     "chapterName": "北麓疑兵",
-    "name": "拔除主寨",
+    "name": "碣石问鼎",
     "unlock": 4,
     "enemy": {
       "heroIds": [
@@ -580,7 +580,7 @@
     "chapter": 3,
     "stage": 1,
     "chapterName": "危城听雨",
-    "name": "查探前哨",
+    "name": "雨中鼓声",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -616,7 +616,7 @@
     "chapter": 3,
     "stage": 2,
     "chapterName": "危城听雨",
-    "name": "护送辎重",
+    "name": "水门抢修",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -652,7 +652,7 @@
     "chapter": 3,
     "stage": 3,
     "chapterName": "危城听雨",
-    "name": "抢占高坡",
+    "name": "雷声不对",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -688,7 +688,7 @@
     "chapter": 3,
     "stage": 4,
     "chapterName": "危城听雨",
-    "name": "清剿游骑",
+    "name": "药铺之争",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -724,7 +724,7 @@
     "chapter": 3,
     "stage": 5,
     "chapterName": "危城听雨",
-    "name": "截断粮道",
+    "name": "木栅长列",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -760,7 +760,7 @@
     "chapter": 3,
     "stage": 6,
     "chapterName": "危城听雨",
-    "name": "解救友军",
+    "name": "檐下来客",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -796,7 +796,7 @@
     "chapter": 3,
     "stage": 7,
     "chapterName": "危城听雨",
-    "name": "夹击中军",
+    "name": "开渠泄水",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -810,6 +810,17 @@
         706,
         708,
         710
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
       ]
     },
     "stamina": 4,
@@ -832,7 +843,7 @@
     "chapter": 3,
     "stage": 8,
     "chapterName": "危城听雨",
-    "name": "拔除主寨",
+    "name": "雨霁",
     "unlock": 5,
     "enemy": {
       "heroIds": [
@@ -846,6 +857,17 @@
         723,
         725,
         727
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
       ]
     },
     "stamina": 4,
@@ -868,7 +890,7 @@
     "chapter": 4,
     "stage": 1,
     "chapterName": "江心夜渡",
-    "name": "查探前哨",
+    "name": "裹桨",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -882,6 +904,17 @@
         757,
         759,
         761
+      ],
+      "skills": [
+        [
+          "skill139"
+        ],
+        [
+          "skill150"
+        ],
+        [
+          "skill161"
+        ]
       ]
     },
     "stamina": 4,
@@ -904,7 +937,7 @@
     "chapter": 4,
     "stage": 2,
     "chapterName": "江心夜渡",
-    "name": "护送辎重",
+    "name": "芦洲",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -918,6 +951,17 @@
         791,
         793,
         795
+      ],
+      "skills": [
+        [
+          "skill144"
+        ],
+        [
+          "skill155"
+        ],
+        [
+          "skill121"
+        ]
       ]
     },
     "stamina": 4,
@@ -940,7 +984,7 @@
     "chapter": 4,
     "stage": 3,
     "chapterName": "江心夜渡",
-    "name": "抢占高坡",
+    "name": "锁江铁链",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -954,6 +998,17 @@
         808,
         810,
         812
+      ],
+      "skills": [
+        [
+          "skill149"
+        ],
+        [
+          "skill160"
+        ],
+        [
+          "skill126"
+        ]
       ]
     },
     "stamina": 4,
@@ -976,7 +1031,7 @@
     "chapter": 4,
     "stage": 4,
     "chapterName": "江心夜渡",
-    "name": "清剿游骑",
+    "name": "八阵石",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -990,6 +1045,17 @@
         842,
         844,
         846
+      ],
+      "skills": [
+        [
+          "skill154"
+        ],
+        [
+          "skill165"
+        ],
+        [
+          "skill131"
+        ]
       ]
     },
     "stamina": 4,
@@ -1012,7 +1078,7 @@
     "chapter": 4,
     "stage": 5,
     "chapterName": "江心夜渡",
-    "name": "截断粮道",
+    "name": "借箭",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -1026,6 +1092,17 @@
         876,
         878,
         880
+      ],
+      "skills": [
+        [
+          "skill159"
+        ],
+        [
+          "skill125"
+        ],
+        [
+          "skill136"
+        ]
       ]
     },
     "stamina": 4,
@@ -1048,7 +1125,7 @@
     "chapter": 4,
     "stage": 6,
     "chapterName": "江心夜渡",
-    "name": "解救友军",
+    "name": "双城灯火",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -1062,6 +1139,17 @@
         893,
         895,
         897
+      ],
+      "skills": [
+        [
+          "skill164"
+        ],
+        [
+          "skill130"
+        ],
+        [
+          "skill141"
+        ]
       ]
     },
     "stamina": 4,
@@ -1084,7 +1172,7 @@
     "chapter": 4,
     "stage": 7,
     "chapterName": "江心夜渡",
-    "name": "夹击中军",
+    "name": "江心沙",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -1098,6 +1186,17 @@
         927,
         929,
         931
+      ],
+      "skills": [
+        [
+          "skill124"
+        ],
+        [
+          "skill135"
+        ],
+        [
+          "skill146"
+        ]
       ]
     },
     "stamina": 4,
@@ -1120,7 +1219,7 @@
     "chapter": 4,
     "stage": 8,
     "chapterName": "江心夜渡",
-    "name": "拔除主寨",
+    "name": "草庐问答",
     "unlock": 6,
     "enemy": {
       "heroIds": [
@@ -1134,6 +1233,17 @@
         961,
         963,
         965
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
       ]
     },
     "stamina": 4,
@@ -1156,7 +1266,7 @@
     "chapter": 5,
     "stage": 1,
     "chapterName": "雁塞长歌",
-    "name": "查探前哨",
+    "name": "塞上来使",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1170,6 +1280,17 @@
         995,
         997,
         999
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
       ]
     },
     "stamina": 4,
@@ -1192,7 +1313,7 @@
     "chapter": 5,
     "stage": 2,
     "chapterName": "雁塞长歌",
-    "name": "护送辎重",
+    "name": "烽台旧识",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1206,6 +1327,17 @@
         1012,
         1014,
         1016
+      ],
+      "skills": [
+        [
+          "skill139"
+        ],
+        [
+          "skill150"
+        ],
+        [
+          "skill161"
+        ]
       ]
     },
     "stamina": 4,
@@ -1228,7 +1360,7 @@
     "chapter": 5,
     "stage": 3,
     "chapterName": "雁塞长歌",
-    "name": "抢占高坡",
+    "name": "草海",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1242,6 +1374,17 @@
         1046,
         1048,
         1050
+      ],
+      "skills": [
+        [
+          "skill144"
+        ],
+        [
+          "skill155"
+        ],
+        [
+          "skill121"
+        ]
       ]
     },
     "stamina": 4,
@@ -1264,7 +1407,7 @@
     "chapter": 5,
     "stage": 4,
     "chapterName": "雁塞长歌",
-    "name": "清剿游骑",
+    "name": "盐井",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1278,6 +1421,17 @@
         1080,
         1082,
         1084
+      ],
+      "skills": [
+        [
+          "skill149"
+        ],
+        [
+          "skill160"
+        ],
+        [
+          "skill126"
+        ]
       ]
     },
     "stamina": 4,
@@ -1300,7 +1454,7 @@
     "chapter": 5,
     "stage": 5,
     "chapterName": "雁塞长歌",
-    "name": "截断粮道",
+    "name": "断后",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1314,6 +1468,17 @@
         1097,
         1099,
         1101
+      ],
+      "skills": [
+        [
+          "skill154"
+        ],
+        [
+          "skill165"
+        ],
+        [
+          "skill131"
+        ]
       ]
     },
     "stamina": 4,
@@ -1336,7 +1501,7 @@
     "chapter": 5,
     "stage": 6,
     "chapterName": "雁塞长歌",
-    "name": "解救友军",
+    "name": "冻河炮阵",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1350,6 +1515,17 @@
         1131,
         1133,
         1135
+      ],
+      "skills": [
+        [
+          "skill159"
+        ],
+        [
+          "skill125"
+        ],
+        [
+          "skill136"
+        ]
       ]
     },
     "stamina": 4,
@@ -1372,7 +1548,7 @@
     "chapter": 5,
     "stage": 7,
     "chapterName": "雁塞长歌",
-    "name": "夹击中军",
+    "name": "信使",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1386,6 +1562,17 @@
         1165,
         1167,
         1169
+      ],
+      "skills": [
+        [
+          "skill164"
+        ],
+        [
+          "skill130"
+        ],
+        [
+          "skill141"
+        ]
       ]
     },
     "stamina": 4,
@@ -1408,7 +1595,7 @@
     "chapter": 5,
     "stage": 8,
     "chapterName": "雁塞长歌",
-    "name": "拔除主寨",
+    "name": "高地",
     "unlock": 8,
     "enemy": {
       "heroIds": [
@@ -1422,6 +1609,17 @@
         1182,
         1184,
         1186
+      ],
+      "skills": [
+        [
+          "skill124"
+        ],
+        [
+          "skill135"
+        ],
+        [
+          "skill146"
+        ]
       ]
     },
     "stamina": 4,
@@ -1437,6 +1635,2871 @@
       "manual": 3,
       "wood": 1570,
       "stone": 1560
+    }
+  },
+  {
+    "id": "stage41",
+    "chapter": 6,
+    "stage": 1,
+    "chapterName": "赤流焚舟",
+    "name": "望楼",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h24",
+        "h67",
+        "h39"
+      ],
+      "formation": "square",
+      "level": 69,
+      "troops": [
+        1199,
+        1201,
+        1203
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 986,
+      "shards": 4,
+      "ore": 2,
+      "food": 592,
+      "coin": 337,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1605,
+      "stone": 1595,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage42",
+    "chapter": 6,
+    "stage": 2,
+    "chapterName": "赤流焚舟",
+    "name": "苦肉",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h67",
+        "h39",
+        "h41"
+      ],
+      "formation": "wing",
+      "level": 70,
+      "troops": [
+        1216,
+        1218,
+        1220
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1007,
+      "shards": 2,
+      "ore": 1,
+      "food": 604,
+      "coin": 344
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1640,
+      "stone": 1630,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage43",
+    "chapter": 6,
+    "stage": 3,
+    "chapterName": "赤流焚舟",
+    "name": "连环",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h39",
+        "h41",
+        "h66"
+      ],
+      "formation": "line",
+      "level": 71,
+      "troops": [
+        1233,
+        1235,
+        1237
+      ],
+      "skills": [
+        [
+          "skill139"
+        ],
+        [
+          "skill150"
+        ],
+        [
+          "skill161"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1028,
+      "shards": 3,
+      "ore": 2,
+      "food": 616,
+      "coin": 351,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1675,
+      "stone": 1665,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage44",
+    "chapter": 6,
+    "stage": 4,
+    "chapterName": "赤流焚舟",
+    "name": "祭风台",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h41",
+        "h66",
+        "h24"
+      ],
+      "formation": "wedge",
+      "level": 72,
+      "troops": [
+        1250,
+        1252,
+        1254
+      ],
+      "skills": [
+        [
+          "skill144"
+        ],
+        [
+          "skill155"
+        ],
+        [
+          "skill121"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1049,
+      "shards": 4,
+      "ore": 1,
+      "food": 628,
+      "coin": 358,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1710,
+      "stone": 1700,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage45",
+    "chapter": 6,
+    "stage": 5,
+    "chapterName": "赤流焚舟",
+    "name": "小舟十艘",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h66",
+        "h24",
+        "h67"
+      ],
+      "formation": "square",
+      "level": 73,
+      "troops": [
+        1263,
+        1265,
+        1267
+      ],
+      "skills": [
+        [
+          "skill149"
+        ],
+        [
+          "skill160"
+        ],
+        [
+          "skill126"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1070,
+      "shards": 2,
+      "ore": 2,
+      "food": 640,
+      "coin": 365,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1745,
+      "stone": 1735,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage46",
+    "chapter": 6,
+    "stage": 6,
+    "chapterName": "赤流焚舟",
+    "name": "华容泥",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h24",
+        "h67",
+        "h39"
+      ],
+      "formation": "wing",
+      "level": 74,
+      "troops": [
+        1276,
+        1278,
+        1280
+      ],
+      "skills": [
+        [
+          "skill154"
+        ],
+        [
+          "skill165"
+        ],
+        [
+          "skill131"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1091,
+      "shards": 3,
+      "ore": 1,
+      "food": 652,
+      "coin": 372
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1780,
+      "stone": 1770,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage47",
+    "chapter": 6,
+    "stage": 7,
+    "chapterName": "赤流焚舟",
+    "name": "江陵北门",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h67",
+        "h39",
+        "h41"
+      ],
+      "formation": "line",
+      "level": 75,
+      "troops": [
+        1289,
+        1291,
+        1293
+      ],
+      "skills": [
+        [
+          "skill159"
+        ],
+        [
+          "skill125"
+        ],
+        [
+          "skill136"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1112,
+      "shards": 4,
+      "ore": 2,
+      "food": 664,
+      "coin": 379,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1815,
+      "stone": 1805,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage48",
+    "chapter": 6,
+    "stage": 8,
+    "chapterName": "赤流焚舟",
+    "name": "赤壁题字",
+    "unlock": 9,
+    "enemy": {
+      "heroIds": [
+        "h8",
+        "h39",
+        "h41"
+      ],
+      "formation": "wedge",
+      "level": 76,
+      "troops": [
+        1302,
+        1304,
+        1306
+      ],
+      "skills": [
+        [
+          "skill164"
+        ],
+        [
+          "skill130"
+        ],
+        [
+          "skill141"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1133,
+      "shards": 2,
+      "ore": 1,
+      "food": 676,
+      "coin": 386,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 1850,
+      "stone": 1840,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage49",
+    "chapter": 7,
+    "stage": 1,
+    "chapterName": "官渡残灯",
+    "name": "白马津",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h70",
+        "h43",
+        "h69"
+      ],
+      "formation": "square",
+      "level": 77,
+      "troops": [
+        1315,
+        1317,
+        1319
+      ],
+      "skills": [
+        [
+          "skill124"
+        ],
+        [
+          "skill135"
+        ],
+        [
+          "skill146"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1154,
+      "shards": 3,
+      "ore": 2,
+      "food": 688,
+      "coin": 393,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1885,
+      "stone": 1875,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage50",
+    "chapter": 7,
+    "stage": 2,
+    "chapterName": "官渡残灯",
+    "name": "霹雳车",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h43",
+        "h69",
+        "h71"
+      ],
+      "formation": "wing",
+      "level": 78,
+      "troops": [
+        1328,
+        1330,
+        1332
+      ],
+      "skills": [
+        [
+          "skill129"
+        ],
+        [
+          "skill140"
+        ],
+        [
+          "skill151"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1175,
+      "shards": 4,
+      "ore": 1,
+      "food": 700,
+      "coin": 400
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1920,
+      "stone": 1910,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage51",
+    "chapter": 7,
+    "stage": 3,
+    "chapterName": "官渡残灯",
+    "name": "地道听瓮",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h69",
+        "h71",
+        "h68"
+      ],
+      "formation": "line",
+      "level": 79,
+      "troops": [
+        1341,
+        1343,
+        1345
+      ],
+      "skills": [
+        [
+          "skill134"
+        ],
+        [
+          "skill145"
+        ],
+        [
+          "skill156"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1196,
+      "shards": 2,
+      "ore": 2,
+      "food": 712,
+      "coin": 407,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1955,
+      "stone": 1945,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage52",
+    "chapter": 7,
+    "stage": 4,
+    "chapterName": "官渡残灯",
+    "name": "半封回信",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h71",
+        "h68",
+        "h70"
+      ],
+      "formation": "wedge",
+      "level": 80,
+      "troops": [
+        1354,
+        1356,
+        1358
+      ],
+      "skills": [
+        [
+          "skill139",
+          "skill156"
+        ],
+        [
+          "skill150",
+          "skill122"
+        ],
+        [
+          "skill161",
+          "skill133"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1217,
+      "shards": 3,
+      "ore": 1,
+      "food": 724,
+      "coin": 414,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 1990,
+      "stone": 1980,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage53",
+    "chapter": 7,
+    "stage": 5,
+    "chapterName": "官渡残灯",
+    "name": "夜奔来客",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h68",
+        "h70",
+        "h43"
+      ],
+      "formation": "square",
+      "level": 81,
+      "troops": [
+        1367,
+        1369,
+        1371
+      ],
+      "skills": [
+        [
+          "skill144",
+          "skill161"
+        ],
+        [
+          "skill155",
+          "skill127"
+        ],
+        [
+          "skill121",
+          "skill138"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1238,
+      "shards": 4,
+      "ore": 2,
+      "food": 736,
+      "coin": 421,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2025,
+      "stone": 2015,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage54",
+    "chapter": 7,
+    "stage": 6,
+    "chapterName": "官渡残灯",
+    "name": "乌巢",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h70",
+        "h43",
+        "h69"
+      ],
+      "formation": "wing",
+      "level": 82,
+      "troops": [
+        1380,
+        1382,
+        1384
+      ],
+      "skills": [
+        [
+          "skill149",
+          "skill121"
+        ],
+        [
+          "skill160",
+          "skill132"
+        ],
+        [
+          "skill126",
+          "skill143"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1259,
+      "shards": 2,
+      "ore": 1,
+      "food": 748,
+      "coin": 428
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2060,
+      "stone": 2050,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage55",
+    "chapter": 7,
+    "stage": 7,
+    "chapterName": "官渡残灯",
+    "name": "焚信",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h43",
+        "h69",
+        "h71"
+      ],
+      "formation": "line",
+      "level": 83,
+      "troops": [
+        1393,
+        1395,
+        1397
+      ],
+      "skills": [
+        [
+          "skill154",
+          "skill126"
+        ],
+        [
+          "skill165",
+          "skill137"
+        ],
+        [
+          "skill131",
+          "skill148"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1280,
+      "shards": 3,
+      "ore": 2,
+      "food": 760,
+      "coin": 435,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2095,
+      "stone": 2085,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage56",
+    "chapter": 7,
+    "stage": 8,
+    "chapterName": "官渡残灯",
+    "name": "河北来降",
+    "unlock": 11,
+    "enemy": {
+      "heroIds": [
+        "h72",
+        "h69",
+        "h71"
+      ],
+      "formation": "wedge",
+      "level": 84,
+      "troops": [
+        1406,
+        1408,
+        1410
+      ],
+      "skills": [
+        [
+          "skill159",
+          "skill131"
+        ],
+        [
+          "skill125",
+          "skill142"
+        ],
+        [
+          "skill136",
+          "skill153"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1301,
+      "shards": 4,
+      "ore": 1,
+      "food": 772,
+      "coin": 442,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 2130,
+      "stone": 2120,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage57",
+    "chapter": 8,
+    "stage": 1,
+    "chapterName": "栈道云深",
+    "name": "五丈栈",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h47",
+        "h61",
+        "h60"
+      ],
+      "formation": "square",
+      "level": 85,
+      "troops": [
+        1419,
+        1421,
+        1423
+      ],
+      "skills": [
+        [
+          "skill164",
+          "skill136"
+        ],
+        [
+          "skill130",
+          "skill147"
+        ],
+        [
+          "skill141",
+          "skill158"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1322,
+      "shards": 2,
+      "ore": 2,
+      "food": 784,
+      "coin": 449,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2165,
+      "stone": 2155,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage58",
+    "chapter": 8,
+    "stage": 2,
+    "chapterName": "栈道云深",
+    "name": "木牛",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h61",
+        "h60",
+        "h40"
+      ],
+      "formation": "wing",
+      "level": 86,
+      "troops": [
+        1432,
+        1434,
+        1436
+      ],
+      "skills": [
+        [
+          "skill124",
+          "skill141"
+        ],
+        [
+          "skill135",
+          "skill152"
+        ],
+        [
+          "skill146",
+          "skill163"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1343,
+      "shards": 3,
+      "ore": 1,
+      "food": 796,
+      "coin": 456
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2200,
+      "stone": 2190,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage59",
+    "chapter": 8,
+    "stage": 3,
+    "chapterName": "栈道云深",
+    "name": "街亭水源",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h60",
+        "h40",
+        "h62"
+      ],
+      "formation": "line",
+      "level": 87,
+      "troops": [
+        1445,
+        1447,
+        1449
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1364,
+      "shards": 4,
+      "ore": 2,
+      "food": 808,
+      "coin": 463,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2235,
+      "stone": 2225,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage60",
+    "chapter": 8,
+    "stage": 4,
+    "chapterName": "栈道云深",
+    "name": "空城琴声",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h40",
+        "h62",
+        "h47"
+      ],
+      "formation": "wedge",
+      "level": 88,
+      "troops": [
+        1458,
+        1460,
+        1462
+      ],
+      "skills": [
+        [
+          "skill134",
+          "skill151"
+        ],
+        [
+          "skill145",
+          "skill162"
+        ],
+        [
+          "skill156",
+          "skill128"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1385,
+      "shards": 2,
+      "ore": 1,
+      "food": 820,
+      "coin": 470,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2270,
+      "stone": 2260,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage61",
+    "chapter": 8,
+    "stage": 5,
+    "chapterName": "栈道云深",
+    "name": "阴平小道",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h62",
+        "h47",
+        "h61"
+      ],
+      "formation": "square",
+      "level": 89,
+      "troops": [
+        1471,
+        1473,
+        1475
+      ],
+      "skills": [
+        [
+          "skill139",
+          "skill156"
+        ],
+        [
+          "skill150",
+          "skill122"
+        ],
+        [
+          "skill161",
+          "skill133"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1406,
+      "shards": 3,
+      "ore": 2,
+      "food": 832,
+      "coin": 477,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2305,
+      "stone": 2295,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage62",
+    "chapter": 8,
+    "stage": 6,
+    "chapterName": "栈道云深",
+    "name": "七盏灯",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h47",
+        "h61",
+        "h60"
+      ],
+      "formation": "wing",
+      "level": 90,
+      "troops": [
+        1484,
+        1486,
+        1488
+      ],
+      "skills": [
+        [
+          "skill144",
+          "skill161"
+        ],
+        [
+          "skill155",
+          "skill127"
+        ],
+        [
+          "skill121",
+          "skill138"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1427,
+      "shards": 4,
+      "ore": 1,
+      "food": 844,
+      "coin": 484
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2340,
+      "stone": 2330,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage63",
+    "chapter": 8,
+    "stage": 7,
+    "chapterName": "栈道云深",
+    "name": "绵竹关",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h61",
+        "h60",
+        "h40"
+      ],
+      "formation": "line",
+      "level": 91,
+      "troops": [
+        1497,
+        1499,
+        1501
+      ],
+      "skills": [
+        [
+          "skill149",
+          "skill121"
+        ],
+        [
+          "skill160",
+          "skill132"
+        ],
+        [
+          "skill126",
+          "skill143"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1448,
+      "shards": 2,
+      "ore": 2,
+      "food": 856,
+      "coin": 491,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2375,
+      "stone": 2365,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage64",
+    "chapter": 8,
+    "stage": 8,
+    "chapterName": "栈道云深",
+    "name": "云开",
+    "unlock": 12,
+    "enemy": {
+      "heroIds": [
+        "h20",
+        "h60",
+        "h40"
+      ],
+      "formation": "wedge",
+      "level": 92,
+      "troops": [
+        1510,
+        1512,
+        1514
+      ],
+      "skills": [
+        [
+          "skill154",
+          "skill126"
+        ],
+        [
+          "skill165",
+          "skill137"
+        ],
+        [
+          "skill131",
+          "skill148"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1469,
+      "shards": 3,
+      "ore": 1,
+      "food": 868,
+      "coin": 498,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 2410,
+      "stone": 2400,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage65",
+    "chapter": 9,
+    "stage": 1,
+    "chapterName": "雪岭孤军",
+    "name": "山口驿",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h98",
+        "h84",
+        "h85"
+      ],
+      "formation": "square",
+      "level": 93,
+      "troops": [
+        1523,
+        1525,
+        1527
+      ],
+      "skills": [
+        [
+          "skill159",
+          "skill131"
+        ],
+        [
+          "skill125",
+          "skill142"
+        ],
+        [
+          "skill136",
+          "skill153"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1490,
+      "shards": 4,
+      "ore": 2,
+      "food": 880,
+      "coin": 505,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2445,
+      "stone": 2435,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage66",
+    "chapter": 9,
+    "stage": 2,
+    "chapterName": "雪岭孤军",
+    "name": "滚石坡",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h84",
+        "h85",
+        "h83"
+      ],
+      "formation": "wing",
+      "level": 94,
+      "troops": [
+        1536,
+        1538,
+        1540
+      ],
+      "skills": [
+        [
+          "skill164",
+          "skill136"
+        ],
+        [
+          "skill130",
+          "skill147"
+        ],
+        [
+          "skill141",
+          "skill158"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1511,
+      "shards": 2,
+      "ore": 1,
+      "food": 892,
+      "coin": 512
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2480,
+      "stone": 2470,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage67",
+    "chapter": 9,
+    "stage": 3,
+    "chapterName": "雪岭孤军",
+    "name": "冰壁",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h85",
+        "h83",
+        "h86"
+      ],
+      "formation": "line",
+      "level": 95,
+      "troops": [
+        1549,
+        1551,
+        1553
+      ],
+      "skills": [
+        [
+          "skill124",
+          "skill141"
+        ],
+        [
+          "skill135",
+          "skill152"
+        ],
+        [
+          "skill146",
+          "skill163"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1532,
+      "shards": 3,
+      "ore": 2,
+      "food": 904,
+      "coin": 519,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2515,
+      "stone": 2505,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage68",
+    "chapter": 9,
+    "stage": 4,
+    "chapterName": "雪岭孤军",
+    "name": "失散",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h83",
+        "h86",
+        "h98"
+      ],
+      "formation": "wedge",
+      "level": 96,
+      "troops": [
+        1562,
+        1564,
+        1566
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1553,
+      "shards": 4,
+      "ore": 1,
+      "food": 916,
+      "coin": 526,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2550,
+      "stone": 2540,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage69",
+    "chapter": 9,
+    "stage": 5,
+    "chapterName": "雪岭孤军",
+    "name": "下山路",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h86",
+        "h98",
+        "h84"
+      ],
+      "formation": "square",
+      "level": 97,
+      "troops": [
+        1575,
+        1577,
+        1579
+      ],
+      "skills": [
+        [
+          "skill134",
+          "skill151"
+        ],
+        [
+          "skill145",
+          "skill162"
+        ],
+        [
+          "skill156",
+          "skill128"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1574,
+      "shards": 2,
+      "ore": 2,
+      "food": 928,
+      "coin": 533,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2585,
+      "stone": 2575,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage70",
+    "chapter": 9,
+    "stage": 6,
+    "chapterName": "雪岭孤军",
+    "name": "湖雾",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h98",
+        "h84",
+        "h85"
+      ],
+      "formation": "wing",
+      "level": 98,
+      "troops": [
+        1588,
+        1590,
+        1592
+      ],
+      "skills": [
+        [
+          "skill139",
+          "skill156"
+        ],
+        [
+          "skill150",
+          "skill122"
+        ],
+        [
+          "skill161",
+          "skill133"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1595,
+      "shards": 3,
+      "ore": 1,
+      "food": 940,
+      "coin": 540
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2620,
+      "stone": 2610,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage71",
+    "chapter": 9,
+    "stage": 7,
+    "chapterName": "雪岭孤军",
+    "name": "独眼人",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h84",
+        "h85",
+        "h83"
+      ],
+      "formation": "line",
+      "level": 99,
+      "troops": [
+        1601,
+        1603,
+        1605
+      ],
+      "skills": [
+        [
+          "skill144",
+          "skill161"
+        ],
+        [
+          "skill155",
+          "skill127"
+        ],
+        [
+          "skill121",
+          "skill138"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1616,
+      "shards": 4,
+      "ore": 2,
+      "food": 952,
+      "coin": 547,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2655,
+      "stone": 2645,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage72",
+    "chapter": 9,
+    "stage": 8,
+    "chapterName": "雪岭孤军",
+    "name": "雪岭之誓",
+    "unlock": 14,
+    "enemy": {
+      "heroIds": [
+        "h30",
+        "h85",
+        "h83"
+      ],
+      "formation": "wedge",
+      "level": 100,
+      "troops": [
+        1614,
+        1616,
+        1618
+      ],
+      "skills": [
+        [
+          "skill149",
+          "skill121"
+        ],
+        [
+          "skill160",
+          "skill132"
+        ],
+        [
+          "skill126",
+          "skill143"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1637,
+      "shards": 2,
+      "ore": 1,
+      "food": 964,
+      "coin": 554,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 2690,
+      "stone": 2680,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage73",
+    "chapter": 10,
+    "stage": 1,
+    "chapterName": "一夫当关",
+    "name": "海边石墙",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h82",
+        "h95",
+        "h96"
+      ],
+      "formation": "square",
+      "level": 101,
+      "troops": [
+        1627,
+        1629,
+        1631
+      ],
+      "skills": [
+        [
+          "skill154",
+          "skill126"
+        ],
+        [
+          "skill165",
+          "skill137"
+        ],
+        [
+          "skill131",
+          "skill148"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1658,
+      "shards": 3,
+      "ore": 2,
+      "food": 976,
+      "coin": 561,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2725,
+      "stone": 2715,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage74",
+    "chapter": 10,
+    "stage": 2,
+    "chapterName": "一夫当关",
+    "name": "使者与井",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h95",
+        "h96",
+        "h80"
+      ],
+      "formation": "wing",
+      "level": 102,
+      "troops": [
+        1640,
+        1642,
+        1644
+      ],
+      "skills": [
+        [
+          "skill159",
+          "skill131"
+        ],
+        [
+          "skill125",
+          "skill142"
+        ],
+        [
+          "skill136",
+          "skill153"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1679,
+      "shards": 4,
+      "ore": 1,
+      "food": 988,
+      "coin": 568
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2760,
+      "stone": 2750,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage75",
+    "chapter": 10,
+    "stage": 3,
+    "chapterName": "一夫当关",
+    "name": "第一日",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h96",
+        "h80",
+        "h35"
+      ],
+      "formation": "line",
+      "level": 103,
+      "troops": [
+        1653,
+        1655,
+        1657
+      ],
+      "skills": [
+        [
+          "skill164",
+          "skill136"
+        ],
+        [
+          "skill130",
+          "skill147"
+        ],
+        [
+          "skill141",
+          "skill158"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1700,
+      "shards": 2,
+      "ore": 2,
+      "food": 1000,
+      "coin": 575,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2795,
+      "stone": 2785,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage76",
+    "chapter": 10,
+    "stage": 4,
+    "chapterName": "一夫当关",
+    "name": "第二日",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h80",
+        "h35",
+        "h82"
+      ],
+      "formation": "wedge",
+      "level": 104,
+      "troops": [
+        1666,
+        1668,
+        1670
+      ],
+      "skills": [
+        [
+          "skill124",
+          "skill141"
+        ],
+        [
+          "skill135",
+          "skill152"
+        ],
+        [
+          "skill146",
+          "skill163"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1721,
+      "shards": 3,
+      "ore": 1,
+      "food": 1012,
+      "coin": 582,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2830,
+      "stone": 2820,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage77",
+    "chapter": 10,
+    "stage": 5,
+    "chapterName": "一夫当关",
+    "name": "牧羊小径",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h35",
+        "h82",
+        "h95"
+      ],
+      "formation": "square",
+      "level": 105,
+      "troops": [
+        1679,
+        1681,
+        1683
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1742,
+      "shards": 4,
+      "ore": 2,
+      "food": 1024,
+      "coin": 589,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2865,
+      "stone": 2855,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage78",
+    "chapter": 10,
+    "stage": 6,
+    "chapterName": "一夫当关",
+    "name": "遣散",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h82",
+        "h95",
+        "h96"
+      ],
+      "formation": "wing",
+      "level": 106,
+      "troops": [
+        1692,
+        1694,
+        1696
+      ],
+      "skills": [
+        [
+          "skill134",
+          "skill151"
+        ],
+        [
+          "skill145",
+          "skill162"
+        ],
+        [
+          "skill156",
+          "skill128"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1763,
+      "shards": 2,
+      "ore": 1,
+      "food": 1036,
+      "coin": 596
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2900,
+      "stone": 2890,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage79",
+    "chapter": 10,
+    "stage": 7,
+    "chapterName": "一夫当关",
+    "name": "第三日",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h95",
+        "h96",
+        "h80"
+      ],
+      "formation": "line",
+      "level": 107,
+      "troops": [
+        1705,
+        1707,
+        1709
+      ],
+      "skills": [
+        [
+          "skill139",
+          "skill156"
+        ],
+        [
+          "skill150",
+          "skill122"
+        ],
+        [
+          "skill161",
+          "skill133"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1784,
+      "shards": 3,
+      "ore": 2,
+      "food": 1048,
+      "coin": 603,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 2935,
+      "stone": 2925,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage80",
+    "chapter": 10,
+    "stage": 8,
+    "chapterName": "一夫当关",
+    "name": "过客",
+    "unlock": 15,
+    "enemy": {
+      "heroIds": [
+        "h34",
+        "h96",
+        "h80"
+      ],
+      "formation": "wedge",
+      "level": 108,
+      "troops": [
+        1718,
+        1720,
+        1722
+      ],
+      "skills": [
+        [
+          "skill144",
+          "skill161"
+        ],
+        [
+          "skill155",
+          "skill127"
+        ],
+        [
+          "skill121",
+          "skill138"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1805,
+      "shards": 4,
+      "ore": 1,
+      "food": 1060,
+      "coin": 610,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 2970,
+      "stone": 2960,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage81",
+    "chapter": 11,
+    "stage": 1,
+    "chapterName": "平原落日",
+    "name": "会师",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h87",
+        "h88",
+        "h94"
+      ],
+      "formation": "square",
+      "level": 109,
+      "troops": [
+        1731,
+        1733,
+        1735
+      ],
+      "skills": [
+        [
+          "skill149",
+          "skill121"
+        ],
+        [
+          "skill160",
+          "skill132"
+        ],
+        [
+          "skill126",
+          "skill143"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1826,
+      "shards": 2,
+      "ore": 2,
+      "food": 1072,
+      "coin": 617,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3005,
+      "stone": 2995,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage82",
+    "chapter": 11,
+    "stage": 2,
+    "chapterName": "平原落日",
+    "name": "诱骑",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h88",
+        "h94",
+        "h93"
+      ],
+      "formation": "wing",
+      "level": 110,
+      "troops": [
+        1744,
+        1746,
+        1748
+      ],
+      "skills": [
+        [
+          "skill154",
+          "skill126"
+        ],
+        [
+          "skill165",
+          "skill137"
+        ],
+        [
+          "skill131",
+          "skill148"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1847,
+      "shards": 3,
+      "ore": 1,
+      "food": 1084,
+      "coin": 624
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3040,
+      "stone": 3030,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage83",
+    "chapter": 11,
+    "stage": 3,
+    "chapterName": "平原落日",
+    "name": "退后的中军",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h94",
+        "h93",
+        "h83"
+      ],
+      "formation": "line",
+      "level": 111,
+      "troops": [
+        1757,
+        1759,
+        1761
+      ],
+      "skills": [
+        [
+          "skill159",
+          "skill131"
+        ],
+        [
+          "skill125",
+          "skill142"
+        ],
+        [
+          "skill136",
+          "skill153"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1868,
+      "shards": 4,
+      "ore": 2,
+      "food": 1096,
+      "coin": 631,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3075,
+      "stone": 3065,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage84",
+    "chapter": 11,
+    "stage": 4,
+    "chapterName": "平原落日",
+    "name": "草原来客",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h93",
+        "h83",
+        "h87"
+      ],
+      "formation": "wedge",
+      "level": 112,
+      "troops": [
+        1770,
+        1772,
+        1774
+      ],
+      "skills": [
+        [
+          "skill164",
+          "skill136"
+        ],
+        [
+          "skill130",
+          "skill147"
+        ],
+        [
+          "skill141",
+          "skill158"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1889,
+      "shards": 2,
+      "ore": 1,
+      "food": 1108,
+      "coin": 638,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3110,
+      "stone": 3100,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage85",
+    "chapter": 11,
+    "stage": 5,
+    "chapterName": "平原落日",
+    "name": "红日与鼓",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h83",
+        "h87",
+        "h88"
+      ],
+      "formation": "square",
+      "level": 113,
+      "troops": [
+        1783,
+        1785,
+        1787
+      ],
+      "skills": [
+        [
+          "skill124",
+          "skill141"
+        ],
+        [
+          "skill135",
+          "skill152"
+        ],
+        [
+          "skill146",
+          "skill163"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1910,
+      "shards": 3,
+      "ore": 2,
+      "food": 1120,
+      "coin": 645,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3145,
+      "stone": 3135,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage86",
+    "chapter": 11,
+    "stage": 6,
+    "chapterName": "平原落日",
+    "name": "陶生的账",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h87",
+        "h88",
+        "h94"
+      ],
+      "formation": "wing",
+      "level": 114,
+      "troops": [
+        1796,
+        1798,
+        1800
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1931,
+      "shards": 4,
+      "ore": 1,
+      "food": 1132,
+      "coin": 652
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3180,
+      "stone": 3170,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage87",
+    "chapter": 11,
+    "stage": 7,
+    "chapterName": "平原落日",
+    "name": "缺口",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h88",
+        "h94",
+        "h93"
+      ],
+      "formation": "line",
+      "level": 115,
+      "troops": [
+        1809,
+        1811,
+        1813
+      ],
+      "skills": [
+        [
+          "skill134",
+          "skill151"
+        ],
+        [
+          "skill145",
+          "skill162"
+        ],
+        [
+          "skill156",
+          "skill128"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1952,
+      "shards": 2,
+      "ore": 2,
+      "food": 1144,
+      "coin": 659,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3215,
+      "stone": 3205,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage88",
+    "chapter": 11,
+    "stage": 8,
+    "chapterName": "平原落日",
+    "name": "落日",
+    "unlock": 17,
+    "enemy": {
+      "heroIds": [
+        "h27",
+        "h94",
+        "h93"
+      ],
+      "formation": "wedge",
+      "level": 116,
+      "troops": [
+        1822,
+        1824,
+        1826
+      ],
+      "skills": [
+        [
+          "skill139",
+          "skill156"
+        ],
+        [
+          "skill150",
+          "skill122"
+        ],
+        [
+          "skill161",
+          "skill133"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1973,
+      "shards": 3,
+      "ore": 1,
+      "food": 1156,
+      "coin": 666,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 3250,
+      "stone": 3240,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage89",
+    "chapter": 12,
+    "stage": 1,
+    "chapterName": "山河同契",
+    "name": "空都",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h38",
+        "h73",
+        "h26"
+      ],
+      "formation": "square",
+      "level": 117,
+      "troops": [
+        1835,
+        1837,
+        1839
+      ],
+      "skills": [
+        [
+          "skill144",
+          "skill161"
+        ],
+        [
+          "skill155",
+          "skill127"
+        ],
+        [
+          "skill121",
+          "skill138"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 1994,
+      "shards": 4,
+      "ore": 2,
+      "food": 1168,
+      "coin": 673,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3285,
+      "stone": 3275,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage90",
+    "chapter": 12,
+    "stage": 2,
+    "chapterName": "山河同契",
+    "name": "名字之墙",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h73",
+        "h26",
+        "h80"
+      ],
+      "formation": "wing",
+      "level": 118,
+      "troops": [
+        1848,
+        1850,
+        1852
+      ],
+      "skills": [
+        [
+          "skill149",
+          "skill121"
+        ],
+        [
+          "skill160",
+          "skill132"
+        ],
+        [
+          "skill126",
+          "skill143"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2015,
+      "shards": 2,
+      "ore": 1,
+      "food": 1180,
+      "coin": 680
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3320,
+      "stone": 3310,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage91",
+    "chapter": 12,
+    "stage": 3,
+    "chapterName": "山河同契",
+    "name": "旧誓军",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h26",
+        "h80",
+        "h37"
+      ],
+      "formation": "line",
+      "level": 119,
+      "troops": [
+        1861,
+        1863,
+        1865
+      ],
+      "skills": [
+        [
+          "skill154",
+          "skill126"
+        ],
+        [
+          "skill165",
+          "skill137"
+        ],
+        [
+          "skill131",
+          "skill148"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2036,
+      "shards": 3,
+      "ore": 2,
+      "food": 1192,
+      "coin": 687,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3355,
+      "stone": 3345,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage92",
+    "chapter": 12,
+    "stage": 4,
+    "chapterName": "山河同契",
+    "name": "守夜人",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h80",
+        "h37",
+        "h38"
+      ],
+      "formation": "wedge",
+      "level": 120,
+      "troops": [
+        1874,
+        1876,
+        1878
+      ],
+      "skills": [
+        [
+          "skill159",
+          "skill131"
+        ],
+        [
+          "skill125",
+          "skill142"
+        ],
+        [
+          "skill136",
+          "skill153"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2057,
+      "shards": 4,
+      "ore": 1,
+      "food": 1204,
+      "coin": 694,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3390,
+      "stone": 3380,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage93",
+    "chapter": 12,
+    "stage": 5,
+    "chapterName": "山河同契",
+    "name": "九阶",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h37",
+        "h38",
+        "h73"
+      ],
+      "formation": "square",
+      "level": 121,
+      "troops": [
+        1887,
+        1889,
+        1891
+      ],
+      "skills": [
+        [
+          "skill164",
+          "skill136"
+        ],
+        [
+          "skill130",
+          "skill147"
+        ],
+        [
+          "skill141",
+          "skill158"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2078,
+      "shards": 2,
+      "ore": 2,
+      "food": 1216,
+      "coin": 701,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3425,
+      "stone": 3415,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage94",
+    "chapter": 12,
+    "stage": 6,
+    "chapterName": "山河同契",
+    "name": "账本",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h38",
+        "h73",
+        "h26"
+      ],
+      "formation": "wing",
+      "level": 122,
+      "troops": [
+        1900,
+        1902,
+        1904
+      ],
+      "skills": [
+        [
+          "skill124",
+          "skill141"
+        ],
+        [
+          "skill135",
+          "skill152"
+        ],
+        [
+          "skill146",
+          "skill163"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2099,
+      "shards": 3,
+      "ore": 1,
+      "food": 1228,
+      "coin": 708
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3460,
+      "stone": 3450,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage95",
+    "chapter": 12,
+    "stage": 7,
+    "chapterName": "山河同契",
+    "name": "合契",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h73",
+        "h26",
+        "h80"
+      ],
+      "formation": "line",
+      "level": 123,
+      "troops": [
+        1913,
+        1915,
+        1917
+      ],
+      "skills": [
+        [
+          "skill129",
+          "skill146"
+        ],
+        [
+          "skill140",
+          "skill157"
+        ],
+        [
+          "skill151",
+          "skill123"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2120,
+      "shards": 4,
+      "ore": 2,
+      "food": 1240,
+      "coin": 715,
+      "whet": 1
+    },
+    "first": {
+      "tokens": 1,
+      "manual": 3,
+      "wood": 3495,
+      "stone": 3485,
+      "steel": 2
+    }
+  },
+  {
+    "id": "stage96",
+    "chapter": 12,
+    "stage": 8,
+    "chapterName": "山河同契",
+    "name": "此后",
+    "unlock": 18,
+    "enemy": {
+      "heroIds": [
+        "h14",
+        "h26",
+        "h80"
+      ],
+      "formation": "wedge",
+      "level": 124,
+      "troops": [
+        1926,
+        1928,
+        1930
+      ],
+      "skills": [
+        [
+          "skill134",
+          "skill151"
+        ],
+        [
+          "skill145",
+          "skill162"
+        ],
+        [
+          "skill156",
+          "skill128"
+        ]
+      ]
+    },
+    "stamina": 4,
+    "rewards": {
+      "xp": 2141,
+      "shards": 2,
+      "ore": 1,
+      "food": 1252,
+      "coin": 722,
+      "steel": 1
+    },
+    "first": {
+      "tokens": 5,
+      "manual": 3,
+      "wood": 3530,
+      "stone": 3520,
+      "steel": 2
     }
   }
 ]

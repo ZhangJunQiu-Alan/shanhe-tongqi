@@ -1,13 +1,20 @@
 import { writeFileSync } from 'node:fs'
 import { point } from '../src/hex.ts'
 import { chart, birth } from './terrain.ts'
-import { heroes, tactics, bonds, equipment, achievements, stageHeroes, starters } from './content.ts'
+import { en, pair, t } from './lang.ts'
+import { heroes, tactics, bonds, starters, talents, id as named } from './content.ts'
+import { affixes, equipment, gearRules, sets, slots } from './gear.ts'
+import { cast, chapters } from './story.ts'
+import { legends } from './legends.ts'
+import { achievements, arena, events, labels, pass, shops, tower, wares, war, weekly } from './extras.ts'
+import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
 const words=(s:string)=>s.split(' ')
+const names=(s:string)=>s.split('|').map(pair)
 const ids=words('keep farm forest quarry mine store houses barracks drill hall academy forge clinic wall embassy')
 const resources=words('food wood stone iron coin')
-const titles=words('主城 农田 林场 石矿 铁矿 仓库 民居 兵营 校场 招贤馆 书院 铁匠铺 医馆 城墙 鸿胪寺')
+const titles=names("主城=Keep|农田=Farm|林场=Lumber Camp|石矿=Quarry|铁矿=Iron|仓库=Storehouse|民居=Houses|兵营=Barracks|校场=Drill Ground|招贤馆=Hall of Worthies|书院=Academy|铁匠铺=Smithy|医馆=Infirmary|城墙=City Wall|鸿胪寺=Embassy")
 const effect=(id:string,n:number)=>{
   const output:Record<string,number>={}
   const resource=resources[[1,2,3,4,6].indexOf(ids.indexOf(id))]
@@ -27,63 +34,201 @@ const buildings=ids.map((id,i)=>({id,name:titles[i],unlock:[1,1,1,1,1,1,2,4,4,1,
     return {level:n,cost:{wood:base,stone:Math.ceil(base*.83),food:Math.ceil(base*.51),iron:Math.ceil(base*.32)},
       seconds:i===0?seconds:Math.ceil(seconds*(.13+i*.009)),effect:effect(id,n)}
   })}))
-const troops=words('shield spear bow horse').map((id,i)=>({id,name:words('盾兵 枪兵 弓兵 骑兵')[i],counter:words('bow horse spear shield')[i],bonus:15,
+const troops=words('shield spear bow horse').map((id,i)=>({id,name:names('盾兵=Shields|枪兵=Spears|弓兵=Archers|骑兵=Cavalry')[i],counter:words('bow horse spear shield')[i],bonus:15,
   cost:{food:2,iron:i===0?2:1,wood:i===2?2:1}}))
-const formations=words('wedge square wing line').map((id,i)=>({id,name:words('锋矢 方圆 鹤翼 雁行')[i],stat:words('force guard mind speed')[i],bonus:[14,16,17,19][i]}))
-const techs=words('深沟引水 林班轮采 岩层勘验 炉火控温 廊市通商 夹仓防潮 分队合练 行军算筹 方盾并列 疾行换马 坡田蓄雨 水碓解木 索桥运石 双炉鼓风 盐道互市 分廪转运 短兵对练 星图定位 牛皮覆盾 驿道传骑 秋耕留种 林苗套植 滚木移山 淘砂选矿').map((name,i)=>({
-  id:'tech'+(i+1),name,stat:[...resources,'capacity','force','mind','guard','speed'][i%10],bonus:6+i%3,level:1+Math.floor(i/2),
+const formations=words('wedge square wing line').map((id,i)=>({id,name:names('锋矢=Arrowhead|方圆=Square|鹤翼=Crane Wing|雁行=Wild Geese')[i],stat:words('force guard mind speed')[i],bonus:[14,16,17,19][i]}))
+const early=names("深沟引水=Deep Ditches|林班轮采=Rotated Felling|岩层勘验=Reading the Strata|炉火控温=Furnace Control|廊市通商=Covered Markets|夹仓防潮=Dry Granaries|分队合练=Squad Drill|行军算筹=Counting Rods|方盾并列=Locked Shields|疾行换马=Spare Mounts|坡田蓄雨=Terraced Ponds|水碓解木=Water Saws|索桥运石=Rope Bridges|双炉鼓风=Twin Bellows|盐道互市=The Salt Road|分廪转运=Relay Granaries|短兵对练=Close Combat|星图定位=Star Bearings|牛皮覆盾=Hide-Faced Shields|驿道传骑=Post Riders|秋耕留种=Seed Corn|林苗套植=Interplanting|滚木移山=Log Rollers|淘砂选矿=Ore Washing")
+// 后二十四项为军略一系，沿用同类图标
+const later=`三班营造=Three-Shift Building|build|24
+军医随营=Surgeons in Camp|clinic|13
+轻装疾行=Light Packs|march|20
+撞木包铁=Iron-Shod Rams|siege|23
+募兵乡册=Village Muster Rolls|train|7
+以战养战=Living off the Enemy|gather|16
+重甲锻接=Welded Plate|guard|19
+长兵短用=Half-Pike Drill|force|17
+沙盘推演=Sand-Table Study|mind|18
+马蹄加铁=Iron Horseshoes|speed|10
+官道驿亭=Way Stations|march|13
+木作标准=Standard Timbers|build|12
+配重抛石=Counterweights|siege|13
+金疮新方=New Wound Salve|clinic|21
+千仓万箱=Ten Thousand Bins|capacity|16
+屯田军户=Soldier-Farmers|harvest|11
+新兵速成=Quick Recruits|train|7
+搜山检海=Search Hill and Shore|gather|18
+连环锁甲=Linked Mail|guard|9
+破阵枪诀=Line-Breaking Spear|force|17
+奇正相生=Regular and Surprise|mind|8
+昼夜兼程=Day and Night March|march|20
+地道攻城=Sapping|siege|3
+万石之储=Reserve of the State|harvest|6`.split('\n').map(l=>{const [name,stat,icon]=l.split('|');return {name:pair(name),stat,icon:'tech'+icon}})
+const techs=[...early.map((name,i)=>({
+  id:'tech'+(i+1),name,stat:[...resources,'capacity','force','mind','guard','speed'][i%10],bonus:6+i%3,level:1+Math.floor(i/2),icon:'tech'+(i+1),
   seconds:45+i*75,cost:{coin:180+110*i,wood:215+130*i,iron:95+i*100}
-}))
-function enemy(level:number,i:number){
-  return {heroIds:range(3,j=>heroes[(i*7+j*5)%36].id),formation:formations[i%4].id,level,troops:range(3,j=>24+level*17+j*2)}
+})),...later.map((x,k)=>({id:'tech'+(k+25),name:x.name,stat:x.stat,bonus:x.stat==='siege'||x.stat==='train'||x.stat==='clinic'?12:x.stat==='build'||x.stat==='march'||x.stat==='gather'?10:7,level:12+Math.floor(k/3),icon:x.icon,
+  seconds:2400+k*900,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))]
+const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良')
+function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
+  const extra=level>=80?2:level>=40?1:0
+  return {heroIds,formation:formations[i%4].id,level,troops:range(3,j=>24+Math.min(level,72)*17+Math.max(0,level-72)*13+j*2),
+    ...(extra?{skills:range(3,j=>range(extra,k=>learnable[(i*5+j*11+k*17)%learnable.length].id))}:{})}
 }
-const campaign=range(40,i=>{
-  const chapter=Math.ceil(i/8),stage=(i-1)%8+1
-  return {id:'stage'+i,chapter,stage,chapterName:words('渡口初烽 北麓疑兵 危城听雨 江心夜渡 雁塞长歌')[chapter-1],
-    name:words('查探前哨 护送辎重 抢占高坡 清剿游骑 截断粮道 解救友军 夹击中军 拔除主寨')[stage-1],
-    unlock:[2,4,5,6,8][chapter-1],enemy:{...enemy(Math.ceil(i*1.7),i),heroIds:stageHeroes(chapter,stage)},stamina:4,
-    rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7},first:{tokens:stage===8?5:1,manual:3,wood:170+i*35,stone:160+i*35}}
-})
-const questLines=[
- ['安家落户','收取城中物资|collect|1|city','改建主城至二级|keep|2|city','在招贤馆招募一次|draw|1|recruit','编成第一支队伍|team|1|team','修整农田|farm|2|city'],
- ['渡口试锋','扩建林场|forest|2|city','通过渡口第一关|stage|1|campaign','为武将提升等级|level|1|hero','扩建仓库|store|2|city','将主城升至三级|keep|3|city'],
- ['备粮修垒','扩建石矿|quarry|2|city','扩建铁矿|mine|2|city','通过渡口第三关|stage|3|campaign','修筑三级城墙|wall|3|city','将主城升至四级|keep|4|city'],
- ['整军出关','扩建兵营至二级|barracks|2|city','完成一次征兵|train|1|troop','在书院完成一项研究|research|1|tech','将主城升至五级|keep|5|city','扩建四级校场|drill|4|city','将主城升至六级|keep|6|city'],
- ['山河初见','迁入出生州|enter|1|map','派出斥候|scout|1|map','占领一块资源地|occupy|1|map','锻造一件装备|forgeCount|1|equip','将主城升至七级|keep|7|city'],
- ['歃盟守望','加入或创建同盟|join|1|alliance','为同盟捐献一次|donate|1|alliance','累计占领三块地|occupy|3|map','通过渡口第八关|stage|8|campaign','将主城升至八级|keep|8|city'],
- ['旌旗相望','在己方领地驻守|garrison|1|map','累计完成三项研究|research|3|tech','提升一次战法等级|skill|1|tactic','通过北麓第四关|stage|12|campaign','将主城升至九级|keep|9|city'],
- ['城下会师','参与一次集结|rally|1|alliance','累计捐献五次|donate|5|alliance','累计锻造三件装备|forgeCount|3|equip','通过北麓第八关|stage|16|campaign','将主城升至十级|keep|10|city'],
- ['百战砺兵','累计占领八块地|occupy|8|map','完成一次武将修为提升|cultivate|1|hero','累计完成六项研究|research|6|tech','通过危城第八关|stage|24|campaign','将主城升至十二级|keep|12|city'],
- ['万里同风','累计征兵十次|train|10|troop','累计招募三十次|draw|30|recruit','通过江心第八关|stage|32|campaign','将主城升至十五级|keep|15|city','通过雁塞第八关|stage|40|campaign']
-]
-const quests=questLines.flatMap(([chapterName,...tasks],c)=>tasks.map((task,i)=>{
+const pools=['甘宁 孙尚香 太史慈 特米斯托克利|周瑜','徐晃 曹仁 夏侯惇 张辽 典韦|曹操','李舜臣 阿基米德 贞德 贝利撒留|织田信长','黄忠 陆逊 姜维 马超|诸葛亮','莱昂尼达 萨拉丁 汉尼拔 凯撒 亚历山大|拿破仑',
+  '黄盖 甘宁 程普 庞统 吕蒙|周瑜','颜良 公孙瓒 张郃 高顺 陈宫|袁绍','王平 魏延 严颜 黄月英 法正|姜维','维钦托利 芝诺比娅 斯巴达克斯 布狄卡 西庇阿|汉尼拔','特米斯托克利 拉美西斯二世 阿提拉 帖木儿 居鲁士|莱昂尼达',
+  '西庇阿 查理大帝 理查一世 古斯塔夫 威灵顿|凯撒','司马懿 孙策 成吉思汗 亚历山大 居鲁士|吕布'].map(s=>s.split('|').map(named))
+// 每章有自己的守将，末关由名将坐镇
+function stageHeroes(chapter:number,stage:number){
+  const [pool,boss]=pools[chapter-1]
+  const pick=[0,1,2].map(j=>pool[(stage+j)%pool.length])
+  return stage===8?[boss[0],...pick.slice(0,2)]:pick
+}
+const campaign=range(96,i=>{
+  const chapter=Math.ceil(i/8),stage=(i-1)%8+1,c=chapters[chapter-1],s=c.stages[stage-1]
+  const level=i<=40?Math.ceil(i*1.7):28+i
+  return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[2,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
+    enemy:enemy(level,i,stageHeroes(chapter,stage)),stamina:4,
+    rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
+    first:{tokens:stage===8?5:1,manual:3,wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
+}).map(s=>({...s,rewards:Object.fromEntries(Object.entries(s.rewards).filter(([,n])=>n))}))
+const story=chapters.map(c=>({id:c.id,name:c.name,intro:c.intro,stages:c.stages.map(s=>({before:s.before,after:s.after}))}))
+
+const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破。幕僚清点完仓廪，只等你一句话：先把灯火点起来。=The fighting has stopped and the old city is in ruins. Your staff have counted what is left in the stores and are waiting for one word from you: light the lamps.
+收取城中物资=Collect goods in the city|collect|1|city
+改建主城至二级=Raise the Keep to level 2|keep|2|city
+在招贤馆招募一次=Recruit once in the Hall of Worthies|draw|1|recruit
+编成第一支队伍=Form your first team|team|1|team
+修整农田=Improve the Farm|farm|2|city
+# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
+扩建林场=Expand the Lumber Camp|forest|2|city
+通过渡口第一关=Clear the first ferry stage|stage|1|campaign
+为武将提升等级=Level up a hero|level|1|hero
+扩建仓库=Expand the Storehouse|store|2|city
+将主城升至三级=Raise the Keep to level 3|keep|3|city
+# 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
+扩建石矿=Expand the Quarry|quarry|2|city
+扩建铁矿=Expand the Iron Mine|mine|2|city
+通过渡口第三关=Clear the third ferry stage|stage|3|campaign
+修筑三级城墙=Build the City Wall to level 3|wall|3|city
+将主城升至四级=Raise the Keep to level 4|keep|4|city
+# 整军出关=Ready to March|兵书摊满长案。练兵、治学、整队，做完这些，便可推开城门。=Books of war cover the long table. Drill the men, light the academy, order the ranks. Then you may open the gate.
+扩建兵营至二级=Expand the Barracks to level 2|barracks|2|city
+完成一次征兵=Train soldiers once|train|1|troop
+在书院完成一项研究=Finish one study in the Academy|research|1|tech
+将主城升至五级=Raise the Keep to level 5|keep|5|city
+扩建四级校场=Build the Drill Ground to level 4|drill|4|city
+将主城升至六级=Raise the Keep to level 6|keep|6|city
+# 山河初见=First Sight of the Land|城门洞开，天下就在脚下。先寻一块落脚之地，再问远方。=The gate stands open and the world is at your feet. Find a place to stand before you ask what is far away.
+迁入出生州=Settle in your home province|enter|1|map
+派出斥候=Send out a scout|scout|1|map
+占领一块资源地=Occupy a resource tile|occupy|1|map
+锻造一件装备=Forge a piece of gear|forgeCount|1|equip
+将主城升至七级=Raise the Keep to level 7|keep|7|city
+# 歃盟守望=Sworn Together|独木难支。有人愿与你共守烽烟，也有人正等你递出盟书。=One post cannot hold a roof. Some would keep watch beside you, and some are waiting for you to offer them the oath.
+加入或创建同盟=Join or found an alliance|join|1|alliance
+为同盟捐献一次=Donate once to your alliance|donate|1|alliance
+累计占领三块地=Occupy 3 tiles in total|occupy|3|map
+通过渡口第八关=Clear the eighth ferry stage|stage|8|campaign
+将主城升至八级=Raise the Keep to level 8|keep|8|city
+# 旌旗相望=Banners in Sight|领地渐广，处处要人把守。胜负不只在沙场，也在平日的积累。=Your land is growing and all of it needs guarding. Battles are won on ordinary days as well.
+在己方领地驻守=Garrison your own land|garrison|1|map
+累计完成三项研究=Finish 3 studies in total|research|3|tech
+提升一次战法等级=Improve a tactic once|skill|1|tactic
+通过北麓第四关=Clear North Slope stage 4|stage|12|campaign
+将主城升至九级=Raise the Keep to level 9|keep|9|city
+# 城下会师=Meeting Below the Walls|一城坚固，非一人可破。鼓声起时，看谁与你并肩。=A strong city does not fall to one man. When the drums begin, see who stands beside you.
+参与一次集结=Take part in a rally|rally|1|alliance
+累计捐献五次=Donate 5 times in total|donate|5|alliance
+累计锻造三件装备=Forge 3 pieces of gear in total|forgeCount|3|equip
+通过北麓第八关=Clear North Slope stage 8|stage|16|campaign
+将主城升至十级=Raise the Keep to level 10|keep|10|city
+# 百战砺兵=Tempered by War|旌旗已连成片。能走多远，要看麾下之人磨砺到了几分。=The banners stand in rows now. How far they go depends on how well the people under them have been tempered.
+累计占领八块地=Occupy 8 tiles in total|occupy|8|map
+完成一次武将修为提升=Cultivate a hero once|cultivate|1|hero
+累计完成六项研究=Finish 6 studies in total|research|6|tech
+通过危城第八关=Clear Rain on the Wall stage 8|stage|24|campaign
+将主城升至十二级=Raise the Keep to level 12|keep|12|city
+# 万里同风=One Wind, Ten Thousand Li|十年灯火，尽在此役。山河如何落笔，由你来定。=Ten years of lamplight come down to this. How the land is written is for you to decide.
+累计征兵十次=Train soldiers 10 times in total|train|10|troop
+累计招募三十次=Recruit 30 times in total|draw|30|recruit
+通过江心第八关=Clear Night Crossing stage 8|stage|32|campaign
+将主城升至十五级=Raise the Keep to level 15|keep|15|city
+通过雁塞第八关=Clear Wild Goose Pass stage 8|stage|40|campaign
+# 旧史新火=Old History, New Fire|书吏翻出一箱旧战报。纸上写的都是输赢，字缝里写的是人。=The clerk has found a chest of old battle reports. The lines record who won. Between the lines are people.
+重演一场名战=Refight one legendary battle|legend|1|legend
+登上百战台五层=Reach floor 5 of the Terrace|tower|5|tower
+强化装备三次=Enhance gear 3 times|enhance|3|equip
+清剿三处据点=Clear 3 camps|camp|3|map
+通过赤流第八关=Clear Burning River stage 8|stage|48|campaign
+# 擂上知交=Friends Made in the Ring|不打不相识。擂台上的对手，往往比酒桌上的朋友更记得你。=You never know a man until you have fought him. An opponent in the ring remembers you better than a friend at table.
+打擂三场=Fight 3 arena bouts|arena|3|arena
+点亮三处将路=Light 3 steps of a general's road|talent|3|hero
+重演五场名战=Refight 5 legendary battles|legend|5|legend
+通过官渡第八关=Clear Last Lamp stage 8|stage|56|campaign
+将主城升至十六级=Raise the Keep to level 16|keep|16|city
+# 军令如山=Orders Like Mountains|盟里的旗越来越多，听令的人也越来越多。令要下得清楚，也要听得明白。=There are more banners in the alliance every day, and more people listening for orders. Give them clearly. Hear them clearly.
+响应三次军令=Answer 3 alliance orders|heed|3|alliance
+累计参与五次集结=Take part in 5 rallies in total|rally|5|alliance
+登上百战台二十层=Reach floor 20 of the Terrace|tower|20|tower
+通过栈道第八关=Clear Road in the Clouds stage 8|stage|64|campaign
+将主城升至十七级=Raise the Keep to level 17|keep|17|city
+# 雪岭回望=Looking Back from the Snow|翻过雪山的人才知道，来路并不比去路平坦。=Only those who have crossed the mountains know that the way back is no easier than the way on.
+累计完成二十项研究=Finish 20 studies in total|research|20|tech
+强化装备三十次=Enhance gear 30 times|enhance|30|equip
+重演十二场名战=Refight 12 legendary battles|legend|12|legend
+通过雪岭第八关=Clear The Lone Army stage 8|stage|72|campaign
+将主城升至十八级=Raise the Keep to level 18|keep|18|city
+# 众志成城=A Wall of People|城墙是石头砌的，守城靠的不是石头。=Walls are made of stone. It is not the stone that holds them.
+清剿三十处据点=Clear 30 camps|camp|30|map
+登上百战台四十层=Reach floor 40 of the Terrace|tower|40|tower
+通过关口第八关=Clear The Narrow Pass stage 8|stage|80|campaign
+通过平原第八关=Clear Sunset on the Plain stage 8|stage|88|campaign
+将主城升至十九级=Raise the Keep to level 19|keep|19|city
+# 与诸君共=Together With You All|鼎还在集市中央煮着粥。你走过去，有人递来一只碗。=The cauldron is still in the middle of the market, full of porridge. You walk over, and someone hands you a bowl.
+重演二十场名战=Refight 20 legendary battles|legend|20|legend
+登上百战台六十层=Reach floor 60 of the Terrace|tower|60|tower
+将主城升至二十级=Raise the Keep to level 20|keep|20|city
+走完山河同契=Finish The Covenant|stage|96|campaign
+累计招募一百次=Recruit 100 times in total|draw|100|recruit`.split('\n# ').map(b=>b.split('\n'))
+const questChapters=questLines.map(([head],i)=>{const [name,intro]=head.split('|');return {id:i+1,name:pair(name),intro:pair(intro)}})
+const quests=questLines.flatMap(([,...tasks],c)=>tasks.map((task,i)=>{
   const [name,metric,target,goto]=task.split('|'),amount=400+(c+1)**2*135
-  return {id:`q${c+1}-${i+1}`,chapter:c+1,chapterName,name,metric,target:Number(target),goto,
+  return {id:`q${c+1}-${i+1}`,chapter:c+1,chapterName:questChapters[c].name,name:pair(name),metric,target:Number(target),goto,
     rewards:{wood:amount,food:amount,iron:amount,stone:amount,coin:220+c*100,xp:200,tokens:1,manual:2,speedups:1}}
 }))
 const daily={
-  tasks:words('收取物资 招募武将 完成征兵 升级建筑 挑战战役 提升武将 研究科技 锻造装备 捐献物资 占领土地').map((name,i)=>({
-    id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate occupy')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
+  tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|占领土地=Occupy a tile|清剿据点=Clear a camp|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
+    id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate occupy camp tower arena enhance')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
   chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:{tokens:i,elixir:3*i,speedups:2*i}})),
   sign:range(7,i=>({id:'day'+i,rewards:{tokens:i,shards:5*i,elixir:3*i}}))
 }
-const events=words('鼓角连营 匠心筑城 访贤山野').map((name,i)=>({id:'event'+(i+1),name,metric:words('fight build draw')[i],target:[4,3,2][i],days:3,rewards:{elixir:15,tokens:4,manual:10}}))
 const gacha={rates:{良:75,优:22,绝:3},pity:{优:10,绝:60},dailyFree:1,single:1,ten:10}
-const season={days:60,phases:[{day:1,name:'开荒'},{day:8,name:'争州'},{day:31,name:'逐鹿'},{day:56,name:'结算'}],
-  starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:words('仓廪有余 连营互保 合刃齐攻').map((name,i)=>({id:words('harvest guard force')[i],name,bonus:4,maxLevel:10})),cityBonus:3}
-const regions=words('霁原 苍陂 云岫 临川 星野 鹤浦 青崖 镜泽 南陵').map((name,i)=>({id:i+1,name,kind:birth.includes(i+1)?'birth':i===4?'heart':'middle'}))
-const cities=words('白榆 砚关 千帆 铜梁 风鸣 东沚 石渠 凌霄 晴滩 临渚 天衡 明阙 柳汀 惊涛 远岑 谷雨 长亭 月潭 落霞 海棠').map((name,i)=>{
+const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
+  starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:names('仓廪有余=Full Granaries|连营互保=Linked Camps|合刃齐攻=Blades Together|轻车熟路=Well-Known Roads|百工攻城=Siegecraft').map((name,i)=>({id:words('harvest guard force march siege')[i],name,bonus:4,maxLevel:10})),cityBonus:3,
+  places:[[1,60],[2,45],[3,35],[10,20],[1000,8]].map(([rank,tokens])=>({rank,tokens}))}
+const regions=names('霁原=Clearsky|苍陂=Greenbank|云岫=Cloudpeak|临川=Riverside|星野=Starfield|鹤浦=Cranewater|青崖=Bluecliff|镜泽=Mirrormere|南陵=Southmound').map((name,i)=>({id:i+1,name,kind:birth.includes(i+1)?'birth':i===4?'heart':'middle'}))
+const perks=words('food:8 wood:8 force:3 guard:3 stone:8 iron:8 mind:3 speed:3 march:8 train:15 siege:15 clinic:15 build:8 gather:15 coin:8 capacity:10 harvest:5 mind:3 speed:3 guard:3')
+const cities=names('白榆=White Elm|砚关=Inkstone Pass|千帆=Thousand Sails|铜梁=Copperbeam|风鸣=Windsong|东沚=East Isle|石渠=Stonewater|凌霄=Skyreach|晴滩=Sunny Shoals|临渚=Isletside|天衡=Tianheng|明阙=Bright Gate|柳汀=Willowbank|惊涛=Breakers|远岑=Farpeak|谷雨=Spring Rain|长亭=Long Pavilion|月潭=Moonpool|落霞=Afterglow|海棠=Crabapple').map((name,i)=>{
   const [x,y]=[[9,11],[24,25],[45,13],[57,23],[78,12],[89,27],[12,42],[22,55],[37,39],[61,58],[50,50],[51,35],[75,43],[92,52],[11,76],[23,90],[39,81],[56,91],[77,75],[91,88]][i]
-  const corner=Math.abs(x-50)>17&&Math.abs(y-50)>17,tier=i===10?3:corner?1:2
-  return {id:'c'+(i+1),name,...point(y*100+x),tier,enemy:enemy(tier*13,i),hp:1100*tier*tier}
+  const corner=Math.abs(x-50)>17&&Math.abs(y-50)>17,tier=i===10?3:corner?1:2,[stat,value]=perks[i].split(':')
+  return {id:'c'+(i+1),name,...point(y*100+x),tier,enemy:enemy(tier*13,i),hp:1100*tier*tier,perk:{stat,value:+value}}
 })
 const terrain=words('plain forest mountain river pass')
 const {tiles,roads}=chart(731563,cities)
-const map={width:100,height:100,seed:731563,regions,terrain:words('平原 森林 山岭 河流 关隘').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
+const map={width:100,height:100,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
   guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
-export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,quests,daily,achievements,events,gacha,map,season,
-  labels:{food:'粮食',wood:'木材',stone:'石料',iron:'铁矿',coin:'铜钱',tokens:'求贤令',shards:'通用将魂',manual:'兵书残页',xp:'阅历',elixir:'砺心丹',ore:'锻钢',speedups:'督造令',force:'武力',mind:'谋略',guard:'统率',speed:'速度',leader:'盟主',deputy:'副盟主',officer:'官员',member:'成员'},
-  rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10}}
+// 百战台：层数越高越强，逢十为名将镇层
+const floors=range(tower.floors,i=>({floor:i,enemy:enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),
+  rewards:(i%10===0?{tokens:4,steel:4,shards:25}:i%5===0?{shards:12,whet:3,ore:6}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
+const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),formation:x.formation},
+  rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:3,shards:20,steel:3,manual:8} as Record<string,number>}))
+export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,weekly,pass,
+  gacha,map,season,war,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
+    cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
+  rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+    chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
+  lang:{en}}
+t('山河同契','The Covenant')
 if(import.meta.main) for(const [id,value] of Object.entries(catalog)){
-  writeFileSync(new URL('../../shared/'+id+'.json',import.meta.url),JSON.stringify(value,null,id==='map'?0:2)+'\n')
+  writeFileSync(new URL('../../shared/'+id+'.json',import.meta.url),JSON.stringify(value,null,id==='map'||id==='lang'?0:2)+'\n')
 }

@@ -1,0 +1,217 @@
+{
+  "slots": [
+    "兵器",
+    "甲胄",
+    "坐骑",
+    "信物"
+  ],
+  "sets": [
+    {
+      "id": "tiger",
+      "name": "虎牢",
+      "two": {
+        "force": 8
+      },
+      "four": {
+        "normal": 22
+      },
+      "note": "兽面铠为吕布守关时所制，江湖上仿品极多。"
+    },
+    {
+      "id": "longzhong",
+      "name": "隆中",
+      "two": {
+        "mind": 8
+      },
+      "four": {
+        "skill": 14
+      },
+      "note": "草庐中的旧物，灯油还剩半盏。"
+    },
+    {
+      "id": "redcliff",
+      "name": "赤壁",
+      "two": {
+        "burn": 20
+      },
+      "four": {
+        "burn": 25,
+        "skill": 8
+      },
+      "note": "江底捞起，仍带焦痕。"
+    },
+    {
+      "id": "trapbreaker",
+      "name": "陷阵",
+      "two": {
+        "guard": 8
+      },
+      "four": {
+        "reduce": 12
+      },
+      "note": "七百人用过，每一处皮带都换过新的。"
+    },
+    {
+      "id": "snowridge",
+      "name": "雪岭",
+      "two": {
+        "speed": 8
+      },
+      "four": {
+        "first": 20,
+        "normal": 8
+      },
+      "note": "翻过雪山的人，回来时少了一半。"
+    },
+    {
+      "id": "eagle",
+      "name": "鹰旗",
+      "two": {
+        "shield": 15
+      },
+      "four": {
+        "reduce": 7,
+        "guard": 7
+      },
+      "note": "丢了鹰旗的军团，番号从此不再使用。"
+    },
+    {
+      "id": "steppe",
+      "name": "朔漠",
+      "two": {
+        "normal": 10
+      },
+      "four": {
+        "leech": 10,
+        "speed": 6
+      },
+      "note": "弓弦用马筋绞成，雨天须揣在怀里。"
+    },
+    {
+      "id": "satchel",
+      "name": "青囊",
+      "two": {
+        "heal": 12
+      },
+      "four": {
+        "heal": 15,
+        "morale": 12
+      },
+      "note": "医卷残破，末页写着“先救近的”。"
+    }
+  ],
+  "affixes": [
+    {
+      "id": "force",
+      "name": "武力",
+      "min": 4,
+      "max": 12,
+      "flat": true
+    },
+    {
+      "id": "mind",
+      "name": "谋略",
+      "min": 4,
+      "max": 12,
+      "flat": true
+    },
+    {
+      "id": "guard",
+      "name": "统率",
+      "min": 4,
+      "max": 12,
+      "flat": true
+    },
+    {
+      "id": "speed",
+      "name": "速度",
+      "min": 4,
+      "max": 12,
+      "flat": true
+    },
+    {
+      "id": "normal",
+      "name": "普攻伤害",
+      "min": 3,
+      "max": 9,
+      "flat": false
+    },
+    {
+      "id": "skill",
+      "name": "战法伤害",
+      "min": 3,
+      "max": 8,
+      "flat": false
+    },
+    {
+      "id": "reduce",
+      "name": "受伤减免",
+      "min": 2,
+      "max": 6,
+      "flat": false
+    },
+    {
+      "id": "burn",
+      "name": "持续伤害",
+      "min": 5,
+      "max": 14,
+      "flat": false
+    },
+    {
+      "id": "heal",
+      "name": "治疗与护盾",
+      "min": 4,
+      "max": 12,
+      "flat": false
+    },
+    {
+      "id": "morale",
+      "name": "初始战意",
+      "min": 4,
+      "max": 12,
+      "flat": true
+    },
+    {
+      "id": "leech",
+      "name": "攻击回复",
+      "min": 2,
+      "max": 6,
+      "flat": false
+    },
+    {
+      "id": "siege",
+      "name": "攻城值",
+      "min": 5,
+      "max": 15,
+      "flat": false
+    }
+  ],
+  "rules": {
+    "maxLevel": 15,
+    "perLevel": 8,
+    "affixSlots": {
+      "凡": 1,
+      "良": 2,
+      "优": 3,
+      "绝": 4
+    },
+    "scale": {
+      "凡": 0.4,
+      "良": 0.6,
+      "优": 0.8,
+      "绝": 1
+    },
+    "enhance": {
+      "ore": 3,
+      "coin": 160
+    },
+    "reforge": {
+      "whet": 2,
+      "coin": 400
+    },
+    "salvage": {
+      "ore": 0.4,
+      "steel": 0.5
+    }
+  }
+}

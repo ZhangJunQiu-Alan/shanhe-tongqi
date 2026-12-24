@@ -11,3 +11,4 @@ client/server.txt
 art/try/
 client/.godot/
 *.log
+__pycache__/

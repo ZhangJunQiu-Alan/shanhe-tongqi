@@ -1,0 +1,35 @@
+{
+  "attempts": 5,
+  "reach": 12,
+  "floorSize": 60,
+  "daily": [
+    {
+      "rank": 1,
+      "laurel": 200
+    },
+    {
+      "rank": 3,
+      "laurel": 170
+    },
+    {
+      "rank": 10,
+      "laurel": 140
+    },
+    {
+      "rank": 30,
+      "laurel": 110
+    },
+    {
+      "rank": 60,
+      "laurel": 80
+    },
+    {
+      "rank": 100,
+      "laurel": 60
+    },
+    {
+      "rank": 1000000,
+      "laurel": 40
+    }
+  ]
+}

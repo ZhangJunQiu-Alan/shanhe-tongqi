@@ -1,13 +1,14 @@
 import {randomBytes,createHash} from 'node:crypto'
 import type {Storage} from './storage.ts'
 import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
-import {newRealm,newPlayer,seasonInfo,type Player,type Realm} from './model.ts'
+import {newRealm,newPlayer,refitRealm,seasonInfo,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
 import {heroes} from './heroes.ts'
-import {campaign} from './campaign.ts'
+import {arena,campaign,legend,tower} from './campaign.ts'
 import {alliance,block,social} from './social.ts'
 import {world,arrivals} from './world.ts'
+import {strategy} from './war.ts'
 import {distance,type Point} from './hex.ts'
 import {clean} from './moderation.ts'
 import {phase} from './season.ts'
@@ -20,16 +21,17 @@ const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','player.rename':'name','state.get':'',
  'city.upgrade':'building','city.cancel':'queueId','city.speedup':'queueId','city.collect':'',
  'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
- 'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId',
+ 'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
- 'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId',
+ 'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
- 'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id',
- 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action','march.recall':'marchId',
+ 'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
+ 'map.enter':'','map.view':'q r radius','map.abandon':'q r','march.start':'teamId q r action from','march.recall':'marchId',
  'alliance.create':'name','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
- 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text',
- 'rally.create':'q r teamId','rally.join':'rallyId teamId','chat.send':'channel text','chat.history':'channel','chat.report':'channel messageId reason','player.block':'playerId','player.unblock':'playerId',
+ 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text','order.heed':'orderId','order.cancel':'orderId',
+ 'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
+ 'rally.create':'q r teamId engine from','rally.join':'rallyId teamId from','chat.send':'channel text','chat.history':'channel','chat.report':'channel messageId reason','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
  'dev.grant':'resources items','dev.skipChapter':'chapter'
 }
@@ -44,7 +46,11 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'city':case 'troop':case 'tech':return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
  case 'campaign':return campaign(c,p,type,d)
- case 'quest':case 'daily':case 'sign':case 'achv':case 'event':return claim(p,c.w,type,d)
+ case 'legend':return legend(c,p,d)
+ case 'tower':return tower(c,p,d)
+ case 'arena':return arena(c,p,type,d)
+ case 'war':case 'group':case 'order':case 'pact':case 'build':return strategy(c,p,type,d)
+ case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
  case 'map':case 'march':case 'rally':return world(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
@@ -60,9 +66,9 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
     }
    }
   }else{
-   const n=integer(d.chapter,1,10)
+   const n=integer(d.chapter,1,cfg.questChapters.length)
    p.quests=cfg.quests.filter(q=>q.chapter<=n||p.quests.includes(q.id)).map(q=>q.id)
-   p.buildings.keep=Math.max(p.buildings.keep,[2,3,4,6,7,8,9,10,12,15][n-1])
+   p.buildings.keep=Math.max(p.buildings.keep,[2,3,4,6,7,8,9,10,12,15,15,16,17,18,19,20][n-1])
    p.queues=p.queues.filter(j=>j.target!=='keep')
   }
   return {player:p}
@@ -100,7 +106,7 @@ export class Game {
  tick(t=this.now()){
   for(const key of this.db.due(t)){
    const events=this.db.transaction(()=>{
-    const w=this.db.get<Realm>(key)!
+    const w=refitRealm(this.db.get<Realm>(key)!)
     const c=new Context(this.db,w,t)
     while(nextWake(w)<=t){
      c.now=nextWake(w)
@@ -150,6 +156,7 @@ export class Game {
    check(session,'请先登录','AUTH')
    w??=this.db.get<Realm>('realm:'+session.realmId)
    check(w,'未找到所在赛区')
+   refitRealm(w)
    const c=new Context(this.db,w,t)
    if(p){
     c.players.set(p.id,p)
