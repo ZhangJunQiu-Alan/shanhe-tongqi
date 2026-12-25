@@ -31,6 +31,6 @@ bash ../native/publish.sh     # 把安装包发布到 GitHub Releases，下载�
 
 ## 配乐音色
 
-三首配乐为自作曲（`art/score.py`），以 [MuseScore_General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) 音色库演奏。该音色库以 MIT 许可发布，源自 Frank Wen 的 FluidR3（2000–02）、Michael Cowgill 的 FluidR3Mono（2014–17）与 S. Christian Collins 的改编（2018–19）。
+三首配乐与胜利、升级、奖励、升星、传奇登场、营建、出征、结算、神龙九条短音，由 OpenAI Sound（ChatGPT / Codex）按文字描述生成，经 `art/audio_gen.py` 剪辑、接环并对齐响度，内含听不见的人工智能水印。其余界面音效由 `art/audio.py` 合成。旧版自作曲的曲谱仍在 `art/score.py`，重跑它或 `art/audio.py` 会盖掉新音频。
 
 名将语音由本机运行的 [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)（Apache 2.0）合成，见 `art/voice.py`；声线全部虚构，不模仿任何真人，游戏设置里已注明为人工智能合成。
