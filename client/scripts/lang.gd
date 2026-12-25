@@ -107,9 +107,6 @@ var en := false
 
 func _enter_tree() -> void:
 	book.locale = "en"
-	var file := FileAccess.get_file_as_string("res://lang.json")
-	if file != "":
-		book.fill(JSON.parse_string(file).en)
 	TranslationServer.add_translation(book)
 	var f := ConfigFile.new()
 	f.load(SAVE)
@@ -126,6 +123,11 @@ func _exit_tree() -> void:
 
 func use(code: String, keep := true) -> void:
 	en = code == "en"
+	# 译本只在用英文时才读，中文启动更快
+	if en and book.words.is_empty():
+		var file := FileAccess.get_file_as_string("res://lang.json")
+		if file != "":
+			book.fill(JSON.parse_string(file).en)
 	TranslationServer.set_locale(code)
 	if keep:
 		var f := ConfigFile.new()

@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/p_trend.jpg-4db0cdfe3fc472deeeb82e0e8522fd6a.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

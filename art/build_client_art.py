@@ -10,6 +10,7 @@ for f in (R/'scenes').glob('*.png'):
 for f in (R/'heroes').glob('*.png'):
     if done(f,C/'heroes'/f'{f.stem}.jpg'): continue
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
+    im.thumbnail((384,576),Image.LANCZOS); save(im,C/'heroes_s'/f'{f.stem}.jpg')  # 卡片与头像用
 def fields():
     """五处战场调到与武将画同一口气：压饱和、压亮，借旧战场画的土石起伏破掉平板的地面，四角收暗。"""
     import numpy as np
