@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b24dgmdm0w64a"
-path="res://.godot/imported/bow_fall.png-8ae931fb1e8438eb17039d62f63b9447.ctex"
+uid="uid://uyaxvohulk8w"
+path="res://.godot/imported/army.png-a17ec15ba0287a4217d6e70520624482.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/battle/bow_fall.png"
-dest_files=["res://.godot/imported/bow_fall.png-8ae931fb1e8438eb17039d62f63b9447.ctex"]
+source_file="res://art/battle/army.png"
+dest_files=["res://.godot/imported/army.png-a17ec15ba0287a4217d6e70520624482.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

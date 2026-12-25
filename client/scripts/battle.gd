@@ -14,12 +14,22 @@ var _tools: HBoxContainer
 var round_label: Label
 var speed := 1.0
 var skipping := false
+## 战场：地面、士卒与演出，随镜头推拉；武将牌与数字在其上的 hud，不动
 var area: Control
-## 士卒与箭矢所在的层，在武将牌之下
+var hud: Control
 var field: Control
+var army: Army
+var mid := 0.0
+var _zoom := 1.0
+var _look := Vector2.ZERO
+var _goal := 1.0
+var _goal_at := Vector2.ZERO
+var _pull := 3.0 ## 镜头跟随的快慢
+var _kick := 0.0
+var _kick_at := Vector2.ZERO
+var _sway := 0.0
 var more := []
 static var _seen := {} ## 今日已演过全幅特写的武将
-var _zoom: Tween
 var _cut: CutIn
 
 func _ready() -> void:
@@ -37,40 +47,54 @@ func _ready() -> void:
 	var bg := UI.picture(place if ResourceLoader.exists(place) else "res://art/scenes/battle.jpg", Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.modulate = Color(0.9, 0.88, 0.88)
-	add_child(bg)
 	area = Control.new()
 	area.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(area)
+	area.add_child(bg)
+	hud = Control.new()
+	UI.cover(hud)
+	add_child(hud)
 	size = get_parent().size
 	field = Control.new()
 	UI.cover(field)
 	area.add_child(field)
+	var inset: Vector2 = get_parent().insets() if get_parent().has_method("insets") else Vector2.ZERO
+	army = Army.new()
+	army.ground = report.get("ground", "plain")
+	army.top = inset.x + 440
+	army.bottom = size.y - 610
+	army.wide = size.x
+	mid = (army.top + army.bottom) / 2 + 14
+	army.mid = mid
+	field.add_child(army)
+	_look = size / 2
+	_goal_at = _look
 	UI.motes(area, Color(0.8, 0.6, 0.4, 0.35), 26, 60)
+	# 回合与战况收在武将牌与按钮之间，让出战场
 	_ink = CutIn.ink()
-	_ink.set_anchors_and_offsets_preset(PRESET_CENTER)
-	_ink.offset_left = -460
-	_ink.offset_right = 460
-	_ink.offset_top = -56
-	_ink.offset_bottom = 96
-	area.add_child(_ink)
-	round_label = UI.title("两军列阵", 54)
-	round_label.set_anchors_and_offsets_preset(PRESET_CENTER)
-	round_label.grow_horizontal = GROW_DIRECTION_BOTH
-	round_label.offset_top = -40
-	UI.outline(round_label, 12, Color(0.05, 0.03, 0.02, 0.9))
-	area.add_child(round_label)
+	_ink.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	_ink.offset_top = -232
+	_ink.offset_bottom = -166
+	hud.add_child(_ink)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 26)
+	line.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	line.offset_top = -232
+	line.offset_bottom = -166
+	hud.add_child(line)
+	round_label = UI.title("两军列阵", 38)
+	UI.outline(round_label, 10, Color(0.05, 0.03, 0.02, 0.9))
+	line.add_child(round_label)
 	log_label = UI.label("", 32, UI.DIM)
-	log_label.set_anchors_and_offsets_preset(PRESET_CENTER)
-	log_label.grow_horizontal = GROW_DIRECTION_BOTH
-	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	log_label.offset_top = 36
 	UI.outline(log_label, 10, Color(0.05, 0.03, 0.02, 0.9))
-	area.add_child(log_label)
+	line.add_child(log_label)
 	var mine := int(report.get("side", 0))
 	for s in 2:
 		var top: bool = s != mine
 		for i in 3:
 			_unit(s, i, top)
+	_omens(mine)
 	_warm()
 	_tools = HBoxContainer.new()
 	_tools.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
@@ -128,7 +152,7 @@ func _unit(s: int, i: int, top: bool) -> void:
 	v.custom_minimum_size = Vector2(236, 0)
 	v.add_theme_constant_override("separation", 3)
 	v.position = Vector2(x - 118, card_y)
-	area.add_child(v)
+	hud.add_child(v)
 	var f := UI.hero_card(d.heroId, Vector2(236, 288))
 	v.add_child(f)
 	var c := G.get_cfg("heroes", d.heroId)
@@ -144,9 +168,52 @@ func _unit(s: int, i: int, top: bool) -> void:
 	var q := Squad.new()
 	q.troop = c.troop
 	q.foe = top
-	q.position = Vector2(x, card_y + 545 if top else card_y - 135) + Vector2(0, 0 if i else (44 if top else -44))
+	var deep := (army.bottom - army.top) * 0.235
+	q.home = Vector2(x, mid + (-deep if top else deep))
+	q.position = q.home
 	field.add_child(q)
-	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.position, "full": float(d.troops), "troop": c.troop, "cast": false, "dealt": 0, "lost": 0, "healed": 0}
+	army.join(q)
+	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.home, "full": float(d.troops), "troop": c.troop, "cast": false, "dealt": 0, "lost": 0, "healed": 0}
+
+## 地利：开场在各自一侧以小字题出。
+func _omens(mine: int) -> void:
+	for s in 2:
+		var row := 0
+		for x in report.get("terrain", []):
+			if int(x.side) != s:
+				continue
+			var l := UI.label(x.text, 34, Color("f0c9a0") if s == mine else Color("b9d2ea"))
+			UI.outline(l, 12, Color(0.05, 0.03, 0.02, 0.95))
+			hud.add_child(l)
+			l.reset_size()
+			l.position = Vector2(size.x / 2 - l.size.x / 2, mid + (16 + row * 46 if s == mine else -66 - row * 46))
+			row += 1
+			var t := l.create_tween()
+			t.tween_property(l, "modulate:a", 1.0, 0.3 / speed).from(0.0)
+			_fade(l, t, 1.3)
+
+## 战场上的一点，此刻在屏上何处。
+func _on(at: Vector2) -> Vector2:
+	return area.position + at * area.scale
+
+## 镜头缓缓移向一处；near 为倍数，pull 愈大愈快。
+func _frame(at: Vector2, near: float, pull := 3.0) -> void:
+	_goal_at = at
+	_goal = near
+	_pull = pull
+
+func _process(d: float) -> void:
+	army.speed = speed
+	var k := 1.0 - exp(-d * _pull * speed)
+	_zoom = lerpf(_zoom, _goal, k)
+	_look = _look.lerp(_goal_at, k)
+	_kick *= exp(-d * 8.0 * speed)
+	_sway += d
+	var z := _zoom + _kick
+	var at := _look.lerp(_kick_at, clampf(_kick * 5, 0, 0.5)) + Vector2(sin(_sway * 0.5) * 8, sin(_sway * 0.37) * 6)
+	at += Vector2(sin(_sway * 91), cos(_sway * 77)) * _kick * 90
+	area.scale = Vector2.ONE * z
+	area.position = (size / 2 - at * z).clamp(size * (1 - z), Vector2.ZERO)
 
 ## 掉血处留一段白痕，稍停再收尽。
 func _trail(hp: ProgressBar, left: float) -> void:
@@ -176,10 +243,10 @@ func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
 	var l := UI.title(text, 104 if big else 66, color)
 	l.add_theme_font_override("font", UI.brush_font)
 	UI.outline(l, 20 if big else 14, Color(0.07, 0.025, 0.015))
-	area.add_child(l)
+	hud.add_child(l)
 	l.reset_size()
 	l.pivot_offset = l.size / 2
-	l.position = u.home + Vector2(randf_range(-24, 24), -30 if u.top else -90) - l.size / 2
+	l.position = _on(u.home + Vector2(randf_range(-24, 24), -30 if u.top else -90)) - l.size / 2
 	l.scale = Vector2(2.1, 2.1) if big else Vector2(1.5, 1.5)
 	var t := l.create_tween()
 	t.tween_property(l, "scale", Vector2.ONE, 0.13 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -210,16 +277,9 @@ func _cut_in(u: Dictionary, tactic: Dictionary) -> void:
 
 ## 兵刃破空：一道收束的刃光，受击者后仰泛白，火星迸散。
 func _slash(u: Dictionary, big: bool, fire: bool, bow := false) -> void:
-	var at: Vector2 = u.squad.position + Vector2(0, -30)
-	var n: Control = u.squad
-	n.modulate = Color(2.2, 1.9, 1.6)
-	n.create_tween().tween_property(n, "modulate", Color.WHITE, 0.28 / speed)
-	n.hit(big)
-	# 阵脚被冲得后退，再稳住
-	var push := Vector2(0, -26 if u.top else 26) * (1.6 if big else 1.0)
-	n.position = u.home + push
-	n.create_tween().tween_property(n, "position", u.home, 0.4 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	UI.sparks(area.position + at, Color("ff8a3c") if fire else Color("f0c07a"), 34 if big else 14)
+	var at: Vector2 = u.home + Vector2(0, -30)
+	u.squad.hit(big)
+	UI.sparks(_on(at), Color("ff8a3c") if fire else Color("f0c07a"), 34 if big else 14)
 	if big:
 		_ring(u)
 	if fire or bow:
@@ -259,26 +319,19 @@ func _aura(u: Dictionary, color: Color) -> void:
 	var g := UI.picture("res://art/ui/glow.png", Vector2.ZERO)
 	g.stretch_mode = TextureRect.STRETCH_SCALE
 	g.size = Vector2(460, 560)
-	g.position = u.squad.position - Vector2(230, 300)
+	g.position = u.home - Vector2(230, 300)
 	g.modulate = Color(color, 0)
 	area.add_child(g)
-	area.move_child(g, 0)
+	area.move_child(g, 1)
 	var t := g.create_tween()
 	t.tween_property(g, "modulate:a", 0.8, 0.15 / speed)
 	t.tween_property(g, "modulate:a", 0.0, 0.5 / speed)
 	t.tween_callback(g.queue_free)
 
-## 落招一震：镜头朝受击处猛推，再缓缓收回。
+## 落招一震：镜头朝受击处一推，再收回。
 func _punch(at: Vector2, amount: float) -> void:
-	if _zoom:
-		_zoom.kill()
-	area.pivot_offset = at
-	area.scale = Vector2.ONE * (1 + amount)
-	_zoom = area.create_tween()
-	for i in 5:
-		_zoom.tween_property(area, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * (320 - i * 60), 0.03)
-	_zoom.tween_property(area, "position", Vector2.ZERO, 0.04)
-	_zoom.parallel().tween_property(area, "scale", Vector2.ONE, 0.32 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_kick_at = at
+	_kick = maxf(_kick, amount)
 
 ## 顿帧：落招的一瞬时光一滞，力道才吃得住。
 func _stall(t: float) -> void:
@@ -304,9 +357,9 @@ func _chain(u: Dictionary, n: int) -> void:
 func _shout(u: Dictionary, text: String) -> void:
 	var l := UI.title(text, 58, Color("f0ddb2"))
 	UI.outline(l, 18, Color(0.24, 0.08, 0.04))
-	area.add_child(l)
+	hud.add_child(l)
 	l.reset_size()
-	l.position = u.home + Vector2(-l.size.x / 2, 60 if u.top else -190)
+	l.position = _on(u.home + Vector2(0, 60 if u.top else -190)) - Vector2(l.size.x / 2, 0)
 	l.position.x = clampf(l.position.x, 10, size.x - l.size.x - 10)
 	var t := l.create_tween()
 	t.tween_property(l, "modulate:a", 1.0, 0.12 / speed).from(0.0)
@@ -321,8 +374,8 @@ func _fade(l: Control, t: Tween, hold: float) -> void:
 func _tag(u: Dictionary, text: String) -> void:
 	var l := UI.label(text, 28, Color("d9c48f"))
 	UI.outline(l, 10, Color.BLACK)
-	area.add_child(l)
-	l.position = u.squad.position + Vector2(-110, 50)
+	hud.add_child(l)
+	l.position = _on(u.home + Vector2(-110, 50))
 	_fade(l, l.create_tween(), 0.7)
 
 ## 火攻：目标阵中腾起烈焰与浓烟。
@@ -342,15 +395,19 @@ func _blaze(u: Dictionary, big: bool) -> void:
 		t.parallel().tween_property(f, "modulate:a", 0.0, 0.5 / speed).set_delay(0.1 / speed)
 		t.tween_callback(f.queue_free)
 
+## 专属演出须有纵深：矮屏上两军相距过近，演出仍按足够的间隔铺开。
+func _stage(u: Dictionary) -> Vector2:
+	return Vector2(u.home.x, mid + maxf(absf(u.home.y - mid), 290) * (-1 if u.top else 1))
+
 ## 出手：骑步冲阵，弓手抛射，谋士纵火。返回时恰好交锋。
 func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "", allies := []) -> void:
 	var q: Squad = u.squad
 	if skill and Signature.has(tactic) and (foes.size() or (kind == "heal" and allies.size())):
 		var g := Signature.new()
 		g.tactic = tactic
-		g.from = u.home
-		g.foes.assign(foes.map(func(x): return x.home))
-		g.allies.assign(allies.map(func(x): return x.home))
+		g.from = _stage(u)
+		g.foes.assign(foes.map(_stage))
+		g.allies.assign(allies.map(_stage))
 		g.top = u.top
 		g.speed = speed
 		g.shake = _punch
@@ -378,7 +435,9 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "
 		return
 	if u.troop == "bow":
 		q.acting = true
+		await _wait(0.16)
 		for i in 3 if skill else 1:
+			q.loose()
 			for x in foes:
 				_volley(u.home, x.home)
 			Sfx.play("loose", 0.06)
@@ -388,22 +447,28 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "
 		return
 	q.acting = true
 	Sfx.play("charge_horse" if u.troop == "horse" else "charge_foot", 0.06, -3.0)
-	q.dust = 1.0
-	q.z_index = 1
-	var stop: Vector2 = goal + Vector2(0, 170 if u.top == false else -170)
-	var run := (0.34 if u.troop == "horse" else 0.46) / speed
-	var t := q.create_tween()
-	t.tween_property(q, "position", stop, run).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await _wait(run * speed)
-	if is_instance_valid(q) and not skipping:
-		q.clash = true
-		await _wait(0.2)
+	# 前排直撞入受击者的前阵
+	var dir := 1.0 if u.top else -1.0
+	var stop: Vector2 = Vector2(goal.x, goal.y - dir * (army.reach(q) - 30))
+	var run: float = {"horse": 0.4, "shield": 0.54}.get(u.troop, 0.46)
+	q.go(stop, run / speed, Tween.TRANS_QUAD, Tween.EASE_IN)
+	await _wait(run)
+	if not is_instance_valid(q) or skipping:
+		return
+	q.clash = true
+	# 骑兵势头不收，直贯敌阵
+	if u.troop == "horse":
+		q.go(stop + Vector2(0, dir * 190), 0.42 / speed, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	elif u.troop == "shield":
+		q.go(stop + Vector2(0, dir * 60), 0.5 / speed, Tween.TRANS_SINE, Tween.EASE_OUT)
+	await _wait(0.16)
 
 func _volley(a: Vector2, b: Vector2) -> Volley:
 	var v := Volley.new()
 	v.from = a - Vector2(0, 60)
 	v.to = b
 	v.time = 0.5 / speed
+	v.army = army
 	field.add_child(v)
 	return v
 
@@ -412,29 +477,80 @@ func _retreat(u: Dictionary) -> void:
 	if not q.acting:
 		return
 	q.clash = false
-	q.turned = u.troop != "bow" and q.position.distance_to(u.home) > 120
-	var t := q.create_tween()
-	t.tween_property(q, "position", u.home, 0.34 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_callback(func():
+	q.turned = u.troop == "horse" and q.position.distance_to(u.home) > 120
+	q.go(u.home, (0.5 if u.troop == "horse" else 0.62) / speed).tween_callback(func():
 		q.acting = false
-		q.turned = false
-		q.dust = 0.0
-		q.z_index = 0)
+		q.turned = false)
 
-func _play() -> void:
-	# 两军自场外列阵而来
+## 开场：远景中两军相向推进，镜头随之推近，前锋接战。
+func _open() -> void:
 	for u in units.values():
 		var q: Squad = u.squad
-		q.acting = true
-		q.position = u.home + Vector2(0, -420 if u.top else 420)
-		q.modulate.a = 0
-		var t := q.create_tween()
-		t.tween_property(q, "position", u.home, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(q, "modulate:a", 1.0, 0.4)
-		t.tween_callback(func(): q.acting = false)
+		q.position = u.home + Vector2(0, -330 if u.top else 330)
+		for line in q.files:
+			for m in line:
+				m.y += q.position.y - u.home.y
+		q.go(u.home, 1.7 / speed, Tween.TRANS_SINE, Tween.EASE_IN)
+	Sfx.play("charge_foot", 0.04, -6.0)
+	_frame(Vector2(size.x / 2, mid), 1.1, 1.1)
+	await _wait(1.72)
+	if not is_inside_tree():
+		return
+	army.engaged = true
+	if skipping:
+		return
+	Sfx.play("hit_shield", 0.05, -3.0)
+	_punch(Vector2(size.x / 2, mid), 0.035)
+	for i in 26:
+		army.puff(randf_range(20, size.x - 20), mid + randf_range(-40, 60), 46, randf_range(-60, 60), -20)
+	await _wait(0.35)
+
+## 新一回合：战线上一题，随即隐去。
+func _herald(text: String) -> void:
+	var back := CutIn.ink()
+	back.size = Vector2(760, 110)
+	back.position = Vector2(size.x / 2 - 380, mid - 70)
+	hud.add_child(back)
+	var l := UI.title(text, 60)
+	UI.outline(l, 14, Color(0.05, 0.03, 0.02, 0.9))
+	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	back.add_child(l)
+	var t := back.create_tween()
+	t.tween_property(back, "modulate:a", 1.0, 0.1 / speed).from(0.0)
+	_fade(back, t, 0.25)
+
+## 决胜：败方弃旗溃走，胜方举兵追击。
+func _finale() -> void:
+	if skipping or report.result == "draw" or report.rounds.is_empty():
+		return
+	var won := 0 if report.result == "win" else 1
+	var down := (int(report.get("side", 0)) != won) # 败者在下手
+	_frame(Vector2(size.x / 2, mid + (120 if down else -120)), 1.2, 2.4)
+	Sfx.play("rout", 0.05)
+	Sfx.play("cheer", 0.02, -5.0)
+	for k in units:
+		var q: Squad = units[k].squad
+		q.acting = false
+		q.turned = false
+		q.clash = false
+		if k.begins_with(str(won)):
+			q.cheer = true
+			q.go(q.home + Vector2(0, 230 if q.foe else -230), 1.3 / speed, Tween.TRANS_SINE, Tween.EASE_OUT)
+		else:
+			q.flee()
+	army.engaged = false
 	await _wait(1.0)
+	_frame(Vector2(size.x / 2, mid), 1.04, 1.8)
+	await _wait(1.0)
+
+func _play() -> void:
+	await _open()
 	for i in report.rounds.size():
 		round_label.text = "第 %d 回合" % (i + 1)
+		if not skipping:
+			_herald(round_label.text)
 		await _wait(0.35)
 		for a in report.rounds[i].actions:
 			if not is_inside_tree():
@@ -473,12 +589,11 @@ func _play() -> void:
 			if allies.is_empty() and tactic.get("kind", "") == "heal":
 				allies = a.targets.map(func(t): return units[t.id]).filter(func(x): return x.top == u.top)
 			if not skipping and hitting:
-				# 冲阵时给士卒让出中央
-				for l in [_ink, round_label, log_label]:
-					var t: Tween = l.create_tween()
-					t.tween_property(l, "self_modulate:a", 0.25, 0.15 / speed)
-					t.tween_interval(0.5 / speed)
-					t.tween_property(l, "self_modulate:a", 1.0, 0.2 / speed)
+				var eye := Vector2.ZERO
+				for x in foes if foes.size() else [u]:
+					eye += x.home / maxi(foes.size(), 1)
+				eye = eye.lerp(Vector2(size.x / 2, mid), 0.45)
+				_frame(eye, 1.17 if skill else 1.12, 4.0 if skill else 2.2)
 				if skill:
 					u.face.modulate = Color(1.5, 1.3, 1.0)
 					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
@@ -509,7 +624,6 @@ func _play() -> void:
 					_trail(x.hp, t.troopsLeft)
 				x.hp.value = t.troopsLeft
 				x.count.text = "%s %d" % [G.get_cfg("troops", x.troop).name, int(t.troopsLeft)]
-				x.squad.speed = speed
 				x.squad.thin(t.troopsLeft, x.full)
 				x.lost += int(t.damage)
 				if hitting and t.id != a.actor:
@@ -543,8 +657,12 @@ func _play() -> void:
 			u.morale.value = a.moraleAfter
 			await _wait(0.2)
 			_retreat(u)
+			if skill:
+				_frame(Vector2(size.x / 2, mid), 1.1, 2.2)
 			await _wait(0.45 if skill else 0.26)
-	await _wait(0.4)
+	await _wait(0.3)
+	if is_inside_tree():
+		await _finale()
 	_result()
 
 func _faction(mine: int) -> Array:
