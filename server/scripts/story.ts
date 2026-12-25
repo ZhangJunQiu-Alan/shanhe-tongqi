@@ -12,7 +12,7 @@ s|船还能浮。去看看，总比坐着猜强。|The boat still floats. Better
 t|铜契上刻着一个名字，刻痕是新的，铜却锈了几百年。|There is a name on the tally. The cut is fresh, yet the bronze has been rusting for centuries.
 s|老辈人讲，立过大誓的人，名字会留在山河里。有人念，便有人应。|The old folk say that those who swore great oaths left their names in the land itself. Call them, and they answer.
 n|城外传来车轴声。粮队到了，追兵也到了。|Axles creaked outside the gate. The grain had come, and so had the men chasing it.
->s|粮进仓了。那个替我们挡箭的，说他叫曹仁。|The grain is in. The man who stopped the arrows for us says his name is Cao Ren.
+>s|粮进仓了。多亏曹仁将军挡住了那阵箭。|The grain is in. We owe that to General Cao Ren, who held off the arrows.
 @抢占高坡=The High Slope
 y|别射！自己人。我从北边一路跟着他们下来的。|Hold your arrows! I am a friend. I have trailed them all the way from the north.
 y|他们要的不是渡口，是铜契。坡上那队人在等信号。|They do not want the ferry. They want the tally. The party on the slope is waiting for a signal.

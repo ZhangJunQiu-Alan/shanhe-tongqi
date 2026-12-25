@@ -1,5 +1,5 @@
 import {type Amounts,type Data,byId,cfg,check,integer,object,own,resources,str,sum,values} from '../core/config.ts'
-import {type Job,type Player,type Realm,dayOf,ms,uid,weekOf} from '../core/model.ts'
+import {type Job,type Player,type Realm,MEND,dayOf,ms,uid,weekOf} from '../core/model.ts'
 import {add,affinity,barred,campOf,parse,spare,spec,trim} from './corps.ts'
 
 export function need(p:Player,n:number){
@@ -50,6 +50,9 @@ const branch=byId(cfg.war.holds,'branch')
 export const teamCap=(p:Player,w:Realm)=>effect(p,'drill').teams+branches(p,w).length
 export const capacity=(p:Player,w:Realm)=>Math.floor(effect(p,'store').capacity*(1+bonus(p,w,'capacity')/100))
 const home=cfg.war.home
+// 仓库庇护的数量：主城失守时，每种物资先扣去这一份再计掠夺
+export const shelter=(p:Player,w:Realm)=>Math.floor(capacity(p,w)*home.shelter/100)
+export const plunder=(p:Player,w:Realm)=>Object.fromEntries(Object.entries(p.resources).map(([id,n])=>[id,Math.floor(Math.max(0,n-shelter(p,w))*home.loot/100)]))
 export const regrow=(w:Realm,hp:number,at:number,max:number,percent:number,now:number)=>Math.min(max,hp+Math.floor((now-at)*w.scale/3600000*max*percent/100))
 export const wallMax=(p:Player)=>Math.floor((home.base+p.buildings.wall*home.perLevel)*(100+stationBonus(p,'wall'))/100)
 export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regrow(w,p.wall.hp,p.wall.at,wallMax(p),home.regen,now)
@@ -97,7 +100,7 @@ export function production(p:Player,w:Realm){
  const pending:Amounts={},direct:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
  const harvest=bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt)
  for(const {id,resource} of S.buildings){
-  const hero=p.stations[id],base=effect(p,id)[resource]*(1+(hero?stationScore(p,hero,resource).output:0)/100)
+  const hero=p.stations[id],base=p.ruined.includes(id)?0:effect(p,id)[resource]*(1+(hero?stationScore(p,hero,resource).output:0)/100)
   const income=resource==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0
   const factor=levy*(1+(bonus(p,w,resource)+harvest)/100)
   direct[resource]=Math.floor(income*factor)
@@ -139,6 +142,7 @@ export function finish(p:Player,w:Realm,j:Job){
  p.queues.splice(p.queues.indexOf(j),1)
  if(j.kind==='build'){
   p.buildings[j.target]++
+  if(j.target==='keep')p.ruined=[]
   const a=p.allianceId?w.alliances[p.allianceId]:null
   if(a?.roles[p.id]==='leader')a.capacity=effect(p,'embassy').members
  }else if(j.kind==='research')p.techs.push(j.target)
@@ -188,6 +192,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
    }
   }
   if(all||Object.keys(collected).length)record(p,'collect')
+  for(const id of ['farm','forest'])if(collected[id])record(p,id+'In')
   return {player:p,collected}
  }
  case 'city.station':{
@@ -206,9 +211,18 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   if(hp!==null)p.wall={hp:Math.floor(hp*wallMax(p)/max),at:t}
   break
  }
+ // 战后修复不费物资；田地与林场一修好便有头一批收成
+ case 'city.repair':{
+  const id=str(d.building)
+  check(MEND.includes(id)&&p.ruined.includes(id),'这里无须修复')
+  p.ruined=p.ruined.filter(x=>x!==id)
+  if(id!=='keep')p.pending[id]=(p.pending[id]??0)+cfg.rules.ruin.harvest
+  record(p,id==='keep'?'fixKeep':'fix')
+  break
+ }
  case 'city.upgrade':{
   const b=byId(cfg.buildings,d.building),next=b.levels[p.buildings[b.id]]
-  need(p,b.unlock);check(next,'已达最高等级')
+  check(!p.ruined.includes(b.id),'请先修复');need(p,b.unlock);check(next,'已达最高等级')
   if(b.id!=='keep')need(p,next.level)
   const lack=lacking(p,next)
   if(lack)check(false,`须先将${byId(cfg.buildings,lack.id).name}升至 ${lack.level} 级`)

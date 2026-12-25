@@ -1,25 +1,99 @@
 [
   {
-    "id": "q1-1",
+    "id": "q0-1",
     "chapter": 1,
-    "chapterName": "安家落户",
-    "name": "收取城中物资",
-    "metric": "collect",
+    "chapterName": "重建城池",
+    "name": "修复主城",
+    "metric": "fixKeep",
     "target": 1,
     "goto": "city",
     "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
-      "coin": 220,
-      "tokens": 1
+      "xp": 100
+    }
+  },
+  {
+    "id": "q0-2",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "恢复农田生产",
+    "metric": "farmIn",
+    "target": 1,
+    "goto": "city",
+    "rewards": {
+      "food": 200
+    }
+  },
+  {
+    "id": "q0-3",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "恢复伐木生产",
+    "metric": "forestIn",
+    "target": 1,
+    "goto": "city",
+    "rewards": {
+      "wood": 200
+    }
+  },
+  {
+    "id": "q0-4",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "查看城池资源",
+    "metric": "lookStock",
+    "target": 1,
+    "goto": "city",
+    "rewards": {
+      "coin": 200
+    }
+  },
+  {
+    "id": "q0-5",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "检查仓库储备",
+    "metric": "lookStore",
+    "target": 1,
+    "goto": "city",
+    "rewards": {
+      "stone": 200,
+      "iron": 200
+    }
+  },
+  {
+    "id": "q0-6",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "将主城升至二级",
+    "metric": "keep",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "xp": 200
+    }
+  },
+  {
+    "id": "q0-7",
+    "chapter": 1,
+    "chapterName": "重建城池",
+    "name": "领取重建奖励",
+    "metric": "keep",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 3600,
+      "food": 3600,
+      "stone": 3600,
+      "iron": 3600,
+      "coin": 2600,
+      "tokens": 2,
+      "speedups": 2
     }
   },
   {
     "id": "q1-2",
-    "chapter": 1,
-    "chapterName": "安家落户",
+    "chapter": 2,
+    "chapterName": "初次出征",
     "name": "在招贤馆招募一次",
     "metric": "draw",
     "target": 1,
@@ -31,8 +105,8 @@
   },
   {
     "id": "q1-3",
-    "chapter": 1,
-    "chapterName": "安家落户",
+    "chapter": 2,
+    "chapterName": "初次出征",
     "name": "编成第一支队伍",
     "metric": "team",
     "target": 1,
@@ -44,8 +118,8 @@
   },
   {
     "id": "q1-4",
-    "chapter": 1,
-    "chapterName": "安家落户",
+    "chapter": 2,
+    "chapterName": "初次出征",
     "name": "通过渡口第一关",
     "metric": "stage",
     "target": 1,
@@ -58,25 +132,22 @@
   },
   {
     "id": "q1-5",
-    "chapter": 1,
-    "chapterName": "安家落户",
-    "name": "改建主城至二级",
-    "metric": "keep",
+    "chapter": 2,
+    "chapterName": "初次出征",
+    "name": "通过渡口第二关",
+    "metric": "stage",
     "target": 2,
-    "goto": "city",
+    "goto": "campaign",
     "rewards": {
-      "wood": 803,
-      "food": 803,
-      "iron": 803,
-      "stone": 803,
-      "coin": 220,
+      "shards": 10,
+      "xp": 400,
       "speedups": 2,
       "tokens": 1
     }
   },
   {
     "id": "q2-1",
-    "chapter": 2,
+    "chapter": 3,
     "chapterName": "出城",
     "name": "进入大地图",
     "metric": "enter",
@@ -93,7 +164,7 @@
   },
   {
     "id": "q2-2",
-    "chapter": 2,
+    "chapter": 3,
     "chapterName": "出城",
     "name": "击败一只野怪",
     "metric": "camp",
@@ -110,7 +181,7 @@
   },
   {
     "id": "q2-3",
-    "chapter": 2,
+    "chapter": 3,
     "chapterName": "出城",
     "name": "为武将提升等级",
     "metric": "level",
@@ -123,7 +194,7 @@
   },
   {
     "id": "q2-4",
-    "chapter": 2,
+    "chapter": 3,
     "chapterName": "出城",
     "name": "修筑二级城墙",
     "metric": "wall",
@@ -140,7 +211,7 @@
   },
   {
     "id": "q2-5",
-    "chapter": 2,
+    "chapter": 3,
     "chapterName": "出城",
     "name": "将主城升至三级",
     "metric": "keep",
@@ -158,7 +229,7 @@
   },
   {
     "id": "q3-1",
-    "chapter": 3,
+    "chapter": 4,
     "chapterName": "采集物资",
     "name": "完成一次采集",
     "metric": "gather",
@@ -175,7 +246,7 @@
   },
   {
     "id": "q3-2",
-    "chapter": 3,
+    "chapter": 4,
     "chapterName": "采集物资",
     "name": "通过渡口第三关",
     "metric": "stage",
@@ -189,9 +260,9 @@
   },
   {
     "id": "q3-3",
-    "chapter": 3,
+    "chapter": 4,
     "chapterName": "采集物资",
-    "name": "扩建林场至三级",
+    "name": "扩建伐木场至三级",
     "metric": "forest",
     "target": 3,
     "goto": "city",
@@ -206,7 +277,7 @@
   },
   {
     "id": "q3-4",
-    "chapter": 3,
+    "chapter": 4,
     "chapterName": "采集物资",
     "name": "修筑三级城墙",
     "metric": "wall",
@@ -223,7 +294,7 @@
   },
   {
     "id": "q3-5",
-    "chapter": 3,
+    "chapter": 4,
     "chapterName": "采集物资",
     "name": "将主城升至四级",
     "metric": "keep",
@@ -241,7 +312,7 @@
   },
   {
     "id": "q4-1",
-    "chapter": 4,
+    "chapter": 5,
     "chapterName": "加入同盟",
     "name": "加入或创建同盟",
     "metric": "join",
@@ -258,7 +329,7 @@
   },
   {
     "id": "q4-2",
-    "chapter": 4,
+    "chapter": 5,
     "chapterName": "加入同盟",
     "name": "扩建步兵营至二级",
     "metric": "barracks",
@@ -275,7 +346,7 @@
   },
   {
     "id": "q4-3",
-    "chapter": 4,
+    "chapter": 5,
     "chapterName": "加入同盟",
     "name": "完成一次训练",
     "metric": "train",
@@ -288,7 +359,7 @@
   },
   {
     "id": "q4-4",
-    "chapter": 4,
+    "chapter": 5,
     "chapterName": "加入同盟",
     "name": "在太史院完成一项研究",
     "metric": "research",
@@ -301,7 +372,7 @@
   },
   {
     "id": "q4-5",
-    "chapter": 4,
+    "chapter": 5,
     "chapterName": "加入同盟",
     "name": "将主城升至五级",
     "metric": "keep",
@@ -319,7 +390,7 @@
   },
   {
     "id": "q5-1",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "派出斥候",
     "metric": "scout",
@@ -336,7 +407,7 @@
   },
   {
     "id": "q5-2",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "为同盟捐献一次",
     "metric": "donate",
@@ -353,7 +424,7 @@
   },
   {
     "id": "q5-3",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "锻造一件装备",
     "metric": "forgeCount",
@@ -366,7 +437,7 @@
   },
   {
     "id": "q5-4",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "修筑五级城墙",
     "metric": "wall",
@@ -383,7 +454,7 @@
   },
   {
     "id": "q5-5",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "通过渡口第五关",
     "metric": "stage",
@@ -397,7 +468,7 @@
   },
   {
     "id": "q5-6",
-    "chapter": 5,
+    "chapter": 6,
     "chapterName": "整军出关",
     "name": "将主城升至六级",
     "metric": "keep",
@@ -415,7 +486,7 @@
   },
   {
     "id": "q6-1",
-    "chapter": 6,
+    "chapter": 7,
     "chapterName": "备粮修垒",
     "name": "扩建四级校场",
     "metric": "drill",
@@ -432,7 +503,7 @@
   },
   {
     "id": "q6-2",
-    "chapter": 6,
+    "chapter": 7,
     "chapterName": "备粮修垒",
     "name": "累计完成五次采集",
     "metric": "gather",
@@ -449,7 +520,7 @@
   },
   {
     "id": "q6-3",
-    "chapter": 6,
+    "chapter": 7,
     "chapterName": "备粮修垒",
     "name": "通过渡口第八关",
     "metric": "stage",
@@ -463,7 +534,7 @@
   },
   {
     "id": "q6-4",
-    "chapter": 6,
+    "chapter": 7,
     "chapterName": "备粮修垒",
     "name": "将主城升至七级",
     "metric": "keep",
@@ -480,7 +551,7 @@
   },
   {
     "id": "q6-5",
-    "chapter": 6,
+    "chapter": 7,
     "chapterName": "备粮修垒",
     "name": "将主城升至八级",
     "metric": "keep",
@@ -498,7 +569,7 @@
   },
   {
     "id": "q7-1",
-    "chapter": 7,
+    "chapter": 8,
     "chapterName": "驻守与进阶",
     "name": "驻守盟友主城或己方城寨",
     "metric": "garrison",
@@ -515,7 +586,7 @@
   },
   {
     "id": "q7-2",
-    "chapter": 7,
+    "chapter": 8,
     "chapterName": "驻守与进阶",
     "name": "完成一次士兵晋升",
     "metric": "corps",
@@ -528,7 +599,7 @@
   },
   {
     "id": "q7-3",
-    "chapter": 7,
+    "chapter": 8,
     "chapterName": "驻守与进阶",
     "name": "提升一次战法等级",
     "metric": "skill",
@@ -541,7 +612,7 @@
   },
   {
     "id": "q7-4",
-    "chapter": 7,
+    "chapter": 8,
     "chapterName": "驻守与进阶",
     "name": "通过北麓第四关",
     "metric": "stage",
@@ -555,7 +626,7 @@
   },
   {
     "id": "q7-5",
-    "chapter": 7,
+    "chapter": 8,
     "chapterName": "驻守与进阶",
     "name": "将主城升至九级",
     "metric": "keep",
@@ -573,7 +644,7 @@
   },
   {
     "id": "q8-1",
-    "chapter": 8,
+    "chapter": 9,
     "chapterName": "城下会师",
     "name": "参与一次集结",
     "metric": "rally",
@@ -590,7 +661,7 @@
   },
   {
     "id": "q8-2",
-    "chapter": 8,
+    "chapter": 9,
     "chapterName": "城下会师",
     "name": "累计捐献五次",
     "metric": "donate",
@@ -607,7 +678,7 @@
   },
   {
     "id": "q8-3",
-    "chapter": 8,
+    "chapter": 9,
     "chapterName": "城下会师",
     "name": "累计锻造三件装备",
     "metric": "forgeCount",
@@ -620,7 +691,7 @@
   },
   {
     "id": "q8-4",
-    "chapter": 8,
+    "chapter": 9,
     "chapterName": "城下会师",
     "name": "通过北麓第八关",
     "metric": "stage",
@@ -634,7 +705,7 @@
   },
   {
     "id": "q8-5",
-    "chapter": 8,
+    "chapter": 9,
     "chapterName": "城下会师",
     "name": "将主城升至十级",
     "metric": "keep",
@@ -652,7 +723,7 @@
   },
   {
     "id": "q9-1",
-    "chapter": 9,
+    "chapter": 10,
     "chapterName": "百战砺兵",
     "name": "累计完成八次采集",
     "metric": "gather",
@@ -669,7 +740,7 @@
   },
   {
     "id": "q9-2",
-    "chapter": 9,
+    "chapter": 10,
     "chapterName": "百战砺兵",
     "name": "完成一次武将修为提升",
     "metric": "cultivate",
@@ -682,7 +753,7 @@
   },
   {
     "id": "q9-3",
-    "chapter": 9,
+    "chapter": 10,
     "chapterName": "百战砺兵",
     "name": "累计完成六项研究",
     "metric": "research",
@@ -695,7 +766,7 @@
   },
   {
     "id": "q9-4",
-    "chapter": 9,
+    "chapter": 10,
     "chapterName": "百战砺兵",
     "name": "通过危城第八关",
     "metric": "stage",
@@ -709,7 +780,7 @@
   },
   {
     "id": "q9-5",
-    "chapter": 9,
+    "chapter": 10,
     "chapterName": "百战砺兵",
     "name": "将主城升至十二级",
     "metric": "keep",
@@ -727,7 +798,7 @@
   },
   {
     "id": "q10-1",
-    "chapter": 10,
+    "chapter": 11,
     "chapterName": "万里同风",
     "name": "累计完成六次士兵晋升",
     "metric": "corps",
@@ -740,7 +811,7 @@
   },
   {
     "id": "q10-2",
-    "chapter": 10,
+    "chapter": 11,
     "chapterName": "万里同风",
     "name": "累计招募三十次",
     "metric": "draw",
@@ -753,7 +824,7 @@
   },
   {
     "id": "q10-3",
-    "chapter": 10,
+    "chapter": 11,
     "chapterName": "万里同风",
     "name": "通过江心第八关",
     "metric": "stage",
@@ -767,7 +838,7 @@
   },
   {
     "id": "q10-4",
-    "chapter": 10,
+    "chapter": 11,
     "chapterName": "万里同风",
     "name": "将主城升至十五级",
     "metric": "keep",
@@ -784,7 +855,7 @@
   },
   {
     "id": "q10-5",
-    "chapter": 10,
+    "chapter": 11,
     "chapterName": "万里同风",
     "name": "通过雁塞第八关",
     "metric": "stage",
@@ -799,7 +870,7 @@
   },
   {
     "id": "q11-1",
-    "chapter": 11,
+    "chapter": 12,
     "chapterName": "旧史新火",
     "name": "重演一场名战",
     "metric": "legend",
@@ -813,7 +884,7 @@
   },
   {
     "id": "q11-2",
-    "chapter": 11,
+    "chapter": 12,
     "chapterName": "旧史新火",
     "name": "登上百战台五层",
     "metric": "tower",
@@ -827,7 +898,7 @@
   },
   {
     "id": "q11-3",
-    "chapter": 11,
+    "chapter": 12,
     "chapterName": "旧史新火",
     "name": "强化装备三次",
     "metric": "enhance",
@@ -840,7 +911,7 @@
   },
   {
     "id": "q11-4",
-    "chapter": 11,
+    "chapter": 12,
     "chapterName": "旧史新火",
     "name": "击败三只野怪",
     "metric": "camp",
@@ -857,7 +928,7 @@
   },
   {
     "id": "q11-5",
-    "chapter": 11,
+    "chapter": 12,
     "chapterName": "旧史新火",
     "name": "通过赤流第八关",
     "metric": "stage",
@@ -872,7 +943,7 @@
   },
   {
     "id": "q12-1",
-    "chapter": 12,
+    "chapter": 13,
     "chapterName": "擂上知交",
     "name": "打擂三场",
     "metric": "arena",
@@ -886,7 +957,7 @@
   },
   {
     "id": "q12-2",
-    "chapter": 12,
+    "chapter": 13,
     "chapterName": "擂上知交",
     "name": "升级天赋三次",
     "metric": "talent",
@@ -899,7 +970,7 @@
   },
   {
     "id": "q12-3",
-    "chapter": 12,
+    "chapter": 13,
     "chapterName": "擂上知交",
     "name": "重演五场名战",
     "metric": "legend",
@@ -913,7 +984,7 @@
   },
   {
     "id": "q12-4",
-    "chapter": 12,
+    "chapter": 13,
     "chapterName": "擂上知交",
     "name": "通过官渡第八关",
     "metric": "stage",
@@ -927,7 +998,7 @@
   },
   {
     "id": "q12-5",
-    "chapter": 12,
+    "chapter": 13,
     "chapterName": "擂上知交",
     "name": "将主城升至十六级",
     "metric": "keep",
@@ -945,7 +1016,7 @@
   },
   {
     "id": "q13-1",
-    "chapter": 13,
+    "chapter": 14,
     "chapterName": "军令如山",
     "name": "响应三次军令",
     "metric": "heed",
@@ -962,7 +1033,7 @@
   },
   {
     "id": "q13-2",
-    "chapter": 13,
+    "chapter": 14,
     "chapterName": "军令如山",
     "name": "累计参与五次集结",
     "metric": "rally",
@@ -979,7 +1050,7 @@
   },
   {
     "id": "q13-3",
-    "chapter": 13,
+    "chapter": 14,
     "chapterName": "军令如山",
     "name": "登上百战台二十层",
     "metric": "tower",
@@ -993,7 +1064,7 @@
   },
   {
     "id": "q13-4",
-    "chapter": 13,
+    "chapter": 14,
     "chapterName": "军令如山",
     "name": "通过栈道第八关",
     "metric": "stage",
@@ -1007,7 +1078,7 @@
   },
   {
     "id": "q13-5",
-    "chapter": 13,
+    "chapter": 14,
     "chapterName": "军令如山",
     "name": "将主城升至十七级",
     "metric": "keep",
@@ -1025,7 +1096,7 @@
   },
   {
     "id": "q14-1",
-    "chapter": 14,
+    "chapter": 15,
     "chapterName": "雪岭回望",
     "name": "累计完成二十项研究",
     "metric": "research",
@@ -1038,7 +1109,7 @@
   },
   {
     "id": "q14-2",
-    "chapter": 14,
+    "chapter": 15,
     "chapterName": "雪岭回望",
     "name": "强化装备三十次",
     "metric": "enhance",
@@ -1051,7 +1122,7 @@
   },
   {
     "id": "q14-3",
-    "chapter": 14,
+    "chapter": 15,
     "chapterName": "雪岭回望",
     "name": "重演十二场名战",
     "metric": "legend",
@@ -1065,7 +1136,7 @@
   },
   {
     "id": "q14-4",
-    "chapter": 14,
+    "chapter": 15,
     "chapterName": "雪岭回望",
     "name": "通过雪岭第八关",
     "metric": "stage",
@@ -1079,7 +1150,7 @@
   },
   {
     "id": "q14-5",
-    "chapter": 14,
+    "chapter": 15,
     "chapterName": "雪岭回望",
     "name": "将主城升至十八级",
     "metric": "keep",
@@ -1097,7 +1168,7 @@
   },
   {
     "id": "q15-1",
-    "chapter": 15,
+    "chapter": 16,
     "chapterName": "众志成城",
     "name": "击败三十只野怪",
     "metric": "camp",
@@ -1114,7 +1185,7 @@
   },
   {
     "id": "q15-2",
-    "chapter": 15,
+    "chapter": 16,
     "chapterName": "众志成城",
     "name": "登上百战台四十层",
     "metric": "tower",
@@ -1128,7 +1199,7 @@
   },
   {
     "id": "q15-3",
-    "chapter": 15,
+    "chapter": 16,
     "chapterName": "众志成城",
     "name": "通过关口第八关",
     "metric": "stage",
@@ -1142,7 +1213,7 @@
   },
   {
     "id": "q15-4",
-    "chapter": 15,
+    "chapter": 16,
     "chapterName": "众志成城",
     "name": "通过平原第八关",
     "metric": "stage",
@@ -1156,7 +1227,7 @@
   },
   {
     "id": "q15-5",
-    "chapter": 15,
+    "chapter": 16,
     "chapterName": "众志成城",
     "name": "将主城升至十九级",
     "metric": "keep",
@@ -1174,7 +1245,7 @@
   },
   {
     "id": "q16-1",
-    "chapter": 16,
+    "chapter": 17,
     "chapterName": "与诸君共",
     "name": "重演二十场名战",
     "metric": "legend",
@@ -1188,7 +1259,7 @@
   },
   {
     "id": "q16-2",
-    "chapter": 16,
+    "chapter": 17,
     "chapterName": "与诸君共",
     "name": "登上百战台六十层",
     "metric": "tower",
@@ -1202,7 +1273,7 @@
   },
   {
     "id": "q16-3",
-    "chapter": 16,
+    "chapter": 17,
     "chapterName": "与诸君共",
     "name": "将主城升至二十级",
     "metric": "keep",
@@ -1219,7 +1290,7 @@
   },
   {
     "id": "q16-4",
-    "chapter": 16,
+    "chapter": 17,
     "chapterName": "与诸君共",
     "name": "走完山河同契",
     "metric": "stage",
@@ -1233,7 +1304,7 @@
   },
   {
     "id": "q16-5",
-    "chapter": 16,
+    "chapter": 17,
     "chapterName": "与诸君共",
     "name": "累计招募一百次",
     "metric": "draw",

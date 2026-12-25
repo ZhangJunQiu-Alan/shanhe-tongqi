@@ -3,7 +3,7 @@ import {byId,cfg,check,own,str,values,resources,type Data} from '../core/config.
 import {randomInt} from 'node:crypto'
 import {disc,distance,index,key,point,type Point} from '../core/hex.ts'
 import {ms,uid,type Hold,type Player,type Realm} from '../core/model.ts'
-import {earn,need,pay,record,regrow,wallMax} from '../city/economy.ts'
+import {earn,need,pay,plunder,record,regrow,wallMax} from '../city/economy.ts'
 export {wallMax,wallNow} from '../city/economy.ts'
 import {clean} from '../core/moderation.ts'
 import {returnHome} from './march.ts'
@@ -51,7 +51,7 @@ export function release(c:Context,p:Player){
 // 主城失守：献出一成库存，暂奉对方为主；城池仍归自己
 export function subdue(c:Context,p:Player,target:Player){
  const w=c.w,a=p.allianceId?w.alliances[p.allianceId]:null
- const loot=Object.fromEntries(Object.entries(target.resources).map(([id,n])=>[id,Math.floor(n*W.home.loot/100)]))
+ const loot=plunder(target,w)
  for(const [id,n] of Object.entries(loot))target.resources[id]-=n
  earn(p,w,loot)
  if(a)a.funds+=W.home.tribute*target.buildings.keep
@@ -60,7 +60,7 @@ export function subdue(c:Context,p:Player,target:Player){
  target.calm=until+ms(w,W.home.calmHours*HOUR)
  target.wall={hp:wallMax(target),at:c.now};target.truceAt=Math.max(target.truceAt,c.now+ms(w,W.truce.fall*HOUR))
  p.merit+=30;record(p,'subdue')
- c.mail(target,'主城失守',`${p.name}攻破了你的主城，掠夺了10%库存。你已臣服于${a?.name??p.name}，24小时后自动解除，期间主城处于免战状态，部队仍可正常调遣。也可资源赎回，或请盟友解围。`)
+ c.mail(target,'主城失守',`${p.name}攻破了你的主城，掠夺了仓库保护以外10%的库存。你已臣服于${a?.name??p.name}，24小时后自动解除，期间主城处于免战状态，部队仍可正常调遣。也可资源赎回，或请盟友解围。`)
  c.alert(target,'主城被{0}攻破',p.name)
  c.chronicle(`${p.name}攻破了${target.name}的主城。`)
  c.local('map.update',{...target.home!,vassal:target.vassal.name},[target.home!],[target.id,p.id])

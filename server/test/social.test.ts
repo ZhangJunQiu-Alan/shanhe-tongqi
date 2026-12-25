@@ -39,7 +39,7 @@ test('five separate reporters mute a speaker for an hour; duplicates and newcome
  assert.throws(()=>join('new').call('chat.report',say),/5级/)
  const crowd=Array.from({length:5},(_,i)=>join('r'+i))
  for(const [i,r] of crowd.entries()){
-  r.call('dev.skipChapter',{chapter:7});r.call('chat.report',say)
+  r.call('dev.skipChapter',{chapter:8});r.call('chat.report',say)
   assert.throws(()=>r.call('chat.report',say),/已举报/)
   if(i===3){advance(1500);a.call('chat.send',{channel:'world',text:'还能说话'})}
  }
@@ -54,7 +54,7 @@ test('map movement reaches those involved or watching, and nobody else',t=>{
  const sent:Push[]=[],game=new Game(db,{dev:true,now:()=>1800000000000,send:e=>sent.push(e)})
  const join=(deviceId:string)=>{
   const s=guest(game,deviceId).session,call=(type:string,d={})=>game.request(s,type,d).data as any
-  call('dev.skipChapter',{chapter:7})
+  call('dev.skipChapter',{chapter:8})
   call('team.save',{teamId:'1',heroIds:['h10','h21','h11'],troops:[100,100,100],formation:'wedge'})
   return {id:s.id,call,home:call('map.enter').spawn}
  }
@@ -138,7 +138,7 @@ test('direct history clears unread while honoring a subsequent block',t=>{
 
 test('alliance invitations use mail, permissions, blocking and live capacity',t=>{
  const env=setup(t,true),[a,officer,member,target]=['a','officer','member','target'].map(env.join)
- for(const p of [a,officer,member,target])p.call('dev.skipChapter',{chapter:7})
+ for(const p of [a,officer,member,target])p.call('dev.skipChapter',{chapter:8})
  const allianceId=a.call('alliance.create',{name:'长风盟',open:true}).alliance.id
  const to={playerId:target.id}
  for(const p of [officer,member])p.call('alliance.apply',{allianceId})
@@ -175,7 +175,7 @@ test('alliance invitations use mail, permissions, blocking and live capacity',t=
 
 test('invites expire at three real days and the quota resets at Beijing midnight',t=>{
  const env=setup(t,true,60),a=env.join('a')
- a.call('dev.skipChapter',{chapter:7})
+ a.call('dev.skipChapter',{chapter:8})
  const allianceId=a.call('alliance.create',{name:'长风盟'}).alliance.id
  const targets=Array.from({length:31},(_,i)=>env.join('t'+i))
  const t0=env.now(),day=86400000
@@ -185,6 +185,6 @@ test('invites expire at three real days and the quota resets at Beijing midnight
  env.game.now=()=>clock
  a.call('alliance.invite',{playerId:targets[30].id})
  clock=t0+3*day
- targets[0].call('dev.skipChapter',{chapter:7})
+ targets[0].call('dev.skipChapter',{chapter:8})
  assert.throws(()=>targets[0].call('alliance.accept',{allianceId}),/失效/)
 })

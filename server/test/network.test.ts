@@ -23,7 +23,7 @@ test('SQLite reopen catches up overdue march, queue, phase and auth state',t=>{
   const {session,data}=guest(game,'persistent')
   const {token}=data as {token:string}
   const call=(name:string,d:Data={})=>game.request(session,name,d).data as any
-  call('dev.skipChapter',{chapter:4})
+  call('dev.skipChapter',{chapter:5})
   call('team.save',team)
   call('city.upgrade',{building:'farm'})
   call('map.enter')

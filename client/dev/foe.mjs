@@ -13,7 +13,7 @@ const raw=(type,data={})=>new Promise(r=>{wait.set(++n,r);ws.send(JSON.stringify
 const call=async(type,data)=>{const d=await raw(type,data);if(!d.ok)throw Error(type+' '+JSON.stringify(d.error));if(d.data.player)p=d.data.player;return d.data}
 await call('auth.guest',{deviceId:'foe-'+Date.now()})
 await call('realm.enter',{realmId:(await call('realm.list')).selected,name:'F'+Date.now().toString(36).slice(-7)})
-await call('dev.skipChapter',{chapter:10});await call('dev.grant',{});await call('map.enter',{})
+await call('dev.skipChapter',{chapter:11});await call('dev.grant',{});await call('map.enter',{})
 const dist=(a,b)=>Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r))
 const near=async(lo,hi)=>{
  const d=await call('map.view',{...at,radius:18}),x=d.tiles.filter(t=>!t.owner&&!t.home&&dist(t,at)>=lo&&dist(t,at)<=hi)

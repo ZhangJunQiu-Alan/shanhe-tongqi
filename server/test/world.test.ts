@@ -93,7 +93,7 @@ test('a full realm seats every player, and the next newcomer opens a new realm',
  for(let i=0;i<=cfg.map.realmCap;i++){
   const {session}=guest(game,'seat-'+i)
   realms.add(session.realmId)
-  game.request(session,'dev.skipChapter',{chapter:7})
+  game.request(session,'dev.skipChapter',{chapter:8})
   assert.ok((game.request(session,'map.enter').data as any).spawn)
  }
  assert.equal(realms.size,2)

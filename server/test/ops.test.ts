@@ -127,6 +127,6 @@ test('旧存档：启用前建的城不混入新增与留存，照常启动；gm
  assert.deepEqual([d.fresh,d.active,d.steps.collect],[1,2,undefined])
  receive(db,{reports:[entry()]},Date.now());db.close()
  const s=gm('stats'),c=gm('crashes'),sign=/^([0-9a-f]{8}) /m.exec(c)![1]
- assert.match(s,/次日留存/);assert.match(s,/第1章 安家落户 +2/)
+ assert.match(s,/次日留存/);assert.match(s,/第1章 重建城池 +2/)
  assert.match(c,/Invalid access/);assert.match(gm('crashes',sign),/main\.gd:3 go/)
 })

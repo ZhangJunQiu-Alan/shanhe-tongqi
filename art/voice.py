@@ -28,6 +28,10 @@ CAST={
 'h32':'中年男性，嗓音沉郁坚毅、略带海风般的粗粝，语气克制凝重，军令如山',
 'h38':'青年男性，嗓音爽朗浑厚、中音带笑意，语气意气风发，像少年将军招呼同伴',
 'h80':'中年男性，嗓音宽广庄重、共鸣饱满，语气雍容开阔，像君王当众颁布恩令'}
+OP={'n':'中年男性说书人，嗓音低沉醇厚、胸腔共鸣饱满，咬字清楚，语速舒缓，语气沉郁庄重，像历史纪录片的旁白',
+'h10':'壮年男性将领，嗓音低沉坚实、略带沙哑，语气恭敬而沉重，刚打完一夜恶战，疲惫却仍刚毅',
+'h11':'中年男性谋士，嗓音温润清朗、中音，语气恳切沉稳，不疾不徐，像长者向主君从容进言'}  # 序章与指引：旁白、曹仁、荀彧
+CAST.update(OP)
 H={x['id']:x for x in json.load(open(f'{R}/shared/heroes.json'))}
 def en():
     d=json.load(open(f'{R}/client/lang.json')); return d.get('en',d)
@@ -39,6 +43,8 @@ def lines():
             out.append((h,k,'zh',z))
             if z in E: out.append((h,k,'en',E[z]))
             else: print('缺英文',z)
+    for k,h,z in re.findall(r'"([\w-]+)": \["(\w+)", "([^"]+)"\]',open(f'{R}/client/scripts/opening/lines.gd').read()):
+        out+=[(h,'op_'+k,'zh',z),(h,'op_'+k,'en',E[z])]
     return out
 MOOD={'meet':'此刻初次与人相见，平静自报心志，语气有分量，语速从容','cast':'此刻正在战场上发动绝招，以低沉浑厚的胸声大喝一声，力量十足而不尖利','again':'此刻激战正酣，以低沉的胸声短促有力地喝令','win':'此刻战事已了，得胜之后松一口气，语气放缓'}
 CALM={'h7','h15','h18','h31','h37'}  # 谋定后动之人，临阵也不吼
@@ -71,8 +77,8 @@ if __name__=='__main__':
         for h,k,l,t in lines():
             n=f'{h}_{k}_{l}'; p=f'{W}/{n}.wav'
             if h not in who or (os.path.exists(p) and n not in bad): continue
-            mood=MOOD[k] if h not in CALM or k!='cast' else '此刻计谋已成，胸有成竹，压低声音，一字一句地说'
-            mx.random.seed(int(h[1:])+1000*bad.pop(n,0))
+            mood='此刻正对着眼前的人说话，自然连贯' if k.startswith('op_') else MOOD[k] if h not in CALM or k!='cast' else '此刻计谋已成，胸有成竹，压低声音，一字一句地说'
+            mx.random.seed(int(h[1:] or 0)+1000*bad.pop(n,0))
             x,sr=audio(m.generate_voice_design(text=t,language={'zh':'Chinese','en':'English'}[l],instruct=CAST[h]+'。'+mood+'。')); x=trim(x,sr)
             sf.write(p,x,sr); print(n,round(len(x)/sr,1),flush=True)
         json.dump(bad,open(BAD,'w'))
@@ -94,7 +100,7 @@ if __name__=='__main__':
         json.dump(tries,open(f'{W}/tries.json','w'),ensure_ascii=False,indent=1); json.dump(bad,open(BAD,'w')); print('不合格',len(bad))
     if what=='pack':  # 齐响度，压成 ogg
         for h,k,l,t in lines():
-            p=f'{W}/{h}_{k}_{l}.wav'; o=f'{OUT}/{l}/{h}_{k}.ogg'; os.makedirs(os.path.dirname(o),exist_ok=True)
+            p=f'{W}/{h}_{k}_{l}.wav'; o=f'{OUT}/{l}/{k if k.startswith("op_") else h+"_"+k}.ogg'; os.makedirs(os.path.dirname(o),exist_ok=True)
             x,sr=sf.read(p); f=sr//20; e=np.array([np.sqrt((x[i:i+f]**2).mean()) for i in range(0,len(x)-f,f)]); loud=np.sqrt((e[e>e.max()*.25]**2).mean())
             x=np.tanh(x*(.16/loud)*1.1)/1.1; n=int(sr*.02); x[:n]*=np.linspace(0,1,n); x[-n*3:]*=np.linspace(1,0,n*3)
             sf.write(f'{W}/_t.wav',x,sr); subprocess.run(['oggenc','-Q','-q','4','-o',o,f'{W}/_t.wav'],check=True)

@@ -1,6 +1,6 @@
 import type {Storage} from './storage.ts'
 import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
-import {ATLAS,newRealm,newPlayer,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
+import {ATLAS,newRealm,newPlayer,raze,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,earn} from '../city/economy.ts'
 import {claim} from '../daily/claim.ts'
@@ -28,7 +28,7 @@ import {succession} from '../alliance/succession.ts'
 export type Session={id:string,realmId:string,accountId:string,tokenHash:string}
 const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','auth.register':'username password','auth.login':'username password','account.bind':'username password','account.password':'current password','account.logout':'','net.ping':'','realm.list':'','realm.enter':'realmId name','account.erase':'name','player.rename':'name','state.get':'',
- 'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'building','city.station':'building heroId',
+ 'city.upgrade':'building','city.repair':'building','quest.look':'id','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'building','city.station':'building heroId',
  'troop.train':'unit count','troop.promote':'from unit count','troop.heal':'units','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free pool',
@@ -93,8 +93,8 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   }else{
    const n=integer(d.chapter,1,cfg.questChapters.length)
    p.quests=cfg.quests.filter(q=>q.chapter<=n||p.quests.includes(q.id)).map(q=>q.id)
-   p.buildings.keep=Math.max(p.buildings.keep,[2,3,4,6,7,8,9,10,12,15,15,16,17,18,19,20][n-1])
-   p.queues=p.queues.filter(j=>j.target!=='keep')
+   p.buildings.keep=Math.max(p.buildings.keep,[2,2,3,4,6,7,8,9,10,12,15,15,16,17,18,19,20][n-1])
+   p.queues=p.queues.filter(j=>j.target!=='keep');p.ruined=[]
   }
   return {player:p}
  }
@@ -116,13 +116,14 @@ export class Game {
  db:Storage
  scale:number
  dev:boolean
+ prologue:boolean // 新角色从残城起步；测试里可免
  guests:boolean // 未注册也可进入，只供开发与测试
  now:()=>number
  online:(realmId:string,id:string)=>boolean
  send:(push:Push)=>void
- constructor(db:Storage,{scale=1,dev=false,guests=dev,now=Date.now,send=(_push:Push)=>{},online=(_realmId:string,_id:string)=>false}:{scale?:number,dev?:boolean,guests?:boolean,now?:()=>number,send?:(push:Push)=>void,online?:(realmId:string,id:string)=>boolean}={}){
+ constructor(db:Storage,{scale=1,dev=false,guests=dev,prologue=true,now=Date.now,send=(_push:Push)=>{},online=(_realmId:string,_id:string)=>false}:{scale?:number,dev?:boolean,guests?:boolean,prologue?:boolean,now?:()=>number,send?:(push:Push)=>void,online?:(realmId:string,id:string)=>boolean}={}){
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
-  this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send;this.online=online
+  this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.prologue=prologue;this.now=now;this.send=send;this.online=online
   const t=now()
   if(this.db.keys('realm:').some(k=>this.db.get<Realm>(k)!.scale!==scale)){
    this.tick(t) // 先按旧倍率把到期的事了结，再换倍率
@@ -337,7 +338,7 @@ export class Game {
      const name=input.name===undefined?fromUsername(w,a.username):roleName(w,input.name)
      if(!name)return {session:session!,data:{needsName:true}}
      reserved(this.db,a,name)
-     fresh=newPlayer(w,t);fresh.name=name;a.roles[realmId]=fresh.id
+     fresh=newPlayer(w,t);fresh.name=name;if(this.prologue)raze(fresh);a.roles[realmId]=fresh.id
     }
     a.last=realmId;save(this.db,a);session=madeSession(a)
    }else w=this.db.get<Realm>('realm:'+session!.realmId)

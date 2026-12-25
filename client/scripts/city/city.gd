@@ -14,6 +14,16 @@ var tiers := {}
 var works := {} ## 正在施工的建筑：id → 队列
 var dust := {}
 var pan := -1.0
+var tilt := 0.0 ## 推近时上下的偏移
+var zoom := 1.0
+var _aim := "" ## 镜头正推向哪座建筑
+var _near_to := 1.0
+var _mending := {} ## 正在修复的残损建筑：id → 起讫
+var _ruin := [] ## 上回所见的残损
+var _ruin_known := false
+var _scars := []
+var _fumes := {}
+signal mended(id: String)
 var _goal := 0.0
 var _speed := 0.0
 var _drag := false
@@ -60,26 +70,61 @@ func _look() -> void:
 	var now := {}
 	for id in SPOTS:
 		now[id] = look(int(G.player.buildings[id]))
+	var scars := _broken()
 	life.settle(G.player.buildings.duplicate())
-	if now == tiers:
+	if now == tiers and scars == _scars:
 		return
 	if _near.is_empty():
 		_survey()
 	var old: Dictionary = tiers if tiers.size() else now
-	var im := Image.create_empty(FINE.x, FINE.y, false, Image.FORMAT_RGB8)
+	if scars.size() + _scars.size():
+		mat.set_shader_parameter("ruin", UI.tex("res://art/opening/city_ruin.jpg"))
+	var im := Image.create_empty(FINE.x, FINE.y, false, Image.FORMAT_RGBA8)
 	for i in _near.size():
 		var n: Array = _near[i]
-		im.set_pixel(i % FINE.x, i / FINE.x, Color(_worn(old[n[1]], n[0]), _worn(now[n[1]], n[0]), 0))
+		im.set_pixel(i % FINE.x, i / FINE.x, Color(_worn(old[n[1]], n[0]), _worn(now[n[1]], n[0]), 1.0 if n[1] in _scars else 0.0, 1.0 if n[1] in scars else 0.0))
 	mat.set_shader_parameter("mask", ImageTexture.create_from_image(im))
 	if tiers.size():
 		mat.set_shader_parameter("t", 0.0)
-		create_tween().tween_property(mat, "shader_parameter/t", 1.0, 1.6).set_delay(0.5)
+		create_tween().tween_property(mat, "shader_parameter/t", 1.0, 3.0 if _scars.size() - scars.size() > 3 else 1.6).set_delay(0.1 if scars != _scars else 0.5)
 		for id in now:
 			if now[id] != tiers[id] and plates.has(id):
 				UI.sparks(plates[id].global_position + plates[id].size / 2, Color("e0a552"), 60)
 	else:
 		mat.set_shader_parameter("t", 1.0)
 	tiers = now
+	_scars = scars
+
+## 眼下画作残破的建筑。城未重建完时，未点到名的也都是残的；正在修的，修完才翻新。
+func _broken() -> Array:
+	var left: Array = G.player.get("ruined", [])
+	return SPOTS.keys().filter(func(id): return _mending.has(id) or id in left or "city" in left and not id in REBUILD)
+
+const REBUILD := {"keep": 0, "farm": 1, "forest": 2, "store": 4} ## 首章依次用到的建筑：主线做完几件后挂牌
+
+func ruined() -> bool:
+	return not G.player.get("ruined", []).is_empty()
+
+func busy() -> bool:
+	return not _mending.is_empty()
+
+## 残损少了一处，便让民夫修一阵，再翻新画面。
+func _mend() -> void:
+	var left: Array = G.player.get("ruined", []).duplicate()
+	if _ruin_known:
+		for id in _ruin:
+			if not id in left and SPOTS.has(id) and "city" in left:
+				_mending[id] = {"start": G.now(), "end": G.now() + (2600.0 if id != "store" else 300.0)}
+				if id != "store":
+					Sfx.play("build")
+				get_tree().create_timer(2.6 if id != "store" else 0.3).timeout.connect(func():
+					_mending.erase(id)
+					refresh()
+					Sfx.play("settle")
+					UI.sparks(plates[id].global_position + plates[id].size / 2 - Vector2(0, 70), Color("e0a552"), 70)
+					mended.emit(id))
+	_ruin = left
+	_ruin_known = true
 
 ## 按手机当地时辰定天光：日出、正午、黄昏（原画）、入夜。
 func _light() -> void:
@@ -87,6 +132,8 @@ func _light() -> void:
 	var h: float = c.hour + c.minute / 60.0
 	if hour >= 0:
 		h = hour
+	elif ruined():
+		h = 8.6 # 序章止于破晓，重建的这一程都是早晨
 	var night := maxf(1.0 - smoothstep(4.8, 6.3, h), smoothstep(18.8, 20.3, h))
 	mat.set_shader_parameter("night", night)
 	mat.set_shader_parameter("dawn", smoothstep(4.8, 6.3, h) * (1.0 - smoothstep(7.5, 9.0, h)))
@@ -96,7 +143,7 @@ func _light() -> void:
 ## 换上所穿的外观：整幅城内画一并更换。
 var _skin := "?"
 func _wear() -> void:
-	var skin: String = str(G.player.get("skin", ""))
+	var skin: String = str(G.player.get("skin", "")) if not ruined() else ""
 	if skin == _skin:
 		return
 	_skin = skin
@@ -273,6 +320,32 @@ func _dust() -> CPUParticles2D:
 	c.texture = g
 	return c
 
+## 残损的院落冒着余烟。
+func _smoulder() -> void:
+	for id in ["keep", "store", "barracks", "houses", "forge", "farm", "forest"]:
+		var on: bool = id in _scars
+		if on and not _fumes.has(id):
+			var c := _dust()
+			c.amount = 10
+			c.lifetime = 5.0
+			c.preprocess = 5.0
+			c.emission_rect_extents = Vector2(46, 8)
+			c.spread = 12
+			c.gravity = Vector2(10, -14)
+			c.initial_velocity_min = 24
+			c.initial_velocity_max = 48
+			c.scale_amount_min = 1.0
+			c.scale_amount_max = 2.6
+			c.color_ramp.colors = [Color(0.16, 0.14, 0.13, 0), Color(0.2, 0.18, 0.17, 0.42), Color(0.3, 0.28, 0.27, 0)]
+			add_child(c)
+			move_child(c, 1)
+			_fumes[id] = c
+		elif not on and _fumes.has(id):
+			var gone: CPUParticles2D = _fumes[id]
+			_fumes.erase(id)
+			gone.emitting = false
+			get_tree().create_timer(5.0).timeout.connect(gone.queue_free)
+
 func setup() -> void:
 	mat = UI.shader("city")
 	_wear()
@@ -330,6 +403,8 @@ func _on_input(e: InputEvent) -> void:
 			_speed = 0
 			_unring()
 	elif e is InputEventMouseMotion and _drag:
+		_aim = ""
+		_near_to = 1.0
 		_goal -= e.relative.x
 		_speed = -e.velocity.x * 0.5
 
@@ -388,8 +463,8 @@ func _float_bubbles(delta: float) -> void:
 		var moving: bool = _collecting.has(id) or _collecting.has("")
 		var threshold := maxf(1, rate * minf(limits.realSeconds * scale_, limits.gameSeconds) / 3600.0)
 		var was_visible := view.visible
-		view.visible = amount >= minf(cap, threshold) and t >= b.pop_until
-		var at: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
+		view.visible = amount >= minf(cap, threshold) and t >= b.pop_until and not (ruined() and (not REBUILD.has(id) or id in _scars))
+		var at: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, tilt) - global_position
 		b.badge.position = at + Vector2(84, -62)
 		if not view.visible:
 			continue
@@ -403,7 +478,7 @@ func _float_bubbles(delta: float) -> void:
 		view.position = at + Vector2(x + sin(b.phase) * (6 if full else 3), -103 + cos(b.phase) * 5) - view.size / 2
 		view.modulate.a = 0.55 if moving else 1.0
 		view.fill(amount, full)
-	collect_all.visible = count >= int(limits.collectAll)
+	collect_all.visible = count >= int(limits.collectAll) and not ruined()
 	collect_all.disabled = not _collecting.is_empty()
 
 func collect(id := "") -> void:
@@ -468,6 +543,29 @@ func _collect_effect(resource: String, at: Vector2, count: int) -> void:
 			icon.modulate.a = 1.0 - smoothstep(0.85, 1.0, f), 0.0, 1.0, 0.36 + 0.025 * i).set_delay(0.045 * i)
 		fly.tween_callback(icon.queue_free)
 
+## 镜头推近某座建筑，指引时使用；空串为退回全景。
+func aim(id: String, near := 1.34) -> void:
+	if id != "" and not ruined() and _near_to == 1.0:
+		focus(id)
+		return
+	_aim = id
+	_near_to = near if id != "" else 1.0
+	_speed = 0
+
+## 给指引所指的建筑描金。
+func glow(id: String) -> void:
+	var on: bool = id != ""
+	if on:
+		mat.set_shader_parameter("halo", Vector4(SPOTS[id].x, SPOTS[id].y - 0.032, 0, 1))
+	elif mat.get_shader_parameter("halo") != null:
+		mat.set_shader_parameter("halo", Vector4.ZERO)
+
+## 建筑在屏上的大致范围，连同木牌。
+func extent(id: String) -> Rect2:
+	var at: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, tilt)
+	var s: Vector2 = main.bg.size * Vector2(0.24, 0.088)
+	return Rect2(at - Vector2(s.x / 2, s.y * 0.8), s).merge(plates[id].get_global_rect())
+
 ## 镜头移到某座建筑，指引与换页时使用。
 func focus(id: String) -> void:
 	_speed = 0
@@ -478,29 +576,41 @@ func step(delta: float) -> void:
 	if pan < 0:
 		focus(_guide() if _guide() != "" else "keep")
 		pan = clampf(_goal, 0, room)
+	zoom = lerpf(zoom, _near_to, minf(delta * 4, 1))
+	if absf(zoom - _near_to) < 0.002:
+		zoom = _near_to
+	var rise := 0.0
+	if _aim != "":
+		_goal = SPOTS[_aim].x * main.bg.size.x - main.size.x / 2
+		rise = (SPOTS[_aim].y - 0.03) * main.bg.size.y - main.size.y * 0.44
 	if not _drag:
 		_goal += _speed * delta
 		_speed = lerpf(_speed, 0, minf(delta * 5, 1))
 	_goal = clampf(_goal, 0, room)
-	pan = lerpf(pan, _goal, minf(delta * 14, 1))
+	pan = lerpf(pan, _goal, minf(delta * (14.0 if _near_to == 1.0 and zoom == 1.0 else 5.0), 1))
+	tilt = lerpf(tilt, clampf(rise, 0, maxf(main.bg.size.y - main.size.y, 0)), minf(delta * 5, 1))
+	tilt = minf(tilt, maxf(main.bg.size.y - main.size.y, 0))
+	pan = minf(pan, room)
 	life.size = main.bg.size
-	life.position = Vector2(-pan, 0) - global_position
+	life.position = Vector2(-pan, -tilt) - global_position
+	for id in _fumes:
+		_fumes[id].position = SPOTS[id] * main.bg.size - Vector2(pan, tilt) - global_position - Vector2(0, 60)
 	mat.set_shader_parameter("clock", Time.get_ticks_msec() / 1000.0)
 	for id in plates:
 		var b: Button = plates[id]
-		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
+		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, tilt) - global_position
 		if works.has(id):
 			b.queue_redraw()
 			b.get_node("left").text = UI.duration(maxf(float(works[id].end) - G.now(), 0))
 			dust[id].position = spot + Vector2(0, -34)
-		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
+		b.position = SPOTS[id] * main.bg.size - Vector2(pan, tilt) - global_position - b.size / 2
 		# 出画的木牌渐隐，不在屏边留半截字
 		var out: float = maxf(-b.position.x, b.position.x + b.size.x - size.x)
 		b.modulate.a = (0.3 if is_instance_valid(_ring) else 1.0 if b.get_meta("open", true) else 0.6) * (1.0 - clampf(out / 70.0, 0, 1))
 		if Lang.en and spot.x > 0 and spot.x < size.x:
 			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
 	if is_instance_valid(_ring):
-		var o: Vector2 = SPOTS[_ring.get_meta("id")] * main.bg.size - Vector2(pan, 0) - global_position
+		var o: Vector2 = SPOTS[_ring.get_meta("id")] * main.bg.size - Vector2(pan, tilt) - global_position
 		_ring.position = Vector2(clampf(o.x, 206, size.x - 206), o.y)
 	_float_bubbles(delta)
 
@@ -521,6 +631,8 @@ func refresh() -> void:
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		main.panels.haste.line(p, j, main.panels.haste.title_of(j) + "  ")
 		queue_box.add_child(p)
+	_mend()
+	working.merge(_mending)
 	works = working
 	for id in plates:
 		var on: bool = working.has(id)
@@ -543,15 +655,16 @@ func refresh() -> void:
 			b.badge.visible = hero != ""
 			if hero != "":
 				b.badge.texture = UI.portrait(hero, Vector2(50, 56), 0.55)
+	_smoulder()
 	for id in plates:
 		var c := G.get_cfg("buildings", id)
 		var lv := int(G.player.buildings[id])
 		var b: Button = plates[id]
 		var open: bool = G.keep() >= int(c.unlock)
 		b.set_meta("open", open)
-		b.get_node("level").text = str(lv) if open else ""
+		b.get_node("level").text = "!" if id in _scars and REBUILD.has(id) else str(lv) if open else ""
 		# 远未开放的不挂牌，免得满城都是「未开」
-		b.visible = open or G.keep() + 1 >= int(c.unlock)
+		b.visible = (open or G.keep() + 1 >= int(c.unlock)) if not ruined() else REBUILD.has(id) and G.player.quests.size() >= REBUILD[id]
 		var next: bool = open and lv < c.levels.size() and G.lacking(id).is_empty() and not working.has(id) and UI.affordable(c.levels[lv].cost)
 		var target: bool = _guide() == id and G.quest_value(G.quest()) < int(G.quest().target)
 		b.set_meta("next", next)

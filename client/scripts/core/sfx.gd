@@ -16,6 +16,8 @@ var _last := {}
 var _amb: AudioStreamPlayer
 var _voice: AudioStreamPlayer
 var _duck: AudioEffectAmplify
+var _ducking: Tween
+var _fade: Tween
 
 func _ready() -> void:
 	var f := ConfigFile.new()
@@ -114,10 +116,20 @@ func voice(id: String, db := 0.0) -> void:
 	var s := _stream(id)
 	if s == null or volume.voice <= 0.01:
 		return
+	if _fade != null:
+		_fade.kill()
 	_voice.stream = s
 	_voice.volume_db = db
 	_voice.play()
-	duck(minf(s.get_length(), 4.0))
+	duck(s.get_length())
+
+## 剧情跳过或指引收起时，话也停下。
+func hush() -> void:
+	if _voice.playing:
+		_fade = create_tween()
+		_fade.tween_property(_voice, "volume_db", -40.0, 0.15)
+		_fade.tween_callback(_voice.stop)
+		duck(0.0)
 
 ## 环境声：铺在配乐之下循环，空串为停。
 func ambience(id: String, db := -6.0) -> void:
@@ -137,7 +149,10 @@ func ambience(id: String, db := -6.0) -> void:
 
 ## 大招时压低配乐，给打击声让路。
 func duck(hold: float) -> void:
+	if _ducking != null:
+		_ducking.kill()
 	var t := create_tween()
+	_ducking = t
 	t.tween_property(_duck, "volume_db", -9.0, 0.08)
 	t.tween_interval(hold)
 	t.tween_property(_duck, "volume_db", 0.0, 0.7)

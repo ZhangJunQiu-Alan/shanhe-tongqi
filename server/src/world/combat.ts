@@ -2,7 +2,7 @@ import {tally as count} from '../alliance/trend.ts'
 import {allied,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,starved,warOf} from '../alliance/war.ts'
 import {type Army,type Ground,army,battle,casualties,terrain} from '../battle/battle.ts'
 import {note} from '../battle/lab.ts'
-import {bonus,effect,record} from '../city/economy.ts'
+import {bonus,effect,plunder,record} from '../city/economy.ts'
 import {byId,cfg,sum,values} from '../core/config.ts'
 import type {Context} from '../core/context.ts'
 import {type Point,displayX,distance,key} from '../core/hex.ts'
@@ -109,7 +109,7 @@ function watch(c:Context,p:Player,pt:Point){
   if(holder)posts(townPosts(w,k,holder))
   open.push(...city.waves.slice(state.broken).map(team=>({team})))
  }else if(site)open.push({team:cfg.map.guards[site.level-1].enemy})
- const loot=home&&o?Object.fromEntries(Object.entries(o.resources).map(([id,n])=>[id,Math.floor(n*cfg.war.home.loot/100)])):undefined
+ const loot=home&&o?plunder(o,w):undefined
  c.mail(p,'侦察报告','打开报告查看侦察结果。',{},'scout',scout(c,p,report,lines,open,o?.id,loot))
 }
 // 攻打主城、分城、营寨：击退驻军与城中诸队，再毁城防；城防归零方告失守

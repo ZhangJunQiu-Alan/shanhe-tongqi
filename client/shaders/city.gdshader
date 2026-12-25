@@ -13,6 +13,9 @@ uniform float night = 0.0;
 uniform float noon = 0.0;
 uniform float dawn = 0.0;
 uniform float clock = 0.0;
+uniform sampler2D ruin : filter_linear, hint_default_black; // 战后残城；mask.b 为旧时残损，mask.a 为此刻残损
+uniform vec4 halo = vec4(0.0); // 指引所指的建筑：中心、半幅宽，w 为强弱
+uniform vec2 halo_size = vec2(0.15, 0.065);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p) {
@@ -37,10 +40,17 @@ vec3 dressed(vec2 uv) {
 }
 
 void fragment() {
-	vec2 m = texture(mask, UV).rg;
+	vec4 m = texture(mask, UV);
 	float v = mix(m.r, m.g, t);
 	vec3 now = texture(mid, UV).rgb;
 	vec3 c = v < 0.5 ? mix(texture(low, UV).rgb, now, smoothstep(0.12, 0.38, v))   : mix(now, texture(high, UV).rgb, smoothstep(0.62, 0.88, v));
+	// 残损处修复：自碎处一片片翻新，接缝上金光一掠而过
+	float mend = 0.0;
+	if (m.b + m.a > 0.001) {
+		float s = smoothstep(0.0, 0.4, t * 1.5 - noise(UV * vec2(210.0, 310.0)) * 0.55 - noise(UV * vec2(12.0, 17.0)) * 0.55);
+		c = mix(c, texture(ruin, UV).rgb, smoothstep(0.3, 0.7, mix(m.b, m.a, s)));
+		mend = s * (1.0 - s) * 4.0 * smoothstep(0.2, 0.6, m.b - m.a);
+	}
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// 窗火：亮而极暖的小块；天边霞光与城外麦田不算
 	float lamp = smoothstep(0.58, 0.85, c.r) * smoothstep(0.4, 0.58, c.r - c.b) * smoothstep(0.1, 0.2, c.r - c.g) * smoothstep(0.075, 0.1, UV.y) * (1.0 - smoothstep(0.69, 0.72, UV.y));
@@ -51,5 +61,24 @@ void fragment() {
 	dark = mix(dark, c * vec3(1.35, 1.15, 0.85) * flick, lamp * 0.8);
 	c = mix(c, c * vec3(1.08, 0.98, 0.9) + vec3(0.02, 0.0, 0.0), dawn);
 	c = mix(c, dark, night * 0.55);
+	c += mend * vec3(0.5, 0.33, 0.12);
+	if (halo.w > 0.001) {
+		// 沿画中的檐脊描金：取明暗交界，不按哪张图写死轮廓
+		vec2 p = (UV - halo.xy) / halo_size;
+		float near = 1.0 - smoothstep(0.55, 1.0, length(p));
+		if (near > 0.0) {
+			vec2 e = vec2(1.6 / 1024.0, 1.6 / 1536.0);
+			vec3 w = vec3(0.3, 0.59, 0.11);
+			float gx = dot(texture(ruin, UV + vec2(e.x, 0)).rgb - texture(ruin, UV - vec2(e.x, 0)).rgb, w);
+			float gy = dot(texture(ruin, UV + vec2(0, e.y)).rgb - texture(ruin, UV - vec2(0, e.y)).rgb, w);
+			float lx = dot(texture(low, UV + vec2(e.x, 0)).rgb - texture(low, UV - vec2(e.x, 0)).rgb, w);
+			float ly = dot(texture(low, UV + vec2(0, e.y)).rgb - texture(low, UV - vec2(0, e.y)).rgb, w);
+			float edge = m.a > 0.5 ? length(vec2(gx, gy)) : length(vec2(lx, ly));
+			float pulse = 0.65 + 0.35 * sin(clock * 3.6);
+			float run = pow(0.5 + 0.5 * sin(clock * 2.4 - (UV.x * 26.0 + UV.y * 18.0)), 6.0);
+			c = mix(c, c * vec3(1.22, 1.12, 0.92), near * halo.w);
+			c += vec3(1.0, 0.7, 0.28) * smoothstep(0.1, 0.36, edge) * near * halo.w * (0.5 * pulse + 0.7 * run);
+		}
+	}
 	COLOR = vec4(c, 1.0);
 }

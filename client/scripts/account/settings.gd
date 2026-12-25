@@ -104,7 +104,10 @@ func more() -> void:
 			Sfx.buzz(25)), UI.toggle(func(): return "指引与剧情：开" if Sfx.guide else "指引与剧情：关", func():
 			Sfx.guide = not Sfx.guide
 			Sfx.save())])
-		b.add_child(UI.label("武将语音由人工智能合成，声线均为虚构。", 26, UI.DIM, true))
+		b.add_child(UI.button("重看序章", func():
+			UI.close_all()
+			main.prologue()))
+		b.add_child(UI.label("语音由人工智能合成，声线均为虚构。", 26, UI.DIM, true))
 		b.add_child(UI.toggle(func(): return "协助改进（上报错误）：开" if Watch.on else "协助改进（上报错误）：关", func(): Watch.use(not Watch.on)))
 		b.add_child(UI.label("仅在出错或闪退时上报版本、机型、系统、内存、当前界面与错误信息，不含昵称、聊天与账号。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))

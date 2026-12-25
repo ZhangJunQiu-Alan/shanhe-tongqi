@@ -103,7 +103,7 @@ func title(text: String, size := 44, color := TEXT) -> Label:
 	return l
 
 ## 按钮文字对应的引导标记，见 guide.gd。
-const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研究": "tech", "锻造": "forge", "今日免费": "draw", "招募一次": "draw", "确认收下": "reveal", "升级": "level", "采集": "gather", "攻击": "attack", "侦察": "scout", "返回": "back", "知道了": "ok", "关闭": "close", "一键选择": "fill", "使用": "use", "立即入盟": "enlist"}
+const GUIDE := {"升至": "upgrade", "修复": "repair", "收下物资": "claim", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研究": "tech", "锻造": "forge", "今日免费": "draw", "招募一次": "draw", "确认收下": "reveal", "升级": "level", "采集": "gather", "攻击": "attack", "侦察": "scout", "返回": "back", "知道了": "ok", "关闭": "close", "一键选择": "fill", "使用": "use", "立即入盟": "enlist"}
 
 func button(text: String, action: Callable, primary := false, enabled := true) -> Button:
 	var b := Button.new()

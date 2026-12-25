@@ -11,7 +11,7 @@ const STATION_BONUS := {"train": "全城训练速度 +%d%%", "build": "全城建
 func _view(id: String) -> TextureRect:
 	var t := AtlasTexture.new()
 	var look: int = preload("res://scripts/city/city.gd").look(int(G.player.buildings[id]))
-	t.atlas = UI.tex("res://art/scenes/%s.jpg" % ["city2_low", "city2", "city2_high"][look])
+	t.atlas = UI.tex("res://art/opening/city_ruin.jpg" if id in G.player.get("ruined", []) else "res://art/scenes/%s.jpg" % ["city2_low", "city2", "city2_high"][look])
 	var full := t.atlas.get_size()
 	var s := Vector2(290, 290)
 	var at: Vector2 = preload("res://scripts/city/city.gd").SPOTS[id] * full - Vector2(s.x / 2, s.y * 0.62)
@@ -25,6 +25,11 @@ func building(id: String) -> void:
 	if G.keep() < int(c.unlock):
 		UI.toast("%s需主城 %d 级" % [c.name, int(c.unlock)])
 		return
+	if id in G.player.get("ruined", []) and id != "store":
+		_wreck(id, c)
+		return
+	if id == "store" and G.quest().get("metric", "") == "lookStore":
+		G.req("quest.look", {"id": "store"}, true)
 	UI.modal(c.name, func(b):
 		var lv := int(G.player.buildings[id])
 		var station := G.find(G.cfg.rules.get("station", {}).get("buildings", []), id)
@@ -44,6 +49,8 @@ func building(id: String) -> void:
 			_station_line(b, station, city)
 		if id in G.cfg.rules.station.camps and not city.is_empty():
 			_post_line(b, id, city)
+		if id == "store":
+			_stock(b)
 		if id == "wall" and city.has("wallMax"):
 			b.add_child(UI.label("城防上限 %s" % UI.num(city.wallMax), 32, UI.BRONZE))
 		if id == "forge" and int(bonuses.get("forge", 0)) > 0:
@@ -94,6 +101,39 @@ func building(id: String) -> void:
 			b.add_child(UI.button("进入%s" % c.name, func():
 				UI.close_all()
 				open[id].call())), 0.6)
+
+## 战后残损的建筑：只有一件事可做，便是修复。
+func _wreck(id: String, c: Dictionary) -> void:
+	UI.modal(c.name, func(b):
+		var h := UI.row(b)
+		h.add_child(_view(id))
+		var v := UI.col(h)
+		v.add_child(UI.label("%d 级" % int(G.player.buildings[id]), 40, UI.BRONZE))
+		v.add_child(UI.label("状态：受损", 32, Color("e08a72")))
+		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
+		var station := G.find(G.cfg.rules.station.buildings, id)
+		var gain := "修复后可以升级，并恢复全城运转。"
+		if not station.is_empty():
+			gain = "修复后每小时生产%s %s" % [Lang.say(UI.nm(station.resource)), UI.num(c.levels[int(G.player.buildings[id]) - 1].effect[station.resource])]
+		b.add_child(UI.label(gain, 32, UI.TEXT, true))
+		b.add_child(UI.label("军民合力抢修，不消耗物资。", 28, UI.DIM, true))
+		b.add_child(UI.button("修复", func():
+			if await G.req("city.repair", {"building": id}) != null:
+				UI.close_all(), true)), 0.6)
+
+## 仓库存量：各项占上限几成，其中多少受保护。
+func _stock(b: Node) -> void:
+	var cap := int(G.player.get("caps", {}).get("store", G.effect("store").capacity))
+	var safe := int(cap * float(G.cfg.war.home.shelter) / 100)
+	b.add_child(UI.label("当前储量", 28, UI.BRONZE))
+	for k in ["food", "wood", "stone", "iron", "coin"]:
+		var r := UI.row(b, 14)
+		r.add_child(UI.icon(k, 52))
+		var v := UI.col(r, 2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UI.label("%s  %s / %s" % [Lang.say(UI.nm(k)), UI.num(G.have(k)), UI.num(cap)], 30))
+		v.add_child(UI.bar(mini(G.have(k), cap), cap, 16))
+	b.add_child(UI.label("每种物资有 %s 受仓库保护，不会被掠夺" % UI.num(safe), 28, UI.GREEN.lightened(0.2), true))
 
 ## 前置条件逐条列出：达标打勾，未达标可直接前往。
 func _needs(b: Node, id: String, lv: int) -> void:

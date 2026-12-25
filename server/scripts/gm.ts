@@ -25,7 +25,7 @@ function table(head:string[],rows:(string|number)[][]){
 }
 const when=(t:number)=>new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ')
 const share=(n:number,of:number)=>of?Math.round(n/of*100)+'%':'-'
-const STEPS:Record<string,string>={collect:'收取物资',draw:'首次招募',team:'编成队伍',stage:'首次过关',chapter2:'完成第一章',enter:'迁入大地图',camp:'首次击败野怪',gather:'首次采集',chapter3:'完成第二章',chapter4:'完成第三章',join:'加入同盟',chapter5:'完成第四章',rally:'参与集结',chapter8:'完成第七章'}
+const STEPS:Record<string,string>={fixKeep:'修复主城',collect:'收取物资',chapter2:'完成第一章',draw:'首次招募',team:'编成队伍',stage:'首次过关',chapter3:'完成第二章',enter:'迁入大地图',camp:'首次击败野怪',gather:'首次采集',chapter4:'完成第三章',chapter5:'完成第四章',join:'加入同盟',chapter6:'完成第五章',rally:'参与集结',chapter9:'完成第八章'}
 function daily(days:number,now:number,since:number){
  console.log(`逐日（北京时间，自 ${dayKey(since)} 起计）`)
  table(['日期','新增','活跃','次日留存','七日留存','人均在线','战斗','招募'],Array.from({length:days},(_,i)=>now-i*DAY).filter(t=>dayKey(t)>=dayKey(since)).map(t=>{

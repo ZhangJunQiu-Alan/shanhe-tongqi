@@ -4,6 +4,14 @@ import {earn,need,pay,record} from '../city/economy.ts'
 
 export function claim(p:Player,w:Realm,type:string,d:Data){
  let rewards:Amounts
+ // 首章里「看过」一处即算办到，由客户端在玩家点开时报来
+ if(type==='quest.look'){
+  const metric=({stock:'lookStock',store:'lookStore'} as Record<string,string>)[String(d.id)]
+  check(metric&&cfg.quests[p.quests.length]?.metric===metric,'当前没有这项任务')
+  p.stats[metric]=1
+  if(metric==='lookStore')p.ruined=p.ruined.filter(x=>x!=='store')
+  return {player:p}
+ }
  if(type==='quest.claim'){
   const q=cfg.quests[p.quests.length]
   check(q&&q.id===(d.questId??d.id),'请依次领取主线奖励')

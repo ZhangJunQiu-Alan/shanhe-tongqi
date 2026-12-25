@@ -1,24 +1,7 @@
 extends Control
-## 情境引导：荀彧随任务出言，聚光落在下一步该点的控件上。只提示、不拦操作。
+## 情境引导：荀彧随任务出言，聚光落在下一步该点的控件上。平时只提示；首章「重建城池」由 opening/rebuild.gd 逐步带路，只放行该点的那一处。
+## 台词与录音在 opening/lines.gd。
 
-# 任务 → 荀彧的话。未写在此的任务只有箭头，没有言语。
-const LINES := {
-	"q1-1": "主公，仓库快空了。先把城里的物资收进来。",
-	"q1-2": "我们缺人手。去招贤馆招募一位武将。",
-	"q1-3": "三名武将可以编成一队，配合起来更强。",
-	"q1-4": "渡口有流寇，派队伍去打一仗。",
-	"q1-5": "渡口安全了。把主城升到 2 级，就能出城。",
-	"q2-1": "城门开了，出城看看。",
-	"q2-2": "附近有野怪出没。派一队过去，打赢有奖励。",
-	"q2-3": "刚拿到的阅历可以给武将升级。",
-	"q3-1": "城外有农田和林场，派队伍去采集，运回来就是我们的。",
-	"q3-2": "渡口还有几关没打。出战前留意兵种克制。",
-	"q4-1": "加入一个同盟，盟友可以互相帮忙。",
-	"q4-3": "步兵营可以训练士兵了，伤亡也从这里补。",
-	"q4-4": "太史院可以开始研究了，选择一项科技。",
-	"q5-1": "打之前先派人侦察，看看对方有多少兵。",
-	"q5-3": "去铁匠铺打造一件装备。",
-	"q6-1": "周围的玩家越来越多，先把城墙修好。"}
 # 前几章处处有箭头；此后玩家自会行路，只留任务条
 const UNTIL := 6
 const PATHS := {
@@ -30,7 +13,13 @@ const PATHS := {
 	"train": ["train", "quest"], "research": ["tech", "quest"], "forgeCount": ["forge", "quest"],
 	"scout": ["march", "scout", "seek", "find", "quest"], "gather": ["march", "gather", "seek", "quest"], "camp": ["march", "attack", "seek", "quest"]}
 var main
-var shade: ColorRect
+var shade: Shade
+var rebuild := preload("res://scripts/opening/rebuild.gd").new()
+var led := false ## 首章带路中，别处点不动
+var hand: TextureRect
+var leave: Button
+var tail: Label
+var _typing: Tween
 var talk: PanelContainer
 var line: Label
 var target: Control
@@ -46,8 +35,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	z_index = 75
-	shade = ColorRect.new()
+	rebuild.main = main
+	shade = Shade.new()
+	shade.guide = self
 	UI.cover(shade)
+	shade.mouse_filter = MOUSE_FILTER_STOP # 不带路时 _has_point 一概放行
 	shade.show_behind_parent = true
 	shade.material = UI.shader("spot")
 	shade.material.set_shader_parameter("dark", 0.0)
@@ -63,36 +55,86 @@ func _ready() -> void:
 	r.add_child(UI.hero_card("h11", Vector2(190, 268)))
 	var v := UI.col(r, 10)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_child(UI.title("荀彧 · 军师", 34, Color("8a3b22")))
 	line = UI.label("", 34, Color("2e2118"), true)
+	line.custom_minimum_size.y = 150
 	v.add_child(line)
-	v.add_child(UI.label("轻触任意处继续", 24, Color("8a7352")))
+	tail = UI.label("轻触任意处继续", 24, Color("8a7352"))
+	v.add_child(tail)
+	hand = UI.image(UI.tex("res://art/opening/hand.png"), TextureRect.STRETCH_KEEP_ASPECT)
+	hand.size = Vector2(170, 170)
+	hand.visible = false
+	add_child(hand)
+	leave = UI.button("跳过指引", func():
+		rebuild.free = true
+		_hush())
+	leave.custom_minimum_size = Vector2(170, 68)
+	leave.add_theme_font_size_override("font_size", 28)
+	leave.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	leave.offset_left = -190
+	leave.offset_right = -20
+	leave.offset_top = main.safe_top() + 78
+	leave.offset_bottom = leave.offset_top + 68
+	leave.visible = false
+	add_child(leave)
+
+## 压暗的一层。带路时连点按一并拦下，只在该点的那一处留出空来。
+class Shade extends ColorRect:
+	var guide
+	func _has_point(p: Vector2) -> bool:
+		return guide.led and not guide.gap().has_point(p)
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			guide.stray(e.position)
+			accept_event()
+
+func gap() -> Rect2:
+	return target.get_global_rect() if is_instance_valid(target) else Rect2()
+
+## 点在描金的建筑上也算点中它的木牌；点在别处则把落点再亮一亮。
+func stray(at: Vector2) -> void:
+	if target is Button and _rect.has_point(at) and _rect.size.x > target.size.x + 40:
+		target.button_down.emit()
+		target.button_up.emit()
+		target.pressed.emit()
+	elif is_instance_valid(target):
+		_nudge = 1.0
+		Sfx.play("deny", 0.04, -10.0)
 
 func _input(e: InputEvent) -> void:
-	if speaking and _wait > 0.5 and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
+	if speaking and not led and _wait > 0.5 and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		_hush()
 
 func _hush() -> void:
 	speaking = false
+	Sfx.hush()
 	var t := create_tween().set_parallel()
 	t.tween_property(talk, "modulate:a", 0.0, 0.18)
-	t.tween_property(shade.material, "shader_parameter/dark", 0.0, 0.25)
+	if not led:
+		t.tween_property(shade.material, "shader_parameter/dark", 0.0, 0.25)
 	t.chain().tween_callback(func(): talk.visible = speaking)
 
 func _speak(id: String) -> void:
 	said = id
 	speaking = true
 	_wait = 0.0
-	line.text = LINES[id]
+	line.text = Lines.text(id)
+	tail.text = "请点击高亮处" if led else "轻触任意处继续"
+	var long := Lines.say(id)
 	line.visible_ratio = 0
 	talk.visible = true
 	talk.modulate.a = 0
 	var low := _rect.get_center().y > size.y * 0.5
-	talk.anchor_top = 0.2 if low else 0.62
+	talk.anchor_top = (0.085 if led and UI.has_modal() else 0.13 if led else 0.2) if low else 0.76 if led and UI.has_modal() else 0.62
 	talk.anchor_bottom = talk.anchor_top
 	Sfx.play("page")
+	if _typing != null:
+		_typing.kill()
 	var t := create_tween().set_parallel()
+	_typing = t
 	t.tween_property(talk, "modulate:a", 1.0, 0.25)
-	t.tween_property(line, "visible_ratio", 1.0, LINES[id].length() * 0.035)
+	t.tween_property(line, "visible_ratio", 1.0, minf(long * 0.9, 6.0))
 	t.tween_property(shade.material, "shader_parameter/dark", 0.62, 0.3)
 
 ## 当前最上层；只有它里面的控件才点得到。
@@ -152,8 +194,66 @@ func _find() -> Control:
 				return n
 	return null
 
+## 首章带路：压暗全场，只亮一处；修建时一概不许点，免得错过动画。
+func _lead(delta: float) -> bool:
+	var s: Dictionary = rebuild.step(delta)
+	var before := led
+	led = not s.is_empty()
+	leave.visible = led
+	if before and not led:
+		create_tween().tween_property(shade.material, "shader_parameter/dark", 0.0, 0.3) # 放手时把灯亮回来
+	if not led:
+		return false
+	if get_index() != main.get_child_count() - 1:
+		main.move_child(self, -1) # 后开的弹窗也要在其下
+	var was = target if is_instance_valid(target) else null
+	target = s.get("target")
+	var goal := Rect2()
+	if target != null:
+		goal = s.get("rect", target.get_global_rect().grow(10))
+		_rect = goal if was == null or _rect.size == Vector2.ZERO else Rect2(_rect.position.lerp(goal.position, minf(delta * 14, 1)), _rect.size.lerp(goal.size, minf(delta * 14, 1)))
+	var dark: float = shade.material.get_shader_parameter("dark")
+	shade.material.set_shader_parameter("dark", move_toward(dark, 0.6 if target != null and not s.has("bare") else 0.0, delta * 2.4))
+	shade.material.set_shader_parameter("hole", Vector4(_rect.position.x, _rect.position.y, _rect.size.x, _rect.size.y))
+	shade.material.set_shader_parameter("screen", size)
+	shade.visible = true
+	var say: String = s.get("say", "")
+	if speaking and say != said:
+		_hush()
+	if say != "" and say != said:
+		_calm += delta
+		if _calm > 0.45:
+			_calm = 0.0
+			_speak(say)
+	_plain = s.has("rect")
+	_point()
+	queue_redraw()
+	return true
+
+var _plain := false ## 描金已画在建筑上，不再画框
+var _nudge := 0.0
+
+## 手指一起一落，点在目标上。
+func _point() -> void:
+	hand.visible = target != null
+	if target == null:
+		return
+	var r := target.get_global_rect()
+	var tip := r.get_center() + Vector2(minf(r.size.x * 0.12, 40), minf(r.size.y * 0.14, 20))
+	var right := tip.x > size.x - 190
+	var t := fposmod(Time.get_ticks_msec() / 1000.0, 1.15)
+	var lift := 1.0 - (smoothstep(0.35, 0.55, t) - smoothstep(0.72, 1.0, t))
+	hand.flip_h = right
+	hand.pivot_offset = Vector2(165 if right else 5, 5)
+	hand.scale = Vector2.ONE * (0.94 + lift * 0.1 + _nudge * 0.25)
+	hand.position = tip - hand.pivot_offset + Vector2(-1 if right else 1, 1) * lift * 26
+
 func _process(delta: float) -> void:
 	_wait += delta
+	_nudge = maxf(_nudge - delta * 3, 0)
+	if _lead(delta):
+		return
+	hand.visible = false
 	var was = target if is_instance_valid(target) else null
 	# 每秒找十次足矣；目标一旦收起或失效便立刻重找
 	_look -= delta
@@ -177,7 +277,7 @@ func _process(delta: float) -> void:
 	var q := G.quest()
 	# 等奖励飞完、弹窗收起再开口
 	# 事已办成便不必再嘱咐
-	if G.quest_value(q) >= int(q.target) or not LINES.has(q.id):
+	if G.quest_value(q) >= int(q.target) or not Lines.LIST.has(q.id):
 		said = q.id
 	_calm = _calm + delta if said != q.id and _layer() == null and not UI.has_modal() else 0.0
 	if _calm > 1.7:
@@ -186,8 +286,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if target == null:
+	if not is_instance_valid(target):
 		return
+	if led:
+		# 指尖落下时漾开一圈
+		var beat := fposmod(Time.get_ticks_msec() / 1000.0 - 0.52, 1.15)
+		var at := target.get_global_rect().get_center()
+		if beat < 0.6:
+			draw_arc(at, 20 + beat * 130, 0, TAU, 48, Color(1.0, 0.86, 0.5, 0.9 * (1 - beat / 0.6)), 8 * (1 - beat / 0.6) + 1, true)
+		if _plain:
+			return
 	var t := Time.get_ticks_msec() / 1000.0
 	var r := _rect.grow(6 + sin(t * 4.5) * 6)
 	var c := Color("f0c878")
@@ -198,6 +306,8 @@ func _draw() -> void:
 		var dy := Vector2(0, l if i < 2 else -l)
 		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), Color(0.06, 0.04, 0.03, 0.8), 13)
 		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), c, 7)
+	if led:
+		return
 	# 落点处一圈圈漾开，远远便看得见
 	for k in 2:
 		var w := fposmod(t * 0.8 + k * 0.5, 1.0)

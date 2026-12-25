@@ -69,7 +69,7 @@ func refresh(ask := false) -> void:
 	if s.token == "" or G.player.is_empty():
 		return
 	# 玩出些眉目后才请求通知权限，不在开场打扰
-	if not _asked and (ask or G.player.quests.size() >= 8):
+	if not _asked and (ask or G.player.quests.size() >= 14):
 		_asked = true
 		OS.request_permission("android.permission.POST_NOTIFICATIONS")
 	_java.arm(_activity(), s.base, s.token, "en" if Lang.en else "zh", Lang.say("山河同契"), str(int(G.now())), JSON.stringify(notices()))

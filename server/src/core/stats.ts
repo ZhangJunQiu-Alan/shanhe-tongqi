@@ -6,7 +6,7 @@ import type {Player} from './model.ts'
 export type Day={fresh:number,active:number,back1:number,back7:number,online:number,battles:number,draws:number,steps:Amounts}
 export const KEEP=400
 // 关键步骤，取终身计数首次由无到有；chapterN 为首个赛季里走到第 N 章
-export const steps=['collect','draw','team','stage','chapter2','enter','camp','gather','chapter3','chapter4','join','chapter5','rally','chapter8']
+export const steps=['fixKeep','collect','chapter2','draw','team','stage','chapter3','enter','camp','gather','chapter4','chapter5','join','chapter6','rally','chapter9']
 const index=(t:number)=>Math.floor((t+8*3600000)/DAY) // 以北京时间分日
 export const dayKey=(t:number)=>new Date(index(t)*DAY).toISOString().slice(0,10)
 export const chapter=(p:Player,quests:{id:string,chapter:number}[])=>quests[p.quests.length]?.chapter??0

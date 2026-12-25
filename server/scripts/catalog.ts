@@ -21,7 +21,7 @@ const words=(s:string)=>s.split(' ')
 const names=(s:string)=>s.split('|').map(pair)
 const ids=words('keep farm forest quarry mine store houses barracks drill hall academy forge clinic wall embassy stable range workshop levy')
 const resources=words('food wood stone iron coin')
-const titles=names("主城=Keep|农田=Farm|林场=Lumber Camp|石矿=Quarry|铁矿=Iron|仓库=Storehouse|民居=Houses|步兵营=Infantry Camp|校场=Drill Ground|招贤馆=Hall of Worthies|太史院=Academy|铁匠铺=Smithy|伤兵营=Infirmary|城墙=City Wall|鸿胪寺=Embassy|骑兵营=Cavalry Camp|弓兵营=Archer Camp|战车工坊=Siege Workshop|征兵处=Levy Office")
+const titles=names("主城=Keep|农田=Farm|伐木场=Lumber Camp|石矿=Quarry|铁矿=Iron|仓库=Storehouse|民居=Houses|步兵营=Infantry Camp|校场=Drill Ground|招贤馆=Hall of Worthies|太史院=Academy|铁匠铺=Smithy|伤兵营=Infirmary|城墙=City Wall|鸿胪寺=Embassy|骑兵营=Cavalry Camp|弓兵营=Archer Camp|战车工坊=Siege Workshop|征兵处=Levy Office")
 const effect=(id:string,n:number)=>{
   const output:Record<string,number>={}
   const resource=resources[[1,2,3,4,6].indexOf(ids.indexOf(id))]
@@ -166,12 +166,19 @@ const campaign=range(96,i=>{
 }).map(s=>({...s,rewards:Object.fromEntries(Object.entries(s.rewards).filter(([,n])=>n))}))
 const story=chapters.map(c=>({id:c.id,name:c.name,intro:c.intro,stages:c.stages.map(s=>({before:s.before,after:s.after}))}))
 
-const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破。幕僚清点完仓廪，只等你一句话：先把灯火点起来。=The fighting has stopped and the old city is in ruins. Your staff have counted what is left in the stores and are waiting for one word from you: light the lamps.
-收取城中物资=Collect goods in the city|collect|1|city
+const questLines=`重建城池=Rebuild the City|敌军已退，城池残破。先恢复生产，再扩建主城，为收复渡口做准备。=The enemy has pulled back and the city is in ruins. Restore production, then expand the Keep, and prepare to retake the ferry.
+修复主城=Repair the Keep|fixKeep|1|city
+恢复农田生产=Restore the Farm|farmIn|1|city
+恢复伐木生产=Restore the Lumber Camp|forestIn|1|city
+查看城池资源=Check your resources|lookStock|1|city
+检查仓库储备=Inspect the Storehouse|lookStore|1|city
+将主城升至二级=Raise the Keep to level 2|keep|2|city
+领取重建奖励=Claim the rebuilding reward|keep|2|city
+# 初次出征=First Campaign|城池已经重建。招募武将，编成队伍，去渡口打第一仗。=The city stands again. Recruit a hero, form a team and fight your first battle at the ferry.
 在招贤馆招募一次=Recruit once in the Hall of Worthies|draw|1|recruit
 编成第一支队伍=Form your first team|team|1|team
 通过渡口第一关=Clear the first ferry stage|stage|1|campaign
-改建主城至二级=Raise the Keep to level 2|keep|2|city
+通过渡口第二关=Clear the second ferry stage|stage|2|campaign
 # 出城=Into the World|进入地图，派队伍击败一只野怪。=Enter the map and send a team to defeat a monster.
 进入大地图=Enter the world map|enter|1|map
 击败一只野怪=Defeat one monster|camp|1|map
@@ -181,7 +188,7 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 # 采集物资=Gather resources|派队伍采集物资，回城后入库。=Send a team to gather supplies and bring them home.
 完成一次采集=Complete one gathering trip|gather|1|map
 通过渡口第三关=Clear the third ferry stage|stage|3|campaign
-扩建林场至三级=Expand the Lumber Camp to level 3|forest|3|city
+扩建伐木场至三级=Expand the Lumber Camp to level 3|forest|3|city
 修筑三级城墙=Build the City Wall to level 3|wall|3|city
 将主城升至四级=Raise the Keep to level 4|keep|4|city
 # 加入同盟=Join an Alliance|加入同盟后可以和盟友互助、集结攻城。=Join an alliance to help allies and rally against cities.
@@ -277,10 +284,13 @@ const bounty=(metric:string,amount:number,c:number):Record<string,number>=>{
   if(/research|train|corps/.test(metric))return {coin:900+c*500,...haste}
   return {...goods,coin:220+c*100,tokens:1}
 }
+const rebuild:Record<string,number>[]=[{xp:100},{food:200},{wood:200},{coin:200},{stone:200,iron:200},{xp:200},{wood:3600,food:3600,stone:3600,iron:3600,coin:2600,tokens:2,speedups:2}]
 const quests=questLines.flatMap(([,...tasks],c)=>tasks.map((task,i)=>{
-  const [name,metric,target,goto]=task.split('|'),amount=400+(c+1)**2*135
-  return {id:`q${c+1}-${i+1}`,chapter:c+1,chapterName:questChapters[c].name,name:pair(name),metric,target:Number(target),goto,
-    rewards:{...bounty(metric,amount,c),...(i===tasks.length-1?{tokens:c>5?2:1}:{})}}
+  // 编号沿用旧存档：重建一章为 q0，其后各章仍从 q1 数起；旧 q1-1 已并入重建
+  const [name,metric,target,goto]=task.split('|'),old=Math.max(1,c),amount=400+old**2*135
+  if(!c)return {id:`q0-${i+1}`,chapter:1,chapterName:questChapters[0].name,name:pair(name),metric,target:Number(target),goto,rewards:rebuild[i]}
+  return {id:`q${c}-${i+(c===1?2:1)}`,chapter:c+1,chapterName:questChapters[c].name,name:pair(name),metric,target:Number(target),goto,
+    rewards:{...bounty(metric,amount,c-1),...(i===tasks.length-1?{tokens:c>6?2:1}:{})}}
 }))
 const daily={
   online,tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|采集物资=Gather resources|击败野怪=Defeat a monster|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
@@ -331,7 +341,7 @@ const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.f
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,camps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,pools:recruitPools,map,season,war,items,grounds,logistics,mall,skins,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels:{...labels,coupon:'点券'} as Record<string,string>,
-  rules:{starters,affinity,engineers:engineers.map(named),training:{batch:200,tierHeal:.25,elite:7},gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+  rules:{starters,affinity,engineers:engineers.map(named),training:{batch:200,tierHeal:.25,elite:7},gate:{map:2,quest:2,alliance:4},ruin:{stock:{food:300,wood:300,stone:600,iron:400,coin:800},harvest:600},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     station:{buildings:[{id:'farm',resource:'food',stat:'train'},{id:'forest',resource:'wood',stat:'build'},{id:'quarry',resource:'stone',stat:'wall'},{id:'mine',resource:'iron',stat:'forge'},{id:'houses',resource:'coin',stat:'clinic'}],camps:camps.map(c=>c.id),camp:{match:8,batch:.5},
       output:{base:5,max:40,qualityStep:3,levelsPerPoint:4,starStep:2},city:{base:2,max:10},
       civic:{names:{food:'务农',wood:'伐木',stone:'采石',iron:'采矿',coin:'理财',all:'治政'},single:[15,18,20,23,25],all:[8,9,10,12,13],starStep:1},

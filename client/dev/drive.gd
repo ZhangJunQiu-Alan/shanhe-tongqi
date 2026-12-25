@@ -109,7 +109,7 @@ func _ready() -> void:
 		if c.get("skipping") != null:
 			c.finish = Callable()
 			c.queue_free()
-	await G.req("dev.skipChapter", {"chapter": 6})
+	await G.req("dev.skipChapter", {"chapter": 7})
 	await wait(0.4)
 	UI.close_all()
 	await main.go("campaign")

@@ -47,6 +47,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | team.save | teamId, heroIds[3], formation, arms?[3]（兵种，每队至多一种战车；省略则沿用或带本职）, troops?[3]（省略则自动补满，高级优先） | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
 | tech.research | techId | player |
+| city.repair | building（keep/farm/forest，限第一章残损时） | player |
+| quest.look | id: stock/store（看过资源栏、仓库） | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
 | map.enter | - | spawn:{q,r}, player |
 | map.view | q, r, radius(0–18) | tiles[]（仅主城、工事、城寨所在格）, nodes[], camps[], cities[], builds[], holds[], marches[]（视野内及自己的行军） |
@@ -133,3 +135,5 @@ type 取 normal / tactic / open / follow / riposte / combo / burn / poison / ble
 坐标请求和响应使用轴向六边形 `q,r`。显示 `x=q+floor(r/2), y=r`，静态 `map.tiles` 按 `y*150+x` 索引，各格含 `terrain,region,level,cityId`。
 
 道具：`shared/items.json`，每项 {id, name, desc, kind, icon, batch?, hours?, percent?, value?, resource?}；规则数值在 `war.truce / relocate / hurry / buffCap / parting`。角色字段 bag（道具与份数）、buffs（yield/drill/veil 的截止时刻）、shield（免战牌 {from,until}，无则 null；protectedUntil 恒为庇护的总截止时刻，新手保护与免战牌共用）、truceAt（此前不得再挂牌）。奖励里的道具 id 与物资混写，入账时自归行囊。march.hurry 为本段已急行次数。
+
+`player.ruined`：尚未修复的建筑，新角色为 `[keep, farm, forest, store, city]`，主城升到 2 级后清空；残损建筑不产出、不能升级。

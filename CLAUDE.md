@@ -21,6 +21,7 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 | 战役、远征、沙盘、剧情 | `campaign/` | `battle/campaign.ts` `lab.ts` | `story.ts` `lore.ts` | progression |
 | 同盟、天下大势 | `alliance/` | `alliance/` | `extras.ts` | social, siege |
 | 聊天、名片、邮件、战报 | `social/` | `social/` | | social |
+| 序章、新手引导（台词与配音 `opening/lines.gd`，第一章带路 `rebuild.gd`） | `opening/` `ui/guide.gd` | `city/economy.ts` 的 `city.repair` | `catalog.ts` 主线；画 `art/paint_opening.py`，音 `art/voice.py` | progression |
 | 日常、签到、在线礼、活动 | `daily/` | `daily/` | `fest.ts` | fest |
 | 行囊、商城、外观 | `shop/` | `shop/` | `items.ts` `mall.ts` | items, mall |
 | 弹窗、页签、通用控件、顶底栏 | `ui/` | | | |
@@ -44,6 +45,7 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 ```bash
 cd server && npm run typecheck && npm test
 cd client && godot --headless res://dev/parse.tscn      # 逐个编译脚本，应得 PARSE OK
+# 序章与第一章走一遍（服务器须 DEV=1）：--auto --opening --drive=<输出目录> [--from=city|--only=pro|--skip] [--lang=en]
 # 版面巡检与截图：先起开发服，再跑（--part=0/1/2 可并行）
 godot --path client -- --auto --drive=<输出目录> --still --part=0 --host=127.0.0.1:8787
 ```

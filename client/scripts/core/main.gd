@@ -119,10 +119,10 @@ func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if current == "city" and screen != null and screen.has_method("step"):
 		var h := maxf(size.y, size.x * 1.5)
-		bg.size = Vector2(h / 1.5, h)
+		bg.size = Vector2(h / 1.5, h) * screen.zoom
 		bg.scale = Vector2.ONE
 		screen.step(delta)
-		bg.position = Vector2(-screen.pan, 0)
+		bg.position = Vector2(-screen.pan, -screen.tilt)
 		return
 	bg.pivot_offset = size / 2
 	bg.scale = Vector2.ONE * (1.05 + sin(t * 0.11) * 0.018)
@@ -164,7 +164,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site", "opening"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -201,6 +201,15 @@ func _build() -> void:
 	guide.main = self
 	add_child(guide)
 	_refresh()
+	var args := OS.get_cmdline_user_args()
+	if "keep" in G.player.get("ruined", []) and ("--auto" not in args or "--opening" in args):
+		prologue()
+
+## 序章：敌军夜袭，新主公接印。设置里也可重看。
+func prologue() -> void:
+	if is_instance_valid(_over):
+		return
+	add_child(preload("res://scripts/opening/prologue.gd").new())
 
 ## 进城坐定后，趁空闲把常去各页的图备好。
 func _warm() -> void:
@@ -232,10 +241,10 @@ func rebuild() -> void:
 
 func go(tab: String) -> void:
 	if tab == "world" and not G.map_open():
-		UI.toast("主城升至 2 级并完成首章指引后，可出城经略天下")
+		UI.toast("完成前两章任务后开放大地图")
 		return
-	if tab == "recruit" and G.quest().get("id", "") == "q1-1":
-		UI.toast("先跟随指引，收取城中物资")
+	if tab in ["recruit", "campaign"] and int(G.quest().get("chapter", 9)) == 1:
+		UI.toast("请先完成第一章「重建城池」")
 		return
 	UI.close_all()
 	if current == tab:
@@ -329,8 +338,9 @@ func _chapter() -> void:
 	if q.is_empty() or int(q.chapter) == seen_chapter:
 		return
 	seen_chapter = int(q.chapter)
-	if q.id.ends_with("-1") and G.quest_value(q) < int(q.target) and not UI.has_modal():
-		get_tree().create_timer(0.1 if seen_chapter == 1 else 1.7).timeout.connect(func():
+	# 首章由序章开场，不再弹卷轴
+	if seen_chapter > 1 and q.id == G.cfg.quests.filter(func(x): return int(x.chapter) == seen_chapter)[0].id and G.quest_value(q) < int(q.target) and not UI.has_modal():
+		get_tree().create_timer(1.7).timeout.connect(func():
 			if G.quest().get("id", "") == q.id and not UI.has_modal():
 				panels.chapter(q))
 
@@ -353,10 +363,19 @@ func goto_quest(q: Dictionary) -> void:
 		panels.building(m)
 		return
 	match m:
-		"collect":
+		"fixKeep", "farmIn", "forestIn":
 			await go("city")
-			if screen.has_method("collect"):
-				screen.collect()
+			var b := {"fixKeep": "keep", "farmIn": "farm", "forestIn": "forest"}[m] as String
+			screen.focus(b)
+			if b in G.player.ruined:
+				panels.building(b)
+			else:
+				screen.collect(b)
+		"lookStock": hud.tip("wood" if hud.tipped.has("food") else "food")
+		"lookStore":
+			await go("city")
+			screen.focus("store")
+			panels.building("store")
 		"draw": go("recruit")
 		"team":
 			await go("heroes")

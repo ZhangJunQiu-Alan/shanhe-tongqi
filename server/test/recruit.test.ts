@@ -80,7 +80,7 @@ test('旧档计数、免费次数、时段与赛季结算',t=>{
 
 test('形态不可同队，且继承原人物羁绊',t=>{
  const e=setup(t,true),a=e.join('forms')
- a.call('dev.skipChapter',{chapter:7})
+ a.call('dev.skipChapter',{chapter:8})
  const p=a.state()
  for(const id of ['h53','h101'])p.heroes[id]=newHero()
  e.db.put('player:'+a.id,p)

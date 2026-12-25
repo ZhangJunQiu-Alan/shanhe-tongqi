@@ -85,7 +85,7 @@ test('邮箱上限：优先删已读，满箱时附件转存并可整领',t=>{
 
 test('盟主继任：20 倍速仍等现实 24 小时，先看职位再看功勋',t=>{
  const e=setup(t,true,20),a=e.join('lead'),b=e.join('officer'),c=e.join('deputy-low'),d=e.join('deputy-high'),idle=e.join('deputy-idle')
- for(const p of [a,b,c,d,idle])p.call('dev.skipChapter',{chapter:7})
+ for(const p of [a,b,c,d,idle])p.call('dev.skipChapter',{chapter:8})
  const id=a.call('alliance.create',{name:'继任测试',open:true}).alliance.id
  for(const [p,role] of [[b,'officer'],[c,'deputy'],[d,'deputy'],[idle,'deputy']] as const){
   p.call('alliance.apply',{allianceId:id});a.call('alliance.setRole',{playerId:p.id,role})
@@ -102,7 +102,7 @@ test('盟主继任：20 倍速仍等现实 24 小时，先看职位再看功勋'
 
 test('盟主继任：常速满 72 小时，无合适人选保持原职，旧档补 seen',t=>{
  const e=setup(t,true),a=e.join('leader-72'),b=e.join('member-72')
- for(const p of [a,b])p.call('dev.skipChapter',{chapter:7})
+ for(const p of [a,b])p.call('dev.skipChapter',{chapter:8})
  const id=a.call('alliance.create',{name:'原盟',open:true}).alliance.id
  b.call('alliance.apply',{allianceId:id})
  const w=a.realm()

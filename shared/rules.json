@@ -32,8 +32,18 @@
   },
   "gate": {
     "map": 2,
-    "quest": 1,
+    "quest": 2,
     "alliance": 4
+  },
+  "ruin": {
+    "stock": {
+      "food": 300,
+      "wood": 300,
+      "stone": 600,
+      "iron": 400,
+      "coin": 800
+    },
+    "harvest": 600
   },
   "militiaFloor": 240,
   "levelXp": 65,

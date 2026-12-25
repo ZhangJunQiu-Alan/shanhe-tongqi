@@ -15,19 +15,19 @@ export function guest(game:Game,deviceId:string){
  const entered=game.request(signed.session,'realm.enter',{realmId:selected,name:'P'+(++serial).toString(36)})
  return {...entered,data:{...signed.data as {token:string,secret:string},...entered.data as {player:Player}}}
 }
-export function setup(t:TestContext,dev=false,scale=1){
+export function setup(t:TestContext,dev=false,scale=1,prologue=false){
  const db=sqlite(':memory:')
  t.after(()=>db.close())
  const start=1800000000000
  let time=start
- const game=new Game(db,{dev,scale,guests:true,now:()=>time})
+ const game=new Game(db,{dev,scale,prologue,guests:true,now:()=>time})
  function join(deviceId:string){
   const {session,data}=guest(game,deviceId)
   const {id,realmId}=session
   const call=(type:string,d:Data={})=>game.request(session,type,d).data as any
   const state=()=>{call('state.get');return db.get<Player>('player:'+id)!}
   function high(){
-   call('dev.skipChapter',{chapter:7})
+   call('dev.skipChapter',{chapter:8})
    const p=state()
    for(const h of Object.values(p.heroes))h.level=40
    for(const key in p.troops)p.troops[key]=3000

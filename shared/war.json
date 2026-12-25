@@ -300,6 +300,7 @@
     "perLevel": 600,
     "regen": 6,
     "loot": 10,
+    "shelter": 20,
     "vassalHours": 24,
     "calmHours": 8,
     "levy": 10,

@@ -11,7 +11,7 @@ import {guest,setup} from './support.ts'
 test('六十倍的老区改回正常速度：所余游戏时间照旧，仍在同一天，奖励不能重领',t=>{
  const db=sqlite(':memory:');t.after(()=>db.close())
  let now=1800000000000
- const open=(scale:number)=>new Game(db,{scale,dev:true,guests:true,now:()=>now})
+ const open=(scale:number)=>new Game(db,{scale,dev:true,guests:true,prologue:false,now:()=>now})
  let g=open(60)
  const {session}=guest(g,'pace'),call=(type:string,d={})=>g.request(session,type,d).data as any
  const p=()=>db.get<Player>('player:'+session.id)!,w=()=>db.get<Realm>('realm:'+session.realmId)!

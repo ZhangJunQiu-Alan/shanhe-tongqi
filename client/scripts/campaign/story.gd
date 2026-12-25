@@ -19,7 +19,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	z_index = 45
-	var bg := UI.picture("res://art/scenes/%s.jpg" % scene, Vector2.ZERO)
+	var bg := UI.picture("res://art/%s.jpg" % (scene if "/" in scene else "scenes/" + scene), Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
 	_bg = bg
@@ -87,16 +87,22 @@ func _next() -> void:
 	_text.add_theme_color_override("font_color", UI.DIM.lightened(0.25) if l.who == "n" else UI.TEXT)
 	_text.visible_ratio = 0
 	_typing = create_tween()
-	_typing.tween_property(_text, "visible_ratio", 1.0, minf(Lang.say(l.text).length() * (0.018 if Lang.en else 0.04), 3.5))
+	# 有录音的台词，字随声出
+	var spoken := Lines.say(l.say) if l.has("say") else 0.0
+	_typing.tween_property(_text, "visible_ratio", 1.0, spoken * 0.92 if spoken > 0 else minf(Lang.say(l.text).length() * (0.018 if Lang.en else 0.04), 3.5))
+
+## 说话的若是武将，取其编号；b 为本关守将。
+func _hero(who: String) -> String:
+	return boss if who == "b" else who if G.index.heroes.has(who) else ""
 
 func _speaker(who: String) -> void:
 	_plate.visible = who != "n"
 	if who != "n":
-		_name.text = G.get_cfg("heroes", boss).name if who == "b" else G.cfg.story.cast[who]
+		_name.text = G.get_cfg("heroes", _hero(who)).name if _hero(who) != "" else G.cfg.story.cast[who]
 	if who == _who:
 		return
 	_who = who
-	var pic := UI.portrait(boss if who == "b" else "npc_" + who, get_parent().size * Vector2(1, 0.64)) if who != "n" else null
+	var pic := UI.portrait(_hero(who) if _hero(who) != "" else "npc_" + who, get_parent().size * Vector2(1, 0.64)) if who != "n" else null
 	# 有人说话时景色退暗，立绘的暗底才不成方块
 	_bg.create_tween().tween_property(_bg, "modulate", Color.WHITE if pic == null else Color(0.36, 0.33, 0.31), 0.4)
 	var t := create_tween()
@@ -111,6 +117,7 @@ func _end() -> void:
 	set_meta("ending", true)
 	var t := create_tween()
 	t.tween_property(self, "modulate:a", 0.0, 0.25)
+	Sfx.hush()
 	await t.finished
 	done.emit()
 	queue_free()

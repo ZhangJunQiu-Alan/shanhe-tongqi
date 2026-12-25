@@ -42,7 +42,7 @@ if(process.env.LOAD_DIR){
   await b.open();await b.call('auth.guest',{deviceId:'load-'+(i+j)})
   const {selected}=await b.call('realm.list')
   await b.call('realm.enter',{realmId:selected,name:'Load'+(i+j).toString(36)})
-  await b.call('dev.skipChapter',{chapter:7});await b.call('dev.grant')
+  await b.call('dev.skipChapter',{chapter:8});await b.call('dev.grant')
   b.home=(await b.call('map.enter'))?.spawn
   const p=(await b.call('state.get')).player,ids=Object.keys(p.heroes).slice(0,3)
   await b.call('team.save',{teamId:'1',heroIds:ids,troops:ids.map(()=>300),formation:'wedge'})

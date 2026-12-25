@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _entry_daily() -> void:
 	# 初入游戏的头几件任务不打断
-	if G.player.get("mallDaily", true) or G.player.quests.size() < 6:
+	if G.player.get("mallDaily", true) or G.player.quests.size() < 12:
 		return
 	UI.modal("每日点券", func(b):
 		var seal := CenterContainer.new()

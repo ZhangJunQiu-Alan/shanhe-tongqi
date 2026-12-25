@@ -10,7 +10,7 @@ func _ready() -> void:
 		if c.get("LINES") != null:
 			guide = c
 	if has("from5"):
-		await G.req("dev.skipChapter", {"chapter": 4})
+		await G.req("dev.skipChapter", {"chapter": 5})
 		await G.req("dev.grant")
 		main.panels.team("1")
 		await enlist()
@@ -23,7 +23,7 @@ func _ready() -> void:
 		var q := G.quest()
 		if not guide.LINES.has(q.get("id", "")):
 			# 无引导的任务：直接推进，继续验证后面的
-			if q.is_empty() or int(q.chapter) > 5:
+			if q.is_empty() or int(q.chapter) > 6:
 				break
 			UI.close_all()
 			if G.player.buildings.has(q.metric):

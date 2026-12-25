@@ -249,7 +249,7 @@ export const war={
   score:{win:3,raze:40,city:200},honor:{donate:20,win:6,rally:30,capture:80},rallyCap:30,
   cityMembers:[0,2,3,5,8,12],buildRange:12,waveMinutes:30,cityRegen:8,
   // 主城城防、臣服与坚守
-  home:{base:4000,perLevel:600,regen:6,loot:10,vassalHours:24,calmHours:8,levy:10,tribute:500,ransom:1500,relieveLevel:5},
+  home:{base:4000,perLevel:600,regen:6,loot:10,shelter:20,vassalHours:24,calmHours:8,levy:10,tribute:500,ransom:1500,relieveLevel:5},
   brace:{prepMinutes:30,hours:4,restHours:20},
   truce,relocate,hurry,buffCap,parting,
   move:{coin:300,hours:24},wander:{days:7,relief:800},

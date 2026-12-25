@@ -30,3 +30,9 @@ if grep -q "mipmaps/generate=false" art/fx/aura.png.import; then
   sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/fx/aura.png.import
   godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
 fi
+# 序章的画景与前景同按有损存放；手指图要缩小显示
+if grep -q "compress/mode=0" art/opening/*.import; then
+  sed -i '' 's/compress\/mode=0/compress\/mode=1/; s/compress\/lossy_quality=.*/compress\/lossy_quality=0.9/' art/opening/*.import
+  sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/opening/hand.png.import
+  godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
+fi

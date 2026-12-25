@@ -34,13 +34,15 @@ func ready_up(t := 0.0, where := "", led := false) -> void:
 	Sfx.guide = led
 	while not G.online or main.current == "" or (where != "" and main.current != where):
 		await wait(0.2)
+	if not led and not G.player.get("ruined", []).is_empty():
+		await G.req("dev.skipChapter", {"chapter": 1}, true)
 	if t > 0:
 		await wait(t)
 		UI.close_all()
 
 ## 跳到某章，发 times 份物资。
 func rich(chapter: int, times := 1) -> void:
-	await G.req("dev.skipChapter", {"chapter": chapter})
+	await G.req("dev.skipChapter", {"chapter": chapter + 1})
 	for i in times:
 		await G.req("dev.grant")
 

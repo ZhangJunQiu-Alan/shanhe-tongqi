@@ -19,7 +19,7 @@ export type Player={
  city?:{rates:Amounts,rateUntil:number,candidates:Record<string,Record<string,{output:number,civic:number,city:number}>>,bonuses:Amounts,wallMax:number,camps:Record<string,{batch:number,haste:number,elite:number,thrift:number}>},
  troops:Amounts,wounded:Amounts,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,poolPity:Record<string,Amounts>,stamina:number,staminaAt:number,stages:Amounts,
- quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
+ ruined:string[],quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
  coupon:number,skins:string[],skin:string,mallDailyDay:number,mallBought:Record<string,{at:number,n:number}>,
  day:number,daily:Amounts,claimed:string[],signDays:number,lastSign:number,freeUsed:boolean,
  eventIndex:number,eventStats:Amounts,eventClaimed:number,
@@ -101,6 +101,11 @@ export function regroup(p:Player){
 // 旧存档补齐新字段
 export function refit(p:Player,w:Realm){
  const old=p as Partial<Player>
+ // 重建一章是后加的：已在城中的人视同做过；主城尚为一级的，留着升主城那一步
+ if(!old.ruined){
+  p.ruined=[]
+  if(old.quests)p.quests=p.buildings.keep<2?rebuilt():cfg.quests.filter(q=>q.chapter===1||old.quests!.includes(q.id)).map(q=>q.id)
+ }
  // 旧制将印折成星级，余数化为将魂
  for(const h of values(p.heroes) as (Hero&{copies?:number})[]){
   const rise=Math.min(h.copies??0,cfg.rules.starCap-h.stars)
@@ -174,6 +179,13 @@ export function seasonInfo(w:Realm,t:number){
  return {number:w.season,start:w.start,end:w.start+ms(w,86400*cfg.season.days),day:dayOf(w,t),phase:cfg.season.phases[w.phase].name,
  starCap:Math.min(cfg.rules.starCap,cfg.season.starBase+w.season-1),cultivationCap:Math.min(cfg.rules.cultivationCap,cfg.season.cultivationBase*w.season),timeScale:w.scale}
 }
+// 首章里修城的五件事；不从残城起步者（新赛季）由升主城接着做
+const rebuilt=()=>cfg.quests.slice(0,5).map(q=>q.id)
+// 新主公接手的是一座残城：主城、农田、伐木场须先修复，库中也所剩无几
+export const MEND=['keep','farm','forest']
+export function raze(p:Player){
+ p.ruined=[...MEND,'store','city'];p.quests=[];Object.assign(p.resources,cfg.rules.ruin.stock)
+}
 export function newPlayer(w:Realm,t:number):Player{
  const id=uid()
  return {id,name:'城主'+id.slice(0,6),realmId:w.id,season:w.season,createdAt:t,updatedAt:t,
@@ -182,7 +194,7 @@ export function newPlayer(w:Realm,t:number):Player{
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:fresh(1250),wounded:{},
  heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},poolPity:{},
- stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
+ stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},ruined:[],quests:rebuilt(),stats:{},lifetime:{},achievements:[],cosmetics:[],
  coupon:0,skins:[],skin:'',mallDailyDay:-1,mallBought:{},
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},

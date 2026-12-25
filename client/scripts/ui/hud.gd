@@ -58,6 +58,11 @@ func _top() -> void:
 		UI.outline(l, 6)
 		cell.add_child(l)
 		res_labels[k] = l
+		cell.mouse_filter = MOUSE_FILTER_STOP
+		cell.add_to_group("g_res_" + k)
+		cell.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				tip(k))
 	# 点券自成一枚小牌，点开即商城
 	var purse := Button.new()
 	purse.custom_minimum_size = Vector2(158, 48)
@@ -187,6 +192,44 @@ static func emblem(id: String, side: float) -> TextureRect:
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	return p
 
+## 点物资图标看存量、上限与时产，片刻自收。浮在上层，不挤动别的控件。
+var tipped := {}
+var _tip: Control
+func tip(k: String) -> void:
+	if is_instance_valid(_tip):
+		_tip.queue_free()
+	Sfx.play("tap")
+	tipped[k] = true
+	var cap := int(G.player.get("caps", {}).get("store", G.effect("store").capacity))
+	var rate := 0
+	var from := ""
+	for x in G.cfg.rules.station.buildings:
+		if x.resource == k:
+			rate += int(G.player.get("city", {}).get("rates", {}).get(x.id, 0))
+			from = G.get_cfg("buildings", x.id).name
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.skin("silk", 26))
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	p.z_index = 30
+	p.custom_minimum_size = Vector2(430, 0)
+	add_child(p)
+	var r := UI.row(p, 18)
+	r.add_child(UI.icon(k, 84))
+	var v := UI.col(r, 2)
+	v.add_child(UI.label("%s  %s / %s" % [Lang.say(UI.nm(k)), UI.num(G.have(k)), UI.num(cap)], 32, Color("2e2118")))
+	v.add_child(UI.label("%s产量  每小时 %s" % [Lang.say(from), UI.num(rate)], 28, Color("6b5232")))
+	var at: Control = res_labels[k].get_parent()
+	p.position = Vector2(clampf(at.global_position.x - 30, 16, size.x - 16 - maxf(430, p.get_combined_minimum_size().x)), top_safe + 74)
+	p.modulate.a = 0
+	var t := p.create_tween()
+	t.tween_property(p, "modulate:a", 1.0, 0.15)
+	t.tween_interval(3.2)
+	t.tween_property(p, "modulate:a", 0.0, 0.3)
+	t.tween_callback(p.queue_free)
+	_tip = p
+	if G.quest().get("metric", "") == "lookStock" and tipped.has("food") and tipped.has("wood"):
+		await G.req("quest.look", {"id": "stock"}, true)
+
 ## 右侧一枚圆章：图标在上，小字压在下缘。
 static func medal(id: String, text: String, action: Callable, art: Texture2D = null, on := false) -> Button:
 	var b := _bare(Vector2(122, 128), action)
@@ -282,12 +325,12 @@ func refresh() -> void:
 	var here: bool = main.current in ["city", "world"]
 	rail.visible = here
 	rail_items.event.visible = not folded and G.keep() >= 5
-	rail_items.welfare.visible = not folded and p.quests.size() >= 3
-	rail_items.mall.visible = not folded and main.panels.get("mall") != null
+	rail_items.welfare.visible = not folded and p.quests.size() >= 9
+	rail_items.mall.visible = not folded and main.panels.get("mall") != null and p.quests.size() >= 7
 	UI.badge(rail_items.welfare, -1 if main.panels.daily_ready() else 0)
 	UI.badge(rail_items.event, -1 if main.panels.fest.ready() else 0)
 	UI.badge(rail_items.mall, -1 if p.has("mallDaily") and not p.mallDaily else 0)
-	chat_box.visible = p.quests.size() >= 2
+	chat_box.visible = p.quests.size() >= 8
 	quest_box.visible = here
 	_gift()
 	quest()
@@ -299,7 +342,7 @@ func _process(_d: float) -> void:
 func _gift() -> void:
 	var x: Dictionary = main.panels.haste.gift()
 	var b: Button = rail_items.gift
-	b.visible = not folded and not x.is_empty() and G.player.quests.size() > 2
+	b.visible = not folded and not x.is_empty() and G.player.quests.size() > 8
 	if x.is_empty():
 		return
 	var wait: float = main.panels.haste.gift_left()

@@ -172,7 +172,7 @@ test('研习之树：前置无环、等级不倒挂、处处可达',()=>{
 })
 test('研习须先通晓前置，已得者不受影响',t=>{
  const env=setup(t,true),a=env.join('a')
- a.call('dev.skipChapter',{chapter:7})
+ a.call('dev.skipChapter',{chapter:8})
  let p=a.state()
  p.buildings.academy=20;p.techs=['tech48']
  for(const k in p.resources)p.resources[k]=100000

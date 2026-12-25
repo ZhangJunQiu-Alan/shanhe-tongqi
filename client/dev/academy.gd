@@ -36,7 +36,7 @@ func _ready() -> void:
 	await shot("lit", 0.2)
 	await shot("after", 1.2)
 	for i in 14:
-		await G.req("dev.skipChapter", {"chapter": 16}, true)
+		await G.req("dev.skipChapter", {"chapter": 17}, true)
 		await G.req("dev.grant", {}, true)
 		await G.req("city.upgrade", {"building": "academy"}, true)
 		for j in G.player.queues:
