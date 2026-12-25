@@ -430,7 +430,11 @@ func icon(k: String, size := 40) -> Control:
 ## 按人脸位置裁立绘，任何长宽比都不切掉头。wide 为所取宽度占全图之比，lean 为脸心落在画框横向何处。
 var _heads := {}
 func portrait(id: String, size: Vector2, wide := 1.0, lean := 0.5) -> Texture2D:
-	var source := tex("res://art/heroes/%s.jpg" % id)
+	# 卡片与头像用小图，显存只占原图四分之一；整幅展示才取原图
+	var small := "res://art/heroes_s/%s.jpg" % id
+	var source := tex(small) if size.x <= 360 * wide else null
+	if source == null:
+		source = tex("res://art/heroes/%s.jpg" % id)
 	if source == null:
 		return null
 	if _heads.is_empty():
@@ -461,7 +465,8 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	p.add_child(back)
 	var path := "res://art/heroes/%s.jpg" % id
 	if ResourceLoader.exists(path):
-		var t := picture(path, Vector2.ZERO)
+		var t := image(null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+		t.clip_contents = true
 		# 矮卡取景更近，脸不至于太小
 		t.texture = portrait(id, size - Vector2(16, 16), clampf(size.y / size.x * 0.72, 0.72, 1.0), 0.5 if Lang.en else 0.57)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
@@ -613,8 +618,51 @@ func clear(n: Node) -> void:
 
 func tex(path: String) -> Texture2D:
 	if not _tex.has(path):
-		_tex[path] = load(path) if ResourceLoader.exists(path) else null
+		if path == _warming:
+			_warming = ""
+			_keep(path, ResourceLoader.load_threaded_get(path))
+		else:
+			_keep(path, load(path) if ResourceLoader.exists(path) else null)
+	elif _lru.has(_shelf(path)):
+		# 用过的挪到末尾，久不用的先腾走
+		var used: Array = _lru[_shelf(path)]
+		used.erase(path)
+		used.append(path)
 	return _tex[path]
+
+## 大图只留最近用过的几张，其余随界面释放，免得手机内存越积越多。
+const ROOM := {"heroes": 6, "heroes_s": 48, "scenes": 8, "posters": 3}
+var _lru := {"heroes": [], "heroes_s": [], "scenes": [], "posters": []}
+func _shelf(path: String) -> String:
+	return path.get_slice("/", 3)
+
+func _keep(path: String, t: Texture2D) -> void:
+	_tex[path] = t
+	var used = _lru.get(_shelf(path))
+	if used != null and t != null:
+		used.append(path)
+		while used.size() > ROOM[_shelf(path)]:
+			_tex.erase(used.pop_front())
+
+## 在后台线程里逐张备好稍后要用的图，进页时不再卡顿。
+var _queue := []
+var _warming := ""
+func warm(paths: Array) -> void:
+	for p in paths:
+		if not _tex.has(p) and not p in _queue:
+			_queue.append(p)
+
+func _process(_d: float) -> void:
+	if _warming != "":
+		if ResourceLoader.load_threaded_get_status(_warming) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var done := _warming
+		_warming = ""
+		_keep(done, ResourceLoader.load_threaded_get(done))
+	while not _queue.is_empty() and _warming == "":
+		var p: String = _queue.pop_front()
+		if not _tex.has(p) and ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p) == OK:
+			_warming = p
 
 func picture(path: String, size: Vector2) -> TextureRect:
 	var t := image(tex(path), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
@@ -857,6 +905,7 @@ const SCENE_SPARE := {"p_letter": "desk", "p_armory": "forge", "p_academy": "aca
 func page(text: String, scene: String, builder: Callable, top := 0.27) -> Control:
 	var m := modal(text, builder, 0.9)
 	m.set_meta("fit", false)
+	m.set_meta("full", Time.get_ticks_msec())
 	m.color = Color(0.05, 0.036, 0.026, 1)
 	var file := "res://art/scenes/%s.jpg" % scene
 	if not ResourceLoader.exists(file):
@@ -975,6 +1024,7 @@ func top_modal() -> Control:
 func close_modal() -> void:
 	if not _modals.is_empty():
 		var m: Control = _modals.pop_back()
+		root.uncover()
 		Sfx.play("back")
 		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var t := m.create_tween()
@@ -982,7 +1032,13 @@ func close_modal() -> void:
 		t.tween_callback(m.queue_free)
 		refresh_modal.call_deferred(true)
 
+## 有整页铺满时，底下的城池与顶栏不必再画。
+func paged() -> bool:
+	return _modals.any(func(m): return Time.get_ticks_msec() - int(m.get_meta("full", 1 << 60)) > 400)
+
 func close_all() -> void:
+	if root != null and not _modals.is_empty():
+		root.uncover()
 	while not _modals.is_empty():
 		_modals.pop_back().queue_free()
 

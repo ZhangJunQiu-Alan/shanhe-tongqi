@@ -121,6 +121,36 @@ func _http(path: String):
 		return null
 	return JSON.parse_string(r[3].get_string_from_utf8())
 
+## 游戏数据存本机一份，服务器说没变就不再下载。
+func _config():
+	const FILE := "user://config.json"
+	var kept := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
+	var cut := kept.find("\n")
+	var tag := kept.left(cut) if cut > 0 else ""
+	var h := HTTPRequest.new()
+	h.timeout = 30.0
+	h.use_threads = true
+	add_child(h)
+	if h.request(("https://%s/config" if secure else "http://%s/config") % host, ["If-None-Match: " + tag] if tag != "" else []) != OK:
+		h.queue_free()
+		return null
+	var r = await h.request_completed
+	h.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS:
+		return null
+	if r[1] == 304:
+		return JSON.parse_string(kept.substr(cut + 1))
+	if r[1] != 200:
+		return null
+	var text: String = r[3].get_string_from_utf8()
+	var c = JSON.parse_string(text)
+	for x in r[2]:
+		if c != null and x.to_lower().begins_with("etag:"):
+			var f := FileAccess.open(FILE, FileAccess.WRITE)
+			if f != null:
+				f.store_string(x.substr(5).strip_edges() + "\n" + text)
+	return c
+
 func _open() -> bool:
 	_ws = WebSocketPeer.new()
 	_ws.inbound_buffer_size = 1 << 21
@@ -153,6 +183,10 @@ func login(address: String, code := "") -> String:
 	for x in ["https://", "http://", "wss://", "ws://"]:
 		host = host.trim_prefix(x)
 	_token = ""
+	# 问安与取配置同时进行，省一趟往返
+	var got := []
+	var fetch := func(): got.append(await _config())
+	fetch.call()
 	var health = await _http("/health")
 	if health == null:
 		return "连不上服务器，请检查地址，并确认手机和电脑在同一个 Wi-Fi"
@@ -160,7 +194,9 @@ func login(address: String, code := "") -> String:
 	var stale: String = await Watch.gate()
 	if stale != "":
 		return stale
-	var c = await _http("/config")
+	while got.is_empty():
+		await get_tree().process_frame
+	var c = got[0]
 	if c == null:
 		return "游戏数据下载失败，请重试"
 	_index(c)
