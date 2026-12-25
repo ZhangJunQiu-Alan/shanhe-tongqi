@@ -22,7 +22,6 @@ func setup() -> void:
 	stage.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(stage)
 	move_child(stage, 1)
-	tabs = UI.row(body)
 	_scene()
 	var t := Timer.new()
 	t.wait_time = 5.0
@@ -34,6 +33,7 @@ func setup() -> void:
 			refresh()
 		_next())
 	UI.spacer(body)
+	tabs = UI.row(body)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UI.skin("silk", 40))
 	body.add_child(p)

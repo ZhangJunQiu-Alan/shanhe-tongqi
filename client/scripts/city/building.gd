@@ -1,6 +1,7 @@
 extends Node
 ## 建筑面板：等级、效果、升级条件、驻守。
 var main
+const CITY := preload("res://scripts/city/city.gd")
 
 var _posting := false
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
@@ -57,7 +58,7 @@ func building(id: String) -> void:
 					continue
 				var title: String = "基础时产" if k == station.get("resource", "") else EFFECTS.get(k, "%s时产" % UI.nm(k))
 				var rate := 1.0 + float(bonuses.get({"trainRate": "train", "healRate": "clinic"}.get(k, ""), 0)) / 100.0
-				b.add_child(UI.label("%s  %s → %s" % [title, String.num(float(now_e[k]) * rate, 2), String.num(float(n.effect[k]) * rate, 2)], 32))
+				b.add_child(UI.label("%s  %s → %s" % [title, String.num(float(now_e[k]) * rate, 2).trim_suffix(".0"), String.num(float(n.effect[k]) * rate, 2).trim_suffix(".0")], 32))
 			var job := {}
 			var busy := 0
 			for j in G.player.queues:
@@ -74,30 +75,14 @@ func building(id: String) -> void:
 				var seconds := ceili(float(n.seconds) * 100 / (100 + int(bonuses.get("build", 0))))
 				b.add_child(UI.label("工期 %s" % UI.duration(G.ms(seconds)), 28, UI.DIM))
 				var why := ""
-				var blocked := false
-				if id != "keep" and G.keep() < lv + 1:
-					why = "需先将主城升至 %d 级" % (lv + 1)
-					blocked = true
-				elif id == "keep" and lv + 1 >= int(G.cfg.rules.wallFrom) and int(G.player.buildings.wall) < lv:
-					why = "需先将城墙升至 %d 级" % lv
-					blocked = true
+				_needs(b, id, lv)
+				if G.lacking(id).size():
+					why = "前置建筑等级不足"
 				elif busy >= int(G.cfg.rules.queues):
 					why = "建造队列已满"
 				elif not UI.affordable(n.cost):
 					why = "物资不足"
-				if why != "":
-					b.add_child(UI.label(why, 28, Color("d2705c")))
-				if blocked:
-					var to: String = "wall" if id == "keep" else "keep"
-					b.add_child(UI.button("前往%s" % G.get_cfg("buildings", to).name, func():
-						UI.close_all()
-						main.screen.focus(to)
-						building(to), true))
-					if open.has(id):
-						b.add_child(UI.button("进入%s" % c.name, func():
-							UI.close_all()
-							open[id].call()))
-					return
+				b.add_child(UI.label(why, 28, Color("d2705c")))
 				b.add_child(UI.button("升至 %d 级" % (lv + 1), func():
 					if await G.req("city.upgrade", {"building": id}) != null:
 						UI.close_all(), true, why == ""))
@@ -105,6 +90,34 @@ func building(id: String) -> void:
 			b.add_child(UI.button("进入%s" % c.name, func():
 				UI.close_all()
 				open[id].call())), 0.6)
+
+## 前置条件逐条列出：达标打勾，未达标可直接前往。
+func _needs(b: Node, id: String, lv: int) -> void:
+	var list: Array = G.get_cfg("buildings", id).levels[lv].needs if id == "keep" else [{"id": "keep", "level": lv + 1}]
+	if list.is_empty():
+		return
+	b.add_child(UI.label("前置建筑", 28, UI.BRONZE))
+	for x in list:
+		var ok := int(G.player.buildings[x.id]) >= int(x.level)
+		var r := UI.row(b, 14)
+		r.custom_minimum_size.y = 76
+		r.add_child(UI.icon_of(CITY.PINS[x.id], 60))
+		var l := UI.label("%s %d 级" % [G.get_cfg("buildings", x.id).name, int(x.level)], 32, UI.TEXT if ok else Color("e08a72"))
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		r.add_child(l)
+		if ok:
+			r.add_child(UI.label("已达成", 28, UI.GREEN))
+		else:
+			r.add_child(UI.label("当前 %d 级" % int(G.player.buildings[x.id]), 28, UI.DIM))
+			var go := UI.button("前往", func():
+				UI.close_all()
+				if main.current != "city":
+					await main.go("city")
+				main.screen.focus(x.id)
+				building(x.id))
+			go.add_to_group("g_ahead")
+			r.add_child(go)
 
 func _station_line(b: Node, station: Dictionary, city: Dictionary) -> void:
 	var id: String = station.id

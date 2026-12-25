@@ -618,6 +618,8 @@ func scroll(parent: Node) -> VBoxContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 滚动条的位置一直留着，内容长短变化时版面不会忽宽忽窄
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	s.scroll_deadzone = 16
 	parent.add_child(s)
 	return col(s, 18)
@@ -732,10 +734,10 @@ func amounts(d: Dictionary, check := false) -> HFlowContainer:
 			f.add_child(c)
 	return f
 
-## 窄处的奖励：只列图与数，占一行；轻点可看全名。
-func gains(d: Dictionary) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 20)
+## 窄处的奖励：只列图与数，放不下便换行；轻点可看全名。
+func gains(d: Dictionary) -> HFlowContainer:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", 20)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	for k in d:
@@ -878,16 +880,23 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	Sfx.play("open")
 	shade.color.a = 0.74
 	p.modulate.a = 0
+	# 版面不许跳：开窗片刻内按内容定高，此后顶边不动、高度只增不减；带页签的一开始就用满高
+	var born := Time.get_ticks_msec()
 	var fit := func():
 		if is_instance_valid(p) and is_instance_valid(body) and shade.get_meta("fit", true):
 			var need: float = body.get_combined_minimum_size().y + maxf(250, head.get_combined_minimum_size().y + 164)
-			var h := clampf(need, 420, root.size.y * height)
+			var full := root.size.y * height
+			var h := full if shade.has_meta("tall") else clampf(need, minf(420, full), full)
+			var settled := Time.get_ticks_msec() - born > 250
 			if shade.has_meta("dock"):
-				p.anchor_top = 1.0 - h / root.size.y
-				p.anchor_bottom = 1.0
-				return
-			p.anchor_top = 0.5 - h / root.size.y / 2
-			p.anchor_bottom = 0.5 + h / root.size.y / 2
+				if not settled:
+					p.anchor_top = 1.0 - h / root.size.y
+					p.anchor_bottom = 1.0
+			elif settled:
+				p.anchor_bottom = maxf(p.anchor_bottom, minf(p.anchor_top + h / root.size.y, 0.985))
+			else:
+				p.anchor_top = 0.5 - h / root.size.y / 2
+				p.anchor_bottom = 0.5 + h / root.size.y / 2
 	body.minimum_size_changed.connect(func(): fit.call_deferred())
 	fit.call()
 	var tw := shade.create_tween().set_parallel()
@@ -1001,6 +1010,7 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 		q.position = Vector2(16, 10)
 		b.add_child(q)
 	juice(b, "tab")
+	b.set_meta("cell", true)
 	b.pressed.connect(action)
 	return b
 
@@ -1012,6 +1022,9 @@ func grid(parent: Node, columns: int, gap := 12) -> GridContainer:
 	g.add_theme_constant_override("v_separation", gap)
 	parent.add_child(g)
 	return g
+
+func icon_of(path: String, size: float) -> TextureRect:
+	return art("res://art/%s.png" % path, size)
 
 func art(path: String, size: float) -> TextureRect:
 	var t := picture(path, Vector2(size, size))
@@ -1029,6 +1042,8 @@ func refresh_modal(force := false) -> void:
 	if not force and f is LineEdit:
 		return
 	clear(m.get_meta("body"))
+	if m.has_meta("foot"):
+		clear(m.get_meta("foot"))
 	m.get_meta("builder").call(m.get_meta("body"))
 
 func top_modal() -> Control:
@@ -1058,6 +1073,31 @@ func close_all() -> void:
 func has_modal() -> bool:
 	return not _modals.is_empty()
 
+## 控件所在的弹窗；不在弹窗里则为空。
+func modal_of(n: Node) -> Control:
+	while n != null and not n in _modals:
+		n = n.get_parent()
+	return n
+
+## 弹窗底部的固定区，高度不随内容变，放得下多少写多少，余者在其中滚动。选中项的详情放这里，上方列表便不会被推动。
+func foot(body: Node, height: float) -> VBoxContainer:
+	var m := modal_of(body)
+	if m.has_meta("foot"):
+		return m.get_meta("foot")
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", skin("slab_hot", 24))
+	frame.custom_minimum_size.y = height
+	m.get_meta("body").get_parent().get_parent().add_child(frame)
+	var v := scroll(frame)
+	m.set_meta("foot", v)
+	return v
+
+## 定高的一格：内容迟到或增减都不推动四邻。
+func slot(parent: Node, height: float, sep := 8) -> VBoxContainer:
+	var v := col(parent, sep)
+	v.custom_minimum_size.y = height
+	return v
+
 ## 弹窗内的分页签；点选后重建内容。每项 [标识, 名]，第三位为真则点红点。
 func tabs(parent: Node, list: Array, now: String, choose: Callable) -> Container:
 	var r: Container = row(parent, 4) if list.size() < 7 else GridContainer.new()
@@ -1066,11 +1106,15 @@ func tabs(parent: Node, list: Array, now: String, choose: Callable) -> Container
 		for side in ["h_separation", "v_separation"]:
 			r.add_theme_constant_override(side, 4)
 		parent.add_child(r)
+	var m := modal_of(parent)
+	if m != null:
+		m.set_meta("tall", true)
 	for t in list:
 		var b := button(t[1], func():
 			choose.call(t[0])
 			refresh_modal(true))
 		b.custom_minimum_size = Vector2(0, 80)
+		b.set_meta("tab", true)
 		for g in b.get_groups(): # 页签与同名按钮不可混淆，免得军师指错
 			if g.begins_with("g_"):
 				b.remove_from_group(g)

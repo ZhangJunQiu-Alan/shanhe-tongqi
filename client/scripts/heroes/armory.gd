@@ -47,7 +47,7 @@ func _make(b: Node) -> void:
 	for k in cost:
 		var discount := cut + (int(G.effect("forge").forgeBonus) if k == "coin" else 0)
 		cost[k] = ceili(float(cost[k]) * (100 - discount) / 100.0)
-	var v0 := UI.card(b, UI.BRONZE)
+	var v0 := UI.foot(b, 380)
 	var h := UI.row(v0, 24)
 	h.add_child(UI.art("res://art/gear/%s.png" % r.id, 210))
 	var v := UI.col(h, 8)
@@ -60,7 +60,7 @@ func _make(b: Node) -> void:
 	h.add_child(UI.button("锻造" if ok else "%d级" % int(r.level), func():
 		var d = await G.req("equip.forge", {"recipeId": r.id})
 		if d != null:
-			UI.sparks(UI.root.size * Vector2(0.18, 0.36), Color("ff9a4a"), 60)
+			UI.sparks(UI.root.size * Vector2(0.18, 0.88), Color("ff9a4a"), 60)
 			UI.banner(r.name, "、".join(d.item.affixes.map(affix)), "level"), true, ok and UI.affordable(cost)))
 	var g := UI.grid(b, 4)
 	for x in list:

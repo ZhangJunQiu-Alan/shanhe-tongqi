@@ -8,7 +8,7 @@ bash deploy/push.sh ubuntu@地址        # 推送当前提交；重复执行即�
 ```
 - 只推已提交的版本。程序在 `/srv/slg`（上一版留在 `/srv/slg.old`），存档在 `/var/lib/slg`，每小时备份到 `/var/backups/slg`，留 48 份。
 - 首次使用前，须在 `/opt/node26` 放好 Node 26。
-- 默认六十倍速，供试玩；正式开服用 `TIME_SCALE=1 bash deploy/push.sh …`。测试接口始终关闭。
+- 默认正常时间（1 倍）。改变倍率时，老区的工期、行军与赛季进度按剩余量换算，见 `server/src/core/pace.ts`。测试接口始终关闭。
 - 客户端：把 `地址:80` 写进 `client/server.txt` 再打包。
 
 以下是以后换到有域名的新机器时的做法。
@@ -56,4 +56,4 @@ echo '{"latest":"0.3.0","min":"0.2.0","url":"","notes":{"zh":"更新说明","en"
 
 ## 注意
 - Oracle 会回收长期空闲的免费实例。七日内 CPU、网络、内存都低于两成才算空闲；升级为按量付费账号后不会被回收，免费额度内仍不收费。
-- 正式服不要设 `DEV=1` 与 `TIME_SCALE`。
+- 正式服不要设 `DEV=1`，`TIME_SCALE` 保持 1。

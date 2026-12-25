@@ -89,7 +89,7 @@ func _next() -> String:
 	return best if best != "" else G.cfg.techs.back().id
 
 func _stat(t: Dictionary) -> String:
-	return main.panels.EFFECTS.get(t.stat, UI.nm(t.stat))
+	return main.panels.build.EFFECTS.get(t.stat, UI.nm(t.stat))
 
 # ---- 页面 ----
 func _frame() -> void:

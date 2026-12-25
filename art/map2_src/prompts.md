@@ -73,3 +73,21 @@ Exactly one original ancient Chinese player city world-map sprite, finely detail
 ## client/art/map2/home_beta_mask.png
 
 从成图逐区描取两帘瀑布、池面与七组花冠。红通道为水，绿通道为花冠，蓝通道为零，边缘随成图 Alpha 收束。
+
+
+## client/art/map2/{food,wood,stone,iron,coin}.png（0.4.1 重画）
+
+统一的 2:1 菱形底座，四角俱全、左右对称。钱庄由 Codex 生成，其余四张由 Gemini 经 `agy` 生成，抠去洋红底后裁为 520×327。
+
+Use the built-in image generation tool to paint FIVE separate map sprites for an original ancient-Chinese strategy game. Do not write code to draw them, do not search the web, do not modify any file in the repository except creating the five PNGs below.
+
+First view build/sites/plate.png. It is the exact base plate template: a perfectly regular, left-right symmetric rhombus with corners at top (512,300), right (962,560), bottom (512,820), left (62,560) on a 1024x1024 canvas. Also view client/art/map2/home3.png for the material quality and light (bright midday from upper left).
+Generate each image with plate.png as the reference/edit input. In every image the plate must stay at exactly the same position, size and shape as the template: four straight unbroken edges, four sharp visible corners including the TOP corner, thin dressed grey-stone rim, about 32 px thick front faces. Every object sits INSIDE the plate, centred, and stays low; nothing may cross or hide any of the four edges or corners, except that the centre-piece may rise above the middle of the plate up to y=200. Leave a clean strip of ground all around, inside the rim. Composition symmetrical and balanced about the vertical centre line, one bold instantly readable centre-piece, few small props, crisp at 120 px wide. Premium realistic Chinese mobile strategy-game painting. No people, text, glow, particles, exterior ground or exterior shadow. Everything outside the plate is uniform pure RGB #FF00FF, with no magenta reflected on the subject.
+
+1. food -> build/sites/food.png : a farm. Four neat equal square plots of lush ripe golden-green grain divided by a cross of narrow earth paths, one tiny thatched hut exactly at the centre.
+2. wood -> build/sites/wood.png : a lumber yard. One big tidy pyramid stack of thick debarked logs with pale round sawn ends in the centre, a small stack of planks at left and right, tamped earth with sparse grass.
+3. stone -> build/sites/stone.png : a stone yard. One bold cluster of pale limestone crags with cleanly cut square blocks stacked in front, light gravel ground. No pit.
+4. iron -> build/sites/iron.png : an iron mine. One bold central cluster of upright dark steel-blue faceted ore crystals on slate rock, two small ore baskets, dark gravel ground.
+5. coin -> build/sites/coin.png : a mint. One small elegant two-tier Han pavilion with dark grey tile roof and red columns in the centre, two open chests of bronze square-holed coins in front, pale paving.
+
+After generating each, copy it to the path given (1024x1024 PNG) and look at it once; if a corner or an edge is hidden or the plate moved or the shape is not a regular rhombus, regenerate that one, at most twice. Finish by listing the five files.

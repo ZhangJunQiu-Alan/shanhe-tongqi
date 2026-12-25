@@ -1,5 +1,5 @@
 extends Control
-## 招贤揭晓：引弓问天 → 逐位登场（初见展海报，重逢即升星）→ 合列。
+## 招贤揭晓：引弓问天 → 逐位登场（初见展海报，重逢即升星）→ 合列。点「跳过」则一概不演，直接合列。
 const ORDER := ["良", "优", "绝", "天", "神"]
 var results: Array = []
 var scene := "hall"
@@ -68,9 +68,9 @@ func _run() -> void:
 			_dragon.rush = true)
 	_button.custom_minimum_size = Vector2(150, 76)
 	_button.position = Vector2(size.x - 186, get_parent().insets().x + 30 if get_parent().has_method("insets") else 60.0)
-	_button.z_index = 5
+	_button.z_index = 30
 	add_child(_button)
-	await _omen.run()
+	await _play(_omen)
 	if not is_inside_tree():
 		return
 	if not _skip and scene == "hall" and Dragon.LOOK.has(top.quality):
@@ -81,7 +81,7 @@ func _run() -> void:
 		get_tree().create_timer(0.75).timeout.connect(func():
 			if is_instance_valid(_omen):
 				_omen.visible = false)
-		await _dragon.run()
+		await _play(_dragon)
 		if not is_inside_tree():
 			return
 		# 龙化云气，来者在其后现身
@@ -101,9 +101,8 @@ func _run() -> void:
 			veil.queue_free())
 	for i in results.size():
 		var r: Dictionary = results[i]
-		# 跳过只略去寻常，初见的绝世以上仍要登场
-		if _skip and (r.duplicate or _rank(r) < 2):
-			continue
+		if _skip:
+			break
 		if not is_inside_tree():
 			return
 		_tapped = false
@@ -111,20 +110,28 @@ func _run() -> void:
 		if r.duplicate and not special:
 			await _rise(r)
 		else:
-			_button.visible = false
 			var p := Poster.new()
 			p.hero = r.heroId
 			p.beauty = special
 			p.result = r
-			p.rush = _skip
 			p.auto = 1.2 if results.size() > 1 and (r.duplicate or _rank(r) < 2) else 0.0
+			p.bare = true
 			add_child(p)
-			await p.run()
-			if is_instance_valid(_button):
-				_button.visible = not _skip
+			await _play(p)
+			if _skip and is_instance_valid(p):
+				p.queue_free()
 	if is_inside_tree():
 		_button.visible = false
 		_all()
+
+## 演一段，演完或玩家点了跳过便回来。
+func _play(x: Node) -> void:
+	var done := [false]
+	(func():
+		await x.run()
+		done[0] = true).call()
+	while not done[0] and not _skip and is_inside_tree() and is_instance_valid(x):
+		await get_tree().process_frame
 
 ## 重逢：旧将现身，新星落印。
 func _rise(r: Dictionary) -> void:

@@ -11,7 +11,7 @@ func _account_credentials(binding: bool) -> void:
 		var form := preload("res://scripts/account/login.gd")
 		if binding:
 			b.add_child(UI.label("绑定后可在其他设备登录，游戏进度会保留。", 30, UI.DIM, true))
-			first = UI.field("用户名", 20, 88, "", true)
+			first = UI.field("用户名", 16, 88, "", true)
 			b.add_child(first)
 		else:
 			first = form.password_field(b, "当前密码")
@@ -52,7 +52,7 @@ func more() -> void:
 		b.add_child(UI.label("第 %d 赛季 · 第 %d 天 · %s" % [int(s.number), int(s.day), s.phase], 34, UI.BRONZE))
 		b.add_child(UI.label("赛季共 %d 天。结束后城池、资源、兵力、科技与武将等级重置；武将、星级、修为、战法、装备、求贤令与保底进度全部保留。" % int(G.cfg.season.days), 28, UI.DIM, true))
 		var r := UI.row(b)
-		var e := UI.field("", 8, 88, Lang.say(G.player.name), true)
+		var e := UI.field("", 16, 88, Lang.say(G.player.name), true)
 		r.add_child(e)
 		r.add_child(UI.button("改名", func():
 			var n := e.text.strip_edges()

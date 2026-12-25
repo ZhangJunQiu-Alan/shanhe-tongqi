@@ -152,8 +152,8 @@ func _officer() -> bool:
 
 ## 出征前先看路程、粮道与地利。
 func _plan(b: Node, here: Dictionary, rel := "") -> void:
-	var v := UI.col(b, 4)
-	var l := UI.label("", 27, UI.DIM, true)
+	var v := UI.slot(b, 128, 4)
+	var l := UI.label("正在估算行军……", 27, UI.DIM, true)
 	v.add_child(l)
 	var key := "%d,%d" % [here.q, here.r]
 	if _plans.get("key") != key:
@@ -488,32 +488,22 @@ func _jump() -> void:
 var _round: Control
 var _round_at := Vector2i.ZERO
 
-func _something(h: Vector2i) -> bool:
-	return homes.get(h) != null or nodes.has(h) or camps.has(h) or builds.has(h) or holds.has(h) or tile(h).get("cityId") != null
-
 ## 画件比格子高，点在屋顶也算点中：先找手指附近的物件，再论空地。
 func _tap(p: Vector2) -> void:
-	var h := at(p)
-	var best := 1.0
-	var hit := h
-	for dr in range(-1, 3):
-		for dq in range(-2, 3):
-			var n := h + Vector2i(dq, dr)
-			if tile(n).is_empty() or not _something(n):
-				continue
-			var big: bool = homes.get(n) != null or tile(n).cityId != null
-			var d := (p - pos(n.x, n.y) + Vector2(0, S * (0.5 if big else 0.2))).length() / (S * (1.25 if big else 0.85))
-			if d < best:
-				best = d
-				hit = n
+	# 点在哪件东西上便选中哪件，落空了才算脚下的地
+	var found = hit(p)
+	var target: Vector2i = found if found != null else at(p)
 	var open := is_instance_valid(_round)
-	if tile(hit).is_empty() or open and not _something(hit):
+	if tile(target).is_empty() or open and not _something(target):
 		_drop_menu()
 		return
 	Sfx.play("tap")
-	selected = hit
+	selected = target
 	land.queue_redraw()
-	_menu(hit)
+	_menu(target)
+
+func _menu_open() -> bool:
+	return is_instance_valid(_round)
 
 func _drop_menu() -> void:
 	if is_instance_valid(_round):
@@ -547,7 +537,7 @@ func _brief(h: Vector2i) -> Dictionary:
 		return {"title": G.find(G.cfg.war.structures, builds[h].kind).name, "line": str(builds[h].get("allianceName", "敌盟" if builds[h].get("foe", true) else "我盟"))}
 	if holds.has(h):
 		return {"title": holds[h].name, "line": "%s · %d级" % [holds[h].ownerName, int(holds[h].level)]}
-	return {"title": G.find(G.cfg.map.terrain, t.terrain).get("name", "空地"), "line": ""}
+	return {"title": G.find(G.cfg.map.terrain, t.terrain).get("name", ""), "line": "空地" if t.terrain in ["plain", "forest"] else "不可通行" if t.terrain == "mountain" else ""}
 
 const SITES := {"food": "农田", "wood": "林场", "stone": "石矿", "iron": "铁矿", "coin": "钱庄"}
 

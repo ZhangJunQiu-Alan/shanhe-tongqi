@@ -84,7 +84,7 @@ func open(id: String) -> void:
 				k.custom_minimum_size.x = 92
 				r.add_child(k)
 		var rest := left(j) - G.ms(sum)
-		b.add_child(UI.label("共减 %s，%s" % [UI.duration(G.ms(sum)), "立即完成" if rest <= 0 else "剩余时间可免费完成" if rest <= G.ms(G.cfg.rules.freeSeconds) else "剩余 %s" % UI.duration(rest)], 30, UI.GREEN.lightened(0.2) if rest <= G.ms(G.cfg.rules.freeSeconds) else UI.TEXT, true))
+		UI.slot(b, 84).add_child(UI.label("共减 %s，%s" % [UI.duration(G.ms(sum)), "立即完成" if rest <= 0 else "剩余时间可免费完成" if rest <= G.ms(G.cfg.rules.freeSeconds) else "剩余 %s" % UI.duration(rest)], 30, UI.GREEN.lightened(0.2) if rest <= G.ms(G.cfg.rules.freeSeconds) else UI.TEXT, true))
 		UI.share(b, [UI.button("一键选择", func():
 			s.merge(plan(left(j)), true)
 			UI.refresh_modal(true)), UI.button("使用", func():

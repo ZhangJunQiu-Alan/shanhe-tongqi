@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 从本机把已提交的版本推到一台没有域名的 Ubuntu 服务器（现用腾讯云），重复执行即为更新。
-# 用法：bash deploy/push.sh ubuntu@地址 [私钥] [版本]；时间倍率用 TIME_SCALE=60 指定，默认 60（试玩）。
+# 用法：bash deploy/push.sh ubuntu@地址 [私钥] [版本]；默认正常时间，TIME_SCALE=60 可加速（仅供本机调试）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-host=${1:?请给出 用户@地址}; key=${2:-$HOME/.ssh/lumina_tencent_ed25519}; rev=${3:-HEAD}; scale=${TIME_SCALE:-60}
+host=${1:?请给出 用户@地址}; key=${2:-$HOME/.ssh/lumina_tencent_ed25519}; rev=${3:-HEAD}; scale=${TIME_SCALE:-1}
 [[ $scale =~ ^[0-9]+$ ]] || { echo TIME_SCALE 须为整数; exit 1; }
 ssh=(ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes "$host")
 git archive --format=tar.gz "$rev" server shared deploy | "${ssh[@]}" 'cat > /tmp/slg.tgz'

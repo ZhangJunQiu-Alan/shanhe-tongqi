@@ -10,7 +10,8 @@ const SPOTS := {
 	"wall": Vector2(0.42, 0.7), "forest": Vector2(0.14, 0.775), "farm": Vector2(0.68, 0.79)}
 var mat: ShaderMaterial
 var tiers := {}
-var works := {}
+var works := {} ## 正在施工的建筑：id → 队列
+var dust := {}
 var pan := -1.0
 var _goal := 0.0
 var _speed := 0.0
@@ -155,7 +156,13 @@ func _pin(id: String) -> Button:
 		var c := Vector2(100, 84)
 		var next: bool = b.get_meta("next", false)
 		var target: bool = b.get_meta("target", false)
-		if target:
+		if works.has(id):
+			# 施工：一圈进度绕着圆牌走，与底下的画面无关，换任何外观都合用
+			var j: Dictionary = works[id]
+			var done := clampf((G.now() - float(j.start)) / maxf(float(j.end) - float(j.start), 1), 0, 1)
+			b.draw_arc(Vector2(61, 54), 56, 0, TAU, 64, Color(0.05, 0.035, 0.025, 0.85), 13.0, true)
+			b.draw_arc(Vector2(61, 54), 56, -PI / 2, -PI / 2 + TAU * maxf(done, 0.02), 64, Color("ffcf6a"), 8.0, true)
+		elif target:
 			b.draw_arc(Vector2(61, 54), 55, 0, TAU, 48, Color("ffcf6a"), 5.0, true)
 		if b.get_meta("open", true):
 			for r in [[23.0, Color(0.06, 0.04, 0.03, 0.9)], [20.0, Color("d9bd84")], [17.0, Color("4d6b35") if next else Color("5a2f1f")]]:
@@ -169,7 +176,67 @@ func _pin(id: String) -> Button:
 	UI.outline(l, 5)
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(l)
+	var left := UI.label("", 26, Color("ffe2a0"))
+	left.name = "left"
+	left.position = Vector2(-39, -44)
+	left.size = Vector2(200, 36)
+	UI.center(left)
+	UI.outline(left, 9)
+	left.hide()
+	b.add_child(left)
+	var h := Hammer.new()
+	h.name = "hammer"
+	h.position = Vector2(24, 26)
+	h.hide()
+	b.add_child(h)
 	return b
+
+## 一起一落的小锤，画在圆牌左上。
+class Hammer extends Control:
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			var t := fposmod(Time.get_ticks_msec() / 1000.0 * 1.5, 1.0)
+			rotation = lerpf(-0.9, 0.35, ease(t / 0.35, 3.0)) if t < 0.35 else lerpf(0.35, -0.9, smoothstep(0.45, 1.0, t))
+	func _draw() -> void:
+		for k in [[4.0, Color(0.05, 0.03, 0.02, 0.9)], [0.0, Color.WHITE]]:
+			var g: float = k[0]
+			var wood: Color = Color("a9713c") if g == 0 else k[1]
+			var iron: Color = Color("d6d2c8") if g == 0 else k[1]
+			draw_rect(Rect2(-4, -30, 8, 40).grow(g), wood)
+			draw_rect(Rect2(-18, -42, 36, 18).grow(g), iron)
+
+## 工地扬尘：自屋脚漫起，柔和一团，不挡画面。
+func _dust() -> CPUParticles2D:
+	var c := CPUParticles2D.new()
+	c.amount = 14
+	c.lifetime = 2.4
+	c.preprocess = 2.4
+	c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	c.emission_rect_extents = Vector2(78, 10)
+	c.direction = Vector2(0, -1)
+	c.spread = 40
+	c.gravity = Vector2(8, -6)
+	c.initial_velocity_min = 10
+	c.initial_velocity_max = 30
+	c.scale_amount_min = 0.7
+	c.scale_amount_max = 1.7
+	var ramp := Gradient.new()
+	ramp.colors = [Color(0.9, 0.8, 0.62, 0), Color(0.9, 0.8, 0.62, 0.34), Color(0.9, 0.8, 0.62, 0)]
+	ramp.offsets = [0.0, 0.35, 1.0]
+	c.color_ramp = ramp
+	var g := GradientTexture2D.new()
+	g.width = 64
+	g.height = 64
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1, 0.5)
+	var soft := Gradient.new()
+	soft.colors = [Color.WHITE, Color(1, 1, 1, 0)]
+	g.gradient = soft
+	c.texture = g
+	return c
 
 func setup() -> void:
 	mat = UI.shader("city")
@@ -185,13 +252,6 @@ func setup() -> void:
 		add_child(b)
 		move_child(b, 1)
 		plates[id] = b
-		var w := UI.picture("res://art/map/scaffold.png", Vector2(230, 200))
-		w.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		w.modulate = Color(0.86, 0.68, 0.56)
-		w.visible = false
-		add_child(w)
-		move_child(w, 1)
-		works[id] = w
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	queue_box.custom_minimum_size.x = 470
@@ -393,7 +453,10 @@ func step(delta: float) -> void:
 	for id in plates:
 		var b: Button = plates[id]
 		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
-		works[id].position = spot - Vector2(115, 225)
+		if works.has(id):
+			b.queue_redraw()
+			b.get_node("left").text = UI.duration(maxf(float(works[id].end) - G.now(), 0))
+			dust[id].position = spot + Vector2(0, -34)
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
 		# 出画的木牌渐隐，不在屏边留半截字
 		var out: float = maxf(-b.position.x, b.position.x + b.size.x - size.x)
@@ -404,7 +467,7 @@ func step(delta: float) -> void:
 
 func _guide() -> String:
 	var q := G.quest()
-	return q.metric if SPOTS.has(q.get("metric", "")) else ""
+	return G.first_step(q.metric) if SPOTS.has(q.get("metric", "")) else ""
 
 func refresh() -> void:
 	if not is_instance_valid(queue_box):
@@ -413,12 +476,24 @@ func refresh() -> void:
 	var working := {}
 	for j in G.player.queues:
 		if j.kind == "build":
-			working[j.target] = true
+			working[j.target] = j
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", UI.skin("tab", 16))
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		main.panels.haste.line(p, j, main.panels.haste.title_of(j) + "  ")
 		queue_box.add_child(p)
+	works = working
+	for id in plates:
+		var on: bool = working.has(id)
+		plates[id].get_node("left").visible = on
+		plates[id].get_node("hammer").visible = on
+		if on and not dust.has(id):
+			dust[id] = _dust()
+			add_child(dust[id])
+			move_child(dust[id], 1)
+		elif not on and dust.has(id):
+			dust[id].queue_free()
+			dust.erase(id)
 	_wear()
 	_look()
 	for id in bubbles:
@@ -430,7 +505,6 @@ func refresh() -> void:
 			if hero != "":
 				b.badge.texture = UI.portrait(hero, Vector2(50, 56), 0.55)
 	for id in plates:
-		works[id].visible = working.has(id)
 		var c := G.get_cfg("buildings", id)
 		var lv := int(G.player.buildings[id])
 		var b: Button = plates[id]
@@ -439,8 +513,8 @@ func refresh() -> void:
 		b.get_node("level").text = str(lv) if open else ""
 		# 远未开放的不挂牌，免得满城都是「未开」
 		b.visible = open or G.keep() + 1 >= int(c.unlock)
-		var next: bool = open and lv < c.levels.size() and (lv < G.keep() if id != "keep" else lv + 1 < int(G.cfg.rules.wallFrom) or int(G.player.buildings.wall) >= lv) and not working.has(id) and UI.affordable(c.levels[lv].cost)
-		var target: bool = G.quest().get("metric", "") == id and G.quest_value(G.quest()) < int(G.quest().target)
+		var next: bool = open and lv < c.levels.size() and G.lacking(id).is_empty() and not working.has(id) and UI.affordable(c.levels[lv].cost)
+		var target: bool = _guide() == id and G.quest_value(G.quest()) < int(G.quest().target)
 		b.set_meta("next", next)
 		b.set_meta("target", target)
 		b.queue_redraw()

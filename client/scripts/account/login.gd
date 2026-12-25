@@ -158,14 +158,14 @@ func _form() -> void:
 		if not _busy:
 			_tab = k
 			_view("form"))
-	var user := UI.field("用户名", 20, 88, _typed_username if not _typed_username.is_empty() else G.saved_username(address), true)
+	var user := UI.field("用户名", 16, 88, _typed_username if not _typed_username.is_empty() else G.saved_username(address), true)
 	user.name = "Username"
 	card.add_child(user)
 	var password := password_field(card, "密码")
 	var remember := [G.remember_username(address)]
 	card.add_child(UI.toggle(func(): return "记住账号：开" if remember[0] else "记住账号：关", func(): remember[0] = not remember[0]))
 	if _tab == "auth.register":
-		card.add_child(UI.label("用户名用 4–20 位字母、数字或下划线，密码用 8–64 个字符。", 28, UI.DIM, true))
+		card.add_child(UI.label("用户名可用中文、字母或数字，至多 8 个汉字或 16 个字母，也是你在游戏里的名字。密码用 8–64 个字符。", 28, UI.DIM, true))
 	var submit := func():
 		user.release_focus()
 		password.release_focus()
@@ -179,11 +179,11 @@ func _bind() -> void:
 	var card := UI.card(_panel)
 	card.add_child(UI.title("绑定账号", 38, UI.BRONZE))
 	card.add_child(UI.label("请为现有角色设置用户名和密码，游戏进度会保留。", 28, UI.DIM, true))
-	var user := UI.field("用户名", 20, 88, _typed_username, true)
+	var user := UI.field("用户名", 16, 88, _typed_username, true)
 	user.name = "Username"
 	card.add_child(user)
 	var password := password_field(card, "密码")
-	card.add_child(UI.label("用户名用 4–20 位字母、数字或下划线，密码用 8–64 个字符。", 28, UI.DIM, true))
+	card.add_child(UI.label("用户名可用中文、字母或数字，至多 8 个汉字或 16 个字母，也是你在游戏里的名字。密码用 8–64 个字符。", 28, UI.DIM, true))
 	var submit := func():
 		if _busy:
 			return
@@ -319,9 +319,9 @@ static func random_name() -> String:
 
 func _name_role() -> void:
 	UI.modal("创建角色", func(b):
-		b.add_child(UI.label("请输入 2–8 个汉字、字母或数字", 30, UI.DIM, true))
+		b.add_child(UI.label("用户名已被本区其他角色使用，请另取一个角色名。至多 8 个汉字或 16 个字母、数字。", 30, UI.DIM, true))
 		var row := UI.row(b)
-		var field := UI.field("角色名", 8, 88, "", true)
+		var field := UI.field("角色名", 16, 88, "", true)
 		row.add_child(field)
 		row.add_child(UI.button("随机取名", func(): field.text = random_name()))
 		var error := UI.label("", 28, Color("f7cf9d"), true)

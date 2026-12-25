@@ -28,14 +28,25 @@ func team(id: String) -> void:
 				e.custom_minimum_size = Vector2(290, 400)
 				e.add_theme_stylebox_override("panel", UI.skin("tab"))
 				v.add_child(e)
-		b.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
+				# 空位与有人时同高，上阵、撤下都不推挤下方
+				v.add_child(UI.label(" ", 26))
+				var gap := UI.label(" ", 25)
+				gap.custom_minimum_size.y = _arm_high()
+				v.add_child(gap)
+				var none := UI.button("撤下", Callable(), false, false)
+				none.modulate.a = 0
+				v.add_child(none)
+		var force := UI.row(b)
+		force.custom_minimum_size.y = 64
+		force.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
+		UI.spacer(force)
 		if s.ids.size() == 3 and used <= limit:
-			var force := UI.row(b)
 			force.add_child(UI.label("战力", 30, UI.BRONZE))
 			_gauge(force, id, s)
+		var ties := UI.slot(b, 84, 2)
 		for x in G.cfg.bonds:
 			if s.ids.filter(func(i): return G.hero_base(i) in x.heroIds).size() >= int(x.need):
-				b.add_child(UI.label("羁绊「%s」已激活：全队%s +%d%%" % [x.name, UI.nm(x.stat), int(x.bonus)], 28, UI.GREEN))
+				ties.add_child(UI.label("羁绊「%s」已激活：全队%s +%d%%" % [x.name, UI.nm(x.stat), int(x.bonus)], 28, UI.GREEN))
 		var fr := UI.row(b, 8)
 		for f in G.cfg.formations:
 			var fb := UI.button("%s\n%s+%d%%" % [f.name, UI.nm(f.stat), int(f.bonus)], func():
@@ -60,13 +71,25 @@ func team(id: String) -> void:
 		var bases: Array = s.ids.map(G.hero_base)
 		for hid in G.sorted_heroes():
 			var other := G.hero_team(hid)
-			if G.hero_base(hid) in bases or (other != "" and other != id):
+			if other != "" and other != id:
 				continue
+			# 已上阵的留在原位盖印，再点即撤下；名册不因选人而重排
+			var on: bool = hid in s.ids
 			var tile = preload("res://scripts/heroes/heroes.gd").hero_tile(hid, func():
-				if s.ids.size() < 3:
+				if on:
+					s.ids.erase(hid)
+					UI.refresh_modal(true)
+				elif G.hero_base(hid) in bases:
+					UI.toast("同一武将不能重复上阵")
+				elif s.ids.size() < 3:
 					s.ids.append(hid)
 					UI.refresh_modal(true), Vector2(290, 418))
+			if on:
+				UI.stamp(tile, "已上阵")
 			g.add_child(tile), 0.9)
+
+func _arm_high() -> float:
+	return 104.0 if G.player.corps.values().any(func(x): return x.get("both", false)) else 40.0
 
 ## 该将所带之兵：两支俱开时是一枚可换的按钮，否则只写名号。
 func _arm(v: Node, s: Dictionary, hero: String) -> void:
@@ -75,9 +98,8 @@ func _arm(v: Node, s: Dictionary, hero: String) -> void:
 	if not c.get("both", false):
 		var l := UI.fit(UI.label(Corps.title_of(hero), 25, UI.BRONZE), 290)
 		# 与旁边可换支的按钮同高，下面的「撤下」方能齐平
-		if G.player.corps.values().any(func(x): return x.get("both", false)):
-			l.custom_minimum_size.y = 104
-			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.y = _arm_high()
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		return
 	var now := Corps.fielded(hero, s.b.get(hero))

@@ -12,10 +12,12 @@
 | `docs/` | [策划案](docs/GDD.md) · [通信协议](docs/PROTOCOL.md) · [品质标准](docs/QUALITY.md) · [上线部署](docs/DEPLOY.md) · [隐私与条款](docs/PRIVACY.md) |
 | `deploy/` | 服务器一键安装脚本 |
 
+改代码先看 [CLAUDE.md](CLAUDE.md) 的分区表，只读与任务有关的几份文件。
+
 ## 运行
 ```bash
 cd server && npm install
-npm run dev      # 测试服：60 倍速，开放试玩工具
+npm run dev      # 测试服：正常时间，开放试玩工具；TIME_SCALE=60 npm run dev 可加速调试
 npm test         # 自动化测试
 node scripts/load.ts 200 15   # 压力测试：人数 秒数
 node scripts/gm.ts list       # 管理员：举报、禁言、改名

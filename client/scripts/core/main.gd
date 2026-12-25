@@ -164,7 +164,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -284,7 +284,7 @@ func _celebrate(id: String, lv: int) -> void:
 	var c := G.get_cfg("buildings", id)
 	var parts := PackedStringArray()
 	for k in c.levels[lv - 1].effect:
-		parts.append("%s %s → %s" % [panels.EFFECTS.get(k, "%s时产" % UI.nm(k)), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
+		parts.append("%s %s → %s" % [panels.build.EFFECTS.get(k, "%s时产" % UI.nm(k)), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
 	if UI.has_modal() or id != "keep" and lv < 10 and lv % 5 != 0:
 		# 正看着别的界面，或只是寻常升级，便只轻声一报
 		Sfx.play("build")
@@ -348,6 +348,7 @@ func goto_quest(q: Dictionary) -> void:
 	var m: String = q.metric
 	if G.player.buildings.has(m):
 		await go("city")
+		m = G.first_step(m)
 		screen.focus(m)
 		panels.building(m)
 		return

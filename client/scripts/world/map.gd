@@ -397,8 +397,61 @@ func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE) -> bool:
 	if t == null:
 		return false
 	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
-	land.draw_texture_rect(t, Rect2(o - Vector2(s.x / 2, s.y * 0.72), s), false, tone)
+	var box := Rect2(o - Vector2(s.x / 2, s.y * 0.72), s)
+	land.draw_texture_rect(t, box, false, tone)
+	_shown.append([_cell, id, box])
 	return true
+
+## 此刻画在屏上的物件，由远及近：[格, 图, 屏上方框]。点选与描边都以它为准，所见即所点。
+var _shown := []
+var _cell := Vector2i.ZERO ## 正在画的格
+var _masks := {}
+
+## 图上某点落在哪件东西上；先问最靠前的，透明处不算。都没点中则为 null。
+func hit(at_: Vector2):
+	# 拖动时整层平移、不重画，故按上次作画时的镜头折算
+	var p := (at_ - Vector2(_drawn.x, _drawn.y)) * _drawn.z + size / 2
+	for i in range(_shown.size() - 1, -1, -1):
+		var x: Array = _shown[i]
+		var box: Rect2 = x[2]
+		if not box.has_point(p):
+			continue
+		if not _masks.has(x[1]):
+			var im := _pic(x[1]).get_image()
+			if im.is_compressed():
+				im.decompress()
+			var m := BitMap.new()
+			m.create_from_image_alpha(im, 0.3)
+			_masks[x[1]] = m
+		var mask: BitMap = _masks[x[1]]
+		if mask.get_bitv(Vector2i((p - box.position) / box.size * Vector2(mask.get_size())).clamp(Vector2i.ZERO, mask.get_size() - Vector2i.ONE)):
+			return x[0]
+	return null
+
+## 选中的物件沿轮廓描金；空地才在地上画框。
+var _halo: TextureRect
+func _lift() -> void:
+	var seen: Array = _shown.filter(func(x): return x[0] == selected)
+	if seen.is_empty():
+		if _halo != null:
+			_halo.hide()
+		return
+	if _halo == null:
+		_halo = UI.image(null)
+		_halo.show_behind_parent = true
+		_halo.mouse_filter = MOUSE_FILTER_IGNORE
+		_halo.material = UI.shader("halo")
+		land.add_child(_halo)
+	var t := _pic(seen[0][1])
+	var box: Rect2 = seen[0][2]
+	var room := box.grow(26)
+	_halo.show()
+	_halo.texture = t
+	_halo.position = room.position
+	_halo.size = room.size
+	_halo.material.set_shader_parameter("pad", Vector2(26, 26) / box.size)
+	_halo.material.set_shader_parameter("texel", Vector2.ONE / box.size)
+	land.move_child(_halo, 0)
 
 ## 名牌压在地块、地级与选框之上，最后一并画出。
 var _tags := []
@@ -414,7 +467,8 @@ func _paint() -> void:
 	var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
 	var c1 := ceili((cam.x + half.x) / (S * sqrt(3.0))) + 1
 	_tags.clear()
-	if selected.x != -999:
+	_shown.clear()
+	if selected.x != -999 and not _something(selected):
 		_pick_ring(_screen(pos(selected.x, selected.y)))
 	var skins := {}
 	# 由远及近一行行画，前排压住后排
@@ -424,6 +478,7 @@ func _paint() -> void:
 			if aura.hides(h):
 				continue
 			var o := _screen(pos(h.x, h.y))
+			_cell = h
 			var town = tile(h).cityId
 			if homes.get(h) != null:
 				if _seat(h, o):
@@ -439,13 +494,16 @@ func _paint() -> void:
 			elif holds.has(h):
 				_hold(h, o)
 	_dress(skins)
+	_lift()
 	for x in _tags:
+		if x[4] == selected and _menu_open():
+			continue # 名称与等级已写在弹出的名牌上
 		if over.fights.any(func(f): return not f.kind in ["land", "camp"] and x[0].distance_to(_screen(f.o + Vector2(0, 62))) < 14 * zoom):
 			continue # 正被围攻的，名牌改由兵马层压在最上
-		if x.size() > 3:
+		if x[3] != "":
 			_lozenge(x[0] + Vector2(0, 2) * zoom, x[3], x[2])
 		if x[1] != "":
-			_plaque(x[0] + Vector2(0, 34 if x.size() > 3 else 0) * zoom, x[1], x[2])
+			_plaque(x[0] + Vector2(0, 34 if x[3] != "" else 0) * zoom, x[1], x[2])
 
 ## 主城按等级分五档，另有外观的由着色器演活水与花树。返回是否须另挂活动外观。
 func _seat(h: Vector2i, o: Vector2) -> bool:
@@ -459,7 +517,7 @@ func _seat(h: Vector2i, o: Vector2) -> bool:
 		_sprite(home_art(keep), o + Vector2(0, 12) * zoom, _girth(keep, mine))
 	var who: String = G.player.name if mine else str(names[h]) if names.get(h) != null else "主城"
 	var clan = t.get("alliance")
-	_tags.append([o + Vector2(0, 62) * zoom, "[%s] %s" % [clan, who] if clan != null and str(clan) != "" else who, tone, str(keep)])
+	_tags.append([o + Vector2(0, 62) * zoom, "[%s] %s" % [clan, who] if clan != null and str(clan) != "" else who, tone, str(keep), h])
 	return live
 
 static func home_art(keep: int) -> String:
@@ -474,24 +532,24 @@ func _town(h: Vector2i, o: Vector2, c: Dictionary) -> void:
 	var tone: Color = REL["ally"] if ours else REL["enemy"] if st.get("allianceId") != null else Color("d8c49a")
 	var gate: bool = c.kind == "gate"
 	_sprite("pass" if gate else _any("town%d" % clampi(int(c.tier) - 1, 1, 4), "city%d" % mini(int(c.tier), 3)), o, S * (2.9 if gate else 2.8 + 0.42 * int(c.tier)))
-	_tags.append([o + Vector2(0, 70) * zoom, c.name + (" · 我盟" if ours else " · " + st.holder if st.get("holder") != null else ""), tone, str(int(c.tier))])
+	_tags.append([o + Vector2(0, 70) * zoom, c.name + (" · 我盟" if ours else " · " + st.holder if st.get("holder") != null else ""), tone, str(int(c.tier)), h])
 	if st.get("allianceId") != null or float(st.get("hp", c.hp)) < float(c.hp):
 		_gauge(o + Vector2(0, 112) * zoom, float(st.get("hp", c.hp)) / float(c.hp), tone)
 
 const JADE := Color("4f7fa8")
 func _node(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = nodes[h]
-	_sprite(x.kind, o + Vector2(0, 24) * zoom, S * 1.74)
+	_sprite(x.kind, o + Vector2(0, 20) * zoom, S * 1.7)
 	var who = x.get("playerId")
 	var tone: Color = JADE if who == null else REL["mine"] if who == G.player.id else REL["ally"] if x.get("ally", false) else REL["enemy"]
-	_tags.append([o + Vector2(0, 44) * zoom, "" if who == null else str(x.get("name", "")), tone, str(int(x.level))])
+	_tags.append([o + Vector2(0, 44) * zoom, "" if who == null else str(x.get("name", "")), tone, str(int(x.level)), h])
 	if float(x.left) < float(x.total):
 		_gauge(o + Vector2(0, 68 if who == null else 86) * zoom, float(x.left) / maxf(float(x.total), 1), JADE)
 
 func _mob(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = camps[h]
 	_sprite(mob_art(x.kind), o + Vector2(0, 12) * zoom, S * 1.36)
-	_tags.append([o + Vector2(0, 46) * zoom, "", Color("a5482c"), str(int(x.level))])
+	_tags.append([o + Vector2(0, 46) * zoom, "", Color("a5482c"), str(int(x.level)), h])
 
 func mob_art(kind: String) -> String:
 	return "m_" + kind if _pic("m_" + kind) != null else "c_" + kind if _pic("c_" + kind) != null else "m_camp"
@@ -509,9 +567,9 @@ func _lozenge(o: Vector2, text: String, tone: Color) -> void:
 	land.draw_string_outline(UI.title_font, o + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.06, 0.04, 0.03, 0.8))
 	land.draw_string(UI.title_font, o + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff3d6"))
 
-## 选中之物脚下的方框。
+## 选中空地时地上的方框。
 func _pick_ring(o: Vector2) -> void:
-	var r := S * (1.5 if homes.get(selected) != null or tile(selected).get("cityId") != null else 1.02) * zoom
+	var r := S * 1.02 * zoom
 	var pts := PackedVector2Array([o + Vector2(0, -r * 0.55), o + Vector2(r, 0), o + Vector2(0, r * 0.55), o + Vector2(-r, 0), o + Vector2(0, -r * 0.55)])
 	land.draw_colored_polygon(pts.slice(0, 4), Color(1, 0.9, 0.6, 0.18))
 	land.draw_polyline(pts, Color(0.1, 0.06, 0.03, 0.55), 9 * zoom, true)
@@ -542,6 +600,7 @@ func _dress(skins: Dictionary) -> void:
 		var s := Vector2(w, w * t.get_height() / t.get_width()) * zoom
 		n.size = s
 		n.position = _screen(pos(h.x, h.y)) + Vector2(0, 14) * zoom - Vector2(s.x / 2, s.y * 0.72)
+		_shown.append([h, "home_" + skin, Rect2(n.position, s)])
 
 var _ground := []
 const EDGE := [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)]
@@ -571,7 +630,7 @@ func _works(h: Vector2i, o: Vector2) -> void:
 	land.draw_set_transform(Vector2.ZERO)
 	_sprite("scaffold" if raising else art, o + Vector2(0, 8) * zoom, S * (1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
 	var full := float(G.find(G.cfg.war.structures, x.kind).hp)
-	_tags.append([o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone])
+	_tags.append([o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone, "", h])
 	if x.hp < full:
 		_gauge(o + Vector2(0, 64) * zoom, x.hp / full, tone)
 
@@ -589,7 +648,7 @@ func _hold(h: Vector2i, o: Vector2) -> void:
 	land.draw_set_transform(Vector2.ZERO)
 	var branch: bool = x.kind == "branch"
 	_sprite("scaffold" if float(x.end) > G.now() else "b_keep" if branch else "camp", o + Vector2(0, 8) * zoom, S * (1.7 if branch else 1.35))
-	_tags.append([o + Vector2(0, 58) * zoom, x.name, tone])
+	_tags.append([o + Vector2(0, 58) * zoom, x.name, tone, "", h])
 	var full: float = float(G.find(G.cfg.war.holds, x.kind).hp) * int(x.level)
 	if float(x.hp) < full:
 		_gauge(o + Vector2(0, 64) * zoom, float(x.hp) / full, tone)
@@ -616,7 +675,30 @@ func focus_report(h: Vector2i, orders: bool) -> void:
 ## 此格有主城、工事、营寨、资源点或野怪，草木让位。
 func _taken(c: Vector2i) -> bool:
 	var h := Vector2i(c.x - floori(c.y / 2.0), c.y)
-	return homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h) or nodes.has(h)
+	if homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h) or nodes.has(h):
+		return true
+	# 主城比一格大，四邻的草木也让开
+	for d in EDGE:
+		if homes.get(h + d) != null:
+			return true
+	return false
+
+## 此处离别家城寨够不够远；与服务器 nodes.ts 的 crowded 同一规矩。
+func roomy(h: Vector2i) -> bool:
+	for x in homes:
+		if homes[x] != null and homes[x] != G.player.id and _hexdist(x, h) <= 2:
+			return false
+	for x in holds.keys() + builds.keys():
+		if _hexdist(x, h) <= 1:
+			return false
+	for c in G.cfg.map.cities:
+		if _hexdist(Vector2i(int(c.q), int(c.r)), h) <= (3 if int(c.tier) > 3 else 2):
+			return false
+	return true
+
+## 此格上有没有可选中的东西。
+func _something(h: Vector2i) -> bool:
+	return tile(h).get("cityId") != null or homes.get(h) != null or nodes.has(h) or camps.has(h) or builds.has(h) or holds.has(h)
 
 func _any(id: String, spare: String) -> String:
 	return id if _pic(id) != null else spare
@@ -671,6 +753,8 @@ func _menu(_h: Vector2i) -> void:
 	pass
 func _drop_menu() -> void:
 	pass
+func _menu_open() -> bool:
+	return false
 func _region(id: int) -> Dictionary:
 	var x := G.find(G.cfg.map.regions, id)
 	return x if not x.is_empty() else {"name": ""}

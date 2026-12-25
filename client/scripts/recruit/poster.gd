@@ -15,6 +15,7 @@ var result := {}
 var _dance: Beauty
 var auto := 0.0 ## 大于零则到时自行收起
 var dismiss_on_tap := false
+var bare := false ## 外层自有跳过按钮
 var _tapped := false
 var _words: Control
 var _q := ""
@@ -84,7 +85,7 @@ func run() -> void:
 		skip.custom_minimum_size = Vector2(150, 76)
 		skip.position = Vector2(size.x - 190, 92)
 		_words.add_child(skip)
-		skip.visible = not rush
+		skip.visible = not rush and not bare
 		await _pause(_dance.length)
 		skip.queue_free()
 		if not is_inside_tree():

@@ -127,9 +127,9 @@ func _find() -> Control:
 		keys += ["reveal", "back", "quest"]
 	elif G.player.buildings.has(q.metric):
 		for j in G.player.queues:
-			if j.kind == "build" and j.target == q.metric:
+			if j.kind == "build" and j.target in [q.metric, G.first_step(q.metric)]:
 				return _hasten(j)
-		keys += ["upgrade", "quest"]
+		keys += ["upgrade", "ahead", "quest"]
 	else:
 		for j in G.player.queues:
 			if j.kind == q.metric:

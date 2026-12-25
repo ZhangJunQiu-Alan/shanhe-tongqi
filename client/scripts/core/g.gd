@@ -631,3 +631,18 @@ func refill(team_id: String) -> bool:
 		if want[i] > int(t.troops[i]):
 			return await save_team(team_id, t.heroIds, t.formation)
 	return true
+
+## 升下一级还差哪些前置建筑：[{id, level}]。规则写在建筑表里，与服务器同一份。
+func lacking(id: String) -> Array:
+	var ls: Array = get_cfg("buildings", id).levels
+	var lv := int(player.buildings[id])
+	if lv >= ls.size():
+		return []
+	if id != "keep":
+		return [{"id": "keep", "level": lv + 1}] if keep() <= lv else []
+	return ls[lv].needs.filter(func(x): return int(player.buildings[x.id]) < int(x.level))
+
+## 要升这座建筑，眼下该先动手的是哪一座；都齐了便是它自己。
+func first_step(id: String) -> String:
+	var need := lacking(id)
+	return id if need.is_empty() or id != "keep" else first_step(need[0].id)

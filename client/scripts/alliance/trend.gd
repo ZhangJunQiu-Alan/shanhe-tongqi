@@ -73,7 +73,8 @@ func valor(b: Node) -> void:
 	v.add_child(UI.bar(mini(now, int(x.need)), float(x.need), 14))
 	var r := UI.row(v)
 	r.add_child(UI.label("第 %d 档 · %s" % [got + 1, UI.num(x.need)], 28))
-	r.add_child(UI.amounts(x.rewards))
+	UI.spacer(r)
+	v.add_child(UI.amounts(x.rewards))
 	r.add_child(UI.button("领取", func(): await main.panels.ledger._claim("valor.claim", {}), true, now >= int(x.need)))
 
 func ready() -> bool:

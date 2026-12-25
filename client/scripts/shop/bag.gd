@@ -35,12 +35,14 @@ func open(which := "all", id := "") -> void:
 func _list() -> Array:
 	return G.cfg.items.filter(func(x): return has(x.id) > 0 and (tab == "all" or SORT[x.kind] == tab))
 
+const FOOT := 560.0
 func _body(b: Node) -> void:
 	UI.tabs(b, TABS, tab, func(k):
 		tab = k
 		pick = "")
 	boons(b)
 	var list := _list()
+	UI.foot(b, FOOT)
 	if list.is_empty() and tab == "misc":
 		_goods(b)
 		return
@@ -50,7 +52,8 @@ func _body(b: Node) -> void:
 	if not list.any(func(x): return x.id == pick):
 		pick = list[0].id
 		many = 1
-	_detail(b, G.find(list, pick))
+	# 详情在底部固定区：换选哪件，上面的格子都不动
+	_detail(UI.foot(b, FOOT), G.find(list, pick))
 	var g := UI.grid(b, 4)
 	for x in list:
 		_cell(g, x.id, has(x.id), x.id == pick, func():
@@ -83,17 +86,17 @@ func _cell(g: Node, id: String, n: int, on: bool, action: Callable) -> void:
 
 ## 正在生效的庇护与增益，各列余时。
 func boons(b: Node) -> void:
+	# 定高一行：增益有无多少，下面的格子都在原处
 	var on := _active()
+	var r := UI.row(b, 18)
+	r.custom_minimum_size.y = 72
 	if on.is_empty():
-		return
-	var v := UI.card(b, UI.BRONZE)
+		var none := UI.label("暂无生效中的增益", 27, UI.DIM)
+		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		r.add_child(none)
 	for x in on:
-		var r := UI.row(v, 16)
-		r.add_child(UI.icon(x[0], 60))
-		r.add_child(UI.countdown(x[1], x[2], "%s · 剩余 " % x[3]))
-	var s := shield()
-	if s.size() and G.rookie():
-		v.add_child(UI.label("随后开启免战 %s" % UI.duration(float(s.until) - float(s.from)), 27, UI.BRONZE))
+		r.add_child(UI.icon(x[0], 56))
+		r.add_child(UI.countdown(x[1], x[2], "" if on.size() > 2 else "%s " % x[3]))
 
 ## [图, 起, 止, 名]
 func _active() -> Array:
@@ -132,9 +135,9 @@ func badges(row: Node) -> void:
 		row.add_child(b)
 
 func _detail(b: Node, x: Dictionary) -> void:
-	var v := UI.card(b, UI.BRONZE)
+	var v := UI.col(b)
 	var r := UI.row(v, 22)
-	r.add_child(UI.art(UI.item_art(x.id), 176))
+	r.add_child(UI.art(UI.item_art(x.id), 150))
 	var c := UI.col(r, 6)
 	c.add_child(UI.title(x.name, 42, Color("f3dfae")))
 	c.add_child(UI.label("现有 %d" % has(x.id), 27, UI.BRONZE))
@@ -283,7 +286,7 @@ func _travel(id: String) -> void:
 ## 客户端先粗筛一遍，合适的地块才给出「迁城至此」；准信仍以服务器为凭。
 func fits(world: Node, h: Vector2i) -> bool:
 	var t: Dictionary = world.tile(h)
-	var free: bool = not world._something(h)
+	var free: bool = not world._something(h) and world.roomy(h)
 	return has("move_any") > 0 and free and t.get("terrain", "") in ["plain", "forest"]
 
 func preview(id: String, at := {}) -> void:
