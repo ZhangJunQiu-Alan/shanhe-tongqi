@@ -145,13 +145,13 @@ func _home(b: Node) -> void:
 func _muster(b: Node) -> void:
 	var on: Array = G.player.get("muster", [])
 	b.add_child(UI.title("候补", 38))
-	b.add_child(UI.label("点中的队伍若在主城、满员且体力充足，盟中一有集结便自动应召。不必守在线上。", 27, UI.DIM, true))
+	b.add_child(UI.label("点中的队伍若在主城且体力充足，盟中一有集结便补满兵员自动应召，不必守在线上。标有城名者，只候那一城。", 27, UI.DIM, true))
 	if G.player.teams.is_empty():
 		return
 	var g := UI.grid(b, 3, 8)
 	for id in G.player.teams:
 		var has: bool = id in on
-		var k := UI.button(("第%s队 候补中" if has else "第%s队") % id, func():
+		var k := UI.button("第%s队 · %s" % [id, G.find(G.cfg.map.cities, G.player.aims[id]).name] if G.player.get("aims", {}).has(id) else ("第%s队 候补中" if has else "第%s队") % id, func():
 			var next := on.duplicate()
 			if has:
 				next.erase(id)

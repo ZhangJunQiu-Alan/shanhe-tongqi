@@ -27,8 +27,8 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
- 'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds',
- 'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b','lab.meta':'',
+ 'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
+ 'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
@@ -65,7 +65,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'war':case 'group':case 'order':case 'pact':case 'build':case 'route':return strategy(c,p,type,d)
  case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':case 'online':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
- case 'map':case 'march':case 'rally':return world(c,p,type,d)
+ case 'map':case 'march':case 'rally':case 'pave':return world(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
  case 'dev':{
   check(dev,'测试接口未开启','FORBIDDEN')
@@ -213,7 +213,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|march\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|pave)\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
   for(const e of result.pushes)if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }

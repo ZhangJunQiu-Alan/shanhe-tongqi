@@ -20,7 +20,7 @@ export type Player={
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
- muster:string[],alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,trends:string[],
+ muster:string[],aims:Record<string,string>,alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,trends:string[],
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
@@ -29,8 +29,8 @@ export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tal
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
-export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean}
-export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,kind?:'city'|'home'|'hold'}
+export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean,pave?:{cells:Point[],leg:number,won:number,force:number}}
+export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number,
@@ -77,7 +77,7 @@ export function refit(p:Player,w:Realm){
  }
  p.pity.神??=0
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
- p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
+ p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  // 舆图重绘后，旧城址与旧领地不复存在
  if(p.home&&w.homes[key(p.home)]!==p.id)p.home=null
  if(p.lands.some(x=>w.owners[key(x)]!==p.id))p.lands=p.lands.filter(x=>w.owners[key(x)]===p.id)
@@ -130,5 +130,5 @@ export function newPlayer(w:Realm,t:number):Player{
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},
  home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],reports:[],
- wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],alerts:[],peers:{},friends:[],valorClaimed:0,trends:[],fest:newFest(dayOf(w,t)),seen:t}
+ wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],aims:{},alerts:[],peers:{},friends:[],valorClaimed:0,trends:[],fest:newFest(dayOf(w,t)),seen:t}
 }

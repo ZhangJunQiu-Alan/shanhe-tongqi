@@ -1,0 +1,97 @@
+{
+  "step": {
+    "forest": 1.3,
+    "river": 1.6
+  },
+  "list": [
+    {
+      "id": "plain",
+      "name": "平野",
+      "note": "一马平川，两军各凭本事。",
+      "rules": []
+    },
+    {
+      "id": "steppe",
+      "name": "旱原",
+      "note": "天高地阔，正好纵马。",
+      "rules": [
+        {
+          "id": "gallop",
+          "troop": "horse",
+          "mods": {
+            "first": 12
+          },
+          "text": "骑兵首回合伤害+12%"
+        }
+      ]
+    },
+    {
+      "id": "wood",
+      "name": "林间",
+      "note": "林深树密，利于伏击，马队难以展开。",
+      "rules": [
+        {
+          "id": "ambush",
+          "side": 1,
+          "mods": {
+            "first": 8
+          },
+          "text": "守方首回合伤害+8%"
+        },
+        {
+          "id": "tangle",
+          "troop": "horse",
+          "mods": {
+            "first": -8
+          },
+          "text": "骑兵首回合伤害-8%"
+        }
+      ]
+    },
+    {
+      "id": "rock",
+      "name": "山前",
+      "note": "居高临下，箭矢及远。",
+      "rules": [
+        {
+          "id": "height",
+          "troop": "bow",
+          "mods": {
+            "first": 12
+          },
+          "text": "弓兵首回合伤害+12%"
+        }
+      ]
+    },
+    {
+      "id": "river",
+      "name": "水畔",
+      "note": "涉水仰攻，立足不稳。",
+      "rules": [
+        {
+          "id": "ford",
+          "side": 0,
+          "mods": {
+            "first": -8
+          },
+          "text": "攻方首回合伤害-8%"
+        }
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "城下",
+      "note": "背城而战，守者心安。",
+      "rules": [
+        {
+          "id": "rampart",
+          "side": 1,
+          "mods": {
+            "morale": 10
+          },
+          "text": "守方初始战意+10"
+        }
+      ]
+    }
+  ]
+}

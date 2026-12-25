@@ -1,7 +1,7 @@
 extends Node
 ## 沙盘：两军推演与全区对战统计。
 var main
-var s := {"tab": "run", "a": "1", "side": "foe", "ids": [], "f": "wedge", "level": 30, "out": null, "find": "全部", "meta": {}}
+var s := {"tab": "run", "a": "1", "side": "foe", "ids": [], "f": "wedge", "level": 30, "ground": "plain", "out": null, "find": "全部", "meta": {}}
 
 func open(team := "") -> void:
 	if G.keep() < 5:
@@ -65,8 +65,15 @@ func _run(b: Node) -> void:
 			s.level = clampi(int(s.level) + d, 1, int(G.cfg.rules.levelCap))
 			s.out = null
 			UI.refresh_modal(true)))
+	var where := UI.card(b)
+	var land := G.find(G.cfg.grounds.list, s.ground)
+	where.add_child(UI.title("战场", 36))
+	UI.tabs(where, G.cfg.grounds.list.map(func(x): return [x.id, x.name]), s.ground, func(k): s.ground = k; s.out = null)
+	where.add_child(UI.label("我军为攻方。%s" % land.note, 28, UI.DIM, true))
+	for r in land.rules:
+		where.add_child(UI.label(r.text, 28, UI.BRONZE))
 	b.add_child(UI.button("推演", func():
-		var d = await G.req("lab.run", {"a": {"teamId": s.a}, "b": {"heroIds": s.ids, "formation": s.f, "level": int(s.level)}})
+		var d = await G.req("lab.run", {"a": {"teamId": s.a}, "b": {"heroIds": s.ids, "formation": s.f, "level": int(s.level)}, "ground": s.ground})
 		if d != null:
 			s.out = d
 			UI.refresh_modal(true), true, s.ids.size() == 3))

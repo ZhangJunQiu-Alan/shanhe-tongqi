@@ -507,7 +507,7 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 		var eta := UI.label("", 27, UI.DIM)
 		h.add_child(eta)
 		if idle:
-			_eta(eta, t.teamId, field.at)
+			_eta(eta, UI.col(v, 0), t, field)
 		elif m.status in ["outbound", "returning"]:
 			h.add_child(UI.countdown(m.start, m.end, "归营 " if m.status == "returning" else "抵达 "))
 	var r := UI.row(v)
@@ -526,10 +526,13 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 			return
 		await go.call(), true, idle and fit))
 
-func _eta(l: Label, id: String, at: Dictionary) -> void:
-	var d = await G.req("march.plan", {"teamId": id, "q": at.q, "r": at.r}, true)
+## 该队的路程，以及目的地的地利于它是好是坏。
+func _eta(l: Label, geo: Node, t: Dictionary, field: Dictionary) -> void:
+	var d = await G.req("march.plan", {"teamId": t.teamId, "q": field.at.q, "r": field.at.r}, true)
 	if d != null and is_instance_valid(l):
 		l.text = "无路可通" if d.seconds == null else "行军 %s" % UI.duration(G.ms(d.seconds))
+		if main.current == "world" and not field.action in ["scout", "farm", "drill"]:
+			main.screen._edges(geo, d.ground, 1 if field.action == "garrison" else 0, t.heroIds)
 
 ## 播放战报，至玩家返回为止。drill 为演武，不计伤亡。
 ## more 为战果页上接着打的去处：[标识, 字样, 何种胜负时出现（空为皆可）]；返回玩家所选的标识。

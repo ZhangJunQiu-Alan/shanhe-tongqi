@@ -62,6 +62,12 @@ export function ready(p:Player,w:Realm,id:unknown){
  check(!busy(p,w,team.teamId)&&team.troops.every(n=>n>0),'队伍在外或需要补兵')
  return team
 }
+// 从预备兵中补满一队，不动别队的人马；与客户端 fill_troops 同法
+export function refill(p:Player,team:Team){
+ const troop=(h:string)=>byId(cfg.heroes,h).troop,free={...p.troops},cap=effect(p,'keep').unitCap
+ for(const t of values(p.teams))if(t!==team)t.heroIds.forEach((h,i)=>{free[troop(h)]-=t.troops[i]})
+ team.troops=team.heroIds.map((h,i)=>Math.max(team.troops[i],Math.min(cap,Math.floor(free[troop(h)]/team.heroIds.filter(x=>troop(x)===troop(h)).length))))
+}
 export function saveTeam(p:Player,w:Realm,d:Data){
  const teamId=typeof d.teamId==='number'?String(integer(d.teamId,1,6)):str(d.teamId,24)
  check(/^[a-zA-Z0-9-]+$/.test(teamId)&&!(teamId in Object.prototype)&&(!busy(p,w,teamId)||!!posted(p,w,teamId)),'队伍编号无效或正在出征')

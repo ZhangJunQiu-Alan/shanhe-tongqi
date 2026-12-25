@@ -196,6 +196,20 @@ export const trends=`开荒拓土=Breaking New Ground|lands|3|40|4|0|荒野初�
   return {id:'w'+(i+1),name:pair(name),metric,per:+per,least:+least,day:+day,opens:+opens,intro:pair(intro),
     rewards:Object.fromEntries(gift.split(' ').map(x=>{const [k,v]=x.split(':');return [k,+v]})) as Amounts}
 })
+// 地利：回放是什么景，便按什么规则。只作用于开局，势均力敌时约值一成胜率（scripts/grounds.ts 可验）。side 0 攻 1 守，troop 为兵种，皆缺则人人有份；step 为行军用时倍数
+export const grounds={step:{forest:1.3,river:1.6} as Amounts,
+  list:`plain|平野=Open Fields|一马平川，两军各凭本事。=Flat ground. Neither side has an edge.|
+steppe|旱原=Dry Plains|天高地阔，正好纵马。=Wide open country, made for horses.|gallop,,horse,first:12,骑兵首回合伤害+12%=Cavalry first-round damage +12%
+wood|林间=Woodland|林深树密，利于伏击，马队难以展开。=Thick woods favour an ambush and break up cavalry.|ambush,1,,first:8,守方首回合伤害+8%=Defender first-round damage +8%;tangle,,horse,first:-8,骑兵首回合伤害-8%=Cavalry first-round damage -8%
+rock|山前=Foothills|居高临下，箭矢及远。=Arrows fly further from high ground.|height,,bow,first:12,弓兵首回合伤害+12%=Archer first-round damage +12%
+river|水畔=Riverside|涉水仰攻，立足不稳。=Attackers must wade in and fight for a footing.|ford,0,,first:-8,攻方首回合伤害-8%=Attacker first-round damage -8%
+wall|城下=Under the Walls|背城而战，守者心安。=Defenders fight with their walls behind them.|rampart,1,,morale:10,守方初始战意+10=Defender opening Morale +10`.split('\n').map(l=>{
+    const [id,name,note,rules]=l.split('|')
+    return {id,name:pair(name),note:pair(note),rules:rules.split(';').filter(Boolean).map(x=>{
+      const [id,side,troop,mods,text]=x.split(',')
+      return {id,...(side?{side:+side}:{}),...(troop?{troop}:{}),mods:Object.fromEntries(mods.split(' ').map(m=>{const [k,v]=m.split(':');return [k,+v]})) as Amounts,text:pair(text)} as {id:string,side?:number,troop?:string,mods:Amounts,text:string}
+    })}
+  })}
 export const war={
   structures,engines,orders,camps,campCount:200,campHours:8,campStamina:5,
   groups:5,maxOrders:12,orderHours:12,orderHonor:40,
@@ -211,6 +225,8 @@ export const war={
   move:{coin:300,hours:24},wander:{days:7,relief:800},
   holds,
   work:{farm:{seconds:1800,hours:3},drill:{seconds:1200,xp:150},maxTimes:5},
+  // 铺路：至多几格；守军每级平方折算几格路；所余兵力不足起程时几成便止步；预演次数
+  pave:{max:12,guard:.1,least:.35,trials:16},
   maxDelayHours:12,routes:{limit:8,points:12,hours:24},
   // 武勋：与人交战即得，胜败皆计，按周领赏
   valor:[[100,{tokens:1,elixir:5}],[400,{tokens:2,shards:15}],[1200,{tokens:3,steel:3,shards:20}],[3000,{tokens:4,steel:5,shards:30}],[8000,{tokens:6,steel:8,shards:50}]].map(([need,rewards])=>({need:need as number,rewards:rewards as Amounts}))

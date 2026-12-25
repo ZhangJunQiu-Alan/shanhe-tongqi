@@ -307,6 +307,12 @@
     },
     "maxTimes": 5
   },
+  "pave": {
+    "max": 12,
+    "guard": 0.1,
+    "least": 0.35,
+    "trials": 16
+  },
   "maxDelayHours": 12,
   "routes": {
     "limit": 8,
