@@ -97,7 +97,7 @@ func _ready() -> void:
 	c.nodes["horse5a"].pressed.emit()
 	c._reach()
 	await shot("另开", 1.0)
-	_press("另开此支")
+	_press("解锁该分支")
 	await shot("另开中", 1.0)
 	await _hurry("corps")
 	await shot("两支俱开", 0.6)
@@ -165,7 +165,7 @@ func _ready() -> void:
 	c.line = "bow"
 	c.open(true)
 	await shot("待择支", 1.2)
-	_press("选定此支")
+	_press("选择该分支")
 	await shot("择定", 0.6)
 	UI.close_all()
 	print("CHOSEN ", G.player.corps)

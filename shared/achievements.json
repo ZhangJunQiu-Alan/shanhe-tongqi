@@ -968,7 +968,7 @@
   },
   {
     "id": "a96",
-    "name": "将路·一",
+    "name": "天赋·一",
     "metric": "talent",
     "target": 1,
     "rewards": {
@@ -978,7 +978,7 @@
   },
   {
     "id": "a97",
-    "name": "将路·二",
+    "name": "天赋·二",
     "metric": "talent",
     "target": 10,
     "rewards": {
@@ -988,7 +988,7 @@
   },
   {
     "id": "a98",
-    "name": "将路·三",
+    "name": "天赋·三",
     "metric": "talent",
     "target": 30,
     "rewards": {
@@ -998,7 +998,7 @@
   },
   {
     "id": "a99",
-    "name": "将路·四",
+    "name": "天赋·四",
     "metric": "talent",
     "target": 60,
     "rewards": {
@@ -1008,7 +1008,7 @@
   },
   {
     "id": "a100",
-    "name": "将路·五",
+    "name": "天赋·五",
     "metric": "talent",
     "target": 120,
     "rewards": {

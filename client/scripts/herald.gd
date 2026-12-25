@@ -82,22 +82,22 @@ func notices() -> Array:
 			"build":
 				_add(out, j.end, "%s扩建完工" % G.get_cfg("buildings", j.target).get("name", ""))
 			"train":
-				_add(out, j.end, "新兵操练完毕")
+				_add(out, j.end, "征兵完成")
 			"heal":
 				_add(out, j.end, "伤兵已痊愈")
 			"corps":
-				_add(out, j.end, "%s进阶已成" % G.get_cfg("troops", j.target).get("name", ""))
+				_add(out, j.end, "%s进阶完成" % G.get_cfg("troops", j.target).get("name", ""))
 			"research":
-				_add(out, j.end, "%s研习有成" % G.get_cfg("techs", j.target).get("name", ""))
+				_add(out, j.end, "%s研究完成" % G.get_cfg("techs", j.target).get("name", ""))
 	for m in _marches.values():
 		if m.status == "returning":
-			_add(out, m.end, "第%s队已归营，可再出征" % m.teamId)
+			_add(out, m.end, "第%s队已返回，可再次出征" % m.teamId)
 		elif m.status == "working":
-			_add(out, m.end, "第%s队的活计已做完" % m.teamId)
+			_add(out, m.end, "第%s队已完成任务" % m.teamId)
 	var r: Dictionary = G.cfg.rules
 	if G.player.stamina < r.staminaCap:
 		var left: float = (r.staminaCap - G.player.stamina) * r.staminaSeconds * 1000.0 / maxf(1.0, float(G.season.get("timeScale", 1)))
-		_add(out, G.player.staminaAt + left, "体力已满，宜早用之")
+		_add(out, G.player.staminaAt + left, "体力已满，请及时使用")
 	out.sort_custom(func(a, b): return a.at < b.at)
 	return out.slice(0, 8)
 

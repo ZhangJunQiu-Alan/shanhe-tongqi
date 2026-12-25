@@ -10,6 +10,9 @@ const KEYS := {
 }
 const INK := Color("17130f")
 var hero := ""
+var beauty := false
+var result := {}
+var _dance: Beauty
 var auto := 0.0 ## 大于零则到时自行收起
 var dismiss_on_tap := false
 var _tapped := false
@@ -23,9 +26,19 @@ func _ready() -> void:
 	clip_contents = true
 	var c := G.get_cfg("heroes", hero)
 	_q = c.quality
+	if beauty:
+		_dance = Beauty.new()
+		_dance.hero = hero
+		UI.cover(_dance)
+		add_child(_dance)
+		_words = _layer_of(self)
+		set_process(false)
+		return
 	var special := UI.tex("res://art/posters/%s.jpg" % hero)
 	var pic := special if special != null else UI.tex("res://art/heroes/%s.jpg" % hero)
 	var mask := UI.tex("res://art/masks/%s.png" % hero)
+	if special == null and mask == null and pic != null:
+		special = pic
 	if special == null and mask == null:
 		var blank := Image.create(4, 4, false, Image.FORMAT_L8)
 		mask = ImageTexture.create_from_image(blank)
@@ -65,17 +78,31 @@ func _gui_input(e: InputEvent) -> void:
 		rush = true
 
 func run() -> void:
-	match _q:
-		"神": await _ink()
-		"天": await _fate()
-		"绝": await _peerless()
-		_: await _plain()
+	if beauty:
+		Sfx.play("poster", 0.03)
+		var skip := UI.button("跳过", func(): rush = true)
+		skip.custom_minimum_size = Vector2(150, 76)
+		skip.position = Vector2(size.x - 190, 92)
+		_words.add_child(skip)
+		skip.visible = not rush
+		await _pause(_dance.length)
+		skip.queue_free()
+		if not is_inside_tree():
+			return
+		_dance.finish()
+		_caption()
+	else:
+		match _q:
+			"神": await _ink()
+			"天": await _fate()
+			"绝": await _peerless()
+			_: await _plain()
 	if not is_inside_tree():
 		return
 	if not dismiss_on_tap:
 		_tapped = false
 	rush = false
-	var hint := UI.label("轻触继续", 28, Color(INK, 0.6) if _q == "神" else UI.DIM)
+	var hint := UI.label("点击继续", 28, Color(INK, 0.6) if _q == "神" and not beauty else UI.DIM)
 	hint.size = Vector2(size.x, 40)
 	hint.position = Vector2(0, size.y - 78)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -198,7 +225,7 @@ func _scroll(color: Color) -> void:
 ## 画脚题记：品第之印、名讳、所言、专属战法。
 func _caption() -> void:
 	var c := G.get_cfg("heroes", hero)
-	var light := _q == "神"
+	var light := _q == "神" and not beauty
 	var main_ := INK if light else Color("f6e6c0")
 	var soft := Color(INK, 0.78) if light else Color("cdbd9e")
 	var tone: Color = Color("9c2a1c") if light else KEYS[_q][1]
@@ -226,7 +253,10 @@ func _caption() -> void:
 	var line := UI.label("“%s”" % c.line, 37, soft, true)
 	line.position = Vector2(60, y + 176)
 	line.size = Vector2(size.x - 120, 100)
-	var tactic := UI.label("专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name, 33, tone)
+	var detail := "专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name
+	if result.get("duplicate", false):
+		detail = "已满星 · 转为将魂 +%d" % int(result.shards) if int(result.shards) else "升星  %d → %d" % [int(result.stars) - 1, int(result.stars)]
+	var tactic := UI.label(detail, 33, tone)
 	tactic.position = Vector2(60, y + 300)
 	if not dismiss_on_tap:
 		Voice.say(hero, "meet")

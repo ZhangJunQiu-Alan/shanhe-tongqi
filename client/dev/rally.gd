@@ -122,7 +122,7 @@ func _ready() -> void:
 		snap("8-report")
 		await _tap("辱骂")
 		await _tap("…")
-		await _tap("屏蔽此人")
+		await _tap("屏蔽该玩家")
 		snap("9-blocked")
 		print("BLOCKED ", G.player.get("blocked", []).size())
 	print("DONE")

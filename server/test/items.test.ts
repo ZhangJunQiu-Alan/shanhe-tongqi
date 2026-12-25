@@ -50,22 +50,22 @@ test('行囊：旧档补齐，新人有礼，所得入囊，换季不失',t=>{
 test('防漏洞：没有、负数、零、小数、过多、重复提交与错用他物',t=>{
  const e=field(t),{a,use,bag}=e
  for(const count of [-1,0,1.5,100,1e9,'2',null])assert.throws(()=>use(a,'stamina',{count}))
- assert.throws(()=>use(a,'nothing'));assert.throws(()=>use(a,'__proto__'));assert.throws(()=>use(a,'truce8',{count:2}),/一次只能用一份/)
- assert.throws(()=>use(a,'haste',{count:2,marchId:'x'}),/一次只能用一份/)
+ assert.throws(()=>use(a,'nothing'));assert.throws(()=>use(a,'__proto__'));assert.throws(()=>use(a,'truce8',{count:2}),/该道具每次只能使用 1 个/)
+ assert.throws(()=>use(a,'haste',{count:2,marchId:'x'}),/该道具每次只能使用 1 个/)
  assert.equal(bag(a,'stamina'),20)
  // 一份之物，连发两次只成一次
  edit(e,a,s=>{s.bag={yield:1,chest_food:2};s.resources.food=0})
- use(a,'yield');assert.throws(()=>use(a,'yield'),/行囊中此物不足/);assert.equal(a.state().bag.yield,undefined)
- assert.throws(()=>use(a,'chest_food',{count:3}),/行囊中此物不足/);assert.equal(bag(a,'chest_food'),2)
+ use(a,'yield');assert.throws(()=>use(a,'yield'),/该道具数量不足/);assert.equal(a.state().bag.yield,undefined)
+ assert.throws(()=>use(a,'chest_food',{count:3}),/该道具数量不足/);assert.equal(bag(a,'chest_food'),2)
  // 用不成便不扣
- assert.throws(()=>use(a,'stamina'),/行囊/);edit(e,a,s=>{s.bag={stamina:3}});assert.throws(()=>use(a,'stamina'),/体力已满/);assert.equal(bag(a,'stamina'),3)
+ assert.throws(()=>use(a,'stamina'),/该道具数量不足/);edit(e,a,s=>{s.bag={stamina:3}});assert.throws(()=>use(a,'stamina'),/体力已满/);assert.equal(bag(a,'stamina'),3)
 })
 test('免战：领地主城皆不可犯、不可探，图上可见，主动进犯即落牌',t=>{
  const e=field(t),{a,c,pt,foe,use,bag,go,advance,now}=e
  use(c,'truce8');const until=c.state().shield!.until
  assert.equal(until,now()+8*HOUR);assert.equal(c.state().protectedUntil,until);assert.equal(bag(c,'truce8'),19)
  const seen=a.call('map.view',{...foe,radius:1}).tiles;assert.equal(seen.find((x:Point)=>key(x)===key(foe)).shield,until);assert.ok(seen.filter((x:Point)=>key(x)!==key(foe)).every((x:{shield:number})=>x.shield===0))
- for(const [action,at] of [['contest',pt],['siege',foe],['scout',pt],['scout',foe]] as const)assert.throws(()=>go(a,action,at),/免战牌/)
+ for(const [action,at] of [['contest',pt],['siege',foe],['scout',pt],['scout',foe]] as const)assert.throws(()=>go(a,action,at),/对方处于免战状态/)
  // 免战不等于新手：体力照旧
  assert.equal(c.call('march.plan',{...pt,teamId:'1'}).cost,cfg.rules.vigor.cost)
  // 守自己的地、占空地都不碍事
@@ -73,23 +73,23 @@ test('免战：领地主城皆不可犯、不可探，图上可见，主动进�
  // 侦察他人，牌即落下
  const s=go(c,'scout',e.side);assert.equal(c.state().shield,null);assert.ok(c.state().protectedUntil<=now())
  assert.equal(a.call('map.view',{...foe,radius:0}).tiles[0].shield,0)
- assert.throws(()=>use(c,'truce8'),/进犯或侦察/)
+ assert.throws(()=>use(c,'truce8'),/有队伍正在进攻或侦察，无法开启免战/)
  e.land(s);advance(HOUR);use(c,'truce8')
  // 进犯：牌落，且须歇一阵
  const x=go(c,'contest',e.side);assert.equal(c.state().shield,null)
- assert.throws(()=>use(c,'truce8'),/进犯或侦察/);c.call('march.recall',{marchId:x.id})
- assert.throws(()=>use(c,'truce8'),/方经战事/);assert.equal(bag(c,'truce8'),18)
+ assert.throws(()=>use(c,'truce8'),/有队伍正在进攻或侦察，无法开启免战/);c.call('march.recall',{marchId:x.id})
+ assert.throws(()=>use(c,'truce8'),/刚经历战斗或免战刚结束，暂无法开启免战/);assert.equal(bag(c,'truce8'),18)
  advance(T.feud*HOUR);use(c,'truce8')
 })
 test('免战：来犯在途则抵达时折返，斥候亦然，来信说明',t=>{
  const e=field(t),{a,c,pt,foe,use,go,land,advance}=e
  let m=go(a,'contest',pt);use(c,'truce24');const troops=a.state().teams['1'].troops
- land(m);assert.equal(a.realm().owners[key(pt)],c.id);assert.equal(last(a).title,'免战高悬');assert.deepEqual(a.state().teams['1'].troops,troops);assert.equal(a.state().reports.length,0)
+ land(m);assert.equal(a.realm().owners[key(pt)],c.id);assert.equal(last(a).title,'免战中');assert.deepEqual(a.state().teams['1'].troops,troops);assert.equal(a.state().reports.length,0)
  assert.equal(e.of(a)[0].status,'returning');advance(HOUR)
  edit(e,c,s=>{s.shield=null;s.protectedUntil=0})
- m=go(a,'siege',foe);use(c,'truce24');land(m);assert.equal(last(a).title,'免战高悬');assert.equal(c.state().wall.hp,-1);advance(HOUR)
+ m=go(a,'siege',foe);use(c,'truce24');land(m);assert.equal(last(a).title,'免战中');assert.equal(c.state().wall.hp,-1);advance(HOUR)
  edit(e,c,s=>{s.shield=null;s.protectedUntil=0})
- m=go(a,'scout',foe);use(c,'truce24');land(m);assert.equal(last(a).title,'免战高悬')
+ m=go(a,'scout',foe);use(c,'truce24');land(m);assert.equal(last(a).title,'免战中')
 })
 test('免战：可续而有上限，止息后须歇，失城后亦须歇',t=>{
  const e=field(t),{c,use,advance,now}=e
@@ -97,7 +97,7 @@ test('免战：可续而有上限，止息后须歇，失城后亦须歇',t=>{
  use(c,'truce24');assert.deepEqual(c.state().shield,{from,until:until+24*HOUR})
  assert.throws(()=>use(c,'truce8'),/连续免战/)
  advance(90*HOUR);assert.throws(()=>use(c,'truce8'),/连续免战/)
- advance(6*HOUR+1);assert.equal(c.state().shield,null);assert.throws(()=>use(c,'truce8'),/止息/)
+ advance(6*HOUR+1);assert.equal(c.state().shield,null);assert.throws(()=>use(c,'truce8'),/刚经历战斗或免战刚结束，暂无法开启免战/)
  advance(T.rest*HOUR);use(c,'truce8');assert.equal(c.state().shield!.from,now())
  // 新手保护未尽时挂牌，接在其后，期间仍算新手
  const d=e.d;edit(e,d,s=>{s.protectedUntil=now()+5*HOUR});use(d,'truce8')
@@ -105,14 +105,14 @@ test('免战：可续而有上限，止息后须歇，失城后亦须歇',t=>{
  advance(6*HOUR);assert.equal(d.call('march.plan',e.home).cost,cfg.rules.vigor.cost)
  // 主城失守
  const a=e.a;edit(e,c,s=>{s.shield=null;s.protectedUntil=0;s.truceAt=0;s.wall={hp:1,at:now()};for(const k in s.troops)s.troops[k]=0;s.teams={}})
- e.land(e.go(a,'siege',e.foe));assert.ok(c.state().vassal);assert.throws(()=>use(c,'truce8'),/方经战事/);advance(T.fall*HOUR);use(c,'truce8')
+ e.land(e.go(a,'siege',e.foe));assert.ok(c.state().vassal);assert.throws(()=>use(c,'truce8'),/刚经历战斗或免战刚结束，暂无法开启免战/);advance(T.fall*HOUR);use(c,'truce8')
  // 攻方也须歇
  assert.ok(a.state().truceAt>now()-T.fall*HOUR)
 })
 test('免战：宣战期内只护主城；集结攻人即落牌，候补不会被强拉落牌',t=>{
  const e=field(t),{a,b,c,d,pt,foe,use,go,advance,now}=e
  e.change(w=>{w.wars.push({id:'w',a:e.ids[0],b:e.ids[1],by:e.ids[0],start:now(),end:now()+48*HOUR,score:{}})})
- use(c,'truce24');assert.throws(()=>go(a,'siege',foe),/免战牌/);assert.throws(()=>go(a,'scout',foe),/免战牌/)
+ use(c,'truce24');assert.throws(()=>go(a,'siege',foe),/对方处于免战状态/);assert.throws(()=>go(a,'scout',foe),/对方处于免战状态/)
  const m=go(a,'contest',pt);e.land(m);assert.equal(a.realm().owners[key(pt)],a.id);advance(HOUR)
  // 中立城池的集结不受影响
  for(const p of [a,b]){edit(e,p,s=>{s.truceAt=0;for(const h of values(s.heroes))delete h.rest;for(const k in s.troops)s.troops[k]=9000});p.call('team.save',{...team,troops:[1500,1500,1500]})}
@@ -126,7 +126,7 @@ test('免战：宣战期内只护主城；集结攻人即落牌，候补不会�
  edit(e,c,s=>{s.shield=null;s.protectedUntil=0})
  const r=a.call('rally.create',{...foe,teamId:'1'}).rally;assert.equal(a.state().shield,null);assert.ok(b.state().shield);assert.equal(e.of(b).length,0)
  b.call('rally.join',{rallyId:r.id,teamId:'1'});assert.equal(b.state().shield,null)
- assert.throws(()=>use(b,'truce8'),/进犯或侦察/)
+ assert.throws(()=>use(b,'truce8'),/有队伍正在进攻或侦察，无法开启免战/)
 })
 test('迁城：寻野、依盟、定址各合其规，旧址依例，不受一日之限',t=>{
  const e=field(t),{a,b,c,home,use,bag,advance,go,now}=e
@@ -142,10 +142,10 @@ test('迁城：寻野、依盟、定址各合其规，旧址依例，不受一�
  assert.throws(()=>use(a,'move_ally',at(c)),/并非盟友/);assert.equal(bag(a,'move_ally'),19)
  // 定址：各种不合之处
  const w=a.realm(),ok=(x:Point)=>!landing(w,a.state(),x),spot=cfg.map.tiles.find(x=>x.region===1&&ok(x)&&distance(x,at(a))>5)!
- const bad=[[cfg.map.tiles.find(x=>x.region===1&&x.terrain==='forest'&&x.level)!,/平野/],[cfg.map.tiles.find(x=>x.region===1&&x.terrain==='plain'&&x.level>3&&!x.suburb&&!w.owners[key(x)])!,/肥地/],[cfg.map.tiles.find(x=>x.region===1&&x.suburb&&x.terrain==='plain'&&!w.owners[key(x)])!,/城郊/],
-  [e.pt,/已有归属/],[at(c),/已有归属/],[cfg.map.tiles.find(x=>x.region===5&&x.terrain==='plain'&&!x.suburb)!,/王畿/],[cfg.map.tiles.find(x=>x.region===9&&x.terrain==='plain'&&x.level===1&&!x.suburb&&x.r<140)!,/立足/]] as [Point,RegExp][]
+ const bad=[[cfg.map.tiles.find(x=>x.region===1&&x.terrain==='forest'&&x.level)!,/只能迁城至平地/],[cfg.map.tiles.find(x=>x.region===1&&x.terrain==='plain'&&x.level>3&&!x.suburb&&!w.owners[key(x)])!,/有守军/],[cfg.map.tiles.find(x=>x.region===1&&x.suburb&&x.terrain==='plain'&&!w.owners[key(x)])!,/城郊/],
+  [e.pt,/已被占领/],[at(c),/已被占领/],[cfg.map.tiles.find(x=>x.region===5&&x.terrain==='plain'&&!x.suburb)!,/王畿/],[cfg.map.tiles.find(x=>x.region===9&&x.terrain==='plain'&&x.level===1&&!x.suburb&&x.r<140)!,/已有领地的州/]] as [Point,RegExp][]
  for(const [x,why] of bad){assert.throws(()=>use(a,'move_any',{q:x.q,r:x.r}),why);assert.match(a.call('item.plan',{itemId:'move_any',q:x.q,r:x.r}).why,why)}
- assert.throws(()=>use(a,'move_any'),/择定/);assert.throws(()=>use(a,'move_any',{q:9999,r:0}));assert.equal(bag(a,'move_any'),20)
+ assert.throws(()=>use(a,'move_any'),/地图上选择/);assert.throws(()=>use(a,'move_any',{q:9999,r:0}));assert.equal(bag(a,'move_any'),20)
  const go_={q:spot.q,r:spot.r},plan=a.call('item.plan',{itemId:'move_any',...go_});assert.deepEqual([plan.stuck,plan.why,plan.to],[null,null,go_])
  use(a,'move_any',go_);assert.deepEqual(at(a),go_);assert.equal(one(a),1)
  // 领地已满，旧址不留，不能借迁城超额占地
@@ -166,17 +166,17 @@ test('急行：余程减半、至多三次；他人之队、集结、驻扎、�
  const before=(now()-m.start)/(m.end-m.start);m=use(a,'haste',{marchId:m.id}).march
  assert.ok(Math.abs(m.end-now()-total/4)<=2);assert.ok(Math.abs((now()-m.start)/(m.end-m.start)-before)<.001);assert.ok(m.path!.length>1)
  assert.throws(()=>use(c,'haste',{marchId:m.id}),/不是你的队伍/);assert.throws(()=>use(c,'recall',{marchId:m.id}),/不是你的队伍/);assert.throws(()=>use(a,'haste',{marchId:'无'}));assert.throws(()=>use(a,'haste'))
- use(a,'haste',{marchId:m.id});m=use(a,'haste',{marchId:m.id}).march;assert.throws(()=>use(a,'haste',{marchId:m.id}),/至多急行3次/)
+ use(a,'haste',{marchId:m.id});m=use(a,'haste',{marchId:m.id}).march;assert.throws(()=>use(a,'haste',{marchId:m.id}),/每次行军最多加速3次/)
  assert.equal(bag(a,'haste'),17);assert.equal(bag(c,'haste'),20)
  e.land(m);assert.equal(e.of(a)[0].status,'returning');use(a,'haste',{marchId:m.id});advance(HOUR)
  // 驻扎与定时
- m=go(a,'garrison',side);e.land(m);assert.throws(()=>use(a,'haste',{marchId:m.id}),/不在途中/)
+ m=go(a,'garrison',side);e.land(m);assert.throws(()=>use(a,'haste',{marchId:m.id}),/队伍不在行军中/)
  a.call('march.recall',{marchId:m.id});advance(HOUR)
- m=go(a,'garrison',side,{arrive:now()+3*HOUR});assert.throws(()=>use(a,'haste',{marchId:m.id}),/不在途中/);assert.throws(()=>use(a,'recall',{marchId:m.id}),/尚未动身/);a.call('march.recall',{marchId:m.id})
+ m=go(a,'garrison',side,{arrive:now()+3*HOUR});assert.throws(()=>use(a,'haste',{marchId:m.id}),/队伍不在行军中/);assert.throws(()=>use(a,'recall',{marchId:m.id}),/队伍尚未出发，直接召回即可/);a.call('march.recall',{marchId:m.id})
  // 集结：待发与开拔后都不可
  for(const p of [a,b])edit(e,p,s=>{for(const h of values(s.heroes))delete h.rest});b.call('team.save',{...team,troops:[1500,1500,1500]})
  const r=a.call('rally.create',{...e.foe,teamId:'1'}).rally;b.call('rally.join',{rallyId:r.id,teamId:'1'})
- for(const _ of [0,1]){for(const id of ['haste','recall'])assert.throws(()=>use(a,id,{marchId:e.of(a)[0].id}),/集结之师/);advance(r.depart-now()+1)}
+ for(const _ of [0,1]){for(const id of ['haste','recall'])assert.throws(()=>use(a,id,{marchId:e.of(a)[0].id}),/集结中的队伍无法单独/);advance(r.depart-now()+1)}
 })
 test('鸣金：在途、驻扎、返程皆即刻归营，随即可再出征',t=>{
  const e=field(t),{a,side,pt,use,go,land}=e
@@ -208,12 +208,12 @@ test('增益：增产中途到期分段计，征兵提速，烟幕挡斥候，�
  const slow=cost(''),fast=cost('drill');assert.ok((fast.end-fast.start)/(slow.end-slow.start)<.85)
  use(c,'veil');assert.equal(a.call('map.home',foe).hp,null);assert.ok(c.call('map.home',foe).hp>0)
  land(go(a,'scout',foe));assert.match(last(a).text,/烟幕/);assert.equal(c.state().alerts[0].text,'{0}侦察了{1}（{2}，{3}）')
- use(c,'veil',{count:5});assert.throws(()=>use(c,'veil'),/至多积存/);assert.equal(c.state().buffs.veil!<=now()+cfg.war.buffCap*HOUR,true)
+ use(c,'veil',{count:5});assert.throws(()=>use(c,'veil'),/同一增益最多叠加72小时/);assert.equal(c.state().buffs.veil!<=now()+cfg.war.buffCap*HOUR,true)
 })
 test('更名：创建角色免费，之后凭帖',t=>{
  const e=setup(t,true),a=e.join('items-n')
- assert.throws(()=>a.call('item.use',{itemId:'rename',name:'青山'}),/行囊/)
- assert.throws(()=>a.call('player.rename',{name:'白水'}),/行囊/)
+ assert.throws(()=>a.call('item.use',{itemId:'rename',name:'青山'}),/该道具数量不足/)
+ assert.throws(()=>a.call('player.rename',{name:'白水'}),/该道具数量不足/)
  a.call('dev.grant',{items:{rename:2}});a.call('player.rename',{name:'白水'});assert.throws(()=>a.call('item.use',{itemId:'rename',name:'白水'}),/相同/);assert.throws(()=>a.call('item.use',{itemId:'rename'}))
  a.call('item.use',{itemId:'rename',name:'明月'});assert.equal(a.state().name,'明月');assert.equal(a.state().bag.rename,undefined)
  assert.ok(byId(cfg.items,'rename'))

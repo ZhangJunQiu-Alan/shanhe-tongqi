@@ -170,7 +170,7 @@ func _stage(i: int, open: bool) -> void:
 				await Story.play(main, x.before + x.after, "story%d" % int(s.chapter), s.enemy.heroIds[0], s.name)))
 		if stars == 3:
 			for n in [1, 5]:
-				a.add_child(UI.button("扫荡" if n == 1 else "连扫 %d 次" % n, func():
+				a.add_child(UI.button("扫荡" if n == 1 else "连续扫荡 %d 次" % n, func():
 					var d = await G.req("campaign.sweep", {"stageId": s.id, "count": n})
 					if d != null:
 						UI.reward_toast(d.rewards), false, int(G.player.stamina) >= int(s.stamina) * n))
@@ -199,7 +199,7 @@ func _fight(s: Dictionary, team: String) -> void:
 	if not next.is_empty() and G.keep() >= int(next.unlock) and int(G.player.stamina) >= int(next.stamina):
 		more.append(["next", "下一关：%s" % next.name, "win"])
 	if int(G.player.stamina) >= int(s.stamina):
-		more.append(["again", "补员再战", "loss"])
+		more.append(["again", "补兵再战", "loss"])
 	var pick: String = await main.panels.play(d.report, d.rewards, false, more)
 	if fresh and int(d.stars) > 0 and is_inside_tree():
 		if Sfx.guide:

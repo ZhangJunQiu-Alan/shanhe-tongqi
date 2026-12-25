@@ -16,9 +16,9 @@ func title_of(j: Dictionary) -> String:
 		"corps":
 			var n := int(j.count)
 			if n <= int(Corps.of(j.target).rank):
-				return "另开一支 · %s" % Corps.branch_of(j.target, j.branch).name
+				return "解锁分支 · %s" % Corps.branch_of(j.target, j.branch).name
 			return "进阶 · %s" % Corps.card(j.target, n, str(j.get("branch", Corps.of(j.target).get("branch", "")))).name
-	return "研习 · %s" % G.get_cfg("techs", j.target).name
+	return "研究 · %s" % G.get_cfg("techs", j.target).name
 
 ## 一行进度，右侧随余时长短换作「加速」或「完工」。
 func line(parent: Node, j: Dictionary, prefix: String) -> Control:
@@ -58,7 +58,7 @@ func open(id: String) -> void:
 			UI.close_modal.call_deferred()
 			return
 		b.add_child(UI.label(title_of(j), 36, UI.BRONZE))
-		b.add_child(UI.countdown(j.start, j.end, "尚余 "))
+		b.add_child(UI.countdown(j.start, j.end, "剩余 "))
 		var writs: Array = G.cfg.rules.writs
 		var sum := 0.0
 		for w in writs:
@@ -70,7 +70,7 @@ func open(id: String) -> void:
 			var v := UI.col(r, 2)
 			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			v.add_child(UI.label(UI.nm(w.id), 32))
-			v.add_child(UI.label("有 %d" % G.have(w.id), 28, UI.DIM))
+			v.add_child(UI.label("拥有 %d" % G.have(w.id), 28, UI.DIM))
 			for d in [-1, 0, 1]:
 				if d == 0:
 					var n := UI.title(str(s[w.id]), 42, Color("f3dfae"))
@@ -84,8 +84,8 @@ func open(id: String) -> void:
 				k.custom_minimum_size.x = 92
 				r.add_child(k)
 		var rest := left(j) - G.ms(sum)
-		b.add_child(UI.label("共减 %s，%s" % [UI.duration(G.ms(sum)), "即刻完成" if rest <= 0 else "余下可免费完工" if rest <= G.ms(G.cfg.rules.freeSeconds) else "尚余 %s" % UI.duration(rest)], 30, UI.GREEN.lightened(0.2) if rest <= G.ms(G.cfg.rules.freeSeconds) else UI.TEXT, true))
-		UI.share(b, [UI.button("一键配齐", func():
+		b.add_child(UI.label("共减 %s，%s" % [UI.duration(G.ms(sum)), "立即完成" if rest <= 0 else "剩余时间可免费完成" if rest <= G.ms(G.cfg.rules.freeSeconds) else "剩余 %s" % UI.duration(rest)], 30, UI.GREEN.lightened(0.2) if rest <= G.ms(G.cfg.rules.freeSeconds) else UI.TEXT, true))
+		UI.share(b, [UI.button("一键选择", func():
 			s.merge(plan(left(j)), true)
 			UI.refresh_modal(true)), UI.button("使用", func():
 			var items := {}
@@ -100,7 +100,7 @@ func open(id: String) -> void:
 					await G.req("queue.finish", {"queueId": id})
 				if G.find(G.player.queues, id).is_empty():
 					UI.close_modal(), true, sum > 0)])
-		b.add_child(UI.label("加速令得自在线礼、每日活跃、战役、外传与限时活动，赛季末清零。", 26, UI.DIM, true)), 0.72)
+		b.add_child(UI.label("加速令可通过在线奖励、每日活跃、战役、外传及限时活动获取，赛季末清零。", 26, UI.DIM, true)), 0.72)
 
 ## 由大到小配齐，留给免费完工的五分钟不算在内；大令不够时以小令补足。
 func plan(ms: float) -> Dictionary:
@@ -133,8 +133,8 @@ func gift_left() -> float:
 	return maxf(G.ms(float(x.minutes) * 60 - float(G.player.daily.get("online", 0))) - (G.now() - seen), 0)
 
 func gifts() -> void:
-	UI.modal("在线礼", func(b):
-		b.add_child(UI.label("每日在线满时即可领取，次日重来。", 30, UI.DIM, true))
+	UI.modal("在线奖励", func(b):
+		b.add_child(UI.label("每日在线达标即可领取，次日重置。", 30, UI.DIM, true))
 		var n := int(G.player.daily.get("gifts", 0))
 		var g := UI.grid(b, 3, 10)
 		for i in G.cfg.daily.online.size():
@@ -149,7 +149,7 @@ func gifts() -> void:
 			return
 		var wait := gift_left()
 		if wait > 0:
-			b.add_child(UI.countdown(G.now() - 1, G.now() + wait, "下一份 "))
+			b.add_child(UI.countdown(G.now() - 1, G.now() + wait, "下一档 "))
 		b.add_child(UI.button("领取", claim, true, wait <= 0)), 0.7)
 
 func claim() -> void:

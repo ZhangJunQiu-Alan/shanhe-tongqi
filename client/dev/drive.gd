@@ -181,7 +181,7 @@ func _ready() -> void:
 		await main.panels.guild._load()
 		main.screen._center(x)
 		await wait(1.0)
-		await shot("营造")
+		await shot("建造")
 		await wait(11.0)
 		await shot("烽燧")
 		main.screen.focus(Vector2i(int(x.q), int(x.r)))

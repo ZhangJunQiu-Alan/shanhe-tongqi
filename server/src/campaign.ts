@@ -1,3 +1,4 @@
+import {pickHeroes} from './lineup.ts'
 // 单人征途：战役、名战、百战台，以及擂台切磋。
 import {cfg,byId,check,integer,own,sum,values,type Data,type Amounts} from './config.ts'
 import {need,earn,effect,enlighten,record} from './economy.ts'
@@ -53,7 +54,7 @@ function met(goal:{type:string,value:string|number},team:Team,b:Report,lost:numb
 export function legend(c:Context,p:Player,d:Data){
  const x=byId(cfg.legends,d.legendId),i=cfg.legends.indexOf(x)
  need(p,x.unlock)
- check(i===0||p.legends[cfg.legends[i-1].id],'请先重演上一场名战')
+ check(i===0||p.legends[cfg.legends[i-1].id],'请先通关上一场名战')
  check(p.stamina>=x.stamina,'体力不足')
  const team=ready(p,c.w,d.teamId)
  const b=battle([army(team,c.w,p,0,x.own as Amounts),army(x.enemy,undefined,undefined,0,x.foe as Amounts)])
@@ -99,7 +100,7 @@ function ladder(w:Realm){
  return w.arena
 }
 function guard(id:string){
- const i=Number(id.slice(5)),strength=Math.max(4,46-Math.floor(i*.7)),pick=[0,1,2].map(j=>cfg.heroes[(i*31+j*37)%cfg.heroes.length].id)
+ const i=Number(id.slice(5)),strength=Math.max(4,46-Math.floor(i*.7)),pick=pickHeroes(cfg.heroes,[0,1,2].map(j=>i*31+j*37))
  const n=Math.min(1700,200+strength*30)
  return {heroIds:pick,formation:cfg.formations[i%4].id,level:strength,rank:foeRank(n),troops:[n,n,n]}
 }
@@ -111,7 +112,7 @@ function rival(c:Context,id:string,rank:number){
 export function arena(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  need(p,6)
- check(p.teams['1'],'请先编成第一队，作为守擂之师')
+ check(p.teams['1'],'请先编成第一队作为防守队伍')
  const list=ladder(w)
  if(!list.includes(p.id))list.push(p.id)
  const at=list.indexOf(p.id),A=cfg.arena
@@ -129,7 +130,7 @@ export function arena(c:Context,p:Player,type:string,d:Data){
   return {player:p,rewards}
  }
  const rank=integer(d.rank,1,1e6)-1,id=list[rank]
- check((p.daily.bout??0)<A.attempts,'今日切磋次数已用完')
+ check((p.daily.bout??0)<A.attempts,'今日挑战次数已用完')
  check(rank<at&&rank>=at-Math.max(3,Math.ceil(at*.25))&&id===d.rivalId,'名次已有变动，请重新选择对手')
  let foe:Army,foeP:Player|undefined
  if(id.startsWith('guard'))foe=guard(id)
@@ -139,7 +140,7 @@ export function arena(c:Context,p:Player,type:string,d:Data){
  p.daily.bout=(p.daily.bout??0)+1;record(p,'arena')
  const won=b.result==='win',rewards:Amounts={laurel:won?20:8}
  if(foeP)c.report(foeP,'擂台切磋',b,1)
- if(won){list[rank]=p.id;list[at]=id;if(foeP)c.mail(foeP,'擂台易位',`${p.name}在擂台上胜了你，你的名次变为第${at+1}位。`)}
+ if(won){list[rank]=p.id;list[at]=id;if(foeP)c.mail(foeP,'擂台排名变动',`${p.name}在擂台上击败了你，你的名次变为第${at+1}位。`)}
  earn(p,w,rewards)
  return {player:p,report,rewards,rank:list.indexOf(p.id)+1}
 }

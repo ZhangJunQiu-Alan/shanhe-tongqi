@@ -46,7 +46,7 @@ test('five separate reporters mute a speaker for an hour; duplicates and newcome
  }
  advance(1500)
  assert.throws(()=>a.call('chat.send',{channel:'world',text:'再说一句'}),/禁言/)
- assert.equal(a.state().mail[0].title,'禁言告示')
+ assert.equal(a.state().mail[0].title,'禁言通知')
  advance(3600000)
  a.call('chat.send',{channel:'world',text:'受教了'})
 })

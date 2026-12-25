@@ -27,7 +27,7 @@ export const shielded=(p:Player,now:number)=>!!p.shield&&p.shield.from<=now&&p.s
 export const rookie=(p:Player,now:number)=>p.protectedUntil>now&&!shielded(p,now)
 // 免战牌在两盟交战期间只护主城，不护领地与城寨；新手保护则一概护住
 export const guarded=(w:Realm,p:Player,target:Player,home:boolean,now:number)=>target.protectedUntil>now&&(home||!shielded(target,now)||!warOf(w,p.allianceId,target.allianceId,now))
-export const refusal=(target:Player,now:number)=>shielded(target,now)?'对方高悬免战牌':'对方尚在保护期'
+export const refusal=(target:Player,now:number)=>shielded(target,now)?'对方处于免战状态':'对方尚在保护期'
 // 主动进犯：庇护即刻作废，且一时不得再挂牌
 export function provoke(c:Context,p:Player){
  p.truceAt=Math.max(p.truceAt,c.now+ms(c.w,W.truce.feud*HOUR))
@@ -59,7 +59,7 @@ export function subdue(c:Context,p:Player,target:Player){
  target.calm=until+ms(w,W.home.calmHours*HOUR)
  target.wall={hp:wallMax(target),at:c.now};target.truceAt=Math.max(target.truceAt,c.now+ms(w,W.truce.fall*HOUR))
  p.merit+=30;record(p,'subdue')
- c.mail(target,'主城失守',`${p.name}攻破了城门，取走一成库存。你暂奉${a?.name??p.name}为主，二十四小时后自行解除，其间无人可再攻你的主城。领地与队伍仍归你调遣。也可献资赎回，或请盟友来解围。`)
+ c.mail(target,'主城失守',`${p.name}攻破了你的主城，掠夺了10%库存。你已臣服于${a?.name??p.name}，24小时后自动解除，期间主城处于免战状态，领地与部队仍可正常调遣。也可资源赎回，或请盟友解围。`)
  c.alert(target,'主城被{0}攻破',p.name)
  c.chronicle(`${p.name}攻破了${target.name}的主城。`)
  c.local('map.update',{...target.home!,vassal:target.vassal.name},[target.home!],[target.id,p.id])
@@ -68,7 +68,7 @@ const calm=(w:Realm,id:string)=>!values(w.marches).some(m=>m.playerId===id)
 const usable=(w:Realm,p:Player,pt:Point)=>{
  const t=cfg.map.tiles[index(pt)],k=key(pt)
  check(w.owners[k]===p.id,'须选自己的领地')
- check(t.level>0&&!t.suburb&&!w.builds[k]&&!w.holds[k],'此地不宜营建')
+ check(t.level>0&&!t.suburb&&!w.builds[k]&&!w.holds[k],'此处无法建造')
  return t
 }
 // ---- 迁城：各种迁法共用 ----
@@ -81,9 +81,9 @@ export function stuck(c:Context,p:Player){
 // 凭令落城之处：平野空地、非城郊、不贴边、不与别家主城相邻，且本州已有自己人立足
 export function landing(w:Realm,p:Player,pt:Point,footed=false):string|null{
  const L=W.relocate,t=cfg.map.tiles[index(pt)],k=key(pt),x=index(pt)%N,free=(q:Point)=>!w.homes[key(q)]
- return w.homes[k]||w.owners[k]||w.holds[k]||w.builds[k]||t.cityId?'此处已有归属':t.terrain!=='plain'||!t.level?'须落在平野之上':t.suburb?'城郊之地不可落城':
-  cfg.map.regions.find(x=>x.id===t.region)!.kind==='heart'?'王畿之地不可凭令落城':t.level>L.level?`${L.level}级以上的肥地有守军盘踞，不可落城`:x<L.edge||x>N-1-L.edge||pt.r<L.edge||pt.r>N-1-L.edge?'此处太近天边':!neighbors(pt).every(free)?'离别家主城太近':
-  footed||footing(w,p).has(t.region)?null:'须是自己或盟友已有立足之地的州'
+ return w.homes[k]||w.owners[k]||w.holds[k]||w.builds[k]||t.cityId?'该地块已被占领':t.terrain!=='plain'||!t.level?'只能迁城至平地':t.suburb?'城郊区域无法迁城':
+  cfg.map.regions.find(x=>x.id===t.region)!.kind==='heart'?'王畿区域无法直接迁城':t.level>L.level?`${L.level}级以上地块有守军，无法迁城`:x<L.edge||x>N-1-L.edge||pt.r<L.edge||pt.r>N-1-L.edge?'距离地图边缘过近':!neighbors(pt).every(free)?'距离其他主城过近':
+  footed||footing(w,p).has(t.region)?null:'仅可迁至自己或盟友已有领地的州'
 }
 function footing(w:Realm,p:Player){
  const out=new Set<number>()
@@ -99,13 +99,13 @@ export function berth(w:Realm,p:Player,ally:boolean,at:Point|null):{to:Point|nul
   const mates=Object.keys(a.roles).filter(id=>id!==p.id),chief=mates.find(id=>a.roles[id]==='leader'),near=mates.map(seat).filter(x=>x!==null).sort((x,y)=>distance(x,p.home!)-distance(y,p.home!))
   if(at&&(w.homes[key(at)]===p.id||!mates.includes(w.homes[key(at)])))return {to:null,why:'此处并非盟友的主城'}
   const by=at??(chief&&seat(chief))??near[0]
-  if(!by)return {to:null,why:'盟友尚未在天下落脚'}
+  if(!by)return {to:null,why:'盟友尚未入驻大地图'}
   const list=disc(by,W.relocate.near).map(spot).filter(t=>!landing(w,p,t,true)).sort((x,y)=>distance(x,by)-distance(y,by))
   return list[0]?{to:{q:list[0].q,r:list[0].r},why:null}:{to:null,why:'盟友城外已无空地'}
  }
  const region=spot(index(p.home!)).region,list=cfg.map.tiles.filter(t=>t.region===region&&distance(t,p.home!)>W.relocate.near&&!landing(w,p,t,true)),good=list.filter(small),pool=good.length?good:list
  const t=pool.length?pool[randomInt(pool.length)]:null
- return t?{to:{q:t.q,r:t.r},why:null}:{to:null,why:'本州已无可落城的空地'}
+ return t?{to:{q:t.q,r:t.r},why:null}:{to:null,why:'本州已无可迁城的空地'}
 }
 // 旧址若是资源地则留作领地；凭令迁城者领地已满便不留
 export function resettle(c:Context,p:Player,to:Point,swap=false){
@@ -133,23 +133,23 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
  case 'hold.raise':{
   const kind=holdKind(str(d.kind)),t=usable(w,p,at!),mine=mineHolds(w,p.id),n=mine.filter(h=>h.kind===kind.id).length
   need(p,kind.keep[0])
-  check(n<kind.keep.length&&p.buildings.keep>=kind.keep[n],'此类营建已达上限，提升主城可再建')
+  check(n<kind.keep.length&&p.buildings.keep>=kind.keep[n],'此类建筑已达上限，升级主城可增加上限')
   check(t.level>=kind.level,'分城须建在三级以上的领地')
-  if(kind.id==='branch')check(distance(p.home,at!)>=4&&mine.every(h=>h.kind!=='branch'||distance(h,at!)>=4),'分城须与主城、他处分城相隔四格以上')
+  if(kind.id==='branch')check(distance(p.home,at!)>=4&&mine.every(h=>h.kind!=='branch'||distance(h,at!)>=4),'分城须与主城及其他分城相隔4格以上')
   pay(p,kind.cost)
   const h:Hold={...at!,id:uid(),kind:kind.id,playerId:p.id,name:d.name?clean(str(d.name,8)):kind.name,level:1,start:c.now,end:c.now+ms(w,kind.seconds),hp:kind.hp,at:c.now,calm:0}
   w.holds[k]=h;record(p,'settle');showHold(c,h);break
  }
  case 'hold.upgrade':{
   const h=own(w.holds,k),kind=holdKind(h.kind)
-  check(h.playerId===p.id&&built(h),'此处营建尚未完工，或不属于你')
-  check(h.level<kind.maxLevel&&h.level*3+7<=p.buildings.keep,'已至上限，或主城等级不足')
+  check(h.playerId===p.id&&built(h),'该建筑尚未建成，或不属于你')
+  check(h.level<kind.maxLevel&&h.level*3+7<=p.buildings.keep,'已达上限，或主城等级不足')
   pay(p,Object.fromEntries(Object.entries(kind.cost).map(([x,n])=>[x,n*(h.level+1)])))
   h.level++;h.hp=holdMax(h);h.at=c.now;h.start=c.now;h.end=c.now+ms(w,kind.seconds*h.level);showHold(c,h);break
  }
  case 'hold.remove':{
   const h=own(w.holds,k)
-  check(h.playerId===p.id&&!values(w.marches).some(m=>m.base&&key(m.base)===k||m.status!=='returning'&&key(m.to)===k),'仍有队伍以此为营')
+  check(h.playerId===p.id&&!values(w.marches).some(m=>m.base&&key(m.base)===k||m.status!=='returning'&&key(m.to)===k),'仍有队伍驻扎于此')
   delete w.holds[k];c.local('map.update',{...at!,hold:null},[at!],[p.id]);break
  }
  case 'map.move':{
@@ -160,7 +160,7 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
   resettle(c,p,at!,true);p.moved=c.now;break
  }
  case 'map.wander':{
-  check(w.phase>=1,'开荒期内无须流浪')
+  check(w.phase>=1,'开荒期内不可流浪')
   check(calm(w,p.id),'请先召回全部队伍')
   check(c.now>=p.wandered+ms(w,W.wander.days*24*HOUR)||!p.wandered,'七日之内只能流浪一次')
   const old=p.home
@@ -178,16 +178,16 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
   c.local('map.update',{...p.home!,shield:p.protectedUntil},[p.home!],[p.id])
   for(const h of values(p.heroes))delete h.rest
   earn(p,w,Object.fromEntries(resources.map(r=>[r,W.wander.relief*p.buildings.keep])))
-  c.chronicle(`${p.name}弃城而走，另觅山河。`);break
+  c.chronicle(`${p.name}已放弃主城，开始流浪。`);break
  }
  case 'city.brace':{
   check(!values(w.marches).some(m=>m.playerId===p.id&&m.status!=='stationed'),'仍有队伍在途中')
-  check(!p.brace||c.now>=p.brace.until+ms(w,W.brace.restHours*HOUR),'将士尚在休整，不能再次坚守')
+  check(!p.brace||c.now>=p.brace.until+ms(w,W.brace.restHours*HOUR),'坚守冷却中，暂不可再次开启')
   const from=c.now+ms(w,W.brace.prepMinutes*60)
   p.brace={from,until:from+ms(w,W.brace.hours*HOUR)};break
  }
  case 'vassal.ransom':{
-  const v=vassal(p,c.now);check(v,'眼下无须赎回')
+  const v=vassal(p,c.now);check(v,'当前无需赎回')
   pay(p,Object.fromEntries(resources.slice(0,4).map(r=>[r,W.home.ransom*p.buildings.keep])))
   if(v.allianceId&&w.alliances[v.allianceId])w.alliances[v.allianceId].funds+=W.home.ransom*p.buildings.keep
   release(c,p);break

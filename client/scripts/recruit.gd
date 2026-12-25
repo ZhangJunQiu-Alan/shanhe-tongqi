@@ -1,25 +1,38 @@
 extends GameScreen
-## 招贤馆：本周天命与绝世名将轮番登场；引弓问天，逐位揭晓。
 var box: VBoxContainer
+var tabs: HBoxContainer
 var stage: Control
+var setting: Control
 var pool := []
+var selected := "normal"
 var _at := 0
+var _week := -1
+var _drawing := false
+var _open_now := true
 
 func setup() -> void:
+	setting = Control.new()
+	UI.cover(setting)
+	setting.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(setting)
+	move_child(setting, 0)
 	stage = Control.new()
 	UI.cover(stage)
 	stage.clip_contents = true
+	stage.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(stage)
-	move_child(stage, 0)
-	pool = G.cfg.heroes.filter(func(h): return h.quality in ["绝", "神"]).map(func(h): return h.id)
-	pool.shuffle()
-	pool = _fated() + pool
+	move_child(stage, 1)
+	tabs = UI.row(body)
+	_scene()
 	var t := Timer.new()
 	t.wait_time = 5.0
 	t.autostart = true
 	add_child(t)
-	t.timeout.connect(_next)
-	_next()
+	t.timeout.connect(func():
+		var open := _open(_config())
+		if _open_now != open:
+			refresh()
+		_next())
 	UI.spacer(body)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UI.skin("silk", 40))
@@ -27,11 +40,35 @@ func setup() -> void:
 	box = UI.col(p)
 	Dragon.warm(stage)
 
+func _config() -> Dictionary:
+	return G.find(G.cfg.pools, selected)
+
 func _fated() -> Array:
-	var list: Array = G.cfg.gacha.fated
-	return list[int(G.player.week) % list.size()].duplicate()
+	var list: Array = _config().fated
+	return list[int(G.player.week) % list.size()] if not list.is_empty() else []
+
+func _scene() -> void:
+	_week = int(G.player.week)
+	var c := _config()
+	UI.clear(setting)
+	UI.clear(stage)
+	if c.scene != "hall":
+		var backdrop := UI.picture("res://art/scenes/%s.jpg" % c.scene, Vector2.ZERO)
+		UI.cover(backdrop)
+		setting.add_child(backdrop)
+	if c.scene == "beauty":
+		setting.add_child(Beauty.petals())
+	pool = c.featured.duplicate()
+	if pool.is_empty():
+		pool = c.regular.filter(func(id): return G.get_cfg("heroes", id).quality in ["绝", "神"])
+		pool.shuffle()
+		pool = _fated() + pool
+	_at = 0
+	_next()
 
 func _next() -> void:
+	if pool.is_empty() or not is_visible_in_tree():
+		return
 	var c := G.get_cfg("heroes", pool[_at % pool.size()])
 	_at += 1
 	var slide := Control.new()
@@ -50,12 +87,12 @@ func _next() -> void:
 	var i: Vector2 = main.insets()
 	var n := UI.vertical(c.name, 104 if c.name.length() < 5 else 66, Color("f3dfae"))
 	UI.outline(n, 18, Color(0.05, 0.03, 0.02, 0.85))
-	n.position = Vector2(56 if left else main.size.x - maxf(114, UI.title_font.get_multiline_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n.get_theme_font_size("font_size")).x) - 56, i.x + 140)
+	n.position = Vector2(56 if left else main.size.x - maxf(114, UI.title_font.get_multiline_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n.get_theme_font_size("font_size")).x) - 56, i.x + 220)
 	slide.add_child(n)
 	var seal := UI.icon("quality", 96)
 	seal.get_child(0).text = c.quality
 	seal.modulate = UI.QUALITY[c.quality].lightened(0.1)
-	seal.position = Vector2(n.position.x + 4, i.x + 34)
+	seal.position = Vector2(n.position.x + 4, i.x + 120)
 	slide.add_child(seal)
 	var line := UI.label("%s · %s" % [G.get_cfg("troops", c.troop).name, G.get_cfg("tactics", c.tacticId).name], 34, UI.BRONZE)
 	UI.outline(line, 12)
@@ -73,41 +110,89 @@ func _next() -> void:
 		o.tween_property(old, "modulate:a", 0.0, 0.8)
 		o.tween_callback(old.queue_free)
 
+func _open(c: Dictionary) -> bool:
+	return c.window == null or (G.now() >= float(c.window.start) and G.now() < float(c.window.end))
+
+func _odds(c: Dictionary) -> void:
+	UI.modal("概率", func(b):
+		var pity: Dictionary = G.player.pity if c.id == "normal" else G.player.poolPity.get(c.id, {})
+		b.add_child(UI.label("以下为基础概率。达到保底时，品质只会提高。", 28, UI.DIM, true))
+		for q in G.cfg.gacha.ranks.map(func(x): return x.id):
+			b.add_child(UI.title("%s %s%%" % [G.rank(q), String.num(float(c.rates[q]))], 36, UI.BRONZE))
+			var featured: Array = c.featured.filter(func(id): return G.get_cfg("heroes", id).quality == q)
+			if not featured.is_empty():
+				b.add_child(UI.label("同品质重点武将：%s%%" % String.num(float(c.featuredRate)), 28, UI.DIM, true))
+				b.add_child(UI.label(_names(featured), 28, UI.TEXT, true))
+			if q == "天" and not c.fated.is_empty():
+				b.add_child(UI.label("本周天命：%s" % _names(c.fated[int(G.player.week) % c.fated.size()]), 28, UI.BRONZE, true))
+			if c.pity.has(q):
+				b.add_child(UI.label("保底进度 %d / %d" % [int(pity.get(q, 0)), int(c.pity[q])], 28, UI.DIM))
+				b.add_child(UI.bar(pity.get(q, 0), c.pity[q], 12))
+		b.add_child(UI.label("各池独立累计保底，跨赛季保留。", 28, UI.DIM, true)))
+
+func _names(ids: Array) -> String:
+	return (", " if Lang.en else "、").join(ids.map(func(id): return Lang.say(G.get_cfg("heroes", id).name)))
+
 func refresh() -> void:
 	if box == null:
 		return
+	if _week != int(G.player.week):
+		_scene()
+	UI.clear(tabs)
+	for p in G.cfg.pools:
+		var tab := UI.wide(UI.button(p.name, func():
+			selected = p.id
+			_scene()
+			refresh(), selected == p.id, not _drawing))
+		tab.custom_minimum_size.y = 90
+		tabs.add_child(tab)
 	UI.clear(box)
 	var ink := Color("2e2118")
-	var g: Dictionary = G.cfg.gacha
-	var p := G.player
+	var c := _config()
+	_open_now = _open(c)
 	var h := UI.row(box)
-	h.add_child(UI.title("招贤令", 64, ink))
+	h.add_child(UI.title("求贤令", 58, ink))
 	UI.spacer(h)
 	h.add_child(UI.icon("tokens", 56))
 	h.add_child(UI.title(str(G.have("tokens")), 52, Color("8a3a26")))
-	box.add_child(UI.label("本周天命：%s" % "、".join(_fated().map(func(i): return G.get_cfg("heroes", i).name)), 32, Color("8a3a26")))
-	box.add_child(UI.label("%d 次内必得神话，%d 次内必得绝世以上，%d 次内必得优才以上。保底跨赛季保留。" % ["神", "绝", "优"].map(func(q): return int(g.pity[q]) - int(p.pity.get(q, 0))), 28, Color("5a4632"), true))
-	var odds := UI.label("概率公示  神话 %s%%  ·  天命 %s%%  ·  绝世 %s%%  ·  优才 %s%%  ·  良才 %s%%" % ["神", "天", "绝", "优", "良"].map(func(q): return String.num(float(g.rates[q]))), 24, Color("7a6448"), true)
-	odds.add_theme_font_size_override("font_size", 25)
-	UI.fit(odds, 900)
-	box.add_child(odds)
-	box.add_child(UI.label("初次招到展海报，再次招到直接升一星，满星后化为将魂。", 24, Color("7a6448"), true))
+	var line := UI.row(box)
+	var summary: String = "本周天命：%s" % _names(_fated()) if not c.fated.is_empty() else c.desc
+	var label := UI.label(summary if _open_now else "该招募池暂未开放", 29, Color("5a4632"))
+	label.clip_text = true
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(label)
+	line.add_child(UI.button("概率", func(): _odds(c)))
+	var free: bool = int(c.dailyFree) > 0 and not G.player.freeUsed
+	var ready: bool = _open_now and not _drawing
 	var r := UI.row(box)
-	var one := UI.button("再访一人" if p.freeUsed else "今日免费", func(): await _recruit(1, not p.freeUsed), not p.freeUsed, not p.freeUsed or G.have("tokens") >= int(g.single))
-	var ten := UI.button("广招十贤", func(): await _recruit(10, false), true, G.have("tokens") >= int(g.ten))
+	var one := UI.button("今日免费" if free else "招募一次", func(): await _recruit(1, free), free, ready and (free or G.have("tokens") >= int(c.single)))
+	var ten := UI.button("招募十次", func(): await _recruit(10, false), true, ready and G.have("tokens") >= int(c.ten))
 	for b in [one, ten]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 124
-		b.add_theme_font_size_override("font_size", 40)
+		b.add_theme_font_size_override("font_size", 36)
 		r.add_child(b)
+	var price := UI.row(box)
+	for value in [0 if free else int(c.single), int(c.ten)]:
+		var cost := UI.label("%d 张求贤令" % value, 25, ink)
+		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cost.size_flags_horizontal = SIZE_EXPAND_FILL
+		price.add_child(cost)
 
 func _recruit(n: int, free: bool) -> void:
-	var args := {"count": n}
-	if free:
-		args.free = true
-	var d = await G.req("recruit.draw", args)
+	if _drawing:
+		return
+	_drawing = true
+	refresh()
+	var d = await G.req("recruit.draw", {"count": n, "pool": selected, "free": free})
+	if not is_inside_tree():
+		return
+	_drawing = false
+	refresh()
 	if d == null:
 		return
 	var s = preload("res://scripts/reveal.gd").new()
 	s.results = d.results
+	s.scene = G.find(G.cfg.pools, d.pool).scene
 	main.add_child(s)

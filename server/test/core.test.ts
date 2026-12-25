@@ -11,7 +11,7 @@ import {catalog} from '../scripts/catalog.ts'
 test('catalog regeneration, coordinates, references and coverage',()=>{
  const {power,...rest}=cfg // 战力系数另由 scripts/power.ts 拟合
  assert.deepEqual(rest,catalog);assert.ok(power.exponent>0)
- assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,100,207,96,48,22500,61])
+ assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,106,213,96,48,22500,61])
  assert.ok(cfg.buildings.every(b=>b.levels.length===20))
  for(let n=1;n<=cfg.questChapters.length;n++){
   const qs=cfg.quests.filter(q=>q.chapter===n)
@@ -53,7 +53,7 @@ test('公示概率与逐点统计一致；十、四十、二百次保底',()=>{
 })
 test('天命按周轮值；重逢直接升星，满星化将魂',t=>{
  for(let w=0;w<8;w++)for(const id of fated(w))assert.equal(cfg.heroes.find(h=>h.id===id)!.quality,'天')
- assert.equal(new Set(cfg.gacha.fated.flat()).size,cfg.heroes.filter(h=>h.quality==='天').length)
+ assert.equal(new Set(cfg.gacha.fated.flat()).size,cfg.heroes.filter(h=>h.quality==='天'&&!h.form).length)
  const {db,join}=setup(t),{id,call,state}=join('again')
  const p=state();p.items.tokens=600;p.items.shards=0;db.put('player:'+id,p)
  let souls=0
@@ -177,8 +177,8 @@ test('研习须先通晓前置，已得者不受影响',t=>{
  p.buildings.academy=20;p.techs=['tech48']
  for(const k in p.resources)p.resources[k]=100000
  env.db.put('player:'+p.id,p)
- assert.throws(()=>a.call('tech.research',{techId:'tech11'}),/须先通晓「深沟引水」/)
- assert.throws(()=>a.call('tech.research',{techId:'tech21'}),/须先通晓「坡田蓄雨」、「分廪转运」/)
+ assert.throws(()=>a.call('tech.research',{techId:'tech11'}),/需先研究「深沟引水」/)
+ assert.throws(()=>a.call('tech.research',{techId:'tech21'}),/需先研究「坡田蓄雨」、「分廪转运」/)
  a.call('tech.research',{techId:'tech1'});env.advance(120_000)
  assert.deepEqual(a.state().techs,['tech48','tech1'])
  a.call('tech.research',{techId:'tech11'})

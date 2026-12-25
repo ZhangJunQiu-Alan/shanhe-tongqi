@@ -94,7 +94,7 @@ test('主城：城防归零才算失守，臣服、赎回与解围，领地不�
  const v=c.state().vassal!;assert.equal(v.by,a.id)
  assert.deepEqual(c.state().home,home);assert.equal(c.realm().owners[key(keep)],c.id)
  assert.equal(c.state().mail[0].title,'主城失守')
- advance(HOUR);assert.throws(()=>a.call('march.start',{teamId:'1',...order}),/休养/)
+ advance(HOUR);assert.throws(()=>a.call('march.start',{teamId:'1',...order}),/此城处于保护期/)
  // 臣服者不可攻打宗主之盟
  const mine=land(e,keep,c.state().home!)
  if(mine){own(b,mine);c.call('team.save',team);assert.throws(()=>c.call('march.start',{teamId:'1',action:'contest',...mine}),/宗主/)}
@@ -109,7 +109,7 @@ test('坚守、迁城与流浪',t=>{
  a.call('city.brace');advance(cfg.war.brace.prepMinutes*60000)
  const old=a.state().home!,pt=land(e,old,old);own(a,pt)
  assert.throws(()=>a.call('march.start',{teamId:'1',action:'farm',...pt}),/坚守/)
- advance(cfg.war.brace.hours*HOUR);assert.throws(()=>a.call('city.brace'),/休整/)
+ advance(cfg.war.brace.hours*HOUR);assert.throws(()=>a.call('city.brace'),/坚守冷却中，暂不可再次开启/)
  a.call('map.move',pt);assert.deepEqual(a.state().home,pt);assert.equal(a.realm().homes[key(old)],undefined);assert.equal(a.realm().owners[key(old)],a.id)
  assert.throws(()=>a.call('map.wander'),/开荒/)
  change(w=>{w.phase=1;w.start=now()-8*DAY})
@@ -157,7 +157,7 @@ test('攻城：守军分批、城防自复、候补应召与等待时限',t=>{
  own(a,neighbors(pt)[0]);b.call('troop.muster',{teamIds:['1']})
  const {rally}=a.call('rally.create',{...pt,teamId:'1',wait:600})
  assert.equal(a.realm().rallies[rally.id].marchIds.length,2)
- assert.equal(b.state().mail[0].title,'应召入列')
+ assert.equal(b.state().mail[0].title,'已加入集结')
  assert.throws(()=>a.call('rally.create',{...pt,teamId:'1',wait:601}))
  advance(600000);advance(a.realm().rallies[rally.id].end-now())
  const s=a.realm().cities[city.id]
@@ -191,7 +191,7 @@ test('路线、势力图、急报与沙盘',t=>{
  assert.equal(a.realm().alliances[ids[0]].routes.length,0)
  const pt=land(e,a.state().home!,a.state().home!);e.own(a,pt)
  assert.ok(a.call('map.powers').lands[ids[0]].includes(index(pt)))
- edit(e,a,s=>{s.alerts=[{at:e.now(),text:'主城遭{0}攻打，城防尚余{1}',args:['丙',7]}]})
+ edit(e,a,s=>{s.alerts=[{at:e.now(),text:'主城遭{0}攻打，剩余城防{1}',args:['丙',7]}]})
  const {alerts}=game.alerts(a.auth.token,0);assert.match(alerts[0].zh,/丙.*7/);assert.ok(!/攻打/.test(alerts[0].en))
  assert.throws(()=>game.alerts('no',0))
  const r=a.call('lab.run',{a:{teamId:'1'},b:{heroIds:['h1','h2','h3'],formation:'wedge',level:30}})

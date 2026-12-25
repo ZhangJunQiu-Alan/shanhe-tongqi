@@ -165,7 +165,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -399,7 +399,7 @@ func _celebrate(id: String, lv: int) -> void:
 	if UI.has_modal() or id != "keep" and lv < 10 and lv % 5 != 0:
 		# 正看着别的界面，或只是寻常升级，便只轻声一报
 		Sfx.play("build")
-		UI.toast("%s已至 %d 级" % [c.name, lv])
+		UI.toast("%s已升至 %d 级" % [c.name, lv])
 		return
 	UI.banner("%s · %d级" % [c.name, lv], "    ".join(parts), "build" if id != "keep" else "level")
 

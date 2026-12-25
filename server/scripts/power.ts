@@ -19,7 +19,7 @@ const free=cfg.tactics.filter(t=>!t.exclusive)
 // 一队随机的兵马：养成深浅不一，加成与战法各异
 function squad(troops:number,rich:number):Side{
  const picked:typeof cfg.heroes=[]
- while(picked.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)];if(!picked.includes(h))picked.push(h)}
+ while(picked.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)];if(!picked.some(x=>x.base===h.base))picked.push(h)}
  const base=2*int(0,Math.round(59*rich)),level=int(1,1+Math.round(9*rich)),pct=[0,1,2,3].map(()=>rnd()<.5?0:int(0,30)*rich)
  return picked.map(h=>{
   const growth=base+int(0,Math.round(60*rich)),stat=(k:'force'|'mind'|'guard'|'speed',i:number)=>Math.round((h[k]+growth+(rnd()<.4?int(0,100)*rich:0))*(100+pct[i])/100)
@@ -106,7 +106,8 @@ export function grown(depth:number):{p:Player,team:Team}{
  for(const b in p.buildings)p.buildings[b]=keep
  p.techs=cfg.techs.filter(t=>t.level<=keep&&rnd()<.8).map(t=>t.id)
  for(const c of Object.values(p.corps)){c.rank=Math.min(8,1+near(7));if(c.rank>=cfg.corps.split)c.branch='ab'[int(0,1)]}
- const ids:string[]=[];while(ids.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)].id;if(!ids.includes(h))ids.push(h)}
+ const ids:string[]=[],bases=new Set<string>()
+ while(ids.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)];if(!bases.has(h.base)){bases.add(h.base);ids.push(h.id)}}
  for(const id of ids){
   const h=p.heroes[id]=newHero();h.level=Math.min(60,Math.max(1,near(60)));h.stars=int(0,Math.round(5*depth));h.cultivation=near(100)
   for(let i=0;i<4;i++)if(rnd()<depth*1.2){

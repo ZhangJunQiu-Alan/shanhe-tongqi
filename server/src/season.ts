@@ -13,7 +13,7 @@ function rollover(c:Context){
   const cities=p.allianceId?w.alliances[p.allianceId].cities.length:0
   const at=p.allianceId?places.indexOf(p.allianceId)+1:0
   const tokens=(at?cfg.season.places.find(x=>at<=x.rank)!.tokens:0)+1+Math.floor(p.merit/cfg.season.meritPerToken)+cities*cfg.season.tokensPerCity
-  c.mail(p,`第${w.season}赛季战功簿`,`个人功勋${p.merit}，同盟占城${cities}座，州郡积分第${at||'—'}位。请查收本季犒赏。`,{tokens})
+  c.mail(p,`第${w.season}赛季结算`,`个人功勋${p.merit}，同盟占城${cities}座，州郡积分第${at||'—'}位。请查收本赛季奖励。`,{tokens})
  }
  w.season++;w.start=c.now;w.phase=0;w.cities=freshTowns()
  w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={}
@@ -28,7 +28,7 @@ function rollover(c:Context){
   const fresh=newPlayer(w,c.now)
   const kept:Partial<Player>={id:p.id,name:p.name,createdAt:p.createdAt,heroes:p.heroes,tactics:p.tactics,equipment:p.equipment,
    items:{...fresh.items,tokens:p.items.tokens,shards:p.items.shards,manual:p.items.manual,elixir:p.items.elixir,ore:p.items.ore,steel:p.items.steel,whet:p.items.whet,honor:p.items.honor,laurel:p.items.laurel},
-   bag:p.bag,library:p.library,legends:p.legends,tower:p.tower,pity:p.pity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,friends:p.friends,peers:p.peers,muster:p.muster,wandered:0,mutedUntil:p.mutedUntil,mail:p.mail,mailReserve:p.mailReserve,supplyDay:p.supplyDay,seen:p.seen,reports:p.reports,signDays:p.signDays}
+   bag:p.bag,library:p.library,legends:p.legends,tower:p.tower,pity:p.pity,poolPity:p.poolPity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,friends:p.friends,peers:p.peers,muster:p.muster,wandered:0,mutedUntil:p.mutedUntil,mail:p.mail,mailReserve:p.mailReserve,supplyDay:p.supplyDay,seen:p.seen,reports:p.reports,signDays:p.signDays}
   Object.assign(p,fresh,kept)
   if(p.allianceId){
    p.stats.join=1

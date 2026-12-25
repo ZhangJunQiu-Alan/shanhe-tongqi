@@ -78,7 +78,7 @@ func _seek() -> void:
 			v.add_child(UI.label(a.name, 34))
 			v.add_child(UI.label("成员 %d/%d   城池 %d" % [int(a.count), int(a.capacity), a.cities.size()], 27, UI.DIM))
 			var free: bool = a.get("open", false) and int(a.count) < int(a.capacity)
-			h.add_child(UI.button("即刻入盟" if free else "申请", func():
+			h.add_child(UI.button("立即入盟" if free else "申请", func():
 				if await G.req("alliance.apply", {"allianceId": a.id}) != null:
 					if G.player.allianceId != null:
 						UI.close_all()
@@ -125,12 +125,12 @@ func _home(b: Node) -> void:
 	for q in info.requests:
 		if q.playerId != G.player.id:
 			var h := UI.row(b)
-			h.add_child(UI.label("%s正在操练%s" % [who(q.playerId), G.get_cfg("troops", q.target).name] if q.get("kind") == "corps" else "%s正在营建" % who(q.playerId), 30))
+			h.add_child(UI.label("%s正在训练%s" % [who(q.playerId), G.get_cfg("troops", q.target).name] if q.get("kind") == "corps" else "%s正在营建" % who(q.playerId), 30))
 			UI.spacer(h)
 			h.add_child(UI.button("援手", func(): await act("alliance.help", {"playerId": q.playerId, "queueId": q.queueId})))
 	if rank() <= 1:
 		var wide: bool = a.get("open", false)
-		b.add_child(UI.button("入盟：来者即入" if wide else "入盟：须经批复", func(): await act("alliance.door", {"open": not wide})))
+		b.add_child(UI.button("入盟方式：自由加入" if wide else "入盟方式：需要审批", func(): await act("alliance.door", {"open": not wide})))
 	if rank() <= 2 and a.applications.size():
 		b.add_child(UI.title("入盟申请", 38))
 		for id in a.applications:
@@ -144,14 +144,14 @@ func _home(b: Node) -> void:
 ## 候补：点中的队伍在盟友发起集结时自动应召。
 func _muster(b: Node) -> void:
 	var on: Array = G.player.get("muster", [])
-	b.add_child(UI.title("候补", 38))
-	b.add_child(UI.label("点中的队伍若在主城且体力充足，盟中一有集结便补满兵员自动应召，不必守在线上。标有城名者，只候那一城。", 27, UI.DIM, true))
+	b.add_child(UI.title("自动集结", 38))
+	b.add_child(UI.label("选中的队伍在主城且体力充足时，同盟发起集结会自动补兵加入，离线也可生效。指定城池后仅响应对应目标。", 27, UI.DIM, true))
 	if G.player.teams.is_empty():
 		return
 	var g := UI.grid(b, 3, 8)
 	for id in G.player.teams:
 		var has: bool = id in on
-		var k := UI.button("第%s队 · %s" % [id, G.find(G.cfg.map.cities, G.player.aims[id]).name] if G.player.get("aims", {}).has(id) else ("第%s队 候补中" if has else "第%s队") % id, func():
+		var k := UI.button("第%s队 · %s" % [id, G.find(G.cfg.map.cities, G.player.aims[id]).name] if G.player.get("aims", {}).has(id) else ("第%s队 自动集结中" if has else "第%s队") % id, func():
 			var next := on.duplicate()
 			if has:
 				next.erase(id)
@@ -180,7 +180,7 @@ func _orders(b: Node) -> void:
 		if o.text != "":
 			c.add_child(UI.label("“%s”" % o.text, 30, UI.TEXT, true))
 		if float(o.get("strike", 0)) > G.now():
-			c.add_child(UI.label("约定 %s 同时抵达" % G.hour(o.strike), 30, Color("e0a552")))
+			c.add_child(UI.label("定时 %s 同时抵达" % G.hour(o.strike), 30, Color("e0a552")))
 		c.add_child(UI.countdown(o.at, o.until, "时限 "))
 		var mine: bool = G.player.id in o.heeded
 		var ours: bool = g.is_empty() or G.player.id in g.members
@@ -244,9 +244,9 @@ func _war(b: Node) -> void:
 		c.add_child(UI.label("对%s之战" % x.names[other], 36, Color("f3dfae")))
 		c.add_child(UI.label("战绩  我盟 %d ： %d 敌盟" % [int(x.score.get(me, 0)), int(x.score.get(other, 0))], 30))
 		if x.start > G.now():
-			c.add_child(UI.countdown(x.start - G.ms(G.cfg.war.warPrepHours * 3600), x.start, "整军，开战尚余 "))
+			c.add_child(UI.countdown(x.start - G.ms(G.cfg.war.warPrepHours * 3600), x.start, "备战中，距开战 "))
 		else:
-			c.add_child(UI.countdown(x.start, x.end, "罢兵尚余 "))
+			c.add_child(UI.countdown(x.start, x.end, "距结束 "))
 	for x in war.pacts:
 		var other: String = x.b if x.a == me else x.a
 		busy[other] = true
@@ -265,7 +265,7 @@ func _war(b: Node) -> void:
 			if x.state == "active":
 				h.add_child(UI.button("解约", func(): await act("pact.break", {"pactId": x.id})))
 	b.add_child(UI.title("诸盟", 38))
-	b.add_child(UI.label("宣战耗资金 %d，备战 %d 小时，交战 %d 小时。战时夺地、拔寨、破城皆计战绩，安民期减半。" % [int(G.cfg.war.warCost), int(G.cfg.war.warPrepHours), int(G.cfg.war.warHours)], 27, UI.DIM, true))
+	b.add_child(UI.label("宣战耗资金 %d，备战 %d 小时，交战 %d 小时。战时占地、拆除、攻城均计战绩，保护期内减半。" % [int(G.cfg.war.warCost), int(G.cfg.war.warPrepHours), int(G.cfg.war.warHours)], 27, UI.DIM, true))
 	if war.alliances.is_empty():
 		b.add_child(UI.label("本区眼下只有我盟一家。", 30, UI.DIM))
 	for x in war.alliances:
@@ -301,7 +301,7 @@ func _builds(b: Node) -> void:
 		for x in mine:
 			var r := UI.row(v, 10)
 			if x.end:
-				r.add_child(UI.countdown(x.start, x.end, "（%d，%d）营造中 " % [int(x.q), int(x.r)]))
+				r.add_child(UI.countdown(x.start, x.end, "（%d，%d）建造中 " % [int(x.q), int(x.r)]))
 			else:
 				r.add_child(UI.label("（%d，%d） 耐久 %s" % [int(x.q), int(x.r), UI.num(x.hp)], 28, UI.TEXT, true))
 				if rank() <= 2 and x.hp < k.hp:

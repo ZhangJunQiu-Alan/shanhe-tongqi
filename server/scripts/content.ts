@@ -5,18 +5,22 @@ import {lore} from './lore.ts'
 import {general,tactic} from './tactics.ts'
 const rows=roster.split('\n').map(l=>l.split('|'))
 const bios=new Map(lore.split('\n').map(l=>{const [n,...x]=l.split('|');return [n,x]}))
-// 原名册与通用战法保留编号，百将之后的专属战法从 skill208 起。
-const own=(i:number)=>'skill'+(i<36?i+1:i<100?i+17:i+108)
-const taught=(i:number)=>'skill'+(i<16?i+37:i+101)
+// 前三十六位的专属战法占 skill1-36，其后可传授战法占 37-52，新增内容依次续编
+const original=100 // 旧战法编号须与存档一致
+const shared=general.split('\n')
+const own=(i:number)=>'skill'+(i<36?i+1:i<original?i+17:i+shared.length+1)
+const taught=(i:number)=>'skill'+(i<16?i+37:i+original+1)
 export const heroes=rows.map((r,i)=>{
   const [bio,bioEn,line,lineEn]=bios.get(r[0])??[]
   if(!lineEn)throw new Error('缺少小传 '+r[0])
-  return {id:'h'+(i+1),name:t(r[0],r[1]),camp:r[2],quality:r[3],command:({良:2,优:3} as Record<string,number>)[r[3]]??4,troop:r[4],
+  const base=r[15]?rows.findIndex(x=>x[0]===r[15]):i
+  if(base<0)throw new Error('未知形态人物 '+r[15])
+  return {id:'h'+(i+1),base:'h'+(base+1),form:r[16]??'',name:t(r[0],r[1]),camp:r[2],quality:r[3],command:({良:2,优:3} as Record<string,number>)[r[3]]??4,troop:r[4],
     force:+r[5],mind:+r[6],guard:+r[7],speed:+r[8],tacticId:own(i),bio:t(bio,bioEn),line:t(line,lineEn)}
 })
 export const tactics=[
   ...rows.map((r,i)=>tactic(own(i),r[9],r[10],r[11] as 'force',+r[12],+r[13],r[14],{exclusive:true,grade:'天神'.includes(r[3])?'绝':r[3]})),
-  ...general.split('\n').map((l,i)=>{const r=l.split('|');return tactic(taught(i),r[0],r[1],r[2] as 'force',+r[3],+r[4],r[5],{exclusive:false,grade:r[6],mode:r[7],source:r[8]})})
+  ...shared.map((l,i)=>{const r=l.split('|');return tactic(taught(i),r[0],r[1],r[2] as 'force',+r[3],+r[4],r[5],{exclusive:false,grade:r[6],mode:r[7],source:r[8]})})
 ].sort((a,b)=>+a.id.slice(5)-+b.id.slice(5))
 export const id=(names:string)=>names.split(' ').map(n=>{
   const h=heroes.find(h=>h.name===n)

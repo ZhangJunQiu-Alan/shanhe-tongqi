@@ -102,7 +102,7 @@ func title(text: String, size := 44, color := TEXT) -> Label:
 	return l
 
 ## 按钮文字对应的引导标记，见 guide.gd。
-const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研习": "tech", "锻造": "forge", "今日免费": "draw", "再访一人": "draw", "收入麾下": "reveal", "升级": "level", "占领": "occupy", "侦察": "scout", "寻地": "find", "返回": "back", "知道了": "ok", "关闭": "close", "一键配齐": "fill", "使用": "use", "即刻入盟": "enlist"}
+const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研究": "tech", "锻造": "forge", "今日免费": "draw", "招募一次": "draw", "确认收下": "reveal", "升级": "level", "占领": "occupy", "侦察": "scout", "寻地": "find", "返回": "back", "知道了": "ok", "关闭": "close", "一键选择": "fill", "使用": "use", "立即入盟": "enlist"}
 
 func button(text: String, action: Callable, primary := false, enabled := true) -> Button:
 	var b := Button.new()
@@ -636,8 +636,8 @@ func tex(path: String) -> Texture2D:
 	return _tex[path]
 
 ## 大图只留最近用过的几张，其余随界面释放，免得手机内存越积越多。
-const ROOM := {"heroes": 6, "heroes_s": 48, "scenes": 8, "posters": 3}
-var _lru := {"heroes": [], "heroes_s": [], "scenes": [], "posters": []}
+const ROOM := {"heroes": 6, "heroes_s": 48, "scenes": 8, "posters": 3, "beauty": 12}
+var _lru := {"heroes": [], "heroes_s": [], "scenes": [], "posters": [], "beauty": []}
 func _shelf(path: String) -> String:
 	return path.get_slice("/", 3)
 

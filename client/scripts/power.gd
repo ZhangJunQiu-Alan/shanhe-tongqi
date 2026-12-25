@@ -98,7 +98,7 @@ static func hint(parent: Node, team: Dictionary, mine: int, foe: int, rank: int)
 	var due := lag * float(G.cfg.power.exponent) * (float(G.cfg.power.stats.main) + float(G.cfg.power.stats.guard))
 	if not way or due < log(float(foe) / mine) / 2:
 		return
-	var b := UI.button("敌军%s，兵种进阶可破" % Corps.step_of(rank), func():
+	var b := UI.button("敌军%s，进阶兵种可应对" % Corps.step_of(rank), func():
 		UI.close_all()
 		await UI.root.goto_quest({"metric": "corps"}))
 	b.add_theme_font_size_override("font_size", 28)
@@ -289,20 +289,20 @@ func _page(b: Node) -> void:
 		num_.custom_minimum_size.x = 170
 		num_.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(num_)
-	top.add_child(UI.label("武将与装备只计最强的 %d 位。旁人只看得到你的总数。" % int(G.cfg.power.heroes), 26, UI.DIM, true))
-	b.add_child(UI.title("眼下最划算的提升", 40))
+	top.add_child(UI.label("武将与装备仅统计最强的 %d 位，其他玩家仅可见总战力。" % int(G.cfg.power.heroes), 26, UI.DIM, true))
+	b.add_child(UI.title("推荐提升", 40))
 	if _tips.is_empty():
-		b.add_child(UI.label("暂无可行之事，先积攒物资。", 30, UI.DIM))
+		b.add_child(UI.label("暂无可提升项，请先积攒资源。", 30, UI.DIM))
 	for x in _tips:
 		_tip(b, x)
-	b.add_child(UI.title("两军相较", 40))
+	b.add_child(UI.title("战力对比", 40))
 	var key := UI.card(b)
 	var row := UI.row(key, 8)
 	for v in G.cfg.power.verdicts:
 		var c := UI.col(row, 0)
 		c.add_child(UI.mid(UI.title(v.name, 34, TONES[v.id])))
 		c.add_child(UI.mid(UI.label("%d%%↑" % roundi(100 * float(v.ratio)) if float(v.ratio) > 0 else "更低", 26, UI.DIM)))
-	key.add_child(UI.label("我军与敌军的战力之比。持平约五成胜算，高出两成约八成。兵种相克、地利与战法另有出入。", 26, UI.DIM, true))
+	key.add_child(UI.label("敌我战力比值。战力持平时胜率约50%，高出20%时约80%。实际胜负受兵种克制、地形与战法影响。", 26, UI.DIM, true))
 
 func _tip(b: Node, x: Dictionary) -> void:
 	var say := ""
@@ -314,7 +314,7 @@ func _tip(b: Node, x: Dictionary) -> void:
 			say = {"level": "%s升级", "star": "%s升星", "cultivate": "%s提升修为", "talent": "%s升级天赋"}[x.kind] % G.get_cfg("heroes", hero).name
 			go = func(): await _leave("heroes"); main.panels.hero(hero)
 		"skill":
-			say = "精进战法「%s」" % G.get_cfg("tactics", x.id).name
+			say = "升级战法「%s」" % G.get_cfg("tactics", x.id).name
 			go = func(): await _leave("heroes"); main.panels.hero(hero)
 		"enhance":
 			say = "强化「%s」" % G.get_cfg("equipment", G.gear(x.id).get("recipeId", "")).get("name", "")
@@ -323,11 +323,11 @@ func _tip(b: Node, x: Dictionary) -> void:
 			say = "%s佩戴「%s」" % [G.get_cfg("heroes", hero).name, G.get_cfg("equipment", G.gear(x.id).get("recipeId", "")).get("name", "")]
 			go = func(): await _leave("heroes"); main.panels.armory.equip(hero, int(x.slot))
 		"build":
-			say = "营造%s" % G.get_cfg("buildings", x.id).name
+			say = "建造%s" % G.get_cfg("buildings", x.id).name
 			art = UI.icon("wood", 96)
 			go = func(): await _leave("city"); main.panels.building(x.id)
 		"tech":
-			say = "研习「%s」" % G.get_cfg("techs", x.id).name
+			say = "研究「%s」" % G.get_cfg("techs", x.id).name
 			art = UI.icon("book", 96)
 			go = func(): await _leave("city"); main.panels.academy.open(x.id)
 		"corps":
@@ -335,7 +335,7 @@ func _tip(b: Node, x: Dictionary) -> void:
 			art = UI.icon(x.id, 96)
 			go = func(): await _leave("city"); main.panels.corps.open(true)
 		"train":
-			say = "征募%s" % G.get_cfg("troops", x.id).name
+			say = "训练%s" % G.get_cfg("troops", x.id).name
 			art = UI.icon(x.id, 96)
 			go = func(): await _leave("city"); main.panels.barracks()
 	if art == null:
@@ -346,7 +346,7 @@ func _tip(b: Node, x: Dictionary) -> void:
 	v.add_child(UI.label(say, 33, UI.TEXT, true))
 	var h := UI.row(v, 14)
 	h.add_child(UI.title("+%s" % UI.num(x.gain), 34, Color("a9d67c")))
-	h.add_child(UI.label("即刻可行" if x.ok else "物资或队列未备", 26, UI.DIM))
+	h.add_child(UI.label("可立即提升" if x.ok else "资源或队列不足", 26, UI.DIM))
 	r.add_child(UI.button("前往", go, x.ok))
 
 func _leave(tab: String) -> void:

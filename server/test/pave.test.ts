@@ -51,8 +51,8 @@ test('铺路：选弱避强、绕开山川与他人领地，超过格数则铺�
  const near=neighbors(to).find(x=>tile(x).level>0&&!w().owners[key(x)])!;e.own(e.b,near)
  assert.equal(pave(w(),a.state(),to)!.length,1)
  const far=cfg.map.tiles.find(x=>x.level>0&&distance(x,e.home)>40)!
- assert.throws(()=>a.call('pave.plan',{q:far.q,r:far.r}),/铺不到/)
- assert.throws(()=>a.call('pave.plan',e.home),/铺不到/)
+ assert.throws(()=>a.call('pave.plan',{q:far.q,r:far.r}),/12格内无法铺路至此，或沿途被山川、城池与他人领地阻挡/)
+ assert.throws(()=>a.call('pave.plan',e.home),/12格内无法铺路至此，或沿途被山川、城池与他人领地阻挡/)
 })
 test('铺路：预览与实走相符，体力、战功与逐格亲占一样',t=>{
  const e=field(t),{a}=e,cost=cfg.rules.vigor.cost,merit=a.state().merit
@@ -63,7 +63,7 @@ test('铺路：预览与实走相符，体力、战功与逐格亲占一样',t=>
  for(let i=0;i<3;i++){e.step();assert.equal(a.state().lands.length,i+1);assert.equal(e.run()!.pave!.leg,i+1);assert.deepEqual(e.run()!.from,cells[i])}
  e.step();assert.ok(Math.abs((e.now()-t0)/1000-plan.seconds)<1)
  assert.equal(e.run()!.status,'returning');assert.equal(e.run()!.pave,undefined)
- assert.equal(last(a).title,'铺路已成');assert.equal(a.state().stats.occupy,4)
+ assert.equal(last(a).title,'铺路完成');assert.equal(a.state().stats.occupy,4)
  for(const x of cells)assert.equal(a.realm().owners[key(x)],a.id)
  // 归途须实打实走回去
  assert.ok(e.run()!.end-e.now()>=4*cfg.map.secondsPerStep*1000*.9)
@@ -98,28 +98,28 @@ const halts:[string,RegExp,number,(e:ReturnType<typeof field>,cells:Point[])=>vo
  ['兵力不足',/兵力不足/,2,e=>e.change(w=>{values(w.marches)[0].pave!.force=1e6})],
  ['体力不够',/体力不足/,2,e=>edit(e,e.a,s=>{for(const h of values(s.heroes))h.rest=e.now()+DAY})],
  ['领地已满',/领地已满/,2,e=>edit(e,e.a,s=>{s.buildings.keep=1;const n=cfg.buildings.find(b=>b.id==='keep')!.levels[0].effect as {landCap:number};while(s.lands.length<n.landCap-1)s.lands.push(s.lands[0])})],
- ['途中被占',/已归他人/,1,(e,cells)=>e.own(e.c,cells[1])],
- ['前路被占',/已归他人/,2,(e,cells)=>e.own(e.c,cells[2])],
- ['后路被断',/断了相连/,1,(e,cells)=>{e.change(w=>{delete w.owners[key(cells[0])]});edit(e,e.a,s=>{s.lands=[]})}],
- ['粮道不继',/粮道不继/,2,e=>edit(e,e.a,s=>{s.home={q:s.home!.q+30,r:s.home!.r};e.change(w=>{w.homes={[key(s.home!)]:e.a.id}})})]
+ ['途中被占',/已被占领/,1,(e,cells)=>e.own(e.c,cells[1])],
+ ['前路被占',/已被占领/,2,(e,cells)=>e.own(e.c,cells[2])],
+ ['后路被断',/未与己方领地相连/,1,(e,cells)=>{e.change(w=>{delete w.owners[key(cells[0])]});edit(e,e.a,s=>{s.lands=[]})}],
+ ['粮草不足',/粮草不足/,2,e=>edit(e,e.a,s=>{s.home={q:s.home!.q+30,r:s.home!.r};e.change(w=>{w.homes={[key(s.home!)]:e.a.id}})})]
 ]
 for(const [name,why,won,spoil] of halts)test('铺路止步：'+name,t=>{
  const e=field(t),{cells}=e.open(4);e.step();spoil(e,cells);e.step()
- const m=last(e.a);assert.equal(m.title,'铺路中止');assert.match(m.text,why);assert.match(m.text,new RegExp(`占得${won}地`))
+ const m=last(e.a);assert.equal(m.title,'铺路中止');assert.match(m.text,why);assert.match(m.text,new RegExp(`占领${won}块地`))
  assert.equal(e.run()!.status,'returning');assert.equal(e.run()!.pave,undefined)
  for(let i=0;i<4&&e.run();i++)e.step();assert.equal(e.run(),undefined)
 })
 test('铺路：盟友先占的格子借道而过；预览说明会在何处止步；乱报的路线不认',t=>{
  const e=field(t),{a,b}=e,{cells}=e.open(4);e.own(b,cells[1]);e.step()
  assert.equal(e.run()!.pave!.leg,2);e.step(2)
- assert.equal(last(a).title,'铺路已成');assert.equal(a.state().stats.occupy,3);assert.equal(a.realm().owners[key(cells[1])],b.id)
+ assert.equal(last(a).title,'铺路完成');assert.equal(a.state().stats.occupy,3);assert.equal(a.realm().owners[key(cells[1])],b.id)
  const f=field(t),to=f.goal(6)
  const p=f.a.call('pave.plan',{...to,teamId:'1'});assert.equal(p.stop.at,5);assert.match(p.stop.text,/体力/);assert.equal(p.odds[5],0)
  edit(f,f.a,s=>{s.teams['1'].troops=[1,1,1]});assert.equal(f.a.call('pave.plan',{...to,teamId:'1'}).odds[0],0)
  const good:Point[]=p.cells.map(({q,r}:Point)=>({q,r})),go=(cells:Point[])=>()=>f.a.call('pave.start',{teamId:'1',cells})
- assert.throws(go([good[0],good[2]]),/前路有变/);assert.throws(go([good[0],good[0]]),/前路有变/);assert.throws(go(good.slice(1)),/相连/)
+ assert.throws(go([good[0],good[2]]),/路径已变更/);assert.throws(go([good[0],good[0]]),/路径已变更/);assert.throws(go(good.slice(1)),/相连/)
  assert.throws(go([good[0]]),/格数/);assert.throws(go(Array(cfg.war.pave.max+1).fill(good[0])),/格数/)
- f.own(f.c,good[2]);assert.throws(go(good),/前路有变/)
+ f.own(f.c,good[2]);assert.throws(go(good),/路径已变更/)
 })
 
 const city=cfg.map.cities.find(x=>x.kind==='city'&&x.tier===1)!,pt={q:city.q,r:city.r}
@@ -137,7 +137,7 @@ test('预约攻城：只应本城的集结，折损自动补满；得城之后�
  let id=e.call(other);assert.equal(e.size(id),1)
  e.a.call('march.recall',{marchId:e.a.realm().rallies[id].marchIds[0]});rested(e,e.a)
  edit(e,b,s=>{s.teams['1'].troops=[9,9,9]})
- id=e.call();assert.equal(e.size(id),2);assert.ok(b.state().teams['1'].troops.every(n=>n>1000));assert.equal(last(b).title,'应召入列')
+ id=e.call();assert.equal(e.size(id),2);assert.ok(b.state().teams['1'].troops.every(n=>n>1000));assert.equal(last(b).title,'已加入集结')
  e.change(w=>{Object.assign(w.cities[city.id],{hp:1,at:e.now(),broken:city.waves.length,brokenAt:e.now()})})
  e.advance(600000);e.advance(e.a.realm().rallies[id].end-e.now())
  assert.equal(e.a.realm().cities[city.id].allianceId,e.ids[0]);assert.deepEqual(b.state().muster,[]);assert.deepEqual(b.state().aims,{})

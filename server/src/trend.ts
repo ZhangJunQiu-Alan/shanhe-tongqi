@@ -25,7 +25,7 @@ export function trendTick(c:Context){
   const ok=measure(w,x.metric)>=goalOf(w,x)
   if(!ok&&c.now<deadline(w))return
   w.trend.done[x.id]={at:c.now,ok};w.trend.i++
-  c.chronicle(ok?`天下大势「${x.name}」已成，全区可领犒赏。`:`天下大势「${x.name}」未能如期达成。`)
+  c.chronicle(ok?`天下大势「${x.name}」已达成，全区可领取奖励。`:`天下大势「${x.name}」未能如期达成。`)
   c.push('trend',{})
  }
 }

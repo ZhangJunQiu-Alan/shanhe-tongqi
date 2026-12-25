@@ -177,10 +177,10 @@ func _ready() -> void:
 		var quick := m.duplicate()
 		quick.end = t + 14000
 		w._on_push("march.update", quick)
-		await reel("急行", 10, 0.12)
-		await shot("急行", 0.1)
+		await reel("行军加速", 10, 0.12)
+		await shot("行军加速", 0.1)
 		w._on_push("march.update", quick.merged({"status": "done", "end": G.now()}, true))
-		await reel("回营", 10, 0.13)
+		await reel("立即回城", 10, 0.13)
 		await _field()
 	if only in ["", "cost"]:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

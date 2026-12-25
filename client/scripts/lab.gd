@@ -8,7 +8,7 @@ func open(team := "") -> void:
 		UI.toast("主城 5 级后开放沙盘")
 		return
 	if G.player.teams.is_empty():
-		UI.toast("请先编成一队")
+		UI.toast("请先配置队伍")
 		return
 	s.a = team if team != "" else s.a if G.player.teams.has(s.a) else G.player.teams.keys()[0]
 	s.out = null
@@ -44,7 +44,7 @@ func _line(b: Node, ids: Array, tap := Callable()) -> void:
 	r.add_child(UI.label((", " if Lang.en else "、").join(ids.map(func(i): return Lang.say(G.get_cfg("heroes", i).name))), 27, UI.DIM, true))
 
 func _run(b: Node) -> void:
-	b.add_child(UI.label("两军皆按你的带兵上限满编，连演六十场，不伤一兵一卒。", 28, UI.DIM, true))
+	b.add_child(UI.label("双方按你的带兵上限满兵出战，连续模拟60场，无战损。", 28, UI.DIM, true))
 	var mine := UI.card(b, UI.BRONZE)
 	mine.add_child(UI.title("我军", 36))
 	UI.tabs(mine, G.player.teams.keys().map(func(k): return [k, "%s队" % k]), s.a, func(k): s.a = k; s.out = null)
@@ -84,14 +84,15 @@ func _run(b: Node) -> void:
 		v.add_child(UI.title("胜率 %d%%" % rate, 60, Color("f0cf8c") if rate >= 50 else Color("d2705c")))
 		v.add_child(UI.bar(rate, 100, 20))
 		v.add_child(UI.label("胜 %d   平 %d   负 %d   平均 %.1f 回合" % [int(o.win), int(o.draw), int(o.loss), float(o.rounds)], 30))
-		v.add_child(UI.label("平均折损 %d%%   歼敌 %d%%" % [roundi(float(o.lossRate) * 100), roundi(float(o.killRate) * 100)], 28, UI.DIM))
-		v.add_child(UI.button("观看其中一战", func(): main.panels.play(o.report, {}, true)))
+		v.add_child(UI.label("平均战损 %d%%   歼敌 %d%%" % [roundi(float(o.lossRate) * 100), roundi(float(o.killRate) * 100)], 28, UI.DIM))
+		v.add_child(UI.button("观看战斗回放", func(): main.panels.play(o.report, {}, true)))
 	if s.ids.size() < 3:
-		b.add_child(UI.label("点选武将，拼出对手的阵容", 28, UI.BRONZE))
+		b.add_child(UI.label("选择武将，配置对手阵容", 28, UI.BRONZE))
 		UI.tabs(b, [["全部", "全部"]] + G.cfg.troops.map(func(x): return [x.id, x.name]), s.find, func(k): s.find = k)
 		var g := UI.grid(b, 6, 8)
+		var bases: Array = s.ids.map(G.hero_base)
 		for h in G.cfg.heroes:
-			if h.id in s.ids or (s.find != "全部" and h.troop != s.find):
+			if G.hero_base(h.id) in bases or (s.find != "全部" and h.troop != s.find):
 				continue
 			var k := Button.new()
 			k.custom_minimum_size = Vector2(150, 206)
@@ -126,9 +127,9 @@ func _rate(x: Dictionary) -> String:
 
 func _heroes(b: Node) -> void:
 	b.add_child(UI.label("我的对战：%d 战 %d 胜" % [int(s.meta.duel), int(s.meta.win)], 32, UI.BRONZE))
-	b.add_child(UI.label("本季本区城主之间的交战，出场过少者不列。", 27, UI.DIM, true))
+	b.add_child(UI.label("本赛季本区玩家对战统计，出场过少不计入。", 27, UI.DIM, true))
 	if s.meta.heroes.is_empty():
-		b.add_child(UI.label("还没有足够的战例。", 30, UI.DIM))
+		b.add_child(UI.label("暂无足够战报数据。", 30, UI.DIM))
 	for i in s.meta.heroes.size():
 		var x: Dictionary = s.meta.heroes[i]
 		var r := UI.row(UI.card(b, UI.BRONZE if i < 3 else UI.EDGE), 18)
@@ -140,7 +141,7 @@ func _heroes(b: Node) -> void:
 
 func _squads(b: Node) -> void:
 	if s.meta.squads.is_empty():
-		b.add_child(UI.label("还没有足够的战例。", 30, UI.DIM))
+		b.add_child(UI.label("暂无足够战报数据。", 30, UI.DIM))
 	for x in s.meta.squads:
 		var v := UI.card(b)
 		var ids: Array = Array(x.id.split(","))
@@ -148,7 +149,7 @@ func _squads(b: Node) -> void:
 		var r := UI.row(v)
 		r.add_child(UI.label(_rate(x), 30, UI.BRONZE))
 		UI.spacer(r)
-		r.add_child(UI.button("以此为敌", func():
+		r.add_child(UI.button("设为对手", func():
 			s.ids = ids
 			s.out = null
 			s.tab = "run"

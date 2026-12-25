@@ -38,7 +38,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | legend.fight / tower.fight | legendId, teamId / teamId | report, rewards, stars?, tactic?, player |
 | arena.info / arena.fight / arena.claim | - / rank, rivalId, teamId / - | … |
 | week.claim / pass.claim / shop.buy | id / - / wareId | rewards, player |
-| recruit.draw | count(1/10), free? | results[]（heroId, quality, duplicate, stars, shards）, player |
+| recruit.draw | count(1/10), free?, pool?（缺省 normal） | pool, results[]（heroId, quality, duplicate, stars, shards, featured）, player |
 | team.save | teamId, heroIds[3], formation, troops[3], branches?[3]（各将所选分支 a/b/null，须两支俱开；省略则沿用） | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
 | tech.research | techId | player |
@@ -93,6 +93,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 分享时 `chat.send` 只允许 `channel:'alliance'`，并带 `link:{kind:'scout',id:mailId}`。聊天消息中的链接改为分享 ID，使用 `scout.shared` 读取原报告快照。
 **天赋**：`player.heroes[heroId].talents` 仍按 `valor`、`bastion`、`insight` 记录等级，缺字段的旧档补空对象。可用点数为等级除以 `rules.talentEvery` 向下取整，再减去已用点数。服务器校验武将归属、点数和每项上限。
+**招募**：`/config` 的 `pools[]` 中每池有 `id,name,desc,featured[],featuredRate,single,ten,rates,pity,window,scene,regular[],dailyFree,fated[][]`。概率用百分数。名单为武将 ID，`fated` 非空时按 `player.week` 轮换天命常规名单。`window` 为 null 或 `{start,end}`，用实际服务器时间，含开始时刻，不含结束时刻。当前仅普通池接受 `free:true` 单抽。`player.pity` 为普通池进度，`player.poolPity[poolId]` 为其他池进度，缺省 0。`featured` 表示本次结果来自该池重点名单。武将配置的 `base` 为人物 ID，`form` 为空串或形态名。羁绊的 `heroIds` 为人物 ID；编队、战力试排、沙盘所用的 `heroIds` 仍为武将 ID，同一队不得有相同 `base`。
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 

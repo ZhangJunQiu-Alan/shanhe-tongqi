@@ -35,7 +35,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   const x=pick(F.drill.list,p.day-1),tier=integer(d.tier,1,F.drill.shares.length),i=tier-1
   check((p.daily.drillStage??0)<F.drill.entries,'今日演武次数已用完')
   let report,won=true
-  if(d.teamId===undefined)check((f.drill[x.id]??0)>=tier,'此档须先亲自取胜一次')
+  if(d.teamId===undefined)check((f.drill[x.id]??0)>=tier,'该档须先手动通关1次')
   else ({report,won}=fight('演武·'+x.name,x,strength(p,F.drill.shares[i]),force(p,F.drill.shares[i]),mean(p)))
   if(won){
    // 只在取胜时计次，败了可以重来
@@ -48,7 +48,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
  }
  if(type==='fest.trial'){
   const x=pick(F.trial.list,f.trialAt),rung=f.trial+1
-  check(rung<=F.trial.rungs,'已登顶本期极境')
+  check(rung<=F.trial.rungs,'已通关本期极境')
   check(p.stamina>=F.trial.stamina,'体力不足')
   const level=Math.round(F.trial.base+rung*F.trial.step),{report,won}=fight(`极境第${rung}阶`,x,level,ladder(level))
   p.stamina-=F.trial.stamina

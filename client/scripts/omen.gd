@@ -87,7 +87,7 @@ func _gui_input(e: InputEvent) -> void:
 			Sfx.buzz(20)
 
 func run() -> void:
-	var tip := UI.title("下拉引弓", 46, Color("f3e3bd"))
+	var tip := UI.title("下拉招募", 46, Color("f3e3bd"))
 	UI.outline(tip, 14, Color(0.04, 0.03, 0.02, 0.9))
 	tip.size = Vector2(size.x, 70)
 	tip.position = Vector2(0, size.y * 0.915)

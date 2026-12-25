@@ -220,26 +220,26 @@ func _notice(d: Dictionary, must: bool) -> void:
 	var url := str(d.get("url", ""))
 	if not (url.begins_with("https://") or url.begins_with("http://")):
 		url = ""
-	var shade := UI.modal("须更新后进入" if must else "有新版可用", func(b):
+	var shade := UI.modal("需更新后进入" if must else "发现新版本", func(b):
 		var line := UI.row(b, 20)
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
-		for x in [["现用", version, UI.DIM], ["→", "", UI.BRONZE], ["新版", d.latest, Color("f0ddb2")]]:
+		for x in [["当前版本", version, UI.DIM], ["→", "", UI.BRONZE], ["最新版本", d.latest, Color("f0ddb2")]]:
 			if x[1] == "":
 				line.add_child(UI.label(x[0], 44, x[2]))
 				continue
 			var v := UI.card(line)
 			v.add_child(UI.mid(UI.label(x[0], 26, UI.DIM)))
 			v.add_child(UI.mid(UI.title(x[1], 52, x[2])))
-		b.add_child(UI.label("这一版已无法与服务器相通。城池与进度都存在服务器上，更新后接着玩。" if must else "进度都存在服务器上，更新后接着玩。", 30, UI.TEXT, true))
+		b.add_child(UI.label("当前版本已无法连接服务器。城池与进度保存在服务器，更新后可继续游玩。" if must else "进度都存在服务器上，更新后接着玩。", 30, UI.TEXT, true))
 		var notes = d.get("notes")
 		var said := str(notes.get("en" if Lang.en else "zh", "")) if notes is Dictionary else ""
 		if said != "":
-			b.add_child(UI.label("此番更新", 30, UI.BRONZE))
+			b.add_child(UI.label("本次更新", 30, UI.BRONZE))
 			var l := UI.label(said, 28, UI.DIM, true)
 			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			b.add_child(l)
 		b.add_child(UI.label("下载后直接覆盖安装即可。" if url != "" else "请向发包给你的人索取新包，直接覆盖安装即可。", 30, UI.TEXT, true))
-		b.add_child(UI.label("切勿先卸载旧版，否则本机凭据会一并删去，账号便找不回来。", 28, Color("e0a552"), true))
+		b.add_child(UI.label("请直接覆盖安装。游客账号未绑定时卸载旧版，账号将无法找回。", 28, Color("e0a552"), true))
 		var acts := []
 		if not must:
 			acts.append(UI.button("稍后", UI.close_modal))

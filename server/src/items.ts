@@ -14,7 +14,7 @@ type Item=typeof cfg.items[number]
 // 初次定名无须更名帖
 const unnamed=(p:Player)=>/^城主[0-9a-f]{6}$/.test(p.name)
 function spend(p:Player,id:string,n=1){
- check((p.bag[id]??0)>=n,'行囊中此物不足','COST')
+ check((p.bag[id]??0)>=n,'该道具数量不足','COST')
  p.bag[id]-=n
  if(!p.bag[id])delete p.bag[id]
 }
@@ -29,7 +29,7 @@ export function roleName(w:Realm,name:unknown){
  return to
 }
 export function rename(w:Realm,p:Player,name:unknown,free=unnamed(p)){
- check(typeof name!=='string'||nameKey(name.trim())!==nameKey(p.name),'与原来的名号相同')
+ check(typeof name!=='string'||nameKey(name.trim())!==nameKey(p.name),'与当前昵称相同')
  const to=roleName(w,name)
  if(!free)spend(p,'rename')
  p.name=to
@@ -40,7 +40,7 @@ const fits=(lack:number,each:number,n:number,full:string)=>{check(lack>0,full);c
 function site(c:Context,p:Player,id:string,d:Data):{to:Point|null,why:string|null}{
  const at=d.q===undefined&&d.r===undefined?null:coordinate(d)
  if(id!=='move_any')return berth(c.w,p,id==='move_ally',at)
- check(at,'请先在舆图上择定一处')
+ check(at,'请先在地图上选择位置')
  return {to:at,why:landing(c.w,p,at)}
 }
 export function item(c:Context,p:Player,type:string,d:Data){
@@ -52,16 +52,16 @@ export function item(c:Context,p:Player,type:string,d:Data){
   return {stuck:stuck(c,p),why,to:id==='move_wild'?null:to}
  }
  const n=integer(d.count??1,1,99)
- check(n===1||x.batch,'此物一次只能用一份')
+ check(n===1||x.batch,'该道具每次只能使用 1 个')
  spend(p,id,n)
  const out:Data={}
  switch(x.kind){
  case 'truce':{
   check(p.home,'请先迁入出生州')
-  check(!values(w.marches).some(m=>m.playerId===p.id&&foul(w,p,m)),'仍有队伍正在进犯或侦察他人，不可免战')
-  check(now>=p.truceAt,'方经战事或刚刚止息，稍候方可再挂免战牌')
+  check(!values(w.marches).some(m=>m.playerId===p.id&&foul(w,p,m)),'有队伍正在进攻或侦察，无法开启免战')
+  check(now>=p.truceAt,'刚经历战斗或免战刚结束，暂无法开启免战')
   const base=Math.max(now,p.protectedUntil),from=shielded(p,now)||p.shield&&p.shield.until>now?p.shield!.from:base,until=base+ms(w,x.hours!*HOUR)
-  check(until-from<=ms(w,T.cap*HOUR),`连续免战至多${T.cap}小时`)
+  check(until-from<=ms(w,T.cap*HOUR),`连续免战最多${T.cap}小时`)
   p.shield={from,until};p.protectedUntil=until
   c.local('map.update',{...p.home,shield:until},[p.home],[p.id]);break
  }
@@ -77,7 +77,7 @@ export function item(c:Context,p:Player,type:string,d:Data){
    p.stamina=Math.min(cfg.rules.staminaCap,p.stamina+x.value!*n);break
   }
   const V=cfg.rules.vigor,team=d.teamId===undefined?null:own(p.teams,str(d.teamId))
-  check(team?d.heroId===undefined:d.heroId!==undefined,'请选一队或一将')
+  check(team?d.heroId===undefined:d.heroId!==undefined,'请选择队伍或武将')
   const ids=team?team.heroIds:[str(d.heroId)],each=x.value!*(team?1:2)
   const lack=Math.max(...ids.map(h=>V.cap-vigor(w,own(p.heroes,h),now)))
   fits(lack,each,n,'武将体力已满')
@@ -86,12 +86,12 @@ export function item(c:Context,p:Player,type:string,d:Data){
  }
  case 'buff':{
   const k=id as 'yield'|'drill'|'veil',until=Math.max(now,p.buffs[k]??0)+n*ms(w,x.hours!*HOUR)
-  check(until-now<=ms(w,cfg.war.buffCap*HOUR),`同一增益至多积存${cfg.war.buffCap}小时`)
+  check(until-now<=ms(w,cfg.war.buffCap*HOUR),`同一增益最多叠加${cfg.war.buffCap}小时`)
   p.buffs[k]=until;break
  }
  case 'wall':{
   const max=wallMax(p),hp=wallNow(w,p,now),each=Math.ceil(max*x.percent!/100)
-  fits(max-hp,each,n,'城防完好，无须修葺')
+  fits(max-hp,each,n,'城防完好，无需修复')
   p.wall={hp:Math.min(max,hp+each*n),at:now};out.wall=p.wall;break
  }
  default:{

@@ -8,8 +8,8 @@ import {key} from './hex.ts'
 
 // roll 取 0–999。先看运气，再看保底：保底只抬到该品，不顶替更高的手气
 const ranks=cfg.gacha.ranks.map(r=>r.id)
-export function rarity(pity:Amounts,roll:number){
- const {rates,pity:limits}=cfg.gacha as {rates:Amounts,pity:Amounts}
+type Pool=typeof cfg.pools[number]
+export function rarity(pity:Amounts,roll:number,{rates,pity:limits}:{rates:Amounts,pity:Amounts}=cfg.gacha){
  let rank=0,edge=0
  for(let i=ranks.length-1;i>0;i--){
   edge+=Math.round(rates[ranks[i]]*10)
@@ -29,19 +29,28 @@ export function recruit(p:Player,heroId:string){
  p.items.shards+=shards
  return {heroId,quality,duplicate:true,stars:old.stars,shards}
 }
-function draw(p:Player,d:Data){
+export function candidates(pool:Pool,quality:string,week:number,roll:number){
+ const featured=pool.featured.filter(id=>byId(cfg.heroes,id).quality===quality)
+ if(featured.length&&roll<pool.featuredRate)return {ids:featured,featured:true}
+ const ids=quality==='天'&&pool.fated.length?pool.fated[week%pool.fated.length]:pool.regular.filter(id=>byId(cfg.heroes,id).quality===quality)
+ return {ids,featured:false}
+}
+function draw(p:Player,d:Data,now:number){
  const n=integer(d.count)
  check((n===1||n===10)&&(d.free===undefined||typeof d.free==='boolean'))
- if(d.free){check(n===1&&!p.freeUsed,'今日免费招募已用或次数不符');p.freeUsed=true}
- else pay(p,{tokens:n===1?cfg.gacha.single:cfg.gacha.ten})
+ const pool=byId(cfg.pools,d.pool===undefined?'normal':str(d.pool))
+ check(!pool.window||(now>=pool.window.start&&now<pool.window.end),'该招募池暂未开放')
+ if(d.free){check(pool.dailyFree&&n===1&&!p.freeUsed,'今日免费招募已用或次数不符');p.freeUsed=true}
+ else pay(p,{tokens:n===1?pool.single:pool.ten})
+ const pity=pool.id==='normal'?p.pity:(p.poolPity[pool.id]??={})
  const results=Array.from({length:n},()=>{
-  const quality=rarity(p.pity,randomInt(1000))
-  const pool=quality==='天'?fated(p.week):cfg.heroes.filter(h=>h.quality===quality).map(h=>h.id)
-  return recruit(p,pool[randomInt(pool.length)])
+  const quality=rarity(pity,randomInt(1000),pool)
+  const {ids,featured}=candidates(pool,quality,p.week,randomInt(100))
+  return {...recruit(p,ids[randomInt(ids.length)]),featured}
  })
  p.items.xp+=effect(p,'hall').drawXp*n
  record(p,'draw',n)
- return {player:p,results}
+ return {player:p,pool:pool.id,results}
 }
 export function busy(p:Player,w:Realm,teamId:string){
  return values(w.marches).some(m=>m.playerId===p.id&&m.teamId===teamId)
@@ -52,7 +61,7 @@ export const vigor=(w:Realm,h:{rest?:number},now:number)=>Math.max(0,Math.floor(
 export function tire(p:Player,w:Realm,team:Team,cost:number,now:number){
  for(const id of team.heroIds){
   const h=p.heroes[id]
-  check(vigor(w,h,now)>=cost,'武将体力不足，歇息片刻再战')
+  check(vigor(w,h,now)>=cost,'武将体力不足')
   h.rest=Math.max(now,h.rest??0)+cost*ms(w,V.seconds)
  }
 }
@@ -69,6 +78,10 @@ export function refill(p:Player,team:Team){
  for(const t of values(p.teams))if(t!==team)t.heroIds.forEach((h,i)=>{free[troop(h)]-=t.troops[i]})
  team.troops=team.heroIds.map((h,i)=>Math.max(team.troops[i],Math.min(cap,Math.floor(free[troop(h)]/team.heroIds.filter(x=>troop(x)===troop(h)).length))))
 }
+export const heroBase=(id:string)=>byId(cfg.heroes,id).base
+export function checkForms(ids:string[]){
+ check(new Set(ids.map(heroBase)).size===ids.length,'同一人物的不同形态不可同队')
+}
 export function saveTeam(p:Player,w:Realm,d:Data){
  const teamId=typeof d.teamId==='number'?String(integer(d.teamId,1,6)):str(d.teamId,24)
  check(/^[a-zA-Z0-9-]+$/.test(teamId)&&!(teamId in Object.prototype)&&(!busy(p,w,teamId)||!!posted(p,w,teamId)),'队伍编号无效或正在出征')
@@ -79,6 +92,7 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  const heroIds=d.heroIds.map(x=>str(x)),formation=byId(cfg.formations,d.formation).id
  check(new Set(heroIds).size===3&&!others.some(t=>t.heroIds.some(h=>heroIds.includes(h))),'武将不可重复上阵')
  check(!busy(p,w,teamId)||heroIds.join()===p.teams[teamId].heroIds.join(),'在外的队伍不可更换武将')
+ checkForms(heroIds)
  const heroes=heroIds.map(id=>{own(p.heroes,id);return byId(cfg.heroes,id)})
  check(!values(p.stations).some(id=>heroIds.includes(id)),'请先在城内撤下驻守武将')
  check(sum(heroes.map(h=>h.command))<=drill.command,'超出统御上限')
@@ -93,15 +107,15 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  p.teams[teamId]=team
  record(p,'team')
 }
-export function heroes(p:Player,w:Realm,type:string,d:Data){
- if(type==='recruit.draw')return draw(p,d)
+export function heroes(p:Player,w:Realm,type:string,d:Data,now:number){
+ if(type==='recruit.draw')return draw(p,d,now)
  if(type==='team.save')saveTeam(p,w,d)
  else if(type.startsWith('equip.'))return gear(p,w,type,d)
  else if(type==='tactic.upgrade'){
   need(p,4)
   const s=byId(cfg.tactics,d.tacticId),level=p.tactics[s.id]??1
   const learned=values(p.heroes).some(h=>h.skills.includes(s.id))||cfg.heroes.some(h=>h.tacticId===s.id&&p.heroes[h.id])
-  check(level<s.maxLevel&&learned,'未习得或已满级')
+  check(level<s.maxLevel&&learned,'未学习或已满级')
   pay(p,{manual:level*cfg.rules.upgradeManual,coin:level*cfg.rules.upgradeCoin});p.tactics[s.id]=level+1;record(p,'skill')
  }else{
   const id=str(d.heroId),hero=own(p.heroes,id)
@@ -125,7 +139,7 @@ export function heroes(p:Player,w:Realm,type:string,d:Data){
    need(p,4)
    const slot=integer(d.slot,0,1),s=byId(cfg.tactics,d.tacticId)
    check(!s.exclusive,'专属战法无法传授')
-   check(p.library.includes(s.id),'尚未悟得此战法')
+   check(p.library.includes(s.id),'尚未学习此战法')
    check(slot<=hero.skills.length&&!hero.skills.includes(s.id)&&byId(cfg.heroes,id).tacticId!==s.id,'请依次选择不同战法')
    pay(p,{manual:cfg.rules.learnManual});hero.skills[slot]=s.id;break
   }

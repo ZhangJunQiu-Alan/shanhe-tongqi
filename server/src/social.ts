@@ -85,7 +85,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   case 'alliance.door':check(level<=1,'无权调整职位');a.open=d.open===true;break
   case 'alliance.kick':{
    const id=str(d.playerId)
-   check(level<=1&&level<rank(a,id),'无权移除此人')
+   check(level<=1&&level<rank(a,id),'无权移除该成员')
    leave(c,a,id);break
   }
   case 'alliance.setRole':{
@@ -124,7 +124,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
 export function block(c:Context,p:Player,type:string,id:string){
  p.blocked??=[]
  if(type==='player.block'){
-  check(id!==p.id&&Object.hasOwn(c.w.roster,id),'无法屏蔽此人')
+  check(id!==p.id&&Object.hasOwn(c.w.roster,id),'无法屏蔽该玩家')
   check(p.blocked.length<100,'屏蔽名单已满')
   if(!p.blocked.includes(id))p.blocked.push(id)
  }else p.blocked=p.blocked.filter(x=>x!==id)
@@ -169,7 +169,7 @@ export function social(c:Context,p:Player,type:string,d:Data){
  case 'friend.add':case 'friend.remove':{
   const id=str(d.playerId)
   if(type==='friend.add'){
-   check(id!==p.id&&Object.hasOwn(w.roster,id),'查无此人');check(p.friends.length<50,'好友已满')
+   check(id!==p.id&&Object.hasOwn(w.roster,id),'未找到该玩家');check(p.friends.length<50,'好友已满')
    if(!p.friends.includes(id))p.friends.push(id)
   }else p.friends=p.friends.filter(x=>x!==id)
   return {player:p}
@@ -187,26 +187,26 @@ export function social(c:Context,p:Player,type:string,d:Data){
   const channel=str(d.channel)
   check(channel==='world'||channel==='alliance'||channel==='private')
   const peer=channel==='private'?str(d.to):null
-  if(peer)check(peer!==p.id&&Object.hasOwn(w.roster,peer),'查无此人')
+  if(peer)check(peer!==p.id&&Object.hasOwn(w.roster,peer),'未找到该玩家')
   const a=channel==='alliance'?guild(w,p):null
   const history=peer?c.db.get<Message[]>(dmKey(w,p.id,peer))??[]:w.chat[a?.id??'world']??=[]
   if(peer&&type==='chat.history'&&p.peers[peer]?.unread){p.peers[peer].unread=0;return {messages:history,player:p}}
   if(type==='chat.history')return {messages:history.filter(m=>!p.blocked?.includes(m.playerId))}
   if(type==='chat.report'){
    const message=byId(history,d.messageId),reason=str(d.reason)
-   need(p,5);check(message.playerId!==p.id&&reasons.includes(reason),'无法举报此言')
+   need(p,5);check(message.playerId!==p.id&&reasons.includes(reason),'无法举报该消息')
    check((p.daily.complain??0)<10,'今日举报次数已用完')
    const k='complaints:'+w.id,list=c.db.get<Complaint[]>(k)??[]
    let x=list.find(x=>x.message.id===message.id)
    if(!x)list.push(x={message,by:{},at:c.now,state:'open'})
-   check(!x.by[p.id],'已举报过此言')
+   check(!x.by[p.id],'已举报过该消息')
    x.by[p.id]=reason;p.daily.complain=(p.daily.complain??0)+1
    // 多人举报同一句话，先禁言一小时，再由管理员复核
    if(x.state==='open'&&Object.keys(x.by).length>=REPORTERS){
     x.state='muted'
     const target=c.player(message.playerId)
     target.mutedUntil=Math.max(target.mutedUntil??0,c.now+MUTE)
-    c.mail(target,'禁言告示','因多人举报发言不当，暂停聊天一小时。管理员将复核此事。')
+    c.mail(target,'禁言通知','因多人举报发言不当，暂停聊天一小时。管理员将复核此事。')
    }
    c.db.put(k,list.slice(-300))
    return {player:p}

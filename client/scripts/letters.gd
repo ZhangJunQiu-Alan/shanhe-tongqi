@@ -114,7 +114,7 @@ func _speaker(here: String, x: Dictionary) -> void:
 	UI.modal(x.name, func(b):
 		b.add_child(UI.label("“%s”" % x.text, 32, UI.TEXT, true))
 		person(b, {"id": x.playerId, "name": x.name})
-		b.add_child(UI.label("举报缘由", 28, UI.BRONZE))
+		b.add_child(UI.label("举报原因", 28, UI.BRONZE))
 		var g := UI.grid(b, 3)
 		for reason in ["辱骂", "广告", "诈骗", "色情", "其他"]:
 			var k := UI.button(reason, func():
@@ -126,8 +126,8 @@ func _speaker(here: String, x: Dictionary) -> void:
 					UI.toast("已收到举报，管理员会复核"))
 			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			g.add_child(k)
-		b.add_child(UI.label("屏蔽后不再看到此人发言，对方不会得知。", 28, UI.DIM, true))
-		b.add_child(UI.button("屏蔽此人", func():
+		b.add_child(UI.label("屏蔽后不再看到对方发言，对方不会得知。", 28, UI.DIM, true))
+		b.add_child(UI.button("屏蔽该玩家", func():
 			if await G.req("player.block", {"playerId": x.playerId}) != null:
 				UI.close_modal()
 				UI.refresh_modal(true)
@@ -137,9 +137,9 @@ func person(b: Node, who: Dictionary) -> void:
 	var known: bool = who.id in G.player.get("friends", [])
 	UI.share(b, [UI.button("私信", func():
 		UI.close_modal()
-		await open("private", who), true), UI.button("绝交" if known else "结交", func():
+		await open("private", who), true), UI.button("删除好友" if known else "添加好友", func():
 		if await G.req("friend.remove" if known else "friend.add", {"playerId": who.id}) != null:
-			UI.toast("已不再往来" if known else "已结为好友")
+			UI.toast("已删除好友" if known else "已添加好友")
 			UI.refresh_modal(true))])
 
 func _friends() -> void:
@@ -150,9 +150,9 @@ func _friends() -> void:
 	UI.modal("聊天", func(b):
 		_head(b)
 		var r := UI.row(b)
-		var e := UI.field("按名号寻人", 16, 88, s.name, true)
+		var e := UI.field("输入玩家名搜索", 16, 88, s.name, true)
 		r.add_child(e)
-		r.add_child(UI.button("寻访", func():
+		r.add_child(UI.button("搜索", func():
 			s.name = e.text.strip_edges()
 			if s.name == "":
 				return
@@ -161,14 +161,14 @@ func _friends() -> void:
 				s.found = x.rows
 				UI.refresh_modal(true), true))
 		if s.found != null:
-			b.add_child(UI.title("寻得", 36))
+			b.add_child(UI.title("搜索结果", 36))
 			if s.found.is_empty():
-				b.add_child(UI.label("查无此人", 30, UI.DIM))
+				b.add_child(UI.label("未找到该玩家", 30, UI.DIM))
 			for x in s.found:
 				_card(b, x)
-		b.add_child(UI.title("往来之人", 36))
+		b.add_child(UI.title("好友", 36))
 		if s.rows.is_empty():
-			b.add_child(UI.label("还没有往来之人。可在聊天中点「…」结交，或按名号寻访。", 30, UI.DIM, true))
+			b.add_child(UI.label("暂无好友。可在聊天中点击「…」添加好友，或通过搜索添加。", 30, UI.DIM, true))
 		for x in s.rows:
 			_card(b, x), 0.86)
 
@@ -187,8 +187,8 @@ func share(link: Dictionary) -> void:
 	var d = await G.req("friend.list")
 	if d == null:
 		return
-	UI.modal("传告何处", func(b):
-		var e := UI.field("附言", 60, 84)
+	UI.modal("分享至", func(b):
+		var e := UI.field("备注", 60, 84)
 		b.add_child(e)
 		var to := [["world", "世界", ""]]
 		if G.player.allianceId != null:
@@ -203,4 +203,4 @@ func share(link: Dictionary) -> void:
 					args.to = x[2]
 				if await G.req("chat.send", args) != null:
 					UI.close_modal()
-					UI.toast("已送达"), x[0] == "alliance")), 0.6)
+					UI.toast("已发送"), x[0] == "alliance")), 0.6)

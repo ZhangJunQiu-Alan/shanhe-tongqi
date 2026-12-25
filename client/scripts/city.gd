@@ -129,8 +129,8 @@ func setup() -> void:
 	side.offset_left = -172
 	side.offset_right = -22
 	side.offset_top = main.insets().x + 24
-	season_gate = UI.act("daily", "时令", func(): main.panels.fest.open())
-	gift = UI.act("hour", "在线礼", func(): main.panels.haste.gifts())
+	season_gate = UI.act("daily", "活动", func(): main.panels.fest.open())
+	gift = UI.act("hour", "在线奖励", func(): main.panels.haste.gifts())
 	for k in [season_gate, gift]:
 		k.custom_minimum_size = Vector2(150, 150)
 		side.add_child(k)

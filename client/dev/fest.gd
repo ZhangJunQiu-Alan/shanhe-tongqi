@@ -28,7 +28,7 @@ func _ready() -> void:
 	await shot("加速")
 	UI.close_all()
 	main.panels.haste.gifts()
-	await shot("在线礼")
+	await shot("在线奖励")
 	UI.close_all()
 	for t in ["tale", "drill", "trial", "event"]:
 		main.panels.fest.open(t)

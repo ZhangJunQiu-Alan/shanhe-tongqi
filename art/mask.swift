@@ -2,12 +2,15 @@ import Vision
 import CoreImage
 import Foundation
 let a = CommandLine.arguments; let ctx = CIContext()
-for i in 1...100 where FileManager.default.fileExists(atPath: "\(a[1])/h\(i).jpg") && !FileManager.default.fileExists(atPath: "\(a[2])/h\(i).png") {
-  let img = CIImage(contentsOf: URL(fileURLWithPath: "\(a[1])/h\(i).jpg"))!
+for f in try! FileManager.default.contentsOfDirectory(atPath: a[1]).sorted() where f.hasPrefix("h") && f.hasSuffix(".jpg") {
+  let id = String(f.dropLast(4))
+  let dest = "\(a[2])/\(id).png"
+  if FileManager.default.fileExists(atPath: dest) { continue }
+  let img = CIImage(contentsOf: URL(fileURLWithPath: "\(a[1])/\(f)"))!
   // 提亮后更易分割
   let lit = img.applyingFilter("CIGammaAdjust", parameters: ["inputPower": 0.6])
   let h = VNImageRequestHandler(ciImage: lit); let r = VNGenerateForegroundInstanceMaskRequest()
-  try! h.perform([r]); guard let o = r.results?.first else { print("none", i); continue }
+  try! h.perform([r]); guard let o = r.results?.first else { print("none", id); continue }
   let m = CIImage(cvPixelBuffer: try! o.generateScaledMaskForImage(forInstances: o.allInstances, from: h))
-  try! ctx.writePNGRepresentation(of: m, to: URL(fileURLWithPath: "\(a[2])/h\(i).png"), format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray)!)
+  try! ctx.writePNGRepresentation(of: m, to: URL(fileURLWithPath: dest), format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray)!)
 }

@@ -70,7 +70,7 @@ func legend(b: Node) -> void:
 	var rows: Array = powers.alliances.duplicate()
 	rows.sort_custom(func(x, y): return powers.lands.get(x.id, []).size() > powers.lands.get(y.id, []).size())
 	if rows.is_empty():
-		b.add_child(UI.label("天下未有同盟立旗。", 30, UI.DIM))
+		b.add_child(UI.label("当前暂无同盟。", 30, UI.DIM))
 	for x in rows:
 		var r := UI.row(UI.card(b), 16)
 		var dot := ColorRect.new()
@@ -226,7 +226,7 @@ func tools(b: Node) -> void:
 	var routes: Array = g.info.alliance.routes.filter(func(x): return float(x.until) > G.now())
 	if s.draw == null:
 		if g.rank() <= 2:
-			r.add_child(UI.button("画作战路线", func():
+			r.add_child(UI.button("绘制路线", func():
 				s.draw = []
 				UI.refresh_modal(true), true))
 		for x in routes:
@@ -236,17 +236,17 @@ func tools(b: Node) -> void:
 			dot.custom_minimum_size = Vector2(36, 12)
 			dot.size_flags_vertical = SIZE_SHRINK_CENTER
 			h.add_child(dot)
-			h.add_child(UI.label("%s  %s 绘" % [x.text if x.text != "" else "作战路线", x.name], 28, UI.TEXT, true))
+			h.add_child(UI.label("%s  %s 绘制" % [x.text if x.text != "" else "作战路线", x.name], 28, UI.TEXT, true))
 			if g.rank() <= 1 or x.by == G.player.id:
-				h.add_child(UI.button("擦去", func(): await _send("route.erase", {"routeId": x.id})))
+				h.add_child(UI.button("清除", func(): await _send("route.erase", {"routeId": x.id})))
 		return
-	r.add_child(UI.button("退一步", func():
+	r.add_child(UI.button("撤销", func():
 		s.draw.pop_back()
 		queue_redraw()))
-	r.add_child(UI.button("作罢", func():
+	r.add_child(UI.button("取消", func():
 		s.draw = null
 		UI.refresh_modal(true)))
-	b.add_child(UI.label("在图上依次点出行军所经之处，至多 %d 点。放大后落笔更准。" % int(G.cfg.war.routes.points), 27, UI.DIM, true))
+	b.add_child(UI.label("在地图上依次点击设置路线，最多 %d 个点。放大地图后操作更精准。" % int(G.cfg.war.routes.points), 27, UI.DIM, true))
 	var inks := UI.row(b, 12)
 	for i in INK.size():
 		var k := Button.new()
@@ -258,11 +258,11 @@ func tools(b: Node) -> void:
 			UI.refresh_modal(true))
 		UI.juice(k, "tab")
 		inks.add_child(k)
-	var e := UI.field("写明用意，如：先取关口", 24, 84)
+	var e := UI.field("填写备注，如：先取关口", 24, 84)
 	b.add_child(e)
-	b.add_child(UI.button("传示全盟", func():
+	b.add_child(UI.button("发布至全盟", func():
 		if s.draw.size() < 2:
-			UI.toast("请至少点出两处")
+			UI.toast("请至少选择2个点")
 			return
 		if await _send("route.draw", {"points": s.draw, "text": e.text.strip_edges(), "color": int(s.color)}):
 			s.draw = null

@@ -230,7 +230,7 @@ func _sync() -> void:
 		total += int(p.troops[k]) + int(p.wounded[k])
 	var e := G.effect("barracks")
 	var bonuses: Dictionary = p.get("city", {}).get("bonuses", {})
-	info.text = "兵营 %d 级　兵员 %s / %s　每秒征 %s" % [int(p.buildings.barracks), UI.num(total), UI.num(e.reserveCap), String.num(float(e.trainRate) * (100 + int(bonuses.get("train", 0))) / 100.0, 2)]
+	info.text = "兵营 %d 级　兵力 %s / %s　每秒征兵 %s" % [int(p.buildings.barracks), UI.num(total), UI.num(e.reserveCap), String.num(float(e.trainRate) * (100 + int(bonuses.get("train", 0))) / 100.0, 2)]
 	var risen := ""
 	for k in p.corps:
 		if str(p.corps[k]) != str(_known.get(k, {})):
@@ -431,7 +431,7 @@ func _node(troop: String, rank: int, branch: String) -> Button:
 func _low(troop: String, rank: int, branch: String, s: String) -> String:
 	match s:
 		"now": return "现役"
-		"open": return "可择支" if unsettled(of(troop)) else "可另开" if rank <= int(of(troop).rank) else "可进阶"
+		"open": return "可选分支" if unsettled(of(troop)) else "可解锁" if rank <= int(of(troop).rank) else "可进阶"
 		"shut":
 			if rank == int(of(troop).rank) + 1 and _next(of(troop), rank, branch):
 				return _lack(troop, rank)[0][0]
@@ -471,7 +471,7 @@ func _process(delta: float) -> void:
 ## 进阶既成：新节点一亮，全营换装。
 func _rise(troop: String, rank: int, branch: String, second: bool) -> void:
 	var c := card(troop, rank, branch)
-	UI.banner(c.name, "%s另开一支，编队时可选" % G.get_cfg("troops", troop).name if second else "%s进至%s阶，全营换装" % [G.get_cfg("troops", troop).name, numeral(rank)])
+	UI.banner(c.name, "%s解锁新分支，编队时可选" % G.get_cfg("troops", troop).name if second else "%s进阶至%s阶，兵种全员升级" % [G.get_cfg("troops", troop).name, numeral(rank)])
 	var n: Button = nodes.get(_key(troop, rank, branch if rank >= split() else ""))
 	if n == null:
 		return
@@ -486,7 +486,7 @@ func _rise(troop: String, rank: int, branch: String, second: bool) -> void:
 func _dock() -> void:
 	UI.clear(dock)
 	var turn := UI.row(dock, 6)
-	for x in [["train", "征兵与疗伤"], ["corps", "进阶"]]:
+	for x in [["train", "征兵与治疗"], ["corps", "进阶"]]:
 		var b := UI.button(x[1], func():
 			mode = x[0]
 			_dock()
@@ -523,7 +523,7 @@ func _train() -> void:
 		if j.kind in ["train", "heal"]:
 			total += int(j.count)
 			training = training or j.kind == "train"
-			main.panels.haste.line(dock, j, "%s %s %d  " % ["征募" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
+			main.panels.haste.line(dock, j, "%s %s %d  " % ["征兵" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
 	var h := UI.row(dock)
 	h.add_child(UI.fit(UI.title(title(line, int(c.rank), first(c)), 42, Color("f3dfae")), 560))
 	UI.spacer(h)
@@ -536,7 +536,7 @@ func _train() -> void:
 		cost[k] = int(t.cost[k]) * 100
 	most = maxi(most, 0)
 	var each := UI.row(dock)
-	each.add_child(UI.label("每征百人", 28, UI.BRONZE))
+	each.add_child(UI.label("每征 100 人", 28, UI.BRONZE))
 	each.add_child(UI.amounts(cost, true))
 	var heal := float(G.effect("clinic").healRate) * (100 + int(p.get("city", {}).get("bonuses", {}).get("clinic", 0))) / 100.0
 	if hurt > 0:
@@ -564,7 +564,7 @@ func _promote() -> void:
 	top.add_child(UI.fit(UI.title(title(line, rank, pick.branch), 40, Color("f3dfae")), 540))
 	UI.spacer(top)
 	if s in ["now", "done"]:
-		top.add_child(UI.label("现役" if s == "now" else "已得", 28, UI.GREEN.lightened(0.2)))
+		top.add_child(UI.label("现役" if s == "now" else "已获得", 28, UI.GREEN.lightened(0.2)))
 	v.add_child(UI.label(x.note, 27, UI.DIM, true))
 	var step := float(G.cfg.corps.step)
 	var gain := UI.row(v, 12)
@@ -580,7 +580,7 @@ func _promote() -> void:
 		v.add_child(UI.label("%s：%s" % [b.name, b.trait], 27, Color("e8b96a"), true))
 	if s in ["now", "done"]:
 		if c.get("both", false) and rank >= split():
-			dock.add_child(UI.label("两支俱开，编队时每位武将可各选一支。", 27, UI.DIM, true))
+			dock.add_child(UI.label("双分支均已解锁，编队时每位武将可任选其一。", 27, UI.DIM, true))
 		return
 	var need := HFlowContainer.new()
 	need.add_theme_constant_override("h_separation", 10)
@@ -597,14 +597,14 @@ func _promote() -> void:
 	var why := ""
 	var mine := _next(c, rank, pick.branch)
 	if not mine:
-		why = "须先开设此支" if rank > split() and int(c.rank) >= split() and not _opened(c, pick.branch) else "须逐阶而进"
+		why = "需先解锁该分支" if rank > split() and int(c.rank) >= split() and not _opened(c, pick.branch) else "需逐级进阶"
 	elif not j.is_empty() and not unsettled(c):
-		why = "待此番操练既成，方可再进"
-	left.add_child(UI.label(why if why != "" else "品阶已足，选定即成；另一支日后可再开" if unsettled(c) else "工期 %s" % UI.duration(G.ms(price.seconds)), 27, RED if why != "" else UI.DIM))
+		why = "当前训练完成后才可继续进阶"
+	left.add_child(UI.label(why if why != "" else "已达条件，选择后立即生效；另一分支可后续解锁" if unsettled(c) else "工期 %s" % UI.duration(G.ms(price.seconds)), 27, RED if why != "" else UI.DIM))
 	var args := {"troop": line}
 	if rank == split():
 		args.branch = pick.branch
-	var go := UI.button("选定此支" if unsettled(c) and rank <= int(c.rank) else "另开此支" if rank <= int(c.rank) else "进阶", func(): await G.req("corps.promote", args), true, s == "open" and (j.is_empty() or unsettled(c)) and UI.affordable(price.cost))
+	var go := UI.button("选择该分支" if unsettled(c) and rank <= int(c.rank) else "解锁该分支" if rank <= int(c.rank) else "进阶", func(): await G.req("corps.promote", args), true, s == "open" and (j.is_empty() or unsettled(c)) and UI.affordable(price.cost))
 	go.custom_minimum_size = Vector2(230, 100)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(go)

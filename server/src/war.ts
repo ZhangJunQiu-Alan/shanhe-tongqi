@@ -66,7 +66,7 @@ export function fulfil(c:Context,p:Player,m:March){
  for(const o of a?.orders??[]){
   if(o.until<c.now||o.done.includes(p.id)||!o.heeded.includes(p.id)||distance(o,m.to)>1||!byId(W.orders,o.type).actions.includes(m.action))continue
   o.done.push(p.id);honor(p,W.orderHonor);p.merit+=5
-  c.mail(p,'军令已成',`你已按令行事，记盟勋${W.orderHonor}。`)
+  c.mail(p,'军令已完成',`你已完成军令，获得盟勋${W.orderHonor}。`)
  }
 }
 export function razed(c:Context,b:Build,by:Player|null){
@@ -74,7 +74,7 @@ export function razed(c:Context,b:Build,by:Player|null){
  c.local('map.update',{q:b.q,r:b.r,build:null},[b],Object.keys(c.w.alliances[b.allianceId]?.roles??{}))
  if(!by)return
  const a=c.w.alliances[b.allianceId]
- c.chronicle(`${by.allianceId?c.w.alliances[by.allianceId].name:by.name}拔除了${a.name}的${kindOf(b).name}。`)
+ c.chronicle(`${by.allianceId?c.w.alliances[by.allianceId].name:by.name}拆除了${a.name}的${kindOf(b).name}。`)
 }
 function endWar(c:Context,x:typeof c.w.wars[number]){
  const w=c.w,a=w.alliances[x.a],b=w.alliances[x.b]
@@ -86,10 +86,10 @@ function endWar(c:Context,x:typeof c.w.wars[number]){
   if(won){side.points+=120;side.funds+=W.warCost}
   for(const id of Object.keys(side.roles)){
    const m=c.player(id);honor(m,won?200:80)
-   c.mail(m,'罢兵',`与${side===a?b.name:a.name}之战已毕，战绩${side===a?p:q}比${side===a?q:p}。${won?'此役得胜，记盟勋200。':winner?'此役不利，记盟勋80。':'此役未分胜负，记盟勋80。'}`)
+   c.mail(m,'盟战结束',`与${side===a?b.name:a.name}的盟战已结束，战绩${side===a?p:q}比${side===a?q:p}。${won?'本场获胜，获得盟勋200。':winner?'本场战败，获得盟勋80。':'本场平局，获得盟勋80。'}`)
   }
  }
- c.chronicle(winner?`${winner.name}在与${winner===a?b.name:a.name}的战争中胜出。`:`${a.name}与${b.name}罢兵，未分胜负。`)
+ c.chronicle(winner?`${winner.name}在与${winner===a?b.name:a.name}的战争中胜出。`:`${a.name}与${b.name}的战争结束，未分胜负。`)
 }
 export function disband(w:Realm,id:string){
  w.pacts=w.pacts.filter(x=>x.a!==id&&x.b!==id);w.wars=w.wars.filter(x=>x.a!==id&&x.b!==id)
@@ -113,13 +113,13 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  switch(type){
  case 'war.info':{
   tally(w,a,c.now)
-  const name=(id:string)=>w.alliances[id]?.name??'已散之盟'
+  const name=(id:string)=>w.alliances[id]?.name??'已解散同盟'
   return {pacts:w.pacts.filter(x=>x.a===a.id||x.b===a.id).map(x=>({...x,names:{[x.a]:name(x.a),[x.b]:name(x.b)}})),
    wars:w.wars.filter(x=>x.a===a.id||x.b===a.id).map(x=>({...x,names:{[x.a]:name(x.a),[x.b]:name(x.b)}})),
    builds:values(w.builds).filter(b=>b.allianceId===a.id),alliances:values(w.alliances).filter(x=>x.id!==a.id).map(x=>({id:x.id,name:x.name,count:Object.keys(x.roles).length,cities:x.cities.length})),
    grand:grand(w,c.now)}
  }
- case 'war.notice':check(level<=1,'无权更改盟训');a.notice=clean(str(d.text,120,0));break
+ case 'war.notice':check(level<=1,'无权更改同盟公告');a.notice=clean(str(d.text,120,0));break
  // 分组
  case 'group.save':{
   check(level<=1,'请由盟主或副盟主编组')
@@ -144,7 +144,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
   check(level<=2||!!group&&group.leader===p.id,'官员可号令全盟，组长可号令本组')
   const pt=coordinate(d),kind=byId(W.orders,d.type)
   a.orders=a.orders.filter(o=>o.until>c.now)
-  check(a.orders.length<W.maxOrders,'军令过多，请先撤回旧令')
+  check(a.orders.length<W.maxOrders,'军令过多，请先撤回旧军令')
   const o={...pt,...(d.strike===undefined||d.strike===null?{}:{strike:integer(d.strike,c.now,c.now+ms(w,W.orderHours*3600))}),id:uid(),type:kind.id,group:group?.id??null,text:clean(str(d.text??'',48,0)),by:p.id,at:c.now,until:c.now+ms(w,W.orderHours*3600),heeded:[p.id],done:[]}
   a.orders.unshift(o)
   c.push('order',{order:o,name:p.name},group?group.members:Object.keys(a.roles))
@@ -152,44 +152,44 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  }
  case 'order.heed':{
   const o=byId(a.orders,d.orderId)
-  check(o.until>c.now&&!o.heeded.includes(p.id),'军令已过时或已领命')
-  check(!o.group||a.groups.find(g=>g.id===o.group)?.members.includes(p.id),'此令不属本组')
+  check(o.until>c.now&&!o.heeded.includes(p.id),'军令已过期或已接取')
+  check(!o.group||a.groups.find(g=>g.id===o.group)?.members.includes(p.id),'该军令不属于本组')
   o.heeded.push(p.id);record(p,'heed');break
  }
  case 'order.cancel':{
   const o=byId(a.orders,d.orderId)
-  check(level<=2||o.by===p.id,'无权撤回此令');a.orders=a.orders.filter(x=>x!==o);break
+  check(level<=2||o.by===p.id,'无权撤回该军令');a.orders=a.orders.filter(x=>x!==o);break
  }
  // 作战路线：官员在舆图上落笔，全盟可见
  case 'route.draw':{
   check(level<=2,'请由官员以上绘制路线')
   a.routes=a.routes.filter(x=>x.until>c.now)
-  check(a.routes.length<W.routes.limit,'路线过多，请先擦去旧的')
+  check(a.routes.length<W.routes.limit,'路线数量已满，请先清除旧路线')
   check(Array.isArray(d.points)&&d.points.length>=2&&d.points.length<=W.routes.points,'路线须有二至十二个点')
   const points=d.points.map(x=>{object(x);return coordinate(x)})
   a.routes.unshift({id:uid(),by:p.id,name:p.name,text:clean(str(d.text??'',24,0)),color:integer(d.color??0,0,4),points,at:c.now,until:c.now+ms(w,W.routes.hours*3600)});break
  }
  case 'route.erase':{
   const x=byId(a.routes,d.routeId)
-  check(level<=1||x.by===p.id,'无权擦去此路线');a.routes=a.routes.filter(y=>y!==x);break
+  check(level<=1||x.by===p.id,'无权清除此路线');a.routes=a.routes.filter(y=>y!==x);break
  }
  // 外交
  case 'pact.offer':{
   const other=own(w.alliances,str(d.allianceId)),mine=(id:string)=>w.pacts.filter(x=>x.state!=='offer'&&(x.a===id||x.b===id)).length
-  check(level<=1&&other.id!==a.id,'请由盟主或副盟主主持外交')
+  check(level<=1&&other.id!==a.id,'请由盟主或副盟主操作外交')
   check(!w.wars.some(x=>[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'两盟正在交战')
-  check(!w.pacts.some(x=>[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'盟约或盟书已在')
-  check(mine(a.id)<W.maxPacts,'盟约已满')
+  check(!w.pacts.some(x=>[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'已结盟或已有结盟申请')
+  check(mine(a.id)<W.maxPacts,'友盟数量已满')
   w.pacts.push({id:uid(),a:a.id,b:other.id,state:'offer',by:p.id,at:c.now,end:0})
-  for(const [id,role] of Object.entries(other.roles))if(role==='leader'||role==='deputy')c.mail(c.player(id),'盟书到来',`${a.name}愿与本盟结为友盟，可在同盟外交处定夺。`)
+  for(const [id,role] of Object.entries(other.roles))if(role==='leader'||role==='deputy')c.mail(c.player(id),'收到结盟申请',`${a.name}申请与本盟结为友盟，请在同盟外交中处理。`)
   break
  }
  case 'pact.accept':case 'pact.refuse':{
   const x=byId(w.pacts,d.pactId)
-  check(level<=1&&x.state==='offer'&&(x.b===a.id||type==='pact.refuse'&&x.a===a.id),'无权处置此盟书')
+  check(level<=1&&x.state==='offer'&&(x.b===a.id||type==='pact.refuse'&&x.a===a.id),'无权处理该结盟申请')
   if(type==='pact.refuse')w.pacts=w.pacts.filter(y=>y!==x)
   else{
-   for(const id of [x.a,x.b])check(w.pacts.filter(y=>y.state!=='offer'&&(y.a===id||y.b===id)).length<W.maxPacts,'盟约已满')
+   for(const id of [x.a,x.b])check(w.pacts.filter(y=>y.state!=='offer'&&(y.a===id||y.b===id)).length<W.maxPacts,'友盟数量已满')
    x.state='active';x.at=c.now
    c.chronicle(`${w.alliances[x.a].name}与${a.name}结为友盟。`)
    c.push('alliance.update',w.alliances[x.a],Object.keys(w.alliances[x.a].roles))
@@ -207,7 +207,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
   const other=own(w.alliances,str(d.allianceId))
   check(level<=1&&other.id!==a.id,'请由盟主或副盟主宣战')
   check(w.phase>=1,'开荒期内不可宣战')
-  check(!w.pacts.some(x=>x.state!=='offer'&&[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'友盟之间须先解约')
+  check(!w.pacts.some(x=>x.state!=='offer'&&[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'友盟之间需先解盟')
   check(!w.wars.some(x=>[x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)),'两盟正在交战')
   check(w.wars.filter(x=>x.a===a.id).length<W.maxWars&&a.funds>=W.warCost,'同时宣战过多，或同盟资金不足')
   a.funds-=W.warCost
@@ -215,13 +215,13 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
   w.pacts=w.pacts.filter(x=>!([x.a,x.b].includes(a.id)&&[x.a,x.b].includes(other.id)))
   w.wars.push({id:uid(),a:a.id,b:other.id,by:p.id,start,end:start+ms(w,W.warHours*3600),score:{[a.id]:0,[other.id]:0}})
   c.chronicle(`${a.name}向${other.name}宣战，一小时后开战。`)
-  for(const id of Object.keys(other.roles))c.mail(c.player(id),'战书',`${a.name}已向本盟宣战，一小时后开战，为期两日。`)
+  for(const id of Object.keys(other.roles))c.mail(c.player(id),'宣战通知',`${a.name}已向本盟宣战，一小时后开战，为期两日。`)
   c.push('alliance.update',other,Object.keys(other.roles))
   break
  }
  // 军事建筑
  case 'build.raise':{
-  check(level<=2,'请由官员以上筹建')
+  check(level<=2,'仅官员及以上可建造')
   const pt=coordinate(d),kind=byId(W.structures,d.kind),k=key(pt)
   check(mayBuild(cfg.map.tiles[index(pt)])&&w.owners[k]&&allianceOf(w,w.owners[k])===a.id&&!w.builds[k]&&!w.homes[k]&&!w.holds[k],'须建在本盟成员的领地上')
   const all=values(w.builds)
@@ -235,13 +235,13 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  }
  case 'build.repair':case 'build.remove':{
   const b=own(w.builds,key(coordinate(d)))
-  check(level<=2&&b.allianceId===a.id,'无权处置此建筑')
+  check(level<=2&&b.allianceId===a.id,'无权操作此建筑')
   if(type==='build.remove'){
-   check(!values(w.marches).some(m=>m.base&&key(m.base)===key(b)),'仍有队伍以此为营')
+   check(!values(w.marches).some(m=>m.base&&key(m.base)===key(b)),'仍有队伍驻扎于此')
    razed(c,b,null)
   }else{
    const missing=kindOf(b).hp-b.hp,cost=Math.ceil(missing*kindOf(b).cost/kindOf(b).hp/2)
-   check(missing>0&&a.funds>=cost,'无需修缮，或同盟资金不足')
+   check(missing>0&&a.funds>=cost,'无需维修，或同盟资金不足')
    a.funds-=cost;b.hp=kindOf(b).hp;c.local('map.update',{q:b.q,r:b.r,build:b},[b],Object.keys(a.roles))
   }
   break

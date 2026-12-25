@@ -52,7 +52,7 @@ test('演武每日三次，只计胜场，胜后可扫荡',t=>{
  const r=a.call('fest.drill',{tier:1,teamId:'1'});assert.equal(r.report.result,'win');assert.ok(Object.keys(r.rewards).length)
  a.call('fest.drill',{tier:1});a.call('fest.drill',{tier:1})
  assert.throws(()=>a.call('fest.drill',{tier:1}))
- e.advance(DAY);assert.throws(()=>a.call('fest.drill',{tier:1}),/亲自/) // 次日换了材料
+ e.advance(DAY);assert.throws(()=>a.call('fest.drill',{tier:1}),/该档须先手动通关1次/) // 次日换了材料
 })
 test('外传依次通关，信物换物，六日一换篇',t=>{
  const {e,a}=ready(t)

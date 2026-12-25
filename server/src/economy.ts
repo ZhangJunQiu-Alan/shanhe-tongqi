@@ -188,7 +188,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   const b=byId(cfg.buildings,d.building),next=b.levels[p.buildings[b.id]]
   need(p,b.unlock);check(next,'已达最高等级')
   if(b.id!=='keep')need(p,next.level)
-  else check(next.level<cfg.rules.wallFrom||p.buildings.wall>=next.level-1,'须先加固城墙')
+  else check(next.level<cfg.rules.wallFrom||p.buildings.wall>=next.level-1,'须先升级城墙')
   queue('build',b.id,1,next.cost,next.seconds)
   break
  }
@@ -202,7 +202,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  // 加速令通用于营造、征兵、疗伤与研究；所余不足五分钟者可径直完工
  case 'queue.finish':{
   const j=byId(p.queues,d.queueId)
-  check(j.end-t<=ms(w,cfg.rules.freeSeconds),'所余工期尚长')
+  check(j.end-t<=ms(w,cfg.rules.freeSeconds),'剩余建造时间较长')
   finish(p,w,j);break
  }
  case 'queue.speed':{
@@ -243,7 +243,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   const tech=byId(cfg.techs,d.techId)
   check(!p.techs.includes(tech.id)&&p.buildings.academy>=tech.level,'请检查书院等级与研究进度')
   const lack=tech.needs.filter(id=>!p.techs.includes(id)).map(id=>`「${byId(cfg.techs,id).name}」`)
-  check(!lack.length,`须先通晓${lack.join('、')}`)
+  check(!lack.length,`需先研究${lack.join('、')}`)
   queue('research',tech.id,1,tech.cost,Math.ceil(tech.seconds*100/(100+effect(p,'academy').researchBonus)))
   break
  }
@@ -271,7 +271,7 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
   rewards=tier.rewards;p.eventClaimed++
  }else if(type==='online.claim'){
   const x=cfg.daily.online[p.daily.gifts??0]
-  check(x&&(p.daily.online??0)>=x.minutes*60,'在线时长未足或已领完')
+  check(x&&(p.daily.online??0)>=x.minutes*60,'在线时长不足或已领完')
   p.daily.gifts=(p.daily.gifts??0)+1;rewards=x.rewards
  }else if(type==='week.claim'){
   need(p,4)
@@ -280,18 +280,18 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
   p.weekClaimed.push(task.id);p.pass.points+=task.points;rewards=task.rewards
  }else if(type==='valor.claim'){
   const x=cfg.war.valor[p.valorClaimed]
-  check(x&&(p.weekly.valor??0)>=x.need,'武勋未足或已领完')
+  check(x&&(p.weekly.valor??0)>=x.need,'武勋不足或已领完')
   p.valorClaimed++;rewards=x.rewards
  }else if(type==='pass.claim'){
   const next=cfg.pass.levels[p.pass.claimed]
-  check(next&&p.pass.points>=next.level*cfg.pass.step,'岁功未满')
+  check(next&&p.pass.points>=next.level*cfg.pass.step,'活跃度未满')
   p.pass.claimed++;record(p,'passLevel');rewards=next.rewards
  }else if(type==='shop.buy'){
   need(p,5)
   const x=byId(cfg.shops.wares,d.wareId),at=x.period==='day'?p.day:p.week,had=p.bought[x.id]
   const n=had?.at===at?had.n:0
   check(n<x.limit,'本期限购已满')
-  check(!x.tactic||!p.library.includes(x.tactic),'已习得此战法')
+  check(!x.tactic||!p.library.includes(x.tactic),'已学习此战法')
   pay(p,x.cost);p.bought[x.id]={at,n:n+1};rewards=x.gives
   if(x.tactic)p.library.push(x.tactic)
  }else{

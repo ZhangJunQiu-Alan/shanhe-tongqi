@@ -156,7 +156,7 @@ func _report_body(b: Node, r: Dictionary, id: String) -> void:
 	if id != "":
 		acts.append(UI.button("分享给同盟", func():
 			if await G.req("chat.send", {"channel": "alliance", "text": "查看侦察报告", "link": {"kind": "scout", "id": id}}) != null:
-				UI.toast("已送达"), false, G.player.allianceId != null))
+				UI.toast("已发送"), false, G.player.allianceId != null))
 	UI.share(b, acts, 8)
 	if r.has("blocked"):
 		b.add_child(UI.label("目标开启了遮烟幕，本次没有获得情报。" if r.blocked == "veil" else "目标开启了免战牌，本次没有获得情报。", 32, UI.DIM, true))

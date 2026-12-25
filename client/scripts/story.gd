@@ -59,7 +59,7 @@ func _ready() -> void:
 	_text = UI.label("", 40, UI.TEXT, true)
 	_text.add_theme_constant_override("line_spacing", 14)
 	v.add_child(_text)
-	var skip := UI.button("略过", _end)
+	var skip := UI.button("跳过", _end)
 	skip.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	add_child(skip)
 	skip.position = Vector2(get_parent().size.x - 220, 120)

@@ -115,7 +115,7 @@ test('phase gates and season reset, keep list, newcomers still join',t=>{
  assert.equal(next.troops.bow,1250)
  assert.equal(next.resources.wood,3100)
  assert.equal(next.home,null)
- assert.equal(next.mail.find(m=>m.title==='第1赛季战功簿')?.rewards.tokens,67)
+ assert.equal(next.mail.find(m=>m.title==='第1赛季结算')?.rewards.tokens,67)
  assert.equal(a.realm().cities[city.id].allianceId,null)
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)
@@ -173,7 +173,7 @@ test('领地争夺：保护、接壤、乡勇、驻军策应、安民与夺回',
  assert.equal(b.state().mail[0].title,'领地失守')
  // 安民期内不能夺回，期满可以
  edit(a,p=>{p.protectedUntil=0})
- assert.throws(()=>b.call('march.start',order),/安民/)
+ assert.throws(()=>b.call('march.start',order),/此地处于保护期/)
  advance(cfg.map.truceSeconds*1000)
  b.call('march.start',order);advance(24000)
  assert.equal(a.realm().owners[key(pt)],b.id)

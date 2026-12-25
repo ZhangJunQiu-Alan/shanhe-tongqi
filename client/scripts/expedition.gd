@@ -19,7 +19,7 @@ func insight(b: Node, source: String) -> void:
 func learned(id) -> void:
 	if id != null:
 		var t := G.get_cfg("tactics", id)
-		UI.banner(t.name, "悟得新战法，可在武将处研习", "level")
+		UI.banner(t.name, "学会新战法，可在武将页学习", "level")
 
 func goal_text(g: Dictionary) -> String:
 	match g.type:
@@ -82,7 +82,7 @@ func _legend_fight(x: Dictionary, team: String) -> void:
 	if d == null:
 		return
 	UI.close_all()
-	var pick: String = await main.panels.play(d.report, d.rewards, false, [["again", "补员再战", "loss"]] if int(G.player.stamina) >= int(x.stamina) else [])
+	var pick: String = await main.panels.play(d.report, d.rewards, false, [["again", "补兵再战", "loss"]] if int(G.player.stamina) >= int(x.stamina) else [])
 	if pick != "":
 		if await G.refill(team):
 			_legend_fight(x, team)
@@ -136,7 +136,7 @@ func _climb(team: String) -> void:
 	UI.close_all()
 	var more := []
 	if int(G.player.stamina) >= int(G.cfg.tower.stamina) and int(G.player.tower) < G.cfg.tower.floors.size():
-		more = [["next", "再登一层", "win"], ["again", "再战", "loss"]]
+		more = [["next", "下一层", "win"], ["again", "再次挑战", "loss"]]
 	var pick: String = await main.panels.play(d.report, d.rewards, true, more)
 	learned(d.tactic)
 	if pick != "":

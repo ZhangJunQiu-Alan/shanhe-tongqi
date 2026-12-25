@@ -23,7 +23,7 @@ func use(id: String, more := {}, said := ""):
 			UI.reward_toast(d.rewards)
 		elif said != "-":
 			Sfx.play("reward")
-			UI.toast(said if said != "" else "%s已用" % Lang.say(UI.nm(id)))
+			UI.toast(said if said != "" else "已使用 %s" % Lang.say(UI.nm(id)))
 	return d
 
 func open(which := "all", id := "") -> void:
@@ -45,7 +45,7 @@ func _body(b: Node) -> void:
 		_goods(b)
 		return
 	if list.is_empty():
-		UI.empty(b, UI.item_art("chest_food"), "囊中空空。签到、活跃、周务、清剿与同盟军需皆有所得")
+		UI.empty(b, UI.item_art("chest_food"), "暂无道具。可通过签到、活跃、周常、清剿与同盟军需获取")
 		return
 	if not list.any(func(x): return x.id == pick):
 		pick = list[0].id
@@ -64,7 +64,7 @@ func _body(b: Node) -> void:
 
 ## 营造、招募、打造所用之物，各有去处，只在此点数。
 func _goods(b: Node) -> void:
-	b.add_child(UI.label("物料", 32, UI.BRONZE))
+	b.add_child(UI.label("资源", 32, UI.BRONZE))
 	var g := UI.grid(b, 4)
 	for k in G.player.items:
 		if int(G.player.items[k]) > 0:
@@ -90,10 +90,10 @@ func boons(b: Node) -> void:
 	for x in on:
 		var r := UI.row(v, 16)
 		r.add_child(UI.icon(x[0], 60))
-		r.add_child(UI.countdown(x[1], x[2], "%s · 尚余 " % x[3]))
+		r.add_child(UI.countdown(x[1], x[2], "%s · 剩余 " % x[3]))
 	var s := shield()
 	if s.size() and G.rookie():
-		v.add_child(UI.label("其后接续免战 %s" % UI.duration(float(s.until) - float(s.from)), 27, UI.BRONZE))
+		v.add_child(UI.label("随后开启免战 %s" % UI.duration(float(s.until) - float(s.from)), 27, UI.BRONZE))
 
 ## [图, 起, 止, 名]
 func _active() -> Array:
@@ -144,13 +144,13 @@ func _detail(b: Node, x: Dictionary) -> void:
 	match x.kind:
 		"truce":
 			var t: Dictionary = G.cfg.war.truce
-			v.add_child(UI.label("可续挂，连续至多 %d 小时；止息后歇 %d 小时。方与人交战须待 %d 小时，失城后须待 %d 小时。两盟交战期内只护主城。" % [int(t.cap), int(t.rest), int(t.feud), int(t.fall)], 26, UI.DIM, true))
+			v.add_child(UI.label("可续期，连续最多 %d 小时，结束后冷却 %d 小时。战斗后需等 %d 小时，失城后需等 %d 小时。同盟交战期仅保护主城。" % [int(t.cap), int(t.rest), int(t.feud), int(t.fall)], 26, UI.DIM, true))
 			var wait := float(G.player.get("truceAt", 0))
 			if wait > G.now():
-				v.add_child(UI.countdown(wait - G.ms(float(t.fall) * 3600), wait, "再挂尚余 "))
-			_go(v, "挂起免战牌", func(): await use(x.id, {}, "免战牌已高悬"), wait <= G.now())
+				v.add_child(UI.countdown(wait - G.ms(float(t.fall) * 3600), wait, "再次免战剩余 "))
+			_go(v, "开启免战", func(): await use(x.id, {}, "已开启免战"), wait <= G.now())
 		"move":
-			_go(v, "舆图择址" if x.id == "move_any" else "看看去处", func(): _travel(x.id))
+			_go(v, "地图选址" if x.id == "move_any" else "查看位置", func(): _travel(x.id))
 		"march": _marches(v, x.id)
 		"supply" when x.id == "vigor": _teams(v)
 		"misc" when x.id == "rename": _name(v)
@@ -172,12 +172,12 @@ func _detail(b: Node, x: Dictionary) -> void:
 				h.add_child(UI.wide(UI.button("最多", func():
 					many = most
 					UI.refresh_modal(true), false, many < most)))
-			_go(v, "使用" if many == 1 else "使用 %d 份" % many, func():
+			_go(v, "使用" if many == 1 else "使用 %d 个" % many, func():
 				var n := many
 				many = 1
 				await use(x.id, {"count": n}), most > 0)
 			if most == 0:
-				v.add_child(UI.label({"stamina": "体力已满", "mortar": "城防完好"}.get(x.id.get_slice("_", 0), "所积已足"), 27, UI.DIM))
+				v.add_child(UI.label({"stamina": "体力已满", "mortar": "城防完好"}.get(x.id.get_slice("_", 0), "已达上限"), 27, UI.DIM))
 
 func _go(v: Node, text: String, action: Callable, on := true) -> void:
 	v.add_child(UI.button(text, action, true, on))
@@ -204,19 +204,19 @@ func _marches(v: Node, id: String) -> void:
 	var world: Node = main.screen if main.current == "world" else null
 	var on: Array = [] if world == null else world.marches.values().filter(func(m): return can(id, m))
 	if world == null:
-		_go(v, "前往天下", func():
+		_go(v, "前往大地图", func():
 			UI.close_all()
 			main.go("world"))
 		return
 	if on.is_empty():
-		v.add_child(UI.label("眼下没有用得上此令的队伍。", 27, UI.DIM, true))
+		v.add_child(UI.label("当前没有可使用该道具的队伍。", 27, UI.DIM, true))
 	for m in on:
 		var r := UI.row(v, 14)
 		if m.status in ["outbound", "returning"]:
 			r.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "行军"]))
 		else:
-			r.add_child(UI.wide(UI.label("%s队 驻于（%d，%d）" % [m.teamId, int(m.to.q), int(m.to.r)], 28)))
-		var b := UI.button("急行" if id == "haste" else "回营", func(): await order(id, m), true)
+			r.add_child(UI.wide(UI.label("%s队 驻守于（%d，%d）" % [m.teamId, int(m.to.q), int(m.to.r)], 28)))
+		var b := UI.button("行军加速" if id == "haste" else "立即回城", func(): await order(id, m), true)
 		b.custom_minimum_size.x = 190
 		r.add_child(b)
 
@@ -227,7 +227,7 @@ func can(id: String, m: Dictionary) -> bool:
 	return m.status in ["outbound", "returning"] and int(m.get("hurry", 0)) < int(G.cfg.war.hurry) and float(m.end) > G.now() if id == "haste" else m.status in ["outbound", "returning", "stationed", "working"]
 
 func order(id: String, m: Dictionary) -> void:
-	var d = await use(id, {"marchId": m.id}, "-" if id == "haste" else "%s队已回营" % m.teamId)
+	var d = await use(id, {"marchId": m.id}, "-" if id == "haste" else "%s队已回城" % m.teamId)
 	if d != null and main.current == "world":
 		main.screen._on_push("march.update", d.march)
 
@@ -244,7 +244,7 @@ func _teams(v: Node) -> void:
 			UI.center(n)
 			c.add_child(n)
 		UI.spacer(r)
-		var b := UI.button("敬第%s队" % t.teamId, func(): await toast_to(t.teamId), true, tired(t))
+		var b := UI.button("恢复第%s队体力" % t.teamId, func(): await toast_to(t.teamId), true, tired(t))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size.x = 230
 		r.add_child(b)
@@ -253,22 +253,22 @@ func tired(t: Dictionary) -> bool:
 	return G.team_vigor(t) < int(G.cfg.rules.vigor.cap)
 
 func toast_to(id: String) -> bool:
-	return await use("vigor", {"teamId": id}, "酒过一巡，第%s队精神复振" % id) != null
+	return await use("vigor", {"teamId": id}, "第%s队体力已恢复" % id) != null
 
 func _name(v: Node) -> void:
 	var r := UI.row(v)
-	var e := UI.field("新名号", 16, 88, "", true)
+	var e := UI.field("新昵称", 16, 88, "", true)
 	r.add_child(e)
 	r.add_child(UI.button("改名", func():
 		var n := e.text.strip_edges()
 		e.release_focus()
 		if n != "":
-			await use("rename", {"name": n}, "名号已更改"), true))
+			await use("rename", {"name": n}, "角色名已更改"), true))
 
 ## 体力不足处的就地补给；没有干粮则无此按钮。
 func ration(parent: Node, need: int) -> void:
 	if int(G.player.stamina) < need and has("stamina") > 0:
-		parent.add_child(UI.button("体力不足，用一份干粮（余 %d）" % has("stamina"), func(): await use("stamina")))
+		parent.add_child(UI.button("体力不足，消耗 1 个干粮（剩余 %d）" % has("stamina"), func(): await use("stamina")))
 
 # ---- 迁城 ----
 func _travel(id: String) -> void:
@@ -276,7 +276,7 @@ func _travel(id: String) -> void:
 		UI.close_all()
 		if main.current != "world":
 			await main.go("world")
-		UI.toast("点一处三级以下的平野空地，选「迁城至此」")
+		UI.toast("点击一处3级以下的空闲平地，选择「迁城至此」")
 		return
 	await preview(id)
 
@@ -300,18 +300,18 @@ func preview(id: String, at := {}) -> void:
 		r.add_child(UI.art("res://art/map/home2.png", 190))
 		var c := UI.col(r, 8)
 		if to == null:
-			c.add_child(UI.label("在本州随处寻一块平野落城，落处动身后方知。" if id == "move_wild" else "尚无去处", 32, UI.TEXT, true))
+			c.add_child(UI.label("随机迁至本州任意空闲平地，具体位置迁城后确定。" if id == "move_wild" else "暂无可迁位置", 32, UI.TEXT, true))
 		else:
 			var h := Vector2i(int(to.q), int(to.r))
 			var t: Dictionary = _spot(h)
-			c.add_child(UI.label("落城于（%d，%d）" % [h.x, h.y], 36, Color("f3dfae")))
+			c.add_child(UI.label("迁城至（%d，%d）" % [h.x, h.y], 36, Color("f3dfae")))
 			c.add_child(UI.label("%s州 · %d 级%s地" % [G.find(G.cfg.map.regions, t.region).get("name", ""), int(t.level), UI.nm(t.resource)], 28, UI.DIM))
 			var old := Vector2i(int(G.player.home.q), int(G.player.home.r)) - h
 			c.add_child(UI.label("距旧城 %d 格" % maxi(maxi(absi(old.x), absi(old.y)), absi(old.x + old.y)), 28, UI.DIM))
-		b.add_child(UI.label("城中建筑、兵马与库存一并随行；原有领地、分城与营寨仍归你，旧址留作领地，领地已满则弃去。免战与增益照旧。", 27, UI.DIM, true))
+		b.add_child(UI.label("建筑、兵力与资源将一并迁移；原有领地、分城与营寨保留，原址转为领地（领地已满则放弃）。免战与增益效果保留。", 27, UI.DIM, true))
 		if bar != null:
 			b.add_child(UI.label(bar, 31, Color("e08a72"), true))
-		b.add_child(UI.button("启程", func(): await _leave(id, at), true, bar == null)), 0.5)
+		b.add_child(UI.button("确认迁城", func(): await _leave(id, at), true, bar == null)), 0.5)
 
 func _spot(h: Vector2i) -> Dictionary:
 	return G.cfg.map.tiles[h.y * int(G.cfg.map.width) + h.x + floori(h.y / 2.0)]
@@ -333,4 +333,4 @@ func _leave(id: String, at: Dictionary) -> void:
 	await get_tree().create_timer(0.3).timeout
 	while is_instance_valid(w) and w.get("aura") != null and w.aura._trip.size():
 		await get_tree().process_frame
-	UI.toast("新城已立")
+	UI.toast("迁城成功")

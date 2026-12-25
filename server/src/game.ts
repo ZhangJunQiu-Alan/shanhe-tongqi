@@ -26,7 +26,7 @@ const shapes:Record<string,string>={
  'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'building','city.station':'building heroId',
  'troop.train':'troop count','corps.promote':'troop branch','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
- 'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
+ 'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free pool',
  'team.save':'teamId heroIds formation troops branches','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
@@ -60,7 +60,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'city':case 'troop':case 'corps':case 'tech':case 'queue':
   if(type==='city.brace'||type==='troop.muster')return world(c,p,type,d)
   return city(p,c.w,c.now,type,d)
- case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
+ case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d,c.now)
  case 'campaign':return campaign(c,p,type,d)
  case 'legend':return legend(c,p,d)
  case 'tower':return tower(c,p,d)
@@ -280,7 +280,7 @@ export class Game {
    }
    if(type==='account.erase'){
     const p=this.db.get<Player>('player:'+session!.id)
-    check(p&&str(input.name,32)===p.name,'请输入当前名号以确认')
+    check(p&&str(input.name,32)===p.name,'请输入当前角色名以确认')
     const events=[]
     for(const [id,role] of Object.entries(a.roles)){
      const w=this.db.get<Realm>('realm:'+id)!

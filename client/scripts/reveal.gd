@@ -2,6 +2,7 @@ extends Control
 ## 招贤揭晓：引弓问天 → 逐位登场（初见展海报，重逢即升星）→ 合列。
 const ORDER := ["良", "优", "绝", "天", "神"]
 var results: Array = []
+var scene := "hall"
 var _skip := false
 var _tapped := false
 var _omen: Omen
@@ -20,18 +21,24 @@ func _ready() -> void:
 	add_child(back)
 	_back = back
 	back.visible = false # 天象盖着时不必画
-	var dusk: Array = Omen.SKY.plain.duplicate()
-	dusk[4] = Color("143c49")
-	dusk[5] = Color("8f9c8c")
-	back.add_child(Dragon.heaven(dusk, size))
-	for x in [["peak4", 0.2, 0.7, 0.44, 0.55], ["peak2", 0.84, 0.74, 0.56, 0.45], ["cloud1", 0.4, 0.74, 1.1, 0.5], ["cloud3", 0.8, 0.84, 1.0, 0.3], ["cloud1", 0.1, 0.92, 1.2, 0.2], ["cloud4", 0.95, 1.03, 0.9, 0.0], ["cloud2", 0.04, 1.03, 0.95, 0.0]]:
-		var it := Dragon.scenery(x, Omen.SKY.plain, size)
-		back.add_child(it[0])
-		var drift: float = (30.0 if back.get_child_count() % 2 else -30.0) * it[2]
-		if x[0].begins_with("cloud"):
-			var t: Tween = it[0].create_tween().set_loops()
-			t.tween_property(it[0], "position:x", it[1].x + drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			t.tween_property(it[0], "position:x", it[1].x - drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if scene == "beauty":
+		var pavilion := UI.picture("res://art/scenes/beauty.jpg", Vector2.ZERO)
+		UI.cover(pavilion)
+		back.add_child(pavilion)
+		back.add_child(Beauty.petals())
+	else:
+		var dusk: Array = Omen.SKY.plain.duplicate()
+		dusk[4] = Color("143c49")
+		dusk[5] = Color("8f9c8c")
+		back.add_child(Dragon.heaven(dusk, size))
+		for x in [["peak4", 0.2, 0.7, 0.44, 0.55], ["peak2", 0.84, 0.74, 0.56, 0.45], ["cloud1", 0.4, 0.74, 1.1, 0.5], ["cloud3", 0.8, 0.84, 1.0, 0.3], ["cloud1", 0.1, 0.92, 1.2, 0.2], ["cloud4", 0.95, 1.03, 0.9, 0.0], ["cloud2", 0.04, 1.03, 0.95, 0.0]]:
+			var it := Dragon.scenery(x, Omen.SKY.plain, size)
+			back.add_child(it[0])
+			var drift: float = (30.0 if back.get_child_count() % 2 else -30.0) * it[2]
+			if x[0].begins_with("cloud"):
+				var t: Tween = it[0].create_tween().set_loops()
+				t.tween_property(it[0], "position:x", it[1].x + drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				t.tween_property(it[0], "position:x", it[1].x - drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_run()
 
 func _gui_input(e: InputEvent) -> void:
@@ -66,7 +73,7 @@ func _run() -> void:
 	await _omen.run()
 	if not is_inside_tree():
 		return
-	if not _skip and Dragon.LOOK.has(top.quality):
+	if not _skip and scene == "hall" and Dragon.LOOK.has(top.quality):
 		_dragon = Dragon.new()
 		_dragon.quality = top.quality
 		add_child(_dragon)
@@ -100,13 +107,17 @@ func _run() -> void:
 		if not is_inside_tree():
 			return
 		_tapped = false
-		if r.duplicate:
+		var special: bool = scene == "beauty" and r.get("featured", false)
+		if r.duplicate and not special:
 			await _rise(r)
 		else:
 			_button.visible = false
 			var p := Poster.new()
 			p.hero = r.heroId
-			p.auto = 0.0 if _rank(r) >= 2 or results.size() == 1 else 1.5
+			p.beauty = special
+			p.result = r
+			p.rush = _skip
+			p.auto = 1.2 if results.size() > 1 and (r.duplicate or _rank(r) < 2) else 0.0
 			add_child(p)
 			await p.run()
 			if is_instance_valid(_button):
@@ -171,7 +182,7 @@ func _rise(r: Dictionary) -> void:
 		c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.35).from(Color(1.9, 1.75, 1.5))
 	else:
 		Sfx.play("coin", 0.03)
-	var l := UI.title("已满星 · 化为将魂 +%d" % int(r.shards) if full else "升星  %d → %d" % [stars - 1, stars], 50, Color("f3dfae"))
+	var l := UI.title("已满星 · 转为将魂 +%d" % int(r.shards) if full else "升星  %d → %d" % [stars - 1, stars], 50, Color("f3dfae"))
 	l.size = Vector2(size.x, 70)
 	l.position = Vector2(0, row.y + 80)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -210,7 +221,7 @@ func _all() -> void:
 		var at := Vector2(size.x / 2 + (i % cols - (inrow - 1) / 2.0) * gap.x, top + row * gap.y)
 		if _rank(r) >= 2:
 			_glow(self, at, UI.QUALITY[r.quality], cs.x * 1.9)
-		var c := UI.hero_card(r.heroId, cs, "新结识" if not r.duplicate else "将魂 +%d" % int(r.shards) if int(r.shards) else "★".repeat(int(r.stars)))
+		var c := UI.hero_card(r.heroId, cs, "新获得" if not r.duplicate else "将魂 +%d" % int(r.shards) if int(r.shards) else "★".repeat(int(r.stars)))
 		c.size = cs
 		c.pivot_offset = cs / 2
 		c.position = at - cs / 2
@@ -220,7 +231,7 @@ func _all() -> void:
 		t.tween_property(c, "modulate:a", 1.0, 0.16).set_delay(i * 0.045)
 		t.tween_property(c, "scale", Vector2.ONE, 0.26).from(Vector2.ONE * 1.25).set_delay(i * 0.045).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play("draw", 0.0, -5.0)
-	var done := UI.button("收入麾下", func():
+	var done := UI.button("确认收下", func():
 		var t := create_tween()
 		t.tween_property(self, "modulate:a", 0.0, 0.2)
 		t.tween_callback(queue_free), true)

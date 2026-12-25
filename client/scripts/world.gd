@@ -2,7 +2,7 @@ extends GameScreen
 ## 六边形大地图。静态地形取自配置，归属与行军取自服务器。
 
 const S := 74.0
-const ACTS := {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察", "raid": "清剿", "raze": "拔寨", "farm": "屯田", "drill": "练兵", "relieve": "解围"}
+const ACTS := {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察", "raid": "清剿", "raze": "拆除", "farm": "屯田", "drill": "练兵", "relieve": "解围"}
 var cam := Vector2.ZERO
 var zoom := 1.0
 var arriving := false
@@ -98,7 +98,7 @@ func setup() -> void:
 	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
 	UI.outline(info, 8, Color.BLACK)
 	UI.spacer(top)
-	for x in [["回城", func(): _center(G.player.home)], ["寻地", _seek], ["舆图", _atlas], ["大势", main.panels.trend.open]]:
+	for x in [["回城", func(): _center(G.player.home)], ["寻地", _seek], ["地图", _atlas], ["大势", main.panels.trend.open]]:
 		var tb := UI.button(x[0], x[1])
 		tb.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
 		top.add_child(tb)
@@ -332,9 +332,9 @@ func _march_list() -> void:
 		elif m.status == "working":
 			h.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "屯田中" if m.action == "farm" else "练兵中"]))
 		elif m.get("hush", false):
-			h.add_child(UI.countdown(m.start - G.ms(3600), m.start, "%s队 定于 %s 抵达，出发尚余 " % [m.teamId, G.hour(m.end)]))
+			h.add_child(UI.countdown(m.start - G.ms(3600), m.start, "%s队将于 %s 抵达，距出发剩余 " % [m.teamId, G.hour(m.end)]))
 		else:
-			h.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "待发" if m.status == "waiting" else what]))
+			h.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "待命" if m.status == "waiting" else what]))
 		if m.status != "returning":
 			var b := UI.button("召回", func():
 				var d = await G.req("march.recall", {"marchId": m.id})
@@ -343,7 +343,7 @@ func _march_list() -> void:
 			b.custom_minimum_size = Vector2(110, 64)
 			b.add_theme_font_size_override("font_size", 26)
 			h.add_child(b)
-		for x in [["haste", "急行"], ["recall", "回营"]]:
+		for x in [["haste", "行军加速"], ["recall", "立即回城"]]:
 			# 回营之令只列在返程上，免得与「召回」并排误点
 			if main.panels.bag.can(x[0], m) and (x[0] == "haste" or m.status == "returning"):
 				var b := UI.button(x[1], func(): await main.panels.bag.order(x[0], m))
@@ -667,7 +667,7 @@ func _arrive() -> void:
 	tw.tween_method(func(v): cam = v, cam, to, 2.4)
 	tw.tween_method(func(v): zoom = v, 0.55, 1.0, 2.4)
 	tw.chain().tween_callback(func():
-		UI.banner(place.text.get_slice(" ", 0) if place.text != "" else "天下", "已在此地立下基业，新手保护期内主城不会被攻打", "level")
+		UI.banner(place.text.get_slice(" ", 0) if place.text != "" else "天下", "主城已建立，新手保护期内不会被攻打", "level")
 		await get_tree().create_timer(1.8).timeout
 		arriving = false)
 
@@ -743,12 +743,12 @@ func _seek() -> void:
 			levels.columns = 5
 		var list := _lands(held)
 		if list.is_empty():
-			b.add_child(UI.label("近处没有这样的空地，换个等级或物产再寻。", 30, UI.DIM, true))
+			b.add_child(UI.label("附近没有此类空地，请更换等级或类型重试。", 30, UI.DIM, true))
 			return
 		var go := func(h: Vector2i):
 			UI.close_all()
 			focus(h)
-		b.add_child(UI.button("寻地：去最近的一处", go.bind(list[0][1]), true))
+		b.add_child(UI.button("寻地：前往最近空地", go.bind(list[0][1]), true))
 		for x in list.slice(0, 8):
 			var r := UI.row(UI.card(b), 16)
 			r.add_child(Terrain.sample(x[3].resource, int(x[3].level), 110))
@@ -769,10 +769,10 @@ func _siege_state(b: Node, city: Dictionary, st: Dictionary) -> bool:
 	var waves: int = city.waves.size()
 	var broken := int(st.get("broken", 0))
 	var steps := [
-		[open, "天下大势已至，此城开放" if open else "天下大势未到，尚不可攻"],
-		[near, ("已占得关前之地" if near else "须先占得与关隘相接的领地") if gate else "城郊：本盟已占 %d / %d 块" % [have, need]],
-		[broken >= waves, "守军：已破 %d / %d 阵（%d 分钟后重整）" % [broken, waves, int(G.cfg.war.waveMinutes)]],
-		[false, "城防：%s / %s（每时自复 %d%%）" % [UI.num(st.get("hp", city.hp)), UI.num(city.hp), int(G.cfg.war.cityRegen)]]]
+		[open, "天下大势已达成，此城已开放" if open else "天下大势未达成，暂不可攻打"],
+		[near, ("已占领相邻领地" if near else "须先占领与关隘相邻的领地") if gate else "城郊：本盟已占 %d / %d 块" % [have, need]],
+		[broken >= waves, "守军：已击败 %d / %d 队（%d 分钟后恢复）" % [broken, waves, int(G.cfg.war.waveMinutes)]],
+		[false, "城防：%s / %s（每小时恢复 %d%%）" % [UI.num(st.get("hp", city.hp)), UI.num(city.hp), int(G.cfg.war.cityRegen)]]]
 	var v := UI.card(b)
 	for i in steps.size():
 		var r := UI.row(v, 14)
@@ -811,7 +811,7 @@ func _tile_panel() -> void:
 		if rel != "":
 			top.add_child(UI.label({"mine": "归属：我方", "ally": "归属：盟友", "enemy": "归属：%s" % (names[h] if names.get(h) != null else "其他城主")}[rel], 30, REL[rel].lightened(0.35)))
 		if t.terrain == "mountain":
-			b.add_child(UI.label("山势险绝，部队无法通行。", 32, UI.TEXT))
+			b.add_child(UI.label("此处为山地，部队无法通行。", 32, UI.TEXT))
 			return
 		var acts := []
 		if not city.is_empty():
@@ -837,9 +837,9 @@ func _town_panel(b: Node, h: Vector2i, here: Dictionary, city: Dictionary) -> Ar
 	var st: Dictionary = cities.get(h, {})
 	var gate: bool = city.kind == "gate"
 	if st.get("holder") != null:
-		b.add_child(UI.label("现归「%s」" % st.holder, 32, REL["ally" if st.allianceId == G.player.allianceId else "enemy"].lightened(0.35)))
+		b.add_child(UI.label("归属：「%s」" % st.holder, 32, REL["ally" if st.allianceId == G.player.allianceId else "enemy"].lightened(0.35)))
 	b.add_child(UI.label(("%d 档关隘。占领后，只有本盟与友盟可以通行。" if gate else "%d 档城池。") % int(city.tier), 32))
-	b.add_child(UI.label("攻占后全盟%s +%d%%，每时得积分 %d、贡赋 %d。需由同盟官员发起集结，至少两名成员参加。" % [UI.nm(city.perk.stat), int(city.perk.value), int(G.cfg.war.pointsHour[int(city.tier)]), int(G.cfg.war.tributeHour[int(city.tier)])], 28, UI.DIM, true))
+	b.add_child(UI.label("攻占后全盟%s +%d%%，每小时产出积分 %d、贡赋 %d。需由同盟官员发起集结，至少2名成员参加。" % [UI.nm(city.perk.stat), int(city.perk.value), int(G.cfg.war.pointsHour[int(city.tier)]), int(G.cfg.war.tributeHour[int(city.tier)])], 28, UI.DIM, true))
 	var ours: bool = st.get("allianceId") != null and st.allianceId == G.player.allianceId
 	_plan(b, here, "ally" if ours else "enemy")
 	if st.get("allianceId") != null and st.allianceId == G.player.allianceId:
@@ -850,8 +850,8 @@ func _town_panel(b: Node, h: Vector2i, here: Dictionary, city: Dictionary) -> Ar
 	var open: bool = G.player.allianceId != null and int(city.tier) <= int(main.panels.trend.tier)
 	var set_ := _booked(city.id)
 	if not set_.is_empty():
-		b.add_child(UI.label("已预约：第%s队。盟中一有攻打此城的集结，便自动加入。" % "、".join(set_), 28, UI.GREEN.lightened(0.2), true))
-	return [["occupy", "发起集结", func(): _engine(here, city.name), true, ready and _officer()], ["hour", "预约" if set_.is_empty() else "改约", func(): _book(city), false, open], ["scout", "侦察", func(): _march(here, "scout")]]
+		b.add_child(UI.label("已预约：第%s队。同盟发起攻打此城的集结时将自动加入。" % "、".join(set_), 28, UI.GREEN.lightened(0.2), true))
+	return [["occupy", "发起集结", func(): _engine(here, city.name), true, ready and _officer()], ["hour", "预约" if set_.is_empty() else "修改预约", func(): _book(city), false, open], ["scout", "侦察", func(): _march(here, "scout")]]
 
 func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: String) -> Array:
 	var acts := []
@@ -870,7 +870,7 @@ func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: Str
 	if holds.has(h):
 		acts += estate.hold(b, holds[h], here, rel)
 	if t.get("suburb") != null:
-		b.add_child(UI.label("%s的城郊。同盟占够城郊，城门方可攻打。" % _city(t.suburb).name, 28, UI.BRONZE, true))
+		b.add_child(UI.label("%s的城郊。同盟占领足够城郊后，方可攻打城门。" % _city(t.suburb).name, 28, UI.BRONZE, true))
 	if int(t.level) > 0:
 		var g: Dictionary = G.cfg.map.guards[int(t.level) - 1]
 		var foe := _foe(h)
@@ -881,16 +881,16 @@ func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: Str
 		if rel == "":
 			_guard(b, foe)
 			if not adj:
-				b.add_child(UI.label("此地与己方不相连。可令一队铺路而来，沿途逐格占下，至多 %d 格。" % int(G.cfg.war.pave.max), 28, UI.BRONZE, true))
+				b.add_child(UI.label("该地块未与己方领地相连，可派部队沿途逐格铺路，最多 %d 格。" % int(G.cfg.war.pave.max), 28, UI.BRONZE, true))
 			acts.append(["occupy", "占领", func(): _march(here, "occupy"), true] if adj else ["compass", "铺路", func(): _pave(here), true])
 		elif rel == "enemy":
-			b.add_child(UI.label("守地者：驻军及相邻驻军先迎战，其后是当地乡勇。", 28, UI.DIM, true))
+			b.add_child(UI.label("防守方：本地及相邻驻军先迎战，其次为乡勇。", 28, UI.DIM, true))
 			_guard(b, foe)
 			var calm: float = truces.get(h, 0.0)
 			if calm > G.now():
-				b.add_child(UI.countdown(calm - float(G.cfg.map.truceSeconds) * 1000 / float(G.season.get("timeScale", 1)), calm, "安民期内不可争夺 "))
+				b.add_child(UI.countdown(calm - float(G.cfg.map.truceSeconds) * 1000 / float(G.season.get("timeScale", 1)), calm, "保护期内不可争夺 "))
 			elif not adj:
-				b.add_child(UI.label("须先连接己方或盟友领地，才能争夺。", 28, Color("e08a72"), true))
+				b.add_child(UI.label("需先连接己方或盟友领地，才能争夺。", 28, Color("e08a72"), true))
 			elif G.keep() < 8:
 				b.add_child(UI.label("主城 8 级后可争夺他人领地。", 28, Color("e08a72"), true))
 			elif G.rookie():
@@ -907,18 +907,18 @@ func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: Str
 		b.add_child(UI.label("在此驻守，可护住本地与相邻的六块领地，迎战时统率 +%d%%。" % int(G.cfg.map.garrisonBonus), 28, UI.DIM, true))
 		acts += [["farm", "屯田", func(): estate.work(here, "farm"), true], ["garrison", "驻守", func(): _march(here, "garrison")], ["drill", "练兵", func(): estate.work(here, "drill")], ["sweep", "扫荡游骑", func(): _march(here, "sweep")]]
 		if free and t.get("suburb") == null:
-			acts += [["raise", "筑城寨", func(): estate.raise(here, int(t.level))], ["move", "迁主城", func(): estate.move(here)]]
+			acts += [["raise", "筑城", func(): estate.raise(here, int(t.level))], ["move", "迁城", func(): estate.move(here)]]
 		acts.append(["abandon", "放弃", func():
 			if await G.req("map.abandon", here) != null:
 				UI.close_all()])
 	if rel in ["mine", "ally"] and free and int(t.level) > 0 and _officer():
-		acts.append(["build", "筹建工事", func(): _raise(here)])
+		acts.append(["build", "建造工事", func(): _raise(here)])
 	return acts
 
 ## 军令与传书：每块地都可下令、可把坐标发给别人。
 func _tools(here: Dictionary) -> Array:
 	var out := _command(here)
-	out.append(["share", "传告", func(): main.panels.letters.share({"kind": "pos", "q": here.q, "r": here.r})])
+	out.append(["share", "分享", func(): main.panels.letters.share({"kind": "pos", "q": here.q, "r": here.r})])
 	return out
 
 func _officer() -> bool:
@@ -935,7 +935,7 @@ func _plan(b: Node, here: Dictionary, rel := "") -> void:
 	var d = _plans.d
 	if d == null or not is_instance_valid(l):
 		return
-	l.text = "无路可通" if d.seconds == null else "自主城行军 %s    武将体力 -%d" % [UI.duration(G.ms(d.seconds)), int(d.cost)]
+	l.text = "无法通行" if d.seconds == null else "从主城行军 %s    武将体力 -%d" % [UI.duration(G.ms(d.seconds)), int(d.cost)]
 	if int(d.hunger):
 		l.text += "    " + "粮道过长，战力 -%d%%" % int(d.hunger)
 		l.add_theme_color_override("font_color", Color("e0a552"))
@@ -945,7 +945,7 @@ func _plan(b: Node, here: Dictionary, rel := "") -> void:
 		_edges(v, d.ground, 1 if rel in ["mine", "ally"] else 0)
 	var toil := float(G.cfg.grounds.step.get(tile(Vector2i(int(here.q), int(here.r))).terrain, 1))
 	if toil > 1:
-		v.add_child(UI.label("此地难行，过境用时 +%d%%" % roundi((toil - 1) * 100), 28, UI.DIM))
+		v.add_child(UI.label("此地难行，行军耗时 +%d%%" % roundi((toil - 1) * 100), 28, UI.DIM))
 
 ## 此地地利逐条列出：利我为绿，不利为红。side 为我方攻（0）守（1）；ids 为上阵武将，给出时略去与己无关的兵种。
 func _edges(b: Node, ground: String, side: int, ids := []) -> void:
@@ -1043,18 +1043,18 @@ func _pave_body(b: Node, s: Dictionary, here: Dictionary) -> void:
 	var v := UI.col(top, 4)
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	if not idle:
-		v.add_child(UI.label("此队在外有事，另选一队。", 32, Color("e08a72"), true))
+		v.add_child(UI.label("该队伍正在执行其他任务，请另选一队。", 32, Color("e08a72"), true))
 	elif odds.is_empty():
-		v.add_child(UI.label("斥候推算中…", 32, UI.DIM))
+		v.add_child(UI.label("路线计算中…", 32, UI.DIM))
 	else:
 		var sure := float(odds.back())
 		var stop = d.stop
 		if stop != null:
-			v.add_child(UI.title("只能铺到第 %d 格" % int(stop.at) if int(stop.at) > 0 else "无法起程", 38, Color("e0a552")))
+			v.add_child(UI.title("只能铺到第 %d 格" % int(stop.at) if int(stop.at) > 0 else "无法出征", 38, Color("e0a552")))
 			v.add_child(UI.label(stop.text, 28, Color("e0a552"), true))
 		else:
-			v.add_child(UI.title("可全部拿下" if sure >= 0.95 else "全程把握 %d%%" % roundi(sure * 100), 38, UI.GREEN.lightened(0.25) if sure >= 0.8 else Color("e0a552") if sure >= 0.4 else Color("e08a72")))
-		v.add_child(UI.label("体力 %d / %d   用时 %s   余兵约 %d%%" % [int(d.cost), int(d.have), UI.duration(G.ms(d.seconds)), roundi(float(d.left) * 100)], 28, UI.DIM, true))
+			v.add_child(UI.title("可全部拿下" if sure >= 0.95 else "全程胜率 %d%%" % roundi(sure * 100), 38, UI.GREEN.lightened(0.25) if sure >= 0.8 else Color("e0a552") if sure >= 0.4 else Color("e08a72")))
+		v.add_child(UI.label("体力 %d / %d   耗时 %s   剩余兵力约 %d%%" % [int(d.cost), int(d.have), UI.duration(G.ms(d.seconds)), roundi(float(d.left) * 100)], 28, UI.DIM, true))
 	# 逐格：序号、守军等级、拿下的把握
 	var g := UI.grid(b, 6, 8)
 	for i in d.cells.size():
@@ -1070,10 +1070,10 @@ func _pave_body(b: Node, s: Dictionary, here: Dictionary) -> void:
 		var tail := UI.label("…" if part < 0 else "%d%%" % roundi(part * 100), 28, UI.DIM if part < 0 else UI.GREEN.lightened(0.25) if part >= 0.8 else Color("e0a552") if part >= 0.4 else Color("e08a72"))
 		UI.center(tail)
 		c.add_child(tail)
-	b.add_child(UI.label("每格各耗一次体力，战败、兵疲、粮尽或路断便止步并来信说明。离线照常进行，随时可召回。", 28, UI.DIM, true))
-	UI.share(b, [UI.button("事毕：留驻原地" if s.stay else "事毕：返回营地", func():
+	b.add_child(UI.label("每格消耗一次体力，战败、缺兵、缺粮或路径中断时停止并邮件通知。离线照常进行，随时可召回。", 28, UI.DIM, true))
+	UI.share(b, [UI.button("完成后：原地驻守" if s.stay else "完成后：返回营地", func():
 		s.stay = not s.stay
-		UI.refresh_modal(true)), UI.button("开拔", func():
+		UI.refresh_modal(true)), UI.button("开始铺路", func():
 			var r = await G.req("pave.start", {"teamId": s.team, "cells": d.cells.map(func(x): return {"q": int(x.q), "r": int(x.r)}), "stay": s.stay})
 			if r != null:
 				UI.close_all()
@@ -1098,15 +1098,15 @@ func _booked(city: String) -> Array:
 func _book(city: Dictionary) -> void:
 	var s := {"on": _booked(city.id)}
 	UI.modal("预约 · %s" % city.name, func(b):
-		b.add_child(UI.label("选定队伍专候此城。盟中一有攻打此城的集结，便补满兵员自动加入，离线也不误。", 30, UI.TEXT, true))
-		b.add_child(UI.label("须在主城、体力充足；每次集结至多出一队。得城之后，预约自行作罢。", 28, UI.DIM, true))
+		b.add_child(UI.label("选定队伍预约此城。同盟发起攻打此城的集结时自动补兵加入，离线生效。", 30, UI.TEXT, true))
+		b.add_child(UI.label("需在主城且体力充足，每次集结最多派出一队。攻占城池后预约自动取消。", 28, UI.DIM, true))
 		for t in G.player.teams.values():
 			var on: bool = t.teamId in s.on
 			var r := UI.row(UI.card(b, UI.BRONZE if on else UI.EDGE), 14)
 			for id in t.heroIds:
 				r.add_child(UI.face(id, Vector2(110, 124)))
 			var aim: String = G.player.get("aims", {}).get(t.teamId, "")
-			var note := UI.label("" if aim in ["", city.id] else "原约：%s" % _city(aim).name, 28, UI.DIM, true)
+			var note := UI.label("" if aim in ["", city.id] else "原预约：%s" % _city(aim).name, 28, UI.DIM, true)
 			r.add_child(note)
 			r.add_child(UI.button("第%s队\n已选" % t.teamId if on else "第%s队" % t.teamId, func():
 				if on:
@@ -1118,7 +1118,7 @@ func _book(city: Dictionary) -> void:
 			var d = await G.req("troop.muster", {"teamIds": s.on, "cityId": city.id})
 			if d != null:
 				UI.close_all()
-				UI.toast("预约已撤" if s.on.is_empty() else "正有集结，已即刻入列" if d.joined else "已预约，静候集结"), true)), 0.7)
+				UI.toast("已取消预约" if s.on.is_empty() else "当前已有集结，已立即加入" if d.joined else "已预约，等待集结"), true)), 0.7)
 
 func _build_panel(b: Node, h: Vector2i, here: Dictionary) -> Array:
 	var x: Dictionary = builds[h]
@@ -1131,9 +1131,9 @@ func _build_panel(b: Node, h: Vector2i, here: Dictionary) -> Array:
 	v.add_child(UI.label(k.note, 27, UI.DIM, true))
 	v.add_child(UI.label("耐久 %s / %s" % [UI.num(x.hp), UI.num(k.hp)], 28, UI.BRONZE))
 	if float(x.end) > G.now():
-		v.add_child(UI.countdown(x.start, x.end, "营造中 "))
+		v.add_child(UI.countdown(x.start, x.end, "建造中 "))
 	if foe:
-		return [["occupy", "拔寨", func(): _march(here, "raze"), true, G.keep() >= 8]]
+		return [["occupy", "拆除", func(): _march(here, "raze"), true, G.keep() >= 8]]
 	return [["abandon", "拆除", func():
 		if await G.req("build.remove", here) != null:
 			UI.close_all()]] if _officer() else []
@@ -1142,7 +1142,7 @@ func _raise(here: Dictionary) -> void:
 	if not await main.panels.guild._load():
 		return
 	var a: Dictionary = main.panels.guild.info.alliance
-	UI.modal("筹建工事", func(b):
+	UI.modal("建造工事", func(b):
 		b.add_child(UI.label("同盟资金 %s" % UI.num(a.funds), 32, UI.BRONZE))
 		for k in G.cfg.war.structures:
 			var n: int = main.panels.guild.war.builds.filter(func(x): return x.kind == k.id).size()
@@ -1152,7 +1152,7 @@ func _raise(here: Dictionary) -> void:
 			v.add_child(UI.label("%s   %d / %d" % [k.name, n, int(k.limit)], 34))
 			v.add_child(UI.label(k.note, 26, UI.DIM, true))
 			v.add_child(UI.label("工期 %s" % UI.duration(G.ms(k.seconds)), 25, UI.DIM))
-			r.add_child(UI.button("营造 %s" % UI.num(k.cost), func():
+			r.add_child(UI.button("建造 %s" % UI.num(k.cost), func():
 				if await G.req("build.raise", here.merged({"kind": k.id})) != null:
 					UI.close_all()
 					UI.toast("工队已出发"), true, a.funds >= k.cost and n < int(k.limit))), 0.8)
@@ -1165,7 +1165,7 @@ func _command(here: Dictionary) -> Array:
 	var led: Array = g.info.alliance.groups.filter(func(x): return x.leader == G.player.id)
 	if g.rank() > 2 and led.is_empty():
 		return []
-	return [["order", "下军令", func():
+	return [["order", "发布军令", func():
 		var s := {"type": "attack", "group": "" if g.rank() <= 2 else led[0].id, "text": "", "strike": 0.0}
 		UI.modal("军令（%d，%d）" % [here.q, here.r], func(m):
 			UI.tabs(m, G.cfg.war.orders.map(func(x): return [x.id, x.name]), s.type, func(k): s.type = k)
@@ -1173,15 +1173,15 @@ func _command(here: Dictionary) -> Array:
 			for x in g.info.alliance.groups if g.rank() <= 2 else led:
 				to.append([x.id, x.name])
 			UI.tabs(m, to, s.group, func(k): s.group = k)
-			m.add_child(UI.label("约定同时抵达的时刻，领命者出征时可一键照此行事。", 27, UI.DIM, true))
+			m.add_child(UI.label("设置统一抵达时间，盟友出征时可一键同步。", 27, UI.DIM, true))
 			_times(m, s, "strike", "不定时")
-			var e := UI.field("附言", 48, 84, s.text)
+			var e := UI.field("备注", 48, 84, s.text)
 			e.text_changed.connect(func(t): s.text = t)
 			m.add_child(e)
-			m.add_child(UI.button("下令", func():
+			m.add_child(UI.button("发布", func():
 				if await G.req("order.issue", here.merged({"type": s.type, "group": null if s.group == "" else s.group, "text": s.text.strip_edges()}).merged({"strike": int(s.strike)} if s.strike > 0 else {})) != null:
 					UI.close_all()
-					UI.toast("军令已传下"), true)), 0.72)]]
+					UI.toast("军令已发布"), true)), 0.72)]]
 
 ## 一排可选的整点半点时刻；选中的存入 s[key]，0 为不定时。
 func _times(b: Node, s: Dictionary, key: String, none: String, extra := []) -> void:
@@ -1207,9 +1207,9 @@ func _times(b: Node, s: Dictionary, key: String, none: String, extra := []) -> v
 func _engine(here: Dictionary, title_: String) -> void:
 	var s := {"wait": str(int(G.cfg.map.rallyWaits[0]))}
 	UI.modal("集结 · %s" % title_, func(b):
-		b.add_child(UI.label("等候多久后出发。时限越长，远方的盟友越赶得上。", 28, UI.DIM, true))
+		b.add_child(UI.label("设置集结等待时间，时间越长，远处盟友越容易赶到。", 28, UI.DIM, true))
 		UI.tabs(b, G.cfg.map.rallyWaits.map(func(x): return [str(int(x)), UI.duration(G.ms(x))]), s.wait, func(k): s.wait = k)
-		b.add_child(UI.label("选定攻城器械，由同盟资金置办。", 28, UI.DIM, true))
+		b.add_child(UI.label("选择攻城器械，消耗同盟资金。", 28, UI.DIM, true))
 		for k in G.cfg.war.engines:
 			var r := UI.row(UI.card(b), 16)
 			r.add_child(UI.art("res://art/map/%s.png" % {"none": "foot", "ram": "ram", "ladder": "tower", "catapult": "catapult"}[k.id], 130))
@@ -1320,8 +1320,8 @@ func _atlas() -> void:
 	if G.player.allianceId != null:
 		await main.panels.guild._load()
 	var s := {"mode": "land", "zoom": 1.0, "off": Vector2.ZERO, "draw": null, "color": 0}
-	UI.modal("天下舆图", func(b):
-		UI.tabs(b, [["land", "地势"], ["power", "势力"]], s.mode, func(k): s.mode = k)
+	UI.modal("世界地图", func(b):
+		UI.tabs(b, [["land", "地形"], ["power", "势力"]], s.mode, func(k): s.mode = k)
 		var view := preload("res://scripts/atlas.gd").new()
 		view.world = self
 		view.powers = d
@@ -1333,10 +1333,10 @@ func _atlas() -> void:
 		if s.mode == "power":
 			view.legend(b)
 			return
-		b.add_child(UI.label("四角为出生州，地多而薄；四边为中州；正中王畿最为丰饶。各州以群山相隔，仅关隘相通。", 28, UI.DIM, true))
+		b.add_child(UI.label("四角为出生州，资源较少；四边为中州；正中王畿资源最丰富。各州以山脉相隔，仅关隘相通。", 28, UI.DIM, true))
 		var towns: Array = G.cfg.map.cities.duplicate()
 		towns.sort_custom(func(x, y): return _hexdist(Vector2i(int(x.q), int(x.r)), at(cam)) < _hexdist(Vector2i(int(y.q), int(y.r)), at(cam)))
-		b.add_child(UI.title("左近城关", 38))
+		b.add_child(UI.title("附近城关", 38))
 		for c in towns.slice(0, 16):
 			var r := UI.row(UI.card(b))
 			r.add_child(UI.label(("%s  %d 档关隘 · %s州" if c.kind == "gate" else "%s  %d 档 · %s州") % [c.name, int(c.tier), _region(int(tile(Vector2i(int(c.q), int(c.r))).region)).name], 30))

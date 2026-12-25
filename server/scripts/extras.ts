@@ -109,7 +109,7 @@ const more=[
   tiers('令行禁止=As Ordered','heed',[3,20,60,150,400]),tiers('破城=Breaker of Cities','capture',[1,5,15,40,80]),tiers('守土=Hold the Line','defend',[1,10,30,80,200]),
   tiers('夺地=Contested Ground','seize',[1,10,40,100,250]),tiers('筑垒=Rampart Builder','raise',[1,5,15,30,60]),tiers('拔寨=Down Come the Stakes','raze',[1,5,15,40,80]),
   tiers('百战=A Hundred Fights','fight',[20,100,300,800,2000]),tiers('斩获=The Tally of the Field','kills',[1e4,1e5,5e5,2e6,1e7].map(Number)),tiers('山河同契=The Covenant','stage',[48,60,72,84,96]),
-  tiers('将路=The General\'s Road','talent',[1,10,30,60,120]),tiers('岁功=Work of the Year','passLevel',[5,20,50,100,200]),
+  tiers('天赋=Talents','talent',[1,10,30,60,120]),tiers('岁功=Work of the Year','passLevel',[5,20,50,100,200]),
   tiers('躬耕=Hands in the Soil','farm',[3,20,60,150,400]),tiers('演兵=Drill Without Rest','drill',[3,20,60,150,400]),tiers('武勋=Marks of Valour','valor',[500,5000,20000,60000,200000]),
   tiers('叩关=Knocking at the Gate','batter',[1,5,20,60,150]),tiers('义师=Friends at the Wall','relieve',[1,3,8,20,50])
 ]

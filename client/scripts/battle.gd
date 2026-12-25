@@ -801,7 +801,7 @@ func _result() -> void:
 		hit.add_theme_stylebox_override("fill", UI.fill("gold"))
 		c.add_child(hit)
 		hit.create_tween().tween_property(hit, "value", u.dealt, 0.7).set_delay(0.6).set_ease(Tween.EASE_OUT)
-		for x in [["杀敌", u.dealt, Color("ecc27c")], ["折损", u.lost, Color("d59a88")], ["救治", u.healed, Color("aec48a")]]:
+		for x in [["杀敌", u.dealt, Color("ecc27c")], ["战损", u.lost, Color("d59a88")], ["治疗", u.healed, Color("aec48a")]]:
 			var h := UI.row(c, 8)
 			h.add_child(UI.label(x[0], 28, Color(x[2], 0.8)))
 			var n := UI.label(UI.num(x[1]), 30, x[2])
@@ -819,7 +819,7 @@ func _result() -> void:
 		if x.id.begins_with(str(mine)):
 			dead += int(x.dead)
 			hurt += int(x.wounded)
-	v.add_child(UI.mid(UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇会来补员" % [dead, hurt], 28, UI.DIM)))
+	v.add_child(UI.mid(UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇将自动补员" % [dead, hurt], 28, UI.DIM)))
 	if rewards.size():
 		var p := UI.card(v, UI.BRONZE)
 		p.add_child(UI.label("缴获", 32, UI.BRONZE))

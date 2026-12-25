@@ -31,7 +31,7 @@ export function choose(p:Player,heroIds:string[],picks:unknown,old?:Team){
  const list=heroIds.map((h,i)=>{
   if(picks===undefined)return old?.branches?.[old.heroIds.indexOf(h)]??null
   const x=(picks as unknown[])[i]??null,c=p.corps[troopOf(h)]
-  check(x===null||typeof x==='string'&&(c.both?lineOf(troopOf(h)).branches.some(b=>b.id===x):x===c.branch),'此支尚未开设')
+  check(x===null||typeof x==='string'&&(c.both?lineOf(troopOf(h)).branches.some(b=>b.id===x):x===c.branch),'该分支尚未解锁')
   return x as string|null
  })
  return list.some(Boolean)?list:undefined
@@ -41,17 +41,17 @@ export function promotion(p:Player,troop:unknown,want:unknown){
  const {split,second}=cfg.corps,line=byId(cfg.corps.lines,troop),c=p.corps[line.id]
  const pick=want===undefined||want===null?undefined:byId(line.branches,want).id
  if(pick&&c.rank>=split){
-  check(!c.both&&pick!==c.branch,'此支已开')
+  check(!c.both&&pick!==c.branch,'该分支已解锁')
   const step=line.steps[split-1]
   return {troop:line.id,rank:c.rank,branch:pick,seconds:step.seconds*second,cost:Object.fromEntries(Object.entries(step.cost).map(([k,n])=>[k,Math.ceil(n*second)])) as Amounts}
  }
  const step=line.steps[c.rank]
- check(c.rank<split||c.branch,'请先选定一支')
- check(step,'此系已臻极品')
- check(p.buildings.keep>=step.keep,`主城达到${step.keep}级后方可进阶`)
- check(p.buildings.barracks>=step.barracks,`兵营达到${step.barracks}级后方可进阶`)
- check(!step.tech||p.techs.includes(step.tech),step.tech?`须先在书院通晓「${byId(cfg.techs,step.tech).name}」`:'')
- check((step.rank===split)===!!pick,'请先选定一支')
+ check(c.rank<split||c.branch,'请先选择分支')
+ check(step,'该兵种已满阶')
+ check(p.buildings.keep>=step.keep,`主城达到${step.keep}级后可进阶`)
+ check(p.buildings.barracks>=step.barracks,`兵营达到${step.barracks}级后可进阶`)
+ check(!step.tech||p.techs.includes(step.tech),step.tech?`需先在书院研究「${byId(cfg.techs,step.tech).name}」`:'')
+ check((step.rank===split)===!!pick,'请先选择分支')
  return {troop:line.id,rank:step.rank,branch:pick,seconds:step.seconds,cost:step.cost as Amounts}
 }
 // 旧档补来的五阶以上尚未择支：选定即成，不费分文

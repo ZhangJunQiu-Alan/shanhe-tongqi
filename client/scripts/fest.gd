@@ -18,7 +18,7 @@ func _drill() -> Dictionary:
 	return _cfg().drill.list[(int(G.player.day) - 1) % _cfg().drill.list.size()]
 
 func _left(days: int) -> String:
-	return "还剩 %d 日" % (days - (int(G.season.day) - 1) % days)
+	return "剩余 %d 天" % (days - (int(G.season.day) - 1) % days)
 
 func strength(share: float) -> int:
 	return clampi(roundi(G.keep() * 3.2 * share), 3, int(G.cfg.rules.levelCap))
@@ -39,7 +39,7 @@ func open(which := "") -> void:
 		return
 	if which != "":
 		tab = which
-	UI.page("时令", "p_event", func(b):
+	UI.page("活动", "p_event", func(b):
 		UI.tabs(b, [["tale", "外传"], ["drill", "演武"], ["trial", "极境"], ["event", "限时"]].map(func(t): return t + [ready(t[0])]), tab, func(k): tab = k)
 		match tab:
 			"tale": _tales(b)
@@ -79,7 +79,7 @@ func _spoils(d: Dictionary) -> Dictionary:
 func _welcome(d: Dictionary) -> void:
 	if d.get("hero") != null:
 		var h := G.get_cfg("heroes", d.hero.heroId)
-		UI.banner(h.name, "来投麾下" if not d.hero.duplicate else "再度来会，升至 %d 星" % int(d.hero.stars) if int(d.hero.shards) == 0 else "化作将魂 %d" % int(d.hero.shards), "reveal")
+		UI.banner(h.name, "获得新武将" if not d.hero.duplicate else "重复获得，升至 %d 星" % int(d.hero.stars) if int(d.hero.shards) == 0 else "转化为将魂 %d" % int(d.hero.shards), "reveal")
 
 # ---- 外传 ----
 func _tales(b: Node) -> void:
@@ -109,7 +109,7 @@ func _tales(b: Node) -> void:
 		r.add_child(UI.face(s.heroIds[0], Vector2(140, 158)))
 		var w := UI.col(r, 4)
 		w.add_child(UI.title(s.name, 38, Color("f3dfae") if open_ else UI.DIM))
-		w.add_child(UI.label("敌军 %d 级   得%s ×%d" % [strength(s.share), x.relic, int(s.drop)], 28, UI.DIM, true))
+		w.add_child(UI.label("敌军 %d 级   奖励%s ×%d" % [strength(s.share), x.relic, int(s.drop)], 28, UI.DIM, true))
 		var foe := int(foes.tale[i]) if foes.has("tale") else 0
 		if open_ and foe:
 			var line := UI.row(w, 14)
@@ -121,12 +121,12 @@ func _tales(b: Node) -> void:
 				var d = await G.req("fest.tale", {"stage": i + 1})
 				if d != null:
 					UI.reward_toast(d.rewards)
-					UI.toast("得%s ×%d" % [x.relic, int(d.relics)]))
+					UI.toast("获得%s ×%d" % [x.relic, int(d.relics)]))
 			r.add_child(k)
-		r.add_child(UI.button("再战" if won else "迎战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, foe, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
-	b.add_child(UI.label("每战耗体力 %d，不折兵马。敌军强弱随主城等级而定。" % int(c.stamina), 28, UI.DIM, true))
+		r.add_child(UI.button("再次挑战" if won else "挑战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, foe, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
+	b.add_child(UI.label("每次挑战消耗体力 %d，无战损。敌军强度随主城等级提升。" % int(c.stamina), 28, UI.DIM, true))
 	var top := UI.row(b)
-	top.add_child(UI.title("以物易物", 42))
+	top.add_child(UI.title("兑换商店", 42))
 	UI.spacer(top)
 	top.add_child(UI.label("%s %d" % [x.relic, int(f.relics)], 32, UI.BRONZE))
 	var g := UI.grid(b, 2, 12)
@@ -139,8 +139,8 @@ func _tales(b: Node) -> void:
 			r.add_child(UI.label(G.get_cfg("heroes", x.hero).name, 32, UI.QUALITY[G.get_cfg("heroes", x.hero).quality].lightened(0.2)))
 		else:
 			k.add_child(UI.amounts(w.gives))
-		k.add_child(UI.label("余 %d 次" % (int(w.limit) - had), 26, UI.DIM))
-		k.add_child(UI.button("%d 换取" % int(w.cost), func():
+		k.add_child(UI.label("剩余 %d 次" % (int(w.limit) - had), 26, UI.DIM))
+		k.add_child(UI.button("%d 兑换" % int(w.cost), func():
 			var d = await G.req("fest.buy", {"wareId": w.id})
 			if d != null:
 				UI.reward_toast(d.rewards)
@@ -155,13 +155,13 @@ func _drills(b: Node) -> void:
 	var h := UI.row(v)
 	h.add_child(UI.title(x.name, 52, Color("f3dfae")))
 	UI.spacer(h)
-	h.add_child(UI.label("今日余 %d 次" % left, 30, UI.BRONZE if left else UI.DIM))
+	h.add_child(UI.label("今日剩余 %d 次" % left, 30, UI.BRONZE if left else UI.DIM))
 	v.add_child(UI.label(x.note, 31, UI.TEXT, true))
 	var faces := UI.row(v, 16)
 	for id in x.heroIds:
 		faces.add_child(UI.hero_card(id, Vector2(230, 320)))
-	UI.tabs(v, range(1, 4).map(func(i): return [str(i), ["初阵", "中阵", "上阵"][i - 1]]), str(tier), func(k): tier = int(k))
-	v.add_child(UI.label("敌军 %d 级，不耗体力，不折兵马。败了不计次数。" % strength(c.shares[tier - 1]), 28, UI.DIM, true))
+	UI.tabs(v, range(1, 4).map(func(i): return [str(i), ["初级", "中级", "上阵"][i - 1]]), str(tier), func(k): tier = int(k))
+	v.add_child(UI.label("敌军 %d 级，不消耗体力，无战损。战败不扣除次数。" % strength(c.shares[tier - 1]), 28, UI.DIM, true))
 	var foe := int(foes.drill[tier - 1]) if foes.has("drill") else 0
 	Power.facing(v, foe, true)
 	var gain := {}
@@ -196,15 +196,15 @@ func _trials(b: Node) -> void:
 	w.add_child(UI.label(x.note, 30, UI.TEXT, true))
 	var near: Array = c.gift.filter(func(r): return int(r) > at)
 	if not near.is_empty():
-		w.add_child(UI.label("登上第 %d 阶，%s来投；已在麾下则升一星。" % [int(near[0]), G.get_cfg("heroes", x.hero).name], 28, UI.GREEN.lightened(0.2), true))
+		w.add_child(UI.label("通关第 %d 阶可获得%s；已拥有则升1星。" % [int(near[0]), G.get_cfg("heroes", x.hero).name], 28, UI.GREEN.lightened(0.2), true))
 	if at >= int(c.rungs):
-		w.add_child(UI.label("此期已登顶", 32, UI.GREEN.lightened(0.2)))
+		w.add_child(UI.label("本期已通关", 32, UI.GREEN.lightened(0.2)))
 	else:
-		v.add_child(UI.label("第 %d 阶   敌军 %d 级   耗体力 %d，不折兵马" % [at + 1, roundi(float(c.base) + (at + 1) * float(c.step)), int(c.stamina)], 28, UI.DIM, true))
+		v.add_child(UI.label("第 %d 阶   敌军 %d 级   消耗体力 %d，无战损" % [at + 1, roundi(float(c.base) + (at + 1) * float(c.step)), int(c.stamina)], 28, UI.DIM, true))
 		var foe := int(foes.get("trial", 0))
 		Power.facing(v, foe, true)
 		v.add_child(UI.amounts(c.reward[at]))
-		var go := UI.button("登阶", func(): _go("第 %d 阶" % (at + 1), "fest.trial", {}, foe), true)
+		var go := UI.button("挑战", func(): _go("第 %d 阶" % (at + 1), "fest.trial", {}, foe), true)
 		go.custom_minimum_size.y = 108
 		v.add_child(go)
 	var g := UI.grid(b, 5, 8)

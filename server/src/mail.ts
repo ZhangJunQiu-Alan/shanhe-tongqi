@@ -5,10 +5,10 @@ import type {Mail,MailKind,Player,Realm} from './model.ts'
 
 const M=cfg.logistics.mail
 const warTitles=new Set([
- '铺路中止','铺路已成','应召入列','免战高悬','无功而返','盟友守土有功','领地击退来敌','领地失守','扑了个空',
- '城门紧闭','城防受损','城防动摇','城寨被毁','城寨失守','工事被毁','据点已清','城围已解','主城失守','罢兵','盟书到来','战书','擂台易位','军令已成'
+ '铺路中止','铺路完成','已加入集结','免战中','未能交战','盟友协防成功','领地击退来敌','领地失守','目标已消失',
+ '目标坚守中','城防受损','削减城防','城寨被毁','城寨失守','工事被毁','据点已清除','解围成功','主城失守','盟战结束','收到结盟申请','宣战通知','擂台排名变动','军令已完成'
 ])
-export const mailKind=(m:Mail):MailKind=>m.kind??(m.title==='斥候回报'?'scout':warTitles.has(m.title)?'war':'system')
+export const mailKind=(m:Mail):MailKind=>m.kind??(m.title==='侦察报告'?'scout':warTitles.has(m.title)?'war':'system')
 const has=(a:Amounts)=>Object.keys(a).length>0
 const pending=(m:Mail)=>!m.claimed&&has(m.rewards)
 const add=(to:Amounts,from:Amounts)=>{for(const [id,n] of Object.entries(from))to[id]=(to[id]??0)+n}

@@ -1,7 +1,7 @@
 extends Node
 ## 书院：四枝研习之树。图上看脉络，底栏看详情；成一卷则金水沿渠而下。
 var main
-const BRANCHES := [["farm", "农政", "tech21"], ["works", "营造", "tech12"], ["arts", "兵法", "tech18"], ["field", "征战", "tech20"]]
+const BRANCHES := [["farm", "农政", "tech21"], ["works", "建造", "tech12"], ["arts", "兵法", "tech18"], ["field", "征战", "tech20"]]
 const PITCH := 250.0
 const R := 82.0
 const RED := Color("e08a72")
@@ -152,7 +152,7 @@ func _sync() -> void:
 	var fresh := _fresh()
 	_known = G.player.techs.duplicate()
 	var level := int(G.player.buildings.academy)
-	info.text = "书院 %d 级　已通晓 %d / %d　研习提速 %d%%" % [level, G.player.techs.size(), G.cfg.techs.size(), int(G.effect("academy").researchBonus)]
+	info.text = "书院 %d 级　已研究 %d / %d　研究提速 %d%%" % [level, G.player.techs.size(), G.cfg.techs.size(), int(G.effect("academy").researchBonus)]
 	if pick in fresh:
 		branch = _cfg(pick).branch
 	var now := str(G.player.techs, _job().get("id", ""), level, branch)
@@ -388,7 +388,7 @@ func _node(t: Dictionary) -> Button:
 	low.add_theme_font_size_override("font_size", 25)
 	low.text = "%s +%d%%" % [_stat(t), int(t.bonus)]
 	if s == "shut":
-		low.text = "书院%d级" % int(t.level) if _low(t) else "前置未成"
+		low.text = "书院%d级" % int(t.level) if _low(t) else "前置未完成"
 	for x in [[name_l, 3, 42], [low, 41, 34]]:
 		x[0].position = Vector2(8, x[1])
 		x[0].size = Vector2(w - 16, x[2])
@@ -438,7 +438,7 @@ func _light(id: String) -> void:
 	var n: Button = nodes[id]
 	var tree := canvas
 	var mark := _sign
-	UI.toast("「%s」已通晓，%s +%d%%" % [t.name, _stat(t), int(t.bonus)])
+	UI.toast("「%s」研究完成，%s +%d%%" % [t.name, _stat(t), int(t.bonus)])
 	n.get_meta("medal").modulate = Color(0.55, 0.5, 0.45)
 	n.get_meta("orb").modulate.a = 0
 	n.get_meta("orb").visible = false
@@ -502,7 +502,7 @@ func _dock() -> void:
 	var s := _state(t)
 	var j := _job()
 	if not j.is_empty():
-		main.panels.haste.line(dock, j, "研习 %s  " % _cfg(j.target).name)
+		main.panels.haste.line(dock, j, "研究 %s  " % _cfg(j.target).name)
 	var h := UI.row(dock, 24)
 	h.add_child(_medal(t, 164, s != "shut"))
 	var v := UI.col(h, 8)
@@ -510,7 +510,7 @@ func _dock() -> void:
 	top.add_child(UI.fit(UI.title(t.name, 44, Color("f3dfae")), 480))
 	UI.spacer(top)
 	if s == "done":
-		top.add_child(UI.label("已通晓", 30, UI.GREEN.lightened(0.2)))
+		top.add_child(UI.label("已研究", 30, UI.GREEN.lightened(0.2)))
 	var sum := 0
 	for id in G.player.techs:
 		if _cfg(id).stat == t.stat:
@@ -536,7 +536,7 @@ func _dock() -> void:
 	f.custom_minimum_size.y = 104
 	if s in ["done", "busy"]:
 		var after: Array = G.cfg.techs.filter(func(x): return t.id in x.needs)
-		f.add_child(UI.label("由此可启" if after.size() else "此枝至此大成", 28, UI.DIM))
+		f.add_child(UI.label("解锁后续" if after.size() else "无后续科技", 28, UI.DIM))
 		var g := HFlowContainer.new()
 		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -555,8 +555,8 @@ func _dock() -> void:
 		go = UI.button("去升书院", _raise)
 	else:
 		if not j.is_empty():
-			c.add_child(UI.label("待此卷研毕，方可开新卷", 28, RED))
-		go = UI.button("研习", func(): await G.req("tech.research", {"techId": t.id}), true, j.is_empty() and UI.affordable(t.cost))
+			c.add_child(UI.label("请先完成当前研究", 28, RED))
+		go = UI.button("研究", func(): await G.req("tech.research", {"techId": t.id}), true, j.is_empty() and UI.affordable(t.cost))
 	go.custom_minimum_size = Vector2(250, 104)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(go)

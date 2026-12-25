@@ -40,7 +40,7 @@ func _ready() -> void:
 	await shot("地块")
 	_press("铺路")
 	await shot("预览", 1.5)
-	_press("开拔")
+	_press("开始铺路")
 	w.zoom = 0.8
 	for i in 200:
 		await wait(0.2)
@@ -108,6 +108,6 @@ func _ready() -> void:
 	await shot("已预约")
 	UI.close_all()
 	await main.panels.guild.open("home")
-	await shot("候补")
+	await shot("自动集结")
 	print("DONE")
 	get_tree().quit()
