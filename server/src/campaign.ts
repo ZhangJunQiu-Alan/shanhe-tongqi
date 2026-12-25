@@ -4,6 +4,7 @@ import {need,earn,effect,enlighten,record} from './economy.ts'
 import {ready} from './heroes.ts'
 import {foeRank} from './corps.ts'
 import {army,battle,grounds,casualties,type Army,type Report} from './battle.ts'
+import {armyPower,teamPower} from './power.ts'
 import type {Context} from './context.ts'
 import type {Player,Realm,Team} from './model.ts'
 
@@ -103,9 +104,9 @@ function guard(id:string){
  return {heroIds:pick,formation:cfg.formations[i%4].id,level:strength,rank:foeRank(n),troops:[n,n,n]}
 }
 function rival(c:Context,id:string,rank:number){
- if(id.startsWith('guard')){const g=guard(id);return {id,rank,name:null,heroIds:g.heroIds,level:g.level}}
+ if(id.startsWith('guard')){const g=guard(id);return {id,rank,name:null,heroIds:g.heroIds,level:g.level,power:armyPower(g)}}
  const p=c.player(id),team=values(p.teams)[0]
- return {id,rank,name:p.name,heroIds:team?.heroIds??[],level:Math.max(1,...(team?.heroIds??[]).map(h=>p.heroes[h].level))}
+ return {id,rank,name:p.name,heroIds:team?.heroIds??[],level:Math.max(1,...(team?.heroIds??[]).map(h=>p.heroes[h].level)),power:team?teamPower(p,c.w,drill(p,team.teamId) as Team):0}
 }
 export function arena(c:Context,p:Player,type:string,d:Data){
  const w=c.w

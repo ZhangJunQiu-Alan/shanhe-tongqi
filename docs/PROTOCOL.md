@@ -49,6 +49,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | troop.muster | teamIds[]（候补队伍）, cityId?（给出则这几队专候此城，空数组为撤约） | player（muster, aims{队:城}）, joined 是否当即入列 |
 | trend.list / trend.claim | - / id | … |
 | lab.run / lab.meta | a, b, ground?（缺省 plain） / - | 胜率、战损、战报 / 武将与阵容统计 |
+| power.detail / power.fest | - / - | power{total,parts}, advice[3]{kind,id,hero?,slot?,gain,ok}（kind：level/star/cultivate/talent/skill/enhance/wear/build/tech/train/corps） / drill[3], trial, tale[4] 时令敌军战力 |
+| power.team | teamId, heroIds[3], formation, branches?[3] | power（按保存时补员）, full（满编）；试排用 |
 | friend.add/remove/list、player.find | playerId / name | … |
 | route.draw / route.erase | points[], text, color / routeId | alliance |
 | report.shared | id | report（分享后留存 7 天） |
@@ -62,12 +64,14 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | chronicle.list | - | rows |
 | chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标或战报） | message(s) |
 | mail.list / mail.read / mail.claim / report.list / report.get | … | … |
-| rank.list | kind | rows |
+| rank.list | kind(player 功勋/alliance 积分/power 个人战力/might 同盟战力) | rows |
 | season.info | - | season |
 | dev.grant / dev.skipChapter / dev.land | 仅 DEV=1 | player |
 
 | chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
 | player.block / player.unblock | playerId | player |
+
+**战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 
 聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
 

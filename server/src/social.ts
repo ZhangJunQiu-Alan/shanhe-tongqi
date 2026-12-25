@@ -1,4 +1,4 @@
-import {cfg,check,own,byId,str,values,integer,object,type Data} from './config.ts'
+import {cfg,check,own,byId,str,sum,values,integer,object,type Data} from './config.ts'
 import {uid,newAlliance,type Job,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {N,index} from './hex.ts'
@@ -171,11 +171,11 @@ export function social(c:Context,p:Player,type:string,d:Data){
  case 'friend.list':{
   // 好友与近来通信之人
   const ids=[...new Set([...Object.keys(p.peers).sort((a,b)=>p.peers[b].at-p.peers[a].at),...p.friends])].filter(id=>Object.hasOwn(w.roster,id))
-  return {rows:ids.map(id=>({id,name:w.roster[id].name,merit:w.roster[id].merit,alliance:w.alliances[w.roster[id].allianceId??'']?.name??null,friend:p.friends.includes(id),unread:p.peers[id]?.unread??0}))}
+  return {rows:ids.map(id=>({id,name:w.roster[id].name,merit:w.roster[id].merit,power:c.might(id),alliance:w.alliances[w.roster[id].allianceId??'']?.name??null,friend:p.friends.includes(id),unread:p.peers[id]?.unread??0}))}
  }
  case 'player.find':{
   const q=str(d.name,16)
-  return {rows:Object.entries(w.roster).filter(([id,r])=>id!==p.id&&r.name.includes(q)).slice(0,20).map(([id,r])=>({id,name:r.name,merit:r.merit,alliance:w.alliances[r.allianceId??'']?.name??null}))}
+  return {rows:Object.entries(w.roster).filter(([id,r])=>id!==p.id&&r.name.includes(q)).slice(0,20).map(([id,r])=>({id,name:r.name,merit:r.merit,power:c.might(id),alliance:w.alliances[r.allianceId??'']?.name??null}))}
  }
  case 'chat.history':case 'chat.send':case 'chat.report':{
   const channel=str(d.channel)
@@ -238,8 +238,10 @@ export function social(c:Context,p:Player,type:string,d:Data){
   return {report:c.db.get('report:'+p.id+':'+meta.id)}
  }
  case 'rank.list':{
-  check(d.kind==='player'||d.kind==='alliance')
-  const rows=d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
+  check(['player','alliance','power','might'].includes(d.kind as string))
+  const rows=d.kind==='power'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:c.might(id)})):
+   d.kind==='might'?values(w.alliances).map(a=>({id:a.id,name:a.name,score:sum(Object.keys(a.roles).map(id=>c.might(id))),cities:a.cities.length})):
+   d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
    values(w.alliances).map(a=>{tally(w,a,c.now);return {id:a.id,name:a.name,score:Math.floor(a.points),cities:a.cities.length}})
   return {rows:rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,100)}
  }

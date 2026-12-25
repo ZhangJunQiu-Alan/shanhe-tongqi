@@ -5,6 +5,7 @@ import {army,battle} from '../src/battle.ts'
 import {foeRank,mean} from '../src/corps.ts'
 import {refit,newRealm,newPlayer,type Player} from '../src/model.ts'
 import {rivals,setup,strong,team} from './support.ts'
+import {advise,armyPower,heroPower,teamPower} from '../src/power.ts'
 import {key,neighbors,index} from '../src/hex.ts'
 
 const HOUR=3_600_000
@@ -115,4 +116,21 @@ test('旧存档补作一阶；赛季更替随兵力一并归一',t=>{
  edit(p=>{p.corps.bow={rank:7,branch:'a'}})
  advance(61*24*HOUR);assert.deepEqual(a.state().corps.bow,{rank:1})
  assert.deepEqual((a.state().items as Amounts).writ8,0)
+})
+test('战力：进阶与分支计入队伍与总数，单将不计；建言会劝进阶，所涨属实',t=>{
+ const {a,edit}=ready(t);a.call('team.save',{...team,troops:[900,900,900]})
+ const was=a.state(),w=a.realm(),x=was.teams['1'],id=team.heroIds.find(h=>byId(cfg.heroes,h).troop==='shield')!
+ edit(p=>{p.corps.shield={rank:6,branch:'a'}})
+ const now=a.state();assert.ok(teamPower(now,w,x)>teamPower(was,w,x)&&now.power!.total>was.power!.total)
+ assert.equal(heroPower(now,w,id),heroPower(was,w,id))
+ for(const l of cfg.corps.lines)for(const b of l.branches){
+  const p=structuredClone(now);p.corps[l.id]={rank:6};const hero=cfg.heroes.find(h=>h.troop===l.id)!.id;p.heroes[hero]??=structuredClone(p.heroes.h10)
+  const one={teamId:'1',heroIds:[hero],formation:'',troops:[900]},bare=teamPower(p,w,one);p.corps[l.id].branch=b.id;assert.ok(teamPower(p,w,one)>bare,l.id+b.id)
+ }
+ assert.ok(armyPower({heroIds:['h10'],formation:'',troops:[900],rank:8})>armyPower({heroIds:['h10'],formation:'',troops:[900]}))
+ // 别处俱满，只剩进阶可行
+ edit(p=>{p.items.steel=999;p.items.ore=999})
+ const poor=a.state(),tip=advise({...poor,techs:cfg.techs.map(t=>t.id),items:{...poor.items,xp:0,shards:0,elixir:0,manual:0},heroes:{h10:{...poor.heroes.h10,talents:{valor:5,bastion:5}}},equipment:[]},w).find(x=>x.kind==='corps')
+ assert.ok(tip?.ok)
+ const before=a.state().power!.total;edit(p=>{p.corps[tip!.id].rank++});assert.ok(Math.abs(a.state().power!.total-before-tip!.gain)<=2)
 })

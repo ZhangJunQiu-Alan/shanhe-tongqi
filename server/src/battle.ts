@@ -10,7 +10,7 @@ type Stat=typeof STATS[number]
 export type Army=Pick<Team,'heroIds'|'formation'|'troops'|'branches'>&{rank?:number,level?:number,skills?:string[][]}
 // extra 为战场规则、断粮、器械等带来的百分比加成
 export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
- const formation=byId(cfg.formations,team.formation)
+ const formation=team.formation?byId(cfg.formations,team.formation):null // 单论一将时不列阵
  const bonds=cfg.bonds.filter(b=>team.heroIds.filter(id=>b.heroIds.includes(id)).length>=b.need)
  return team.heroIds.map((id,i)=>{
   const hero=byId(cfg.heroes,id),h=p?.heroes[id]
@@ -27,7 +27,7 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
   const {rank,branch}=p?fielded(p,id,team.branches?.[i]):garrisoned(id,team.rank)
   for(const [k,v] of Object.entries(traits(hero.troop,branch)?.mods??{}))add(mods,k,v)
   const stat=(k:Stat)=>Math.round((k==='speed'?1:lift(rank))*(hero[k]+growth+(flat[k]??0))*
-   (100+(formation.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
+   (100+(formation?.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
   const stats={force:stat('force'),mind:stat('mind'),guard:stat('guard'),speed:stat('speed')}
   if(flat.morale)add(mods,'morale',flat.morale)
   for(const k of STATS)delete mods[k]

@@ -90,6 +90,9 @@ func _assault(b: Node, here: Dictionary, title_: String) -> Array:
 # ---- 主城 ----
 func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 	var v := UI.card(b, UI.BRONZE)
+	var force := UI.row(v, 10)
+	force.add_child(UI.label("战力", 30, UI.BRONZE))
+	force.add_child(Power.chip(d.get("power", 0), 40))
 	v.add_child(UI.label("城防 %s / %s" % [UI.num(d.hp), UI.num(d.max)], 32, UI.BRONZE))
 	v.add_child(UI.bar(float(d.hp), float(d.max), 14))
 	v.add_child(UI.label("城防每时自复 %d%%。归零即失守：失一成库存，臣服于人二十四小时，领地不失。" % int(G.cfg.war.home.regen), 27, UI.DIM, true))

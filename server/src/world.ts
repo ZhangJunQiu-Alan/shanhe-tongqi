@@ -453,7 +453,7 @@ export function world(c:Context,p:Player,type:string,d:Data){
  if(type==='map.view'){
   const radius=integer(d.radius,0,18),near=(x:Point)=>distance(x,pt)<=radius
   const friend=(id:string|undefined)=>allied(w,p,id)
-  return {tiles:disc(pt,radius).map(i=>{const t=cfg.map.tiles[i],x=key(t),id=w.owners[x]??w.homes[x];return {q:t.q,r:t.r,owner:w.owners[x]??null,ownerName:w.roster[id]?.name??null,truce:w.truce[x]??0,home:w.homes[x]??null,friend:friend(id)}}),
+  return {tiles:disc(pt,radius).map(i=>{const t=cfg.map.tiles[i],x=key(t),id=w.owners[x]??w.homes[x];return {q:t.q,r:t.r,owner:w.owners[x]??null,ownerName:w.roster[id]?.name??null,truce:w.truce[x]??0,home:w.homes[x]??null,...(w.homes[x]?{power:c.might(w.homes[x])}:{}),friend:friend(id)}}),
    cities:cfg.map.cities.filter(near).map(t=>({id:t.id,cityId:t.id,q:t.q,r:t.r,...w.cities[t.id],...townNow(w,t.id,c.now),holder:w.alliances[w.cities[t.id].allianceId??'']?.name??null,suburbs:p.allianceId&&t.kind==='city'?suburbs(w,p.allianceId,t.id):0})),
    builds:values(w.builds).filter(near).map(b=>({...b,allianceName:w.alliances[b.allianceId].name,foe:b.allianceId!==p.allianceId})),
    holds:values(w.holds).filter(near).map(h=>({...holdOut(w,h),hp:holdNow(w,h,c.now),friend:friend(h.playerId)})),
@@ -464,7 +464,7 @@ export function world(c:Context,p:Player,type:string,d:Data){
   // 看一座主城：城防、臣服与休养
   const id=w.homes[k];check(id,'此处没有主城')
   const o=c.player(id),v=vassal(o,c.now)
-  return {id,name:o.name,hp:wallNow(w,o,c.now),max:wallMax(o),vassal:v,calm:o.calm,protectedUntil:o.protectedUntil,brace:o.brace}
+  return {id,name:o.name,power:c.might(id),hp:wallNow(w,o,c.now),max:wallMax(o),vassal:v,calm:o.calm,protectedUntil:o.protectedUntil,brace:o.brace}
  }
  if(type==='march.plan'){
   // 出征前估算：路程用时、断粮减损与此地地利

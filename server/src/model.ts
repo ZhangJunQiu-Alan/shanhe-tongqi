@@ -3,7 +3,8 @@ import {key,type Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
 import {freshCorps,type Corps} from './corps.ts'
 export const uid=()=>randomUUID()
-export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,branches?:(string|null)[]}
+// power 眼下战力，ready 补员之后，full 满编
+export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,branches?:(string|null)[],power?:number,ready?:number,full?:number}
 export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts,rest?:number}
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
@@ -21,7 +22,7 @@ export type Player={
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
- muster:string[],aims:Record<string,string>,alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,trends:string[],
+ muster:string[],aims:Record<string,string>,alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
@@ -48,7 +49,7 @@ export type Camp={kind:string,level:number}
 // 城池：hp 为 at 时刻的城防，broken 为已击破的守军支数
 export type Town={allianceId:string|null,hp:number,at:number,broken:number,brokenAt:number}
 export type Realm={
- id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null}>,
+ id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null,power?:number}>,
  alliances:Record<string,Alliance>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
  marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,Town>,
  builds:Record<string,Build>,pacts:Pact[],wars:War[],camps:Record<string,Camp>,campsAt:number,arena:string[],chronicle:{at:number,text:string}[],
