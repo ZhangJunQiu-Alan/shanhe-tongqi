@@ -83,6 +83,7 @@ func show_card(d: Dictionary, message := {}) -> void:
 		actions.add_child(_action("compass", "查看位置", func(): main.visit(d.home), d.home != null and G.map_open()))
 		if not me:
 			actions.add_child(_action("more", "更多", func(): _more(d, message))), 0.55)
+	page.color.a = 0.3
 	var panel: Control = page.get_child(0)
 	panel.anchor_left = 0.065
 	panel.anchor_right = 0.935

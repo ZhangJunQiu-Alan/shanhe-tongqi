@@ -100,7 +100,7 @@ func _draw_ticker(animate: bool) -> void:
 	_strip.add_child(_tag)
 	if visible_message:
 		var name_button := _flat(x.name, func(): card.open_message(x), 68)
-		name_button.custom_minimum_size.x = minf(236, 42.0 * x.name.length() + 14)
+		name_button.custom_minimum_size.x = minf(236, UI.body_font.get_string_size(x.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 24)
 		name_button.add_theme_color_override("font_color", UI.BRONZE)
 		name_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_strip.add_child(name_button)
@@ -151,12 +151,12 @@ func open(which := "world", who := {}) -> void:
 			UI.close_modal()
 	else:
 		UI.close_all()
-		_layer = UI.sheet("聊天", func(_b): pass, 0.6)
+		_layer = UI.sheet("聊天", func(_b): pass, 0.54)
 		_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_layer.set_meta("static", true)
 		_layer.set_meta("fit", false)
 		var panel: PanelContainer = _layer.get_child(0)
-		panel.anchor_top = 0.4
+		panel.anchor_top = 0.46
 		panel.anchor_bottom = 1.0
 		panel.add_theme_stylebox_override("panel", UI.skin("panel", 28))
 		var old_scroll: Control = _layer.get_meta("body").get_parent()
@@ -386,11 +386,11 @@ func _append(x: Dictionary, animate := false) -> void:
 		_shown.erase(oldest)
 	var inspect := func(): card.open_message(x)
 	var avatar := UI.button("", inspect)
-	avatar.custom_minimum_size = Vector2(78, 78)
+	avatar.custom_minimum_size = Vector2(96, 96)
 	avatar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var hero = x.get("hero")
 	if hero != null:
-		var face := UI.image(UI.portrait(hero, Vector2(72, 72), 0.5))
+		var face := UI.image(UI.portrait(hero, Vector2(88, 88), 0.5))
 		UI.cover(face)
 		avatar.add_child(face)
 	else:
@@ -401,29 +401,41 @@ func _append(x: Dictionary, animate := false) -> void:
 		UI.spacer(h)
 	else:
 		h.add_child(avatar)
+	# 名字一行在气泡之上：同盟、名字、等级、时辰，点名字即看名片
+	var side := UI.col(h, 2)
+	side.size_flags_stretch_ratio = 5.0
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := UI.row(side, 8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.alignment = BoxContainer.ALIGNMENT_END if mine else BoxContainer.ALIGNMENT_BEGIN
+	var clan = x.get("alliance")
+	var who := _flat("[%s] %s" % [clan, x.name] if clan != null and str(clan) != "" else x.name, inspect, 40)
+	who.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	who.add_theme_font_size_override("font_size", 28)
+	who.add_theme_color_override("font_color", Color("e6c98a") if mine else Color("9cc4d8") if G.player.allianceId == null or x.playerId not in main.panels.members else Color("a9cf8d"))
+	line.add_child(who)
+	if x.get("role") != null and x.role != "member":
+		line.add_child(UI.label(UI.nm(x.role), 24, Color("e08a5a")))
+	if x.get("keep", 0) != 0:
+		line.add_child(UI.label("%d级" % int(x.keep), 24, UI.BRONZE))
+	line.add_child(UI.label(main.panels._when(x.at), 22, Color(UI.DIM, 0.7)))
 	var content := PanelContainer.new()
-	content.add_theme_stylebox_override("panel", UI.skin("slab_hot" if mine else "slab", 18))
+	content.add_theme_stylebox_override("panel", UI.skin("slab_hot" if mine else "silk", 18))
 	content.mouse_filter = Control.MOUSE_FILTER_PASS
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.size_flags_stretch_ratio = 5.0
-	h.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_SHRINK_END if mine else Control.SIZE_SHRINK_BEGIN
+	side.add_child(content)
 	if mine:
 		h.add_child(avatar)
 	else:
 		UI.spacer(h)
 	var v := UI.col(content, 5)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var line := UI.row(v, 8)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var who := _flat(x.name, inspect, 42)
-	who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	who.alignment = HORIZONTAL_ALIGNMENT_RIGHT if mine else HORIZONTAL_ALIGNMENT_LEFT
-	line.add_child(UI.wide(who))
-	if x.get("keep", 0) != 0:
-		line.add_child(UI.label("Lv.%d" % int(x.keep), 26, UI.BRONZE))
-	var said := UI.label(x.text, 32, UI.TEXT, true)
+	var long: bool = UI.body_font.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x > 560
+	var said := UI.label(x.text, 32, UI.TEXT if mine else Color("2e2118"), long)
+	if long:
+		said.custom_minimum_size.x = 560
 	said.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mine else HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(said)
 	if x.get("link") != null:
 		_link(v, x.link)

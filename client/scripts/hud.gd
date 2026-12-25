@@ -286,7 +286,7 @@ func refresh() -> void:
 	UI.badge(rail_items.welfare, -1 if main.panels.daily_ready() else 0)
 	UI.badge(rail_items.event, -1 if main.panels.fest.ready() else 0)
 	UI.badge(rail_items.mall, -1 if p.has("mallDaily") and not p.mallDaily else 0)
-	chat_box.visible = G.keep() >= 2 or p.quests.size() >= 6
+	chat_box.visible = p.quests.size() >= 2
 	quest_box.visible = here
 	_gift()
 	quest()

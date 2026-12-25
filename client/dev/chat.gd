@@ -3,11 +3,11 @@ extends "res://dev/tour.gd"
 
 func _ready() -> void:
 	await ready_up(1.0, "city")
+	await rich(4)
+	await wait(5.0)
+	UI.close_all()
 	var letters = main.panels.letters
 	var ticker: Control = letters.ticker()
-	if ticker.get_parent() == null:
-		main.hud.add_child(ticker)
-		main.hud.move_child(ticker, main.nav.get_index())
 	var id := arg("player-id", G.player.id)
 	var other = await G.req("player.card", {"playerId": id})
 	if other == null:
@@ -22,7 +22,9 @@ func _ready() -> void:
 	var second := sample.duplicate()
 	second.merge({"id": "tour-chat-2", "text": "我在这附近。", "link": {"kind": "pos", "q": 30, "r": 40}, "at": G.now()}, true)
 	letters._push("chat.message", second)
-	await shot("chat-realm", 0.35)
+	for x in [["孟青", 14, "leader", "h3", "晚上八点集结打烟萝关，能来的在同盟里报名。"], ["阿九", 11, "member", "h13", "收到"], ["石头", 8, null, "h22", "新人求带，主城 8 级，每天都在线。"]]:
+		letters._push("chat.message", {"id": x[0], "channel": "world", "playerId": x[0], "name": x[0], "keep": x[1], "alliance": "长风" if x[2] != null else null, "role": x[2], "hero": x[3], "text": x[4], "at": G.now()})
+	await shot("chat-realm", 0.6)
 	letters.card.show_card(other, second)
 	await shot("chat-card", 0.45)
 	await letters.open("private")
