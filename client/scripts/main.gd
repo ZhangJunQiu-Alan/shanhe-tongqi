@@ -186,7 +186,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "host"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -308,7 +308,7 @@ func _warm() -> void:
 	if G.map_open():
 		for k in ["meadow", "steppe", "wood", "rock", "sand", "water", "field"]:
 			list.append("res://art/terrain/%s.jpg" % k)
-		list.append_array(["res://art/terrain/splat.png", "res://art/terrain/relief.png", "res://art/terrain/trace.png", "res://art/terrain/land.png", "res://art/terrain/cloud.png"])
+		list.append_array(["res://art/map/host.png", "res://art/terrain/splat.png", "res://art/terrain/relief.png", "res://art/terrain/trace.png", "res://art/terrain/land.png", "res://art/terrain/cloud.png"])
 		for k in ["home", "town"]:
 			for i in range(1, 5):
 				list.append("res://art/map/%s%d.png" % [k, i])
