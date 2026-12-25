@@ -229,7 +229,8 @@ func _sync() -> void:
 	for k in p.troops:
 		total += int(p.troops[k]) + int(p.wounded[k])
 	var e := G.effect("barracks")
-	info.text = "兵营 %d 级　兵员 %s / %s　每秒征 %d" % [int(p.buildings.barracks), UI.num(total), UI.num(e.reserveCap), int(e.trainRate)]
+	var bonuses: Dictionary = p.get("city", {}).get("bonuses", {})
+	info.text = "兵营 %d 级　兵员 %s / %s　每秒征 %s" % [int(p.buildings.barracks), UI.num(total), UI.num(e.reserveCap), String.num(float(e.trainRate) * (100 + int(bonuses.get("train", 0))) / 100.0, 2)]
 	var risen := ""
 	for k in p.corps:
 		if str(p.corps[k]) != str(_known.get(k, {})):
@@ -537,6 +538,9 @@ func _train() -> void:
 	var each := UI.row(dock)
 	each.add_child(UI.label("每征百人", 28, UI.BRONZE))
 	each.add_child(UI.amounts(cost, true))
+	var heal := float(G.effect("clinic").healRate) * (100 + int(p.get("city", {}).get("bonuses", {}).get("clinic", 0))) / 100.0
+	if hurt > 0:
+		dock.add_child(UI.label("每秒治疗 %s" % String.num(heal, 2), 28, UI.DIM))
 	var r := UI.row(dock)
 	for n in [100, 500, most]:
 		r.add_child(UI.wide(UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": line, "count": n}), n == most, not training and n > 0 and n <= most)))

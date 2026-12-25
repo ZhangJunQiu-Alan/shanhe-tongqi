@@ -96,8 +96,12 @@ test('queue limits, cancellation, invalid input, timed production at cap',t=>{
  assert.throws(()=>call('city.upgrade',{building:'mine'}))
  const snapshot=state(),duration=snapshot.queues[0].end-snapshot.updatedAt
  advance(3600000)
- assert.equal(state().resources.food,snapshot.resources.food+Math.floor(snapshot.fractions.food+420*duration/3600000+600*(1-duration/3600000)))
+ const accrued=state()
+ assert.equal(accrued.resources.food,snapshot.resources.food)
+ assert.ok(Math.abs(accrued.pending.farm-(snapshot.pending.farm+420*duration/3600000+600*(1-duration/3600000)))<1e-9)
  advance(3*DAY)
+ assert.deepEqual(values(state().pending),Array(5).fill(8400))
+ call('city.collect')
  assert.deepEqual(values(state().resources),Array(5).fill(8400))
 })
 test('formation ownership and campaign replay, rewards, stamina',t=>{

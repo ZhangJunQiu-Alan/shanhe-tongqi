@@ -201,8 +201,8 @@ test('补给与城防：不越上限，不许白费',t=>{
 test('增益：增产中途到期分段计，征兵提速，烟幕挡斥候，积存有限',t=>{
  const e=field(t),{a,c,foe,use,advance,go,land,now}=e
  edit(e,a,s=>{for(const r of resources){s.resources[r]=0;s.fractions[r]=0}})
- const w=a.realm(),rate=production(a.state(),w).food;use(a,'yield');const more=production(a.state(),w).food;assert.ok(more>rate*1.05)
- advance(10*HOUR);const got=a.state().resources.food,want=8*more+2*rate;assert.ok(Math.abs(got-want)<=2,`${got} ${want}`)
+ const w=a.realm(),rate=production(a.state(),w).pending.farm;use(a,'yield');const more=production(a.state(),w).pending.farm;assert.ok(more>rate*1.05)
+ advance(10*HOUR);const got=a.state().pending.farm,want=8*more+2*rate;assert.ok(Math.abs(got-want)<=2,`${got} ${want}`)
  const cost=(id:string)=>{edit(e,a,s=>{s.queues=[];s.troops={...s.troops,shield:0};for(const r of resources)s.resources[r]=50000});if(id)use(a,id);return a.call('troop.train',{troop:'shield',count:500}).player.queues[0]}
  const slow=cost(''),fast=cost('drill');assert.ok((fast.end-fast.start)/(slow.end-slow.start)<.85)
  use(c,'veil');assert.equal(a.call('map.home',foe).hp,null);assert.ok(c.call('map.home',foe).hp>0)
