@@ -1,8 +1,8 @@
-// 找出客户端与服务器源码里所有面向玩家的中文，化成 {0} 占位的模板。直接运行则列出缺译者。
+// 找出客户端与服务器源码里所有面向玩家的中文，化成 {0} 占位的模板。直接运行则列出缺译者。下载网页只有中文，不在其列。
 import {readFileSync,readdirSync} from 'node:fs'
 const SKIP=['语言 / Language','中文','中文 / English','SLG 服务已启动，端口 {0}']
 const HAN=/\p{Script=Han}/u
-const read=(dir:string,ext:string)=>readdirSync(new URL(dir,import.meta.url),{recursive:true}).map(String).filter(f=>f.endsWith(ext)).map(f=>readFileSync(new URL(dir+f,import.meta.url),'utf8'))
+const read=(dir:string,ext:string)=>readdirSync(new URL(dir,import.meta.url),{recursive:true}).map(String).filter(f=>f.endsWith(ext)&&!f.endsWith('download.ts')).map(f=>readFileSync(new URL(dir+f,import.meta.url),'utf8'))
 export function extract(){
  const out=new Set<string>()
  const add=(s:string)=>{s=s.replace(/^[\s·]+|\s+$/g,'');if(HAN.test(s)&&!SKIP.includes(s))out.add(s)}

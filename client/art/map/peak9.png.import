@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/peak9.png-d98e4c4c3a356dfdf5b029fa7bf9d3aa.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

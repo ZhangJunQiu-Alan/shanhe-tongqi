@@ -30,6 +30,7 @@ var _toasts: VBoxContainer
 var _tex := {}
 
 func _ready() -> void:
+	title_font.fallbacks = [body_font] # 标题字体只收常用字，生僻字由正文字体补
 	theme.default_font = body_font
 	theme.default_font_size = 32
 	theme.set_color("font_color", "Label", TEXT)

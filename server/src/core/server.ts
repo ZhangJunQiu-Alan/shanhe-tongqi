@@ -8,6 +8,7 @@ import {sqlite,type Storage} from './storage.ts'
 import {marked} from '../heroes/power.ts'
 import {release,type Release} from './release.ts'
 import {BODY,receive} from './crash.ts'
+import {download} from './download.ts'
 
 function limiter(capacity:number,rate:number){
  let left=capacity,last=Date.now()
@@ -18,7 +19,7 @@ function limiter(capacity:number,rate:number){
   left--;return true
  }
 }
-export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=dev,db=sqlite(),now=Date.now,trust=false,proxy=false,notice=release}:{port?:number,host?:string,scale?:number,dev?:boolean,guests?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean,notice?:()=>Release}={}){
+export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=dev,db=sqlite(),now=Date.now,trust=false,proxy=false,notice=release,downloadRate=1.2e6}:{port?:number,host?:string,scale?:number,dev?:boolean,guests?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean,notice?:()=>Release,downloadRate?:number}={}){
  const sockets=new Map<WebSocket,Session|null>()
  function send(ws:WebSocket,msg:unknown){
   if(ws.readyState!==WebSocket.OPEN)return
@@ -76,7 +77,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=
    try{res.end(JSON.stringify(game.alerts(String(req.headers.authorization??'').replace(/^Bearer /,''),Number(new URL(req.url,'http://x').searchParams.get('since'))||0)))}
    catch{res.writeHead(401);res.end('{}')}
   }
-  else{res.writeHead(404);res.end('{}')}
+  else if(!download(req,res,notice,downloadRate)){res.writeHead(404);res.end('{}')}
  })
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
  http.on('upgrade',(req,socket,head)=>{

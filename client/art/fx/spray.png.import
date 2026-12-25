@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/spray.png-372f28bb79923cc4ca97c319f4804a15.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -57,3 +57,9 @@ echo '{"latest":"0.3.0","min":"0.2.0","url":"","notes":{"zh":"更新说明","en"
 ## 注意
 - Oracle 会回收长期空闲的免费实例。七日内 CPU、网络、内存都低于两成才算空闲；升级为按量付费账号后不会被回收，免费额度内仍不收费。
 - 正式服不要设 `DEV=1`，`TIME_SCALE` 保持 1。
+
+## 安装包下载
+- 游戏服务器自带下载页 `/` 与安装包 `/shanhe.apk`（`server/src/core/download.ts`），支持断点续传。`bash native/publish.sh` 上传到 `/var/lib/slg/download/`，核对无误后换上；不再发布到 GitHub Releases。
+- 所有下载合计限速 1.2 MB/s，给游戏留出余量。服务器总出口约 1.5 MB/s，同时下载的人多时会变慢。
+- 要更快：另购一台大带宽轻量服务器专放安装包，或用对象存储加 CDN（须有已备案的自定义域名，存储桶默认域名不许下载 apk）。换地址只需改 `server/release.json` 的 `url`。
+- 图片以高质量有损格式打包（遮罩、地形权重、界面件除外）；标题字体为子集，新增文案后运行 `art/title_font.sh`。

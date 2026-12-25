@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/folk13.png-aa0e22a0fd5f14f1ce122a021d4244dc.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

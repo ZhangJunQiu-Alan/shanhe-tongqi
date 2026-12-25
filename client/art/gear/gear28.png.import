@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/gear28.png-128a3ab78ac00ec4dae795fd9b1a5d2c.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
