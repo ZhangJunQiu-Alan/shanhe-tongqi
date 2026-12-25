@@ -1,9 +1,11 @@
 // 武将、战法、羁绊的汇编。
 import {pair,t} from './lang.ts'
 import {bondLines,roster} from './heroes.ts'
+import {civic} from './civic.ts'
 import {lore} from './lore.ts'
 import {general,tactic} from './tactics.ts'
 const rows=roster.split('\n').map(l=>l.split('|'))
+for(const name of civic.keys())if(!rows.some(r=>r[0]===name))throw new Error('未知内政武将 '+name)
 const bios=new Map(lore.split('\n').map(l=>{const [n,...x]=l.split('|');return [n,x]}))
 // 前三十六位的专属战法占 skill1-36，其后可传授战法占 37-52，新增内容依次续编
 const original=100 // 旧战法编号须与存档一致
@@ -15,8 +17,9 @@ export const heroes=rows.map((r,i)=>{
   if(!lineEn)throw new Error('缺少小传 '+r[0])
   const base=r[15]?rows.findIndex(x=>x[0]===r[15]):i
   if(base<0)throw new Error('未知形态人物 '+r[15])
+  const specialty=civic.get(r[0])
   return {id:'h'+(i+1),base:'h'+(base+1),form:r[16]??'',name:t(r[0],r[1]),camp:r[2],quality:r[3],command:({良:2,优:3} as Record<string,number>)[r[3]]??4,troop:r[4],
-    force:+r[5],mind:+r[6],guard:+r[7],speed:+r[8],tacticId:own(i),bio:t(bio,bioEn),line:t(line,lineEn)}
+    force:+r[5],mind:+r[6],guard:+r[7],speed:+r[8],tacticId:own(i),bio:t(bio,bioEn),line:t(line,lineEn),...(specialty?{civic:specialty}:{})}
 })
 export const tactics=[
   ...rows.map((r,i)=>tactic(own(i),r[9],r[10],r[11] as 'force',+r[12],+r[13],r[14],{exclusive:true,grade:'天神'.includes(r[3])?'绝':r[3]})),

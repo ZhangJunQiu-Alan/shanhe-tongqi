@@ -89,6 +89,31 @@
       "base": 2,
       "max": 10
     },
+    "civic": {
+      "names": {
+        "food": "务农",
+        "wood": "伐木",
+        "stone": "采石",
+        "iron": "采矿",
+        "coin": "理财",
+        "all": "治政"
+      },
+      "single": [
+        15,
+        18,
+        20,
+        23,
+        25
+      ],
+      "all": [
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "starStep": 1
+    },
     "bubble": {
       "realSeconds": 20,
       "gameSeconds": 1200,

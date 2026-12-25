@@ -11,10 +11,14 @@ const S=cfg.rules.station
 const stationByStat=new Map(S.buildings.map(b=>[b.stat,b.id]))
 const qualities=new Map(cfg.gacha.ranks.map((r,i)=>[r.id,i]))
 const heroQuality=new Map(cfg.heroes.map(h=>[h.id,qualities.get(h.quality)??0]))
-function stationScore(p:Player,id:string){
+const heroCivic=new Map(cfg.heroes.map(h=>[h.id,h.civic]))
+function stationScore(p:Player,id:string,resource?:string){
  const h=p.heroes[id],o=S.output,c=S.city
- const output=Math.min(o.max,o.base+(heroQuality.get(id)??0)*o.qualityStep+Math.floor((h.level-1)/o.levelsPerPoint)+h.stars*o.starStep)
- return {output,city:c.base+Math.floor((output-o.base)*(c.max-c.base)/(o.max-o.base))}
+ const quality=heroQuality.get(id)??0
+ const base=Math.min(o.max,o.base+quality*o.qualityStep+Math.floor((h.level-1)/o.levelsPerPoint)+h.stars*o.starStep)
+ const specialty=heroCivic.get(id)
+ const civic=resource&&specialty&&(specialty===resource||specialty==='all')?S.civic[specialty==='all'?'all':'single'][quality]+h.stars*S.civic.starStep:0
+ return {output:base+civic,civic,city:c.base+Math.floor((base-o.base)*(c.max-c.base)/(o.max-o.base))}
 }
 export function stationBonus(p:Player,stat:string){
  const b=stationByStat.get(stat),id=b&&p.stations[b]
@@ -79,7 +83,7 @@ export function production(p:Player,w:Realm){
  const lands=p.lands.map(pt=>cfg.map.tiles[index(pt)])
  const harvest=bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt)
  for(const {id,resource} of S.buildings){
-  const hero=p.stations[id],base=effect(p,id)[resource]*(1+(hero?stationScore(p,hero).output:0)/100)
+  const hero=p.stations[id],base=effect(p,id)[resource]*(1+(hero?stationScore(p,hero,resource).output:0)/100)
   const land=sum(lands.map(t=>t.resource===resource?cfg.map.guards[t.level-1].hourly:0))+(resource==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0)
   const factor=levy*(1+(bonus(p,w,resource)+harvest)/100)
   direct[resource]=Math.floor(land*factor)
@@ -93,9 +97,10 @@ function rateUntil(p:Player){
 }
 export function cityView(p:Player,w:Realm){
  const used=new Set(values(p.teams).flatMap(team=>team.heroIds))
+ const eligible=Object.keys(p.heroes).filter(id=>!used.has(id))
  const until=rateUntil(p)
  return {rates:production(p,w).pending,rateUntil:Number.isFinite(until)?until:0,
-  candidates:Object.fromEntries(Object.keys(p.heroes).filter(id=>!used.has(id)).map(id=>[id,stationScore(p,id)])),
+  candidates:Object.fromEntries(S.buildings.map(b=>[b.id,Object.fromEntries(eligible.map(id=>[id,stationScore(p,id,b.resource)]))])),
   bonuses:{build:bonus(p,w,'build'),train:bonus(p,w,'train')+boost(p,'drill',p.updatedAt),clinic:bonus(p,w,'clinic'),wall:stationBonus(p,'wall'),forge:stationBonus(p,'forge')},
   wallMax:wallMax(p)}
 }

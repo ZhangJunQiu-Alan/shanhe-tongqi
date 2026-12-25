@@ -1799,3 +1799,16 @@ table(String.raw`招募一次=Recruit 1
 table(String.raw`月下=Moonlight
 胡笳=Reed Pipe
 红妆=Scarlet`)
+
+// 内政特长
+table(String.raw`内政特长=Civic Specialty
+务农=Farming
+伐木=Logging
+采石=Quarrying
+采矿=Mining
+理财=Finance
+治政=Administration
+{0}  {1}产量 +{2}%={0}  {1} Output +{2}%
+内政特长  {0}  {1}=Civic Specialty  {0}  {1}
+驻守{0}时，提高{1}产量。=Increases {1} output when stationed at {0}.
+驻守任意资源建筑时，提高该建筑产量。=Increases output at any resource building where this hero is stationed.`)

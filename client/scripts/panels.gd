@@ -144,7 +144,7 @@ func _station_line(b: Node, station: Dictionary, city: Dictionary) -> void:
 		var v := UI.col(r, 4)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UI.label(G.get_cfg("heroes", hero).name, 30))
-		var score: Dictionary = city.candidates[hero]
+		var score: Dictionary = city.candidates[id][hero]
 		v.add_child(UI.label("本建筑产量 +%d%%" % int(score.output), 28, UI.BRONZE))
 		v.add_child(UI.label(STATION_BONUS[station.stat] % int(score.city), 28, UI.BRONZE))
 	r.add_child(UI.button("驻守" if hero == "" else "更换", func(): _station_page(station)))
@@ -159,10 +159,14 @@ func _station_page(station: Dictionary) -> void:
 	var id: String = station.id
 	UI.modal("选择驻守武将", func(b):
 		var current: String = G.player.stations.get(id, "")
-		var scores: Dictionary = G.player.city.candidates
+		var scores: Dictionary = G.player.city.candidates[id]
 		var ids := scores.keys().filter(func(h): return h == current or h not in G.player.stations.values())
 		ids.sort_custom(func(a, z):
-			return scores[a].output > scores[z].output if scores[a].output != scores[z].output else a < z)
+			if scores[a].output != scores[z].output:
+				return scores[a].output > scores[z].output
+			if scores[a].civic != scores[z].civic:
+				return scores[a].civic > scores[z].civic
+			return a < z)
 		var actions := UI.row(b, 12)
 		var best: String = ids[0] if not ids.is_empty() else ""
 		actions.add_child(UI.wide(UI.button("一键驻守", func(): await _post_station(id, best), true, best != "" and best != current)))
@@ -178,6 +182,11 @@ func _station_page(station: Dictionary) -> void:
 			var v := UI.col(r, 4)
 			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			v.add_child(UI.label("%s  %d 级  ★%d" % [c.name, int(hero.level), int(hero.stars)], 30, UI.QUALITY[c.quality]))
+			if c.has("civic"):
+				var specialty: String = G.cfg.rules.station.civic.names[c.civic]
+				var extra := int(scores[h].civic)
+				var detail := "%s  %s产量 +%d%%" % [specialty, UI.nm(station.resource), extra] if extra > 0 else specialty
+				v.add_child(UI.label(detail, 28, UI.BRONZE if extra > 0 else UI.DIM, true))
 			v.add_child(UI.label("本建筑产量 +%d%%" % int(scores[h].output), 27, UI.BRONZE))
 			v.add_child(UI.label(STATION_BONUS[station.stat] % int(scores[h].city), 27, UI.DIM))
 			r.add_child(UI.button("驻守中" if h == current else "驻守", func(): await _post_station(id, h), false, h != current)), 0.72)
@@ -304,6 +313,16 @@ func _training(b: Node, id: String, c: Dictionary, h: Dictionary, s: Dictionary)
 	var attrs := UI.row(b)
 	for k in UI.STATS:
 		attrs.add_child(UI.wide(UI.mid(UI.label("%s  %d" % [UI.nm(k), int(c[k]) + _growth(h)], 30))))
+	if c.has("civic"):
+		var rules: Dictionary = G.cfg.rules.station
+		var specialty: String = rules.civic.names[c.civic]
+		var desc := "驻守任意资源建筑时，提高该建筑产量。"
+		if c.civic != "all":
+			for station in rules.buildings:
+				if station.resource == c.civic:
+					desc = "驻守%s时，提高%s产量。" % [G.get_cfg("buildings", station.id).name, UI.nm(station.resource)]
+					break
+		b.add_child(UI.label("内政特长  %s  %s" % [specialty, desc], 28, UI.BRONZE, true))
 	if not own:
 		b.add_child(UI.label("可在招贤馆招募", 28, UI.DIM))
 		return
