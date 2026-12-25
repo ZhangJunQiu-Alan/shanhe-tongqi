@@ -228,11 +228,11 @@ export class Game {
   return {session:madeSession(a,realmId),data:{username:a.username??'',realmId,dev:this.dev,token,secret}}
  }
  private realms(t:number){
-  let order=this.db.get<string[]>('realmOrder')
+  let order=this.db.get<string[]>('realmOrder') // 旧档未记开区次序：人多的为一区
   if(!order){
    const list=this.db.keys('realm:').map(k=>this.db.get<Realm>(k)!)
    const first=(w:Realm)=>Math.min(...Object.keys(w.roster).map(id=>this.db.get<Player>('player:'+id)?.createdAt??Infinity),w.start)
-   order=list.map(w=>({id:w.id,at:first(w)})).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).map(w=>w.id)
+   order=list.map(w=>({id:w.id,size:Object.keys(w.roster).length,at:first(w)})).sort((a,b)=>b.size-a.size||a.at-b.at||a.id.localeCompare(b.id)).map(w=>w.id)
    this.db.put('realmOrder',order)
   }
   const worlds=order.map(id=>this.db.get<Realm>('realm:'+id)!)
@@ -278,8 +278,10 @@ export class Game {
      const season=seasonInfo(w,t)
      return {id:w.id,number:i+1,count,cap,status:count>=cap?'full':count>=cap*.8?'busy':'open',season:season.number,day:season.day,role:p?{name:p.name,keep:p.buildings.keep}:null}
     })
-    const selected=realms.find(r=>r.id===a.last)??realms.findLast(r=>r.status!=='full')
-    return {session:session!,data:{realms,selected:selected?.id}}
+    // 逐区填满：前面的区还有空位时，后面的区只给已有角色的人看
+    const open=realms.findIndex(r=>r.status!=='full'),shown=realms.filter((r,i)=>i<=open||r.role)
+    const selected=shown.find(r=>r.id===a.last)??realms[open]
+    return {session:session!,data:{realms:shown,selected:selected?.id}}
    }
    if(type==='account.erase'){
     const p=this.db.get<Player>('player:'+session!.id)

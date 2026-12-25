@@ -12,7 +12,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | account.password | current, password | token, username, realmId, dev；验证当前密码并撤销旧令牌 |
 | account.logout | - | loggedOut；撤销当前令牌 |
 | account.erase | name（须与当前角色名一致） | erased；删除账号和所有区的角色 |
-| realm.list | - | realms[]{id, number, count, cap, status(open/busy/full), season, day, role:null 或 {name,keep}}, selected（默认选中的区 ID） |
+| realm.list | - | realms[]{id, number, count, cap, status(open/busy/full), season, day, role:null 或 {name,keep}}, selected（默认选中的区 ID）；只列到第一个未满的区为止，另加已有角色的区 |
 | realm.enter | realmId, name? | player, season；该区尚无角色且未给 name 时返回 needsName:true，未创建角色 |
 | net.ping | - | now；不改变游戏进度 |
 | player.rename | name | player（已定名角色耗更名帖一张，旧档默认名首次修改免费） |

@@ -110,6 +110,21 @@ test('旧设备存档须先绑定账号，进度保留；不接受新游客，�
  await assert.rejects(game.requestAccount(null,'auth.login',{...creds,password:'new password'}),matches('AUTH'))
 })
 
+test('旧档有多个区时，人多的排第一；新人只见第一个未满的区，已有角色的区照常可见',async t=>{
+ const db=sqlite(':memory:');t.after(()=>db.close())
+ const now=1800000000000,small=newRealm(now-DAY,1),big=newRealm(now,1)
+ for(const [w,n] of [[small,1],[big,2]] as const){
+  for(let i=0;i<n;i++){const p=newPlayer(w,now);w.roster[p.id]={name:p.name,merit:0,allianceId:null};db.put('player:'+p.id,p)}
+  db.put('realm:'+w.id,w)
+ }
+ const old=Object.keys(small.roster)[0];db.put('device:'+hash('legacy-device'),{id:old,realmId:small.id,secretHash:hash('old-device-secret-abcdef'),tokenHash:hash('old-session-token-abcdef')});db.put('owner:'+old,'device:'+hash('legacy-device'))
+ const game=new Game(db,{now:()=>now})
+ const fresh=await game.requestAccount(null,'auth.register',creds)
+ assert.deepEqual(list(game,fresh.session).realms.map(r=>r.id),[big.id]);assert.equal(list(game,fresh.session).selected,big.id)
+ const bound=await game.requestAccount(game.request(null,'auth.guest',{deviceId:'legacy-device',secret:'old-device-secret-abcdef'}).session,'account.bind',{username:'veteran',password:'veteran pass'})
+ assert.deepEqual(list(game,bound.session).realms.map(r=>r.id),[big.id,small.id]);assert.equal(list(game,bound.session).selected,small.id)
+})
+
 test('开发服的游客绑定后可以在另一台设备登录，账号下的角色进度不丢',async t=>{
  const {game,join}=setup(t,true)
  const guest=join('guest')
