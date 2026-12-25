@@ -344,9 +344,7 @@ func map_open() -> bool:
 	return player.quests.size() >= n
 
 func hero_power(id: String) -> int:
-	var h: Dictionary = player.heroes[id]
-	var c := get_cfg("heroes", id)
-	return int(c.force + c.mind + c.guard + c.speed + int(h.level) * 8 + int(h.stars) * 24 + int(h.cultivation) * 4)
+	return int(player.get("power", {}).get("heroes", {}).get(id, 0))
 
 func sorted_heroes() -> Array:
 	var ids: Array = player.heroes.keys()

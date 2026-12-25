@@ -173,7 +173,7 @@ func _card(b: Node, x: Dictionary) -> void:
 	var h := UI.row(v)
 	h.add_child(UI.label(x.name, 34, UI.BRONZE if n else UI.TEXT))
 	UI.spacer(h)
-	h.add_child(UI.label("%s   功勋 %s" % [x.alliance if x.alliance != null else "未入盟", UI.num(x.merit)], 26, UI.DIM))
+	h.add_child(UI.label("%s   战力 %s   功勋 %s" % [x.alliance if x.alliance != null else "未入盟", UI.num(x.get("power", 0)), UI.num(x.merit)], 26, UI.DIM))
 	person(v, x)
 	UI.badge(v.get_child(1).get_child(0), n)
 

@@ -90,6 +90,9 @@ func _assault(b: Node, here: Dictionary, title_: String) -> Array:
 # ---- 主城 ----
 func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 	var v := UI.card(b, UI.BRONZE)
+	var force := UI.row(v, 10)
+	force.add_child(UI.label("战力", 30, UI.BRONZE))
+	force.add_child(Power.chip(d.get("power", 0), 40))
 	if d.hp == null:
 		v.add_child(UI.label("烟幕四合，看不出城防虚实。", 32, UI.BRONZE))
 	else:

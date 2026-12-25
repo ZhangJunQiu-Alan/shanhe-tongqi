@@ -6,6 +6,7 @@ import type {Report} from './battle.ts'
 import {key,type Point} from './hex.ts'
 import {deadline} from './trend.ts'
 import {tally} from './stats.ts'
+import {appraise,playerPower} from './power.ts'
 
 // near 有值时，只发给 to 中的人和正在看这片地方的人
 export type Push={push:string,data:unknown,to:string[],near?:Point[]}
@@ -39,6 +40,13 @@ export class Context {
   }
   settle(p,this.w,this.now)
   return p
+ }
+ // 他人战力只给总数，取最近一次结算；有战力之前就不再上线的，当场补算
+ might(id:string){
+  const r=this.w.roster[id]
+  if(!r)return 0
+  if(r.power===undefined){const p=this.players.get(id)??this.db.get<Player>('player:'+id);r.power=p?playerPower(refit(p,this.w),this.w).total:0}
+  return r.power
  }
  push(push:string,data:unknown,to=Object.keys(this.w.roster)){
   this.pushes.push({push,data,to})
@@ -81,8 +89,9 @@ export class Context {
   if(this.battles)tally(this.db,this.now,d=>{d.battles+=this.battles})
   for(const [id,p] of this.players){
    p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w),store:capacity(p,this.w)}
+   appraise(p,this.w)
    this.db.put('player:'+id,p)
-   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil}
+   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil,power:p.power!.total}
    this.push('player.update',p,[id])
   }
   this.db.put('realm:'+this.w.id,this.w,nextWake(this.w))

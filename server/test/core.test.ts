@@ -8,7 +8,8 @@ import {index,point} from '../src/hex.ts'
 import {catalog} from '../scripts/catalog.ts'
 
 test('catalog regeneration, coordinates, references and coverage',()=>{
- assert.deepEqual(cfg,catalog)
+ const {power,...rest}=cfg // 战力系数另由 scripts/power.ts 拟合
+ assert.deepEqual(rest,catalog);assert.ok(power.exponent>0)
  assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,100,207,96,48,22500,61])
  assert.ok(cfg.buildings.every(b=>b.levels.length===20))
  for(let n=1;n<=cfg.questChapters.length;n++){

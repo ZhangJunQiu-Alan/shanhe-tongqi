@@ -176,6 +176,10 @@ func hero(id: String) -> void:
 		var own: bool = G.player.heroes.has(id)
 		var h: Dictionary = G.player.heroes.get(id, {})
 		b.add_child(UI.label("%s  %s  统御 %d" % [G.rank(c.quality), G.get_cfg("troops", c.troop).name, int(c.command)], 32, UI.QUALITY[c.quality]))
+		if own:
+			var force := UI.row(b, 12)
+			force.add_child(UI.title("战力", 34, UI.BRONZE))
+			force.add_child(Power.chip(G.hero_power(id), 52))
 		var r := UI.row(b)
 		for k in UI.STATS:
 			var grow := 0
@@ -394,6 +398,10 @@ func team(id: String) -> void:
 				e.add_theme_stylebox_override("panel", UI.skin("tab"))
 				v.add_child(e)
 		b.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
+		if s.ids.size() == 3 and used <= limit:
+			var force := UI.row(b)
+			force.add_child(UI.label("战力", 30, UI.BRONZE))
+			_gauge(force, id, s)
 		for x in G.cfg.bonds:
 			if s.ids.filter(func(i): return i in x.heroIds).size() >= int(x.need):
 				b.add_child(UI.label("羁绊「%s」已成：全队%s +%d%%" % [x.name, UI.nm(x.stat), int(x.bonus)], 28, UI.GREEN))
@@ -428,6 +436,18 @@ func team(id: String) -> void:
 					UI.refresh_modal(true), Vector2(290, 418))
 			g.add_child(tile), 0.9)
 
+## 试排的阵容由服务器估量；同一阵容只问一次。
+func _gauge(r: Node, id: String, s: Dictionary) -> void:
+	var key := str(s.ids, s.f)
+	if s.get("asked", "") != key:
+		var d = await G.req("power.team", {"teamId": id, "heroIds": s.ids.duplicate(), "formation": s.f}, true)
+		if d == null:
+			return
+		s.asked = key
+		s.power = d.power
+	if is_instance_valid(r) and s.asked == key:
+		r.add_child(Power.chip(s.power, 40))
+
 func _best(id: String, limit: int) -> Array:
 	var pool := G.sorted_heroes().filter(func(h): return G.hero_team(h) in ["", id])
 	var best := []
@@ -448,7 +468,8 @@ func _best(id: String, limit: int) -> Array:
 
 ## 选一队行事。field 为空时只选队伍（战役等）；为 {at, action, times} 时是大地图出征，
 ## action 收到（队伍，{stay, arrive}），并可由野外驻地接着出发。
-func pick_team(heading: String, action: Callable, field := {}) -> void:
+## foe 为敌军战力，full 为真则按满编演武计；大地图上由所指地块自行查得。
+func pick_team(heading: String, action: Callable, field := {}, foe := 0, full := false) -> void:
 	var s := {"arrive": 0.0, "stay": false}
 	var away := {}
 	var strikes := []
@@ -456,6 +477,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 		var d = await G.req("map.view", {"q": field.at.q, "r": field.at.r, "radius": 0}, true)
 		if d == null:
 			return
+		foe = Power.guard(d, field)
 		for m in d.marches:
 			if m.playerId == G.player.id:
 				away[m.teamId] = m
@@ -465,13 +487,13 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 	var kind: String = field.get("action", "")
 	var world: Node = main.screen if main.current == "world" else null
 	# 与人为敌之举会摘下自家的免战牌，点将时先说明白
-	var foe := false
+	var hostile := false
 	if world != null and kind in ["contest", "siege", "raze", "scout", "rally"]:
 		var h := Vector2i(int(field.at.q), int(field.at.r))
 		var holder = world.cities.get(h, {}).get("allianceId")
-		foe = world._rel(h) == "enemy" or holder != null and holder != G.player.allianceId
+		hostile = world._rel(h) == "enemy" or holder != null and holder != G.player.allianceId
 	var sheet := UI.modal(heading, func(b):
-		if foe and bag.shield().size() and not G.rookie():
+		if hostile and bag.shield().size() and not G.rookie():
 			b.add_child(UI.label("你正挂着免战牌。此举一出，牌即落下。", 30, Color("e08a72"), true))
 		if G.player.teams.is_empty():
 			b.add_child(UI.label("尚未编成队伍。", 32, UI.DIM))
@@ -487,7 +509,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 					UI.refresh_modal(true))
 				b.add_child(k)
 		for t in G.player.teams.values():
-			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]))
+			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]), foe, full)
 		b.add_child(UI.label("由主城或营地出征前，会自动补满兵员。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
 	if field.is_empty():
 		return
@@ -503,7 +525,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 	G.pushed.connect(heard)
 	sheet.tree_exiting.connect(func(): G.pushed.disconnect(heard))
 
-func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable) -> void:
+func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false) -> void:
 	var v := UI.card(b)
 	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
 	var cost := int(G.cfg.rules.vigor.rookie if G.rookie() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
@@ -519,6 +541,12 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 			_eta(eta, UI.col(v, 0), t, field)
 		elif m.status in ["outbound", "returning"]:
 			h.add_child(UI.countdown(m.start, m.end, "归营 " if m.status == "returning" else "抵达 "))
+	var based: bool = m.is_empty() or m.get("base") != null
+	var mine := int(t.get("full" if full else "ready" if based else "power", 0))
+	if foe > 0:
+		Power.versus(v, mine, foe)
+	else:
+		v.add_child(Power.chip(mine, 34))
 	var r := UI.row(v)
 	for i in 3:
 		var c := UI.col(r, 2)
@@ -636,15 +664,15 @@ func _when(at: float) -> String:
 	return ("%d/%d %02d:%02d" if Lang.en else "%d月%d日 %02d:%02d") % [t.month, t.day, t.hour, t.minute]
 
 func ranks() -> void:
-	await _ranks("player")
+	await _ranks("power")
 
 func _ranks(kind: String) -> void:
 	var d = await G.req("rank.list", {"kind": kind})
 	if d == null:
 		return
 	UI.page("榜单", "p_rank", func(b):
-		var h := UI.row(b)
-		for k in [["player", "个人功勋"], ["alliance", "州郡积分"]]:
+		var h := UI.grid(b, 3, 10)
+		for k in [["power", "个人战力"], ["might", "同盟战力"], ["player", "个人功勋"], ["alliance", "州郡积分"]]:
 			h.add_child(UI.button(k[1], func():
 				UI.close_modal()
 				await _ranks(k[0]), k[0] == kind))
