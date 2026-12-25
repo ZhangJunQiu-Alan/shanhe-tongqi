@@ -268,7 +268,7 @@ func _war(b: Node) -> void:
 			if x.state == "active":
 				h.add_child(UI.button("解约", func(): await act("pact.break", {"pactId": x.id})))
 	b.add_child(UI.title("诸盟", 38))
-	b.add_child(UI.label("宣战耗资金 %d，备战 %d 小时，交战 %d 小时。战时占地、拆除、攻城均计战绩，保护期内减半。" % [int(G.cfg.war.warCost), int(G.cfg.war.warPrepHours), int(G.cfg.war.warHours)], 27, UI.DIM, true))
+	b.add_child(UI.label("宣战耗资金 %d，备战 %d 小时，交战 %d 小时。战时拆除、攻城均计战绩，保护期内减半。" % [int(G.cfg.war.warCost), int(G.cfg.war.warPrepHours), int(G.cfg.war.warHours)], 27, UI.DIM, true))
 	if war.alliances.is_empty():
 		b.add_child(UI.label("本区眼下只有我盟一家。", 30, UI.DIM))
 	for x in war.alliances:
@@ -291,7 +291,7 @@ func _declare(x: Dictionary) -> void:
 # ---- 工事 ----
 func _builds(b: Node) -> void:
 	b.add_child(UI.label("离粮源超过 %d 格，每多一格战力减 %d%%，至多减 %d%%。要塞与粮台可把粮道推向前线。" % [int(G.cfg.war.supplyRange), int(G.cfg.war.supplyStep), int(G.cfg.war.supplyMax)], 27, UI.DIM, true))
-	b.add_child(UI.label("官员在大地图上点选本盟领地，即可筹建。", 27, UI.BRONZE, true))
+	b.add_child(UI.label("官员在大地图上点选本盟城池附近的空地，即可筹建。", 27, UI.BRONZE, true))
 	for k in G.cfg.war.structures:
 		var mine: Array = war.builds.filter(func(x): return x.kind == k.id)
 		var v := UI.card(b, UI.BRONZE if mine.size() else UI.EDGE)

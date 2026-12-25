@@ -112,10 +112,20 @@ def snowy(im):
     v=np.asarray(im).astype(float); r_,g_,b_=[v[...,k] for k in range(3)]; lum=(v[...,:3]@(.33,.45,.22))/255
     f=(np.clip((g_-b_)/40,0,1)*np.clip(1-(r_-g_-4)/22,0,1)*.86)[...,None]; v[...,:3]=v[...,:3]*(1-f)+np.array((226,234,244))*(.5+.75*lum[...,None]).clip(0,1.05)*f
     return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
+LEAFY={'young','shrubs','forest0','forest1','forest2','forest3','southwood'}|{f'deco{i}' for i in (1,2,4,5,6,8)}
+def leafy(im,f=1.0):
+    """原画的草木偏秋褐，叶面往翠绿里转；树干暗处照旧。"""
+    v=np.asarray(im).astype(float); r_,g_,b_=[v[...,k] for k in range(3)]; lum=v[...,:3]@(.3,.59,.11)
+    k=(np.clip((g_-b_)/28,0,1)*np.clip((g_/np.maximum(r_,1)-.72)/.12,0,1)*np.clip((lum-26)/30,0,1)*f)[...,None]
+    leaf=np.stack([r_*.62,np.maximum(g_,r_*.92)*1.06,b_*.72],-1); v[...,:3]=v[...,:3]*(1-k)+leaf*k
+    return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 def get(n):
     if n[:2]=='s_' and n not in art: art[n]=snowy(art[n[2:]])
     if n not in art: art[n]=Image.open(A/f'{n}.png').convert('RGBA')
-    if n not in order: order.append(n)
+    if n not in order:
+        if n in LEAFY: art[n]=leafy(art[n])
+        elif n in ('greenrange','knoll','peak2','peak5','peak9','peak3'): art[n]=leafy(art[n],.6)
+        order.append(n)
     return order.index(n)
 #      林木（成林）              林缘                     大山                              小山                    野景
 BIO={1:(['deco2','deco8','young'],['shrubs','young'],['greenrange','peak5','peak2'],['knoll','peak9','peak3'],['deco9','deco16','deco10']),

@@ -191,7 +191,7 @@ func _claim(type: String, args: Dictionary) -> void:
 	if d != null:
 		UI.reward_toast(d.rewards)
 
-const TASK_ART := {"collect": "icons/food", "draw": "icons/tokens", "train": "troops/spear", "trainCount": "troops/spear", "build": "map/scaffold", "fight": "map/flag", "level": "icons/xp", "research": "icons/manual", "forgeCount": "icons/ore", "donate": "icons/coin", "occupy": "map/post", "camp": "map/c_bandit", "tower": "map/b_watch", "arena": "icons/laurel", "enhance": "icons/steel", "heed": "icons/arrows", "legend": "icons/book", "farm": "map/cart", "drill": "map/b_drum"}
+const TASK_ART := {"collect": "icons/food", "draw": "icons/tokens", "train": "troops/spear", "trainCount": "troops/spear", "build": "map/scaffold", "fight": "map/flag", "level": "icons/xp", "research": "icons/manual", "forgeCount": "icons/ore", "donate": "icons/coin", "gather": "icons/food", "camp": "map2/m_blade", "tower": "map/b_watch", "arena": "icons/laurel", "enhance": "icons/steel", "heed": "icons/arrows", "legend": "icons/book", "farm": "map/cart", "drill": "map/b_drum"}
 
 func _goal(b: Node, name_: String, n: int, goal: int, rewards: Dictionary, claimed: bool, type: String, args: Dictionary, extra := "", art := "", go := "") -> void:
 	var r := UI.row(UI.card(b, UI.BRONZE if not claimed and n >= goal else UI.EDGE))
@@ -301,7 +301,7 @@ func _event(b: Node) -> void:
 		var x: Dictionary = G.cfg.events[(int(p.eventIndex) + i) % G.cfg.events.size()]
 		b.add_child(UI.label("%s    %s" % [x.name, WHAT[x.metric]], 28, UI.DIM))
 
-const WHAT := {"fight": "出战", "build": "营建", "draw": "招募武将", "enhance": "强化装备", "camp": "清剿据点", "research": "完成研究", "trainCount": "征募士卒", "tower": "登百战台", "arena": "擂台切磋", "legend": "重演名战"}
+const WHAT := {"fight": "出战", "build": "营建", "draw": "招募武将", "enhance": "强化装备", "camp": "击败野怪", "gather": "采集资源", "research": "完成研究", "trainCount": "征募士卒", "tower": "登百战台", "arena": "擂台切磋", "legend": "重演名战"}
 
 func _pass(b: Node) -> void:
 	var s: Dictionary = G.player["pass"]

@@ -428,7 +428,7 @@ func _puff(o: Vector2, i: int, d: Vector2, k: float) -> void:
 		var s := (26 + life * 50) * k
 		_spin("puff", o - d * (10 + life * 34) + Vector2(sin(i * 9.1 + j) * 12, 4 - life * 12), s, s * 0.8, i * 2.1 + j + life * 0.5, Color(0.88, 0.78, 0.6, 1.15 * (1 - life) * minf(1, life * 6)), o.y + (6 if j else -9))
 
-# ── 扎营、驻守、屯田、练兵 ──
+# ── 扎营、驻守、采集 ──
 
 func _camp(m: Dictionary, o: Vector2, room: float) -> void:
 	var tone := _tone(m)

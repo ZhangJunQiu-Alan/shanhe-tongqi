@@ -50,6 +50,6 @@ void fragment() {
 	float flick = 0.94 + 0.06 * sin(clock * 5.0 + floor(UV.x * 60.0) * 3.7 + floor(UV.y * 90.0) * 5.1);
 	dark = mix(dark, c * vec3(1.35, 1.15, 0.85) * flick, lamp * 0.8);
 	c = mix(c, c * vec3(1.08, 0.98, 0.9) + vec3(0.02, 0.0, 0.0), dawn);
-	c = mix(c, dark, night * 0.8);
+	c = mix(c, dark, night * 0.55);
 	COLOR = vec4(c, 1.0);
 }

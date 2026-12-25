@@ -12,7 +12,7 @@ func load_() -> bool:
 	tier = int(d.tier)
 	return true
 
-const UNIT := {"lands": "全区领地", "camps": "清剿据点", "cities": "同盟占领城池", "gates": "同盟占领关隘", "kills": "全区杀敌", "rich": "六级以上领地", "great": "攻下四档城池", "throne": "攻下天衡"}
+const UNIT := {"gathers": "全区采集", "camps": "击败野怪", "cities": "同盟占领城池", "gates": "同盟占领关隘", "kills": "全区杀敌", "gathersHigh": "高级采集", "great": "攻下四档城池", "throne": "攻下天衡"}
 
 func open() -> void:
 	if not await load_():
