@@ -11,7 +11,32 @@ func show_teams() -> void:
 	tab = "teams"
 	refresh()
 
+var _mark := 0
+var _tiles := []
+
+## 只画看得见的几排，滚到哪里画到哪里。
+func _process(_d: float) -> void:
+	if _tiles.is_empty() or not is_visible_in_tree():
+		return
+	var view: Rect2 = list.get_parent().get_global_rect().grow_individual(0, 200, 0, 700)
+	var most := [4] # 每帧至多添四张，滚得再快也不顿
+	_tiles = _tiles.filter(func(b):
+		if not is_instance_valid(b) or b.is_queued_for_deletion():
+			return false
+		if most[0] == 0 or b.size.y < 1 or not view.intersects(b.get_global_rect()):
+			return true
+		most[0] -= 1
+		b.get_meta("fill").call()
+		return false)
+
 func refresh() -> void:
+	# 与本页有关的数据没变就不重排；兵力、资源时时在动，多数与武将无关
+	var p: Dictionary = G.player
+	var mark := hash([tab, Lang.en, p.heroes, p.teams, G.quest().get("id", ""), [p.buildings, p.get("caps")] if tab == "teams" else []])
+	if mark == _mark:
+		return
+	_mark = mark
+	_tiles.clear()
 	UI.clear(tabs)
 	for t in [["heroes", "武将"], ["teams", "编队"], ["codex", "图鉴"]]:
 		var b := UI.button(t[1], func():
@@ -38,9 +63,11 @@ func _grid(ids: Array, own: bool) -> void:
 	for id in ids:
 		if own and g.get_child_count() == 1:
 			g.get_child(0).add_to_group("g_hero")
-		g.add_child(hero_tile(id, func(): main.panels.hero(id), Vector2(326, 470) if own else Vector2(240, 346)))
+		var b := hero_tile(id, func(): main.panels.hero(id), Vector2(326, 470) if own else Vector2(240, 346), true)
+		g.add_child(b)
+		_tiles.append(b)
 
-static func hero_tile(id: String, action: Callable, size := Vector2(326, 470)) -> Control:
+static func hero_tile(id: String, action: Callable, size := Vector2(326, 470), later := false) -> Control:
 	var has: bool = G.player.heroes.has(id)
 	var b := Button.new()
 	b.custom_minimum_size = size
@@ -54,7 +81,11 @@ static func hero_tile(id: String, action: Callable, size := Vector2(326, 470)) -
 		var h: Dictionary = G.player.heroes[id]
 		var team := G.hero_team(id)
 		note = "%d级%s%s" % [int(h.level), "  " + "★".repeat(int(h.stars)) if int(h.stars) else "", "  第%s队" % team if team != "" else ""]
-	b.add_child(UI.hero_card(id, b.custom_minimum_size, note, not has))
+	var fill := func(): b.add_child(UI.hero_card(id, b.custom_minimum_size, note, not has))
+	if later:
+		b.set_meta("fill", fill)
+	else:
+		fill.call()
 	return b
 
 func _teams() -> void:
