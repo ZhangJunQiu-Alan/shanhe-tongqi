@@ -15,7 +15,6 @@ var fest
 var haste
 var academy
 var bag
-var mall
 var corps
 var mall
 var card
