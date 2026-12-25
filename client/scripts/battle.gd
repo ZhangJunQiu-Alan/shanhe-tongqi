@@ -173,7 +173,10 @@ func _cut_in(u: Dictionary, tactic: Dictionary) -> void:
 	c.full = not u.cast
 	c.speed = speed
 	u.cast = true
+	c.words = Voice.text(u.hero, "cast" if c.full else "again")
 	add_child(c)
+	if speed <= 2.0:
+		Voice.say(u.hero, "cast" if c.full else "again")
 	_cut = c
 	await c.run()
 
@@ -183,6 +186,7 @@ func _slash(u: Dictionary, big: bool, fire: bool, bow := false) -> void:
 	var n: Control = u.squad
 	n.modulate = Color(2.2, 1.9, 1.6)
 	n.create_tween().tween_property(n, "modulate", Color.WHITE, 0.28 / speed)
+	n.hit(big)
 	# 阵脚被冲得后退，再稳住
 	var push := Vector2(0, -26 if u.top else 26) * (1.6 if big else 1.0)
 	n.position = u.home + push
@@ -309,7 +313,7 @@ func _blaze(u: Dictionary, big: bool) -> void:
 		t.tween_callback(f.queue_free)
 
 ## 出手：骑步冲阵，弓手抛射，谋士纵火。返回时恰好交锋。
-func _advance(u: Dictionary, foes: Array, skill: bool, kind: String) -> void:
+func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "") -> void:
 	var q: Squad = u.squad
 	if foes.is_empty() or kind == "heal":
 		return
@@ -317,6 +321,19 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String) -> void:
 	for x in foes:
 		goal += x.home
 	goal /= foes.size()
+	if skill and Signature.has(tactic):
+		var g := Signature.new()
+		g.tactic = tactic
+		g.from = u.home
+		g.foes.assign(foes.map(func(x): return x.home))
+		g.top = u.top
+		g.speed = speed
+		g.shake = _punch
+		q.acting = true
+		area.add_child(g)
+		await g.run()
+		q.acting = false
+		return
 	if kind == "mind" and skill:
 		Sfx.play("loose", 0.06)
 		for x in foes:
@@ -345,6 +362,9 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String) -> void:
 	var t := q.create_tween()
 	t.tween_property(q, "position", stop, run).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await _wait(run * speed)
+	if is_instance_valid(q) and not skipping:
+		q.clash = true
+		await _wait(0.2)
 
 func _volley(a: Vector2, b: Vector2) -> Volley:
 	var v := Volley.new()
@@ -358,10 +378,13 @@ func _retreat(u: Dictionary) -> void:
 	var q: Squad = u.squad
 	if not q.acting:
 		return
+	q.clash = false
+	q.turned = u.troop != "bow" and q.position.distance_to(u.home) > 120
 	var t := q.create_tween()
 	t.tween_property(q, "position", u.home, 0.34 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_callback(func():
 		q.acting = false
+		q.turned = false
 		q.dust = 0.0
 		q.z_index = 0)
 
@@ -420,7 +443,7 @@ func _play() -> void:
 				if skill:
 					u.face.modulate = Color(1.5, 1.3, 1.0)
 					u.face.create_tween().tween_property(u.face, "modulate", Color.WHITE, 0.6 / speed)
-				await _advance(u, foes, skill or minor, tactic.get("kind", "force"))
+				await _advance(u, foes, skill or minor, tactic.get("kind", "force"), a.tacticId if skill else "")
 			if not is_inside_tree():
 				return
 			if not skipping:
@@ -444,6 +467,7 @@ func _play() -> void:
 				var x: Dictionary = units[t.id]
 				x.hp.value = t.troopsLeft
 				x.count.text = "%s %d" % [G.get_cfg("troops", x.troop).name, int(t.troopsLeft)]
+				x.squad.speed = speed
 				x.squad.thin(t.troopsLeft, x.full)
 				x.lost += int(t.damage)
 				if hitting and t.id != a.actor:
@@ -576,6 +600,13 @@ func _result() -> void:
 		var w := UI.label("杀敌 %s\n折损 %s%s" % [UI.num(u.dealt), UI.num(u.lost), "\n救治 %s" % UI.num(u.healed) if u.healed > 0 else ""], 28, UI.TEXT)
 		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(w)
+	if r == "win":
+		var star: Array = ([best] + ours).filter(func(u): return Voice.LINES.has(u.hero))
+		if star.size():
+			get_tree().create_timer(1.3).timeout.connect(func(): if is_inside_tree(): Voice.say(star[0].hero, "win"))
+			var said := UI.label("%s：“%s”" % [star[0].name, Voice.text(star[0].hero, "win")], 30, UI.BRONZE, true)
+			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(said)
 	var dead := 0
 	var hurt := 0
 	for x in report.losses:

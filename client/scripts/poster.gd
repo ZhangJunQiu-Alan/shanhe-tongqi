@@ -267,6 +267,7 @@ func _caption() -> void:
 	line.size = Vector2(size.x - 120, 100)
 	var tactic := UI.label("专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name, 33, tone)
 	tactic.position = Vector2(60, y + 300)
+	Voice.say(hero, "meet")
 	var i := 0
 	for l in [rank, name_, line, tactic]:
 		_words.add_child(l)

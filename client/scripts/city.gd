@@ -20,34 +20,50 @@ var queue_box: VBoxContainer
 var side: VBoxContainer
 var season_gate: Button
 var gift: Button
+var life: CityLife
+static var hour := -1.0 ## 摆拍时指定时辰
 
-## 建筑年景：0 草创，1 成城，2 鼎盛。
-static func look(level: int) -> int:
-	return 0 if level < 3 else 1 if level < 10 else 2
+## 建筑年景：0 草创，1 成城，2 鼎盛。一至五级、五至十六级之间，新屋自院心一片片向外铺开。
+static func look(level: int) -> float:
+	return (level - 1) / 4.0 if level < 5 else minf(1.0 + (level - 5) / 11.0, 2.0)
 
-## 按各建筑等级生成低分辨率分区图，由着色器在三幅城池画之间混合。
+const FINE := Vector2i(64, 96)
+static var _near := [] ## 每格最近的两座建筑及远近，只算一次
+
+static func _survey() -> void:
+	var ids := SPOTS.keys()
+	for y in FINE.y:
+		for x in FINE.x:
+			var p := Vector2((x + 0.5) / FINE.x, (y + 0.5) / FINE.y)
+			var best := [9.0, 0]
+			for i in ids.size():
+				# 木牌挂在屋檐下，建筑主体在其上方；疏密不一，让新屋的边缘参差
+				var d: float = ((p - SPOTS[ids[i]] + Vector2(0, 0.035)) * Vector2(1, 1.5)).length()
+				if d < best[0]:
+					best = [d, i]
+			_near.append([best[0] + (hash(Vector2i(x / 3, y / 3)) % 100) * 0.0004, ids[best[1]]])
+
+## 某处此刻的新旧：院心先翻新，等级越高铺得越远。
+static func _worn(level: float, far: float) -> float:
+	# 主屋一次翻新到位，厢房与院落随后逐级跟上
+	var base := minf(floorf(level), 1.0)
+	var part := level - base
+	return (base + (1.0 if part > 0 and far < 0.1 + part * 0.13 else 0.0)) * 0.5
+
 func _look() -> void:
 	var now := {}
 	for id in SPOTS:
-		now[id] = look(int(G.player.buildings[id])) * 0.5
+		now[id] = look(int(G.player.buildings[id]))
+	life.settle(G.player.buildings.duplicate())
 	if now == tiers:
 		return
+	if _near.is_empty():
+		_survey()
 	var old: Dictionary = tiers if tiers.size() else now
-	var im := Image.create_empty(48, 72, false, Image.FORMAT_RGB8)
-	for y in 72:
-		for x in 48:
-			var p := Vector2((x + 0.5) / 48, (y + 0.5) / 72)
-			var w := 0.0
-			var a := 0.0
-			var b := 0.0
-			for id in SPOTS:
-				# 木牌挂在屋檐下，建筑主体在其上方
-				var d: Vector2 = (p - SPOTS[id] + Vector2(0, 0.035)) * Vector2(1, 1.5)
-				var k := exp(-d.length_squared() * 110) + 0.000001
-				w += k
-				a += k * old[id]
-				b += k * now[id]
-			im.set_pixel(x, y, Color(a / w, b / w, 0))
+	var im := Image.create_empty(FINE.x, FINE.y, false, Image.FORMAT_RGB8)
+	for i in _near.size():
+		var n: Array = _near[i]
+		im.set_pixel(i % FINE.x, i / FINE.x, Color(_worn(old[n[1]], n[0]), _worn(now[n[1]], n[0]), 0))
 	mat.set_shader_parameter("mask", ImageTexture.create_from_image(im))
 	if tiers.size():
 		mat.set_shader_parameter("t", 0.0)
@@ -59,12 +75,28 @@ func _look() -> void:
 		mat.set_shader_parameter("t", 1.0)
 	tiers = now
 
+## 按手机当地时辰定天光：日出、正午、黄昏（原画）、入夜。
+func _light() -> void:
+	var c := Time.get_time_dict_from_system()
+	var h: float = c.hour + c.minute / 60.0
+	if hour >= 0:
+		h = hour
+	var night := maxf(1.0 - smoothstep(4.8, 6.3, h), smoothstep(18.8, 20.3, h))
+	mat.set_shader_parameter("night", night)
+	mat.set_shader_parameter("dawn", smoothstep(4.8, 6.3, h) * (1.0 - smoothstep(7.5, 9.0, h)))
+	mat.set_shader_parameter("noon", smoothstep(7.5, 9.5, h) * (1.0 - smoothstep(15.8, 17.6, h)))
+	life.night = night
+
 func setup() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/city.gdshader")
 	mat.set_shader_parameter("low", UI.tex("res://art/scenes/city_low.jpg"))
 	mat.set_shader_parameter("high", UI.tex("res://art/scenes/city_high.jpg"))
 	main.bg.material = mat
+	life = CityLife.new()
+	add_child(life)
+	move_child(life, 0)
+	_light()
 	mouse_filter = MOUSE_FILTER_PASS
 	for id in SPOTS:
 		var b := UI.button("", func(): main.panels.building(id))
@@ -72,14 +104,14 @@ func setup() -> void:
 		b.add_theme_font_override("font", UI.title_font)
 		b.add_theme_font_size_override("font_size", 31)
 		add_child(b)
-		move_child(b, 0)
+		move_child(b, 1)
 		plates[id] = b
 		var w := UI.picture("res://art/map/scaffold.png", Vector2(230, 200))
 		w.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		w.modulate = Color(0.86, 0.68, 0.56)
 		w.visible = false
 		add_child(w)
-		move_child(w, 0)
+		move_child(w, 1)
 		works[id] = w
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -101,6 +133,7 @@ func setup() -> void:
 	t.autostart = true
 	add_child(t)
 	t.timeout.connect(_gift)
+	t.timeout.connect(_light)
 	gui_input.connect(_on_input)
 
 func _on_input(e: InputEvent) -> void:
@@ -127,6 +160,9 @@ func step(delta: float) -> void:
 		_speed = lerpf(_speed, 0, minf(delta * 5, 1))
 	_goal = clampf(_goal, 0, room)
 	pan = lerpf(pan, _goal, minf(delta * 14, 1))
+	life.size = main.bg.size
+	life.position = Vector2(-pan, 0) - global_position
+	mat.set_shader_parameter("clock", Time.get_ticks_msec() / 1000.0)
 	for id in plates:
 		var b: Button = plates[id]
 		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position

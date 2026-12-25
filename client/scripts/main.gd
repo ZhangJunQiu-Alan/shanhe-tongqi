@@ -155,7 +155,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -461,8 +461,9 @@ func goto_quest(q: Dictionary) -> void:
 			await go("heroes")
 			screen.show_teams()
 		"level", "cultivate", "skill": go("heroes")
-		"stage": go("campaign")
-		"train": await go("city"); panels.barracks()
+		"stage", "fight": go("campaign")
+		"train", "trainCount": await go("city"); panels.barracks()
+		"build": go("city")
 		"research": await go("city"); panels.academy()
 		"forgeCount": await go("city"); panels.forge()
 		"enter", "scout", "occupy", "garrison", "farm", "drill": go("world")

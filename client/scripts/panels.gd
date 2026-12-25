@@ -227,6 +227,12 @@ func hero(id: String) -> void:
 				b.add_child(UI.label("羁绊「%s」：%s 中任意 %d 人同队，%s +%d%%" % [x.name, "、".join(x.heroIds.map(func(i): return G.get_cfg("heroes", i).name)), int(x.need), UI.nm(x.stat), int(x.bonus)], 26, UI.DIM, true))
 		var tale := UI.card(b)
 		tale.add_child(UI.label("“%s”" % c.line, 32, UI.BRONZE, true))
+		if Voice.LINES.has(id):
+			var vr := UI.row(tale)
+			for k in [["meet", "登场"], ["cast", "出招"], ["win", "得胜"]]:
+				var vb := UI.button(k[1], func(): Voice.say(id, k[0]))
+				vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				vr.add_child(vb)
 		tale.add_child(UI.label(c.bio, 28, UI.DIM, true))
 		if own:
 			b.add_child(UI.button("重看海报", func():
@@ -740,7 +746,7 @@ func more() -> void:
 			lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lr.add_child(lb)
 		b.add_child(UI.label("声音与触感", 34))
-		for k in [["bgm", "配乐"], ["sfx", "音效"]]:
+		for k in [["bgm", "配乐"], ["sfx", "音效"], ["voice", "武将语音"]]:
 			var vr := UI.row(b, 20)
 			vr.add_child(UI.label(k[1], 30, UI.DIM))
 			var sl := HSlider.new()
@@ -786,6 +792,7 @@ func more() -> void:
 		for x in [hb, gb]:
 			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			two.add_child(x)
+		b.add_child(UI.label("武将语音由人工智能合成，声线均为虚构。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))
 		var ar := UI.row(b)
 		for x in [["换机迁移", _transfer], ["隐私与条款", func(): OS.shell_open(TERMS)], ["注销账号", _erase]]:

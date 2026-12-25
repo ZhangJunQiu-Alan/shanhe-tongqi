@@ -15,6 +15,7 @@ var foe := false
 var full := true
 var speed := 1.0
 var halt := false
+var words := "" ## 出招之言，与语音同出
 var _mat := ShaderMaterial.new()
 var _clock := 0.0
 var _words: Control
@@ -76,6 +77,16 @@ func _gloss() -> void:
 	var px := 236 if title.length() <= 4 else 190
 	l.position = Vector2(size.x - 60 - 620 if foe == full else 60.0, size.y * 0.5 + (title.length() * px * 0.5 - 90 if full else 150.0))
 	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.25 / speed).from(0.0)
+
+func _say() -> void:
+	var l := UI.label("“%s”" % words, 42 if full else 36, Color("fff1cf"), true)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
+	l.add_theme_constant_override("outline_size", 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(size.x - 160, 120)
+	l.position = Vector2(80, size.y * (0.8 if full else 0.5) + (0.0 if full else 240.0))
+	_words.add_child(l)
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.2 / speed).from(0.0)
 
 func _rgb(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
@@ -157,6 +168,8 @@ func run() -> void:
 	await _pause(0.16 if full else 0.06)
 	if Lang.en:
 		_gloss()
+	if words != "":
+		_say()
 	for i in title.length():
 		if _over():
 			return

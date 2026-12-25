@@ -2,7 +2,7 @@ extends Node
 ## 音频总管：分总线、随机微变调、配乐淡入淡出、轻震动。设置存本机。
 
 const SAVE := "user://settings.cfg"
-var volume := {"bgm": 0.7, "sfx": 0.9}
+var volume := {"bgm": 0.7, "sfx": 0.9, "voice": 1.0}
 var haptic := true
 var guide := true
 var herald := true
@@ -12,6 +12,7 @@ var _track := ""
 var _cache := {}
 var _last := {}
 var _amb: AudioStreamPlayer
+var _voice: AudioStreamPlayer
 var _duck: AudioEffectAmplify
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _ready() -> void:
 		m.bus = "bgm"
 		add_child(m)
 		_music.append(m)
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = "voice"
+	add_child(_voice)
 	_amb = AudioStreamPlayer.new()
 	_amb.bus = "sfx"
 	add_child(_amb)
@@ -98,6 +102,16 @@ func play(id: String, vary := 0.04, db := 0.0) -> void:
 			p.pitch_scale = randf_range(1 - vary, 1 + vary)
 			p.play()
 			return
+
+## 人声：同时只有一人开口，说话时压低配乐。
+func voice(id: String, db := 0.0) -> void:
+	var s := _stream(id)
+	if s == null or volume.voice <= 0.01:
+		return
+	_voice.stream = s
+	_voice.volume_db = db
+	_voice.play()
+	duck(minf(s.get_length(), 4.0))
 
 ## 环境声：铺在配乐之下循环，空串为停。
 func ambience(id: String, db := -6.0) -> void:
