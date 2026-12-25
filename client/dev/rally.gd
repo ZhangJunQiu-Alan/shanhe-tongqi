@@ -7,7 +7,7 @@ func snap(name_: String) -> void:
 
 func _find(n: Node, text: String) -> Button:
 	for c in n.get_children():
-		if c is Button and not c.disabled and c.is_visible_in_tree() and not c.is_queued_for_deletion() and c.text.begins_with(text):
+		if c is Button and not c.disabled and c.is_visible_in_tree() and not c.is_queued_for_deletion() and (c.text.begins_with(text) or c.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(text))):
 			return c
 		var r := _find(c, text)
 		if r != null:
@@ -40,7 +40,7 @@ func _ready() -> void:
 	if me == "a":
 		await G.req("alliance.create", {"name": "长风渡"})
 		await G.req("dev.land", {"q": int(city.q) + 1, "r": int(city.r)})
-		for i in 40:
+		for i in 200:
 			await main.panels.alliance()
 			if _find(get_tree().root, "准许") != null:
 				break
@@ -49,9 +49,17 @@ func _ready() -> void:
 		await _tap("准许")
 		snap("1-member")
 		UI.close_all()
+		while main.screen.arriving: # 初出城门的运镜走完再挪镜头
+			await wait(0.2)
 		main.screen._center({"q": city.q, "r": city.r})
 		main.screen._last_center.x = -999
-		await wait(1.0)
+		for i in 40: # 等城郊的归属送到
+			await wait(0.3)
+			main.screen._last_center.x = -999
+			if main.screen.owners.get(Vector2i(int(city.q) + 1, int(city.r))) == G.player.id:
+				break
+		main.screen._center({"q": city.q, "r": city.r})
+		await wait(0.5)
 		main.screen.selected = Vector2i(int(city.q), int(city.r))
 		main.screen._tile_panel()
 		await wait(0.6)
