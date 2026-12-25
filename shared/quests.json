@@ -517,10 +517,10 @@
     "id": "q7-2",
     "chapter": 7,
     "chapterName": "旌旗相望",
-    "name": "累计完成三项研究",
-    "metric": "research",
-    "target": 3,
-    "goto": "tech",
+    "name": "在兵营进阶任一兵种",
+    "metric": "corps",
+    "target": 1,
+    "goto": "troop",
     "rewards": {
       "coin": 3900,
       "writ1": 1
@@ -729,9 +729,9 @@
     "id": "q10-1",
     "chapter": 10,
     "chapterName": "万里同风",
-    "name": "累计征兵十次",
-    "metric": "train",
-    "target": 10,
+    "name": "兵种累计进阶六次",
+    "metric": "corps",
+    "target": 6,
     "goto": "troop",
     "rewards": {
       "coin": 5400,

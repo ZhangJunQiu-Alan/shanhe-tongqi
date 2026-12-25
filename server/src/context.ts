@@ -3,6 +3,7 @@ import {cfg,values,check,type Amounts} from './config.ts'
 import {uid,ms,refit,type Realm,type Player,type Mail,type Clash} from './model.ts'
 import {capacity,landCap,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
+import {code} from './corps.ts'
 import {key,type Point} from './hex.ts'
 import {deadline} from './trend.ts'
 import {tally} from './stats.ts'
@@ -77,7 +78,7 @@ export class Context {
   // result 为攻方视角；won 为收信人视角
   const won=side===0||b.result==='draw'?b.result:b.result==='win'?'loss':'win'
   const count=(s:number)=>b.losses.filter(l=>l.id.startsWith(s+'-')).reduce((n,l)=>n+l.lost,0)
-  const meta={id:uid(),at:this.now,title,result:b.result,won,lost:count(side),killed:count(1-side),foe:b.sides[1-side][0]?.heroId??null}
+  const meta={id:uid(),at:this.now,title,result:b.result,won,lost:count(side),killed:count(1-side),foe:b.sides[1-side][0]?.heroId??null,arms:[side,1-side].map(s=>b.sides[s].map(code).join())}
   const report={...b,...meta,side}
   this.db.put('report:'+p.id+':'+meta.id,report)
   p.reports.unshift(meta)

@@ -22,6 +22,7 @@ function rollover(c:Context){
   a.cities=[];a.marks=[];a.orders=[];a.routes=[];a.points=0;a.pointsAt=c.now;a.funds=0;a.applications=[]
   for(const id in a.techs)a.techs[id]=0
  }
+ // 兵力清零，品阶亦随之归一：士卒既散，甲仗与操练无从依附；且满阶约强三成，留着便是老手碾压新人
  for(const p of members){
   for(const h of values(p.heroes)){h.level=1;h.talents={};delete h.rest}
   const fresh=newPlayer(w,c.now)

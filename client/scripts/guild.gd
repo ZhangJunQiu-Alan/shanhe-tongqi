@@ -125,7 +125,7 @@ func _home(b: Node) -> void:
 	for q in info.requests:
 		if q.playerId != G.player.id:
 			var h := UI.row(b)
-			h.add_child(UI.label("%s正在营建" % who(q.playerId), 30))
+			h.add_child(UI.label("%s正在操练%s" % [who(q.playerId), G.get_cfg("troops", q.target).name] if q.get("kind") == "corps" else "%s正在营建" % who(q.playerId), 30))
 			UI.spacer(h)
 			h.add_child(UI.button("援手", func(): await act("alliance.help", {"playerId": q.playerId, "queueId": q.queueId})))
 	if rank() <= 1:

@@ -1,18 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import {key,type Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
+import {freshCorps,type Corps} from './corps.ts'
 export const uid=()=>randomUUID()
 // power 眼下战力，ready 补员之后，full 满编
-export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,power?:number,ready?:number,full?:number}
+export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,branches?:(string|null)[],power?:number,ready?:number,full?:number}
 export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts,rest?:number}
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
-export type Job={id:string,kind:'build'|'train'|'heal'|'research',target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
+export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',branch?:string,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
 export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number}
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
- troops:Amounts,wounded:Amounts,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
+ troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
  day:number,daily:Amounts,claimed:string[],signDays:number,lastSign:number,freeUsed:boolean,
@@ -22,7 +23,7 @@ export type Player={
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
  muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number,store:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
- mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
+ mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
 export type Fest={taleAt:number,tale:number,relics:number,bought:Amounts,trialAt:number,trial:number,drill:Amounts}
@@ -30,7 +31,7 @@ export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tal
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
-export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hurry?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],pave?:{cells:Point[],leg:number,won:number,force:number}}
+export type March={id:string,playerId:string,teamId:string,action:string,rank?:number,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hurry?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],pave?:{cells:Point[],leg:number,won:number,force:number}}
 // 图上交锋：fell 为城寨工事就此失守
 export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[]}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
@@ -78,7 +79,7 @@ export function refit(p:Player,w:Realm){
   const rise=Math.min(h.copies??0,cfg.rules.starCap-h.stars)
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
- p.pity.神??=0
+ p.pity.神??=0;p.corps??=freshCorps()
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  // 老城主补一份见面礼；更名帖抵往后的改名
@@ -129,7 +130,7 @@ export function newPlayer(w:Realm,t:number):Player{
  resources:{wood:3100,food:3100,iron:3100,stone:3100,coin:3100},fractions:{},
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
- troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),
+ troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),corps:freshCorps(),
  heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,

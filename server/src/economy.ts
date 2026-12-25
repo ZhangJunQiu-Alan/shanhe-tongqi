@@ -1,6 +1,7 @@
 import {cfg,check,byId,resources,values,integer,object,sum,type Amounts,type Data} from './config.ts'
 import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
 import {index} from './hex.ts'
+import {promoted,promotion} from './corps.ts'
 
 export function need(p:Player,n:number){
  check(p.buildings.keep>=n,`主城达到${n}级后开放`,'LOCKED')
@@ -86,6 +87,7 @@ export function finish(p:Player,w:Realm,j:Job){
   const a=p.allianceId?w.alliances[p.allianceId]:null
   if(a?.roles[p.id]==='leader')a.capacity=effect(p,'embassy').members
  }else if(j.kind==='research')p.techs.push(j.target)
+ else if(j.kind==='corps')promoted(p,j.target,j.count,j.branch)
  else p.troops[j.target]+=j.count
  record(p,j.kind)
 }
@@ -106,13 +108,13 @@ export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
  if(j.end===t)finish(p,w,j)
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
- function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number){
-  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:''}[kind])+(kind==='train'?boost(p,'drill',t):0)
+ function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,branch?:string){
+  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])+(kind==='train'?boost(p,'drill',t):0)
   seconds=Math.ceil(seconds*100/(100+haste))
   const jobs=p.queues.filter(j=>j.kind===kind)
   check(jobs.length<(kind==='build'?cfg.rules.queues:kind==='heal'?4:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
   pay(p,cost)
-  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[]})
+  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[],...(branch?{branch}:{})})
  }
  switch(type){
  case 'city.collect':{
@@ -169,6 +171,13 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
    queue('heal',id,n,{food:n*cfg.rules.healFood},Math.ceil(n/effect(p,'clinic').healRate))
    p.wounded[id]=0
   }
+  break
+ }
+ // 进阶：升一阶，或在分支之后另开一支；成后该系现有士卒一并换装
+ case 'corps.promote':{
+  need(p,4)
+  const x=promotion(p,d.troop,d.branch)
+  queue('corps',x.troop,x.rank,x.cost,x.seconds,x.branch)
   break
  }
  case 'tech.research':{

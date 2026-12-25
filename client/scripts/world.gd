@@ -24,6 +24,7 @@ var selected := Vector2i(-999, 0)
 var canvas: Control
 ## 地貌画在这一层，四周多画一圈；拖动时只平移，移出那一圈才重画。
 var land: Control
+var soil: Control ## 地皮与画件，垫在城寨名牌之下
 const SPARE := 150.0
 var _drawn := Vector3(0, 0, 1) ## 上次重画时的镜头与缩放
 var _seen := [] ## 上一帧的镜头、缩放与画幅
@@ -68,6 +69,12 @@ func setup() -> void:
 	UI.cover(land)
 	land.draw.connect(_paint)
 	canvas.add_child(land)
+	soil = Control.new()
+	UI.cover(soil)
+	soil.show_behind_parent = true
+	soil.material = UI.shader("soil")
+	soil.draw.connect(_paint_soil)
+	land.add_child(soil)
 	add_child(ground)
 	move_child(ground, 0)
 	# 部队单独一层：只有它每帧重画，地貌仅在移动视角时重画
@@ -87,7 +94,7 @@ func setup() -> void:
 	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
 	UI.outline(info, 8, Color.BLACK)
 	UI.spacer(top)
-	for x in [["回城", func(): _center(G.player.home)], ["寻地", _find_land], ["舆图", _atlas], ["大势", main.panels.trend.open]]:
+	for x in [["回城", func(): _center(G.player.home)], ["寻地", _seek], ["舆图", _atlas], ["大势", main.panels.trend.open]]:
 		var tb := UI.button(x[0], x[1])
 		tb.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
 		top.add_child(tb)
@@ -184,11 +191,13 @@ func _shift(d: float) -> void:
 	for k in [[&"cam", cam], [&"zoom", zoom], [&"view", size]]:
 		ground.material.set_shader_parameter(k[0], k[1])
 		sky.material.set_shader_parameter(k[0], k[1])
+	soil.material.set_shader_parameter("zoom", zoom)
 	var from := Vector2(_drawn.x, _drawn.y)
 	var k := zoom / _drawn.z
-	land.scale = Vector2.ONE * k
-	land.position = (from - cam) * zoom + size / 2 * (1 - k)
+	# 不可设 land.scale：Control 一改缩放便自行重画，缩放时等于逐帧重画
+	RenderingServer.canvas_item_set_transform(land.get_canvas_item(), Transform2D(0, Vector2.ONE * k, 0, (from - cam) * zoom + size / 2 * (1 - k)))
 	var out := size / 2 / zoom + (cam - from).abs() - size / 2 / _drawn.z
+	_perch()
 	if fresh or maxf(out.x, out.y) > SPARE or k < 0.8 or k > 1.25:
 		land.queue_redraw()
 
@@ -402,8 +411,8 @@ var _tags := []
 
 func _paint() -> void:
 	_drawn = Vector3(cam.x, cam.y, zoom)
-	land.scale = Vector2.ONE
-	land.position = Vector2.ZERO
+	RenderingServer.canvas_item_set_transform(land.get_canvas_item(), Transform2D.IDENTITY)
+	_perch()
 	_hurt = cities.values().any(func(c): return c.get("hp") != null and float(c.hp) < float(_city(c.get("cityId", c.get("id", ""))).get("hp", 0)))
 	var half := size / 2 / zoom + Vector2.ONE * SPARE
 	var r0 := floori((cam.y - half.y) / (S * 1.5)) - 1
@@ -416,40 +425,15 @@ func _paint() -> void:
 			var h := Vector2i(c - floori(r / 2.0), r)
 			if r >= 0 and r < wide and c >= 0 and c < wide:
 				cells.append([h, tile(h), _screen(pos(h.x, h.y))])
-	# 领地：连片染色，只描外缘
-	for x in cells:
-		var h: Vector2i = x[0]
-		var rel := _rel(h)
-		if rel == "":
-			continue
-		var pts := PackedVector2Array()
-		for v in _hex:
-			pts.append(x[2] + v * zoom)
-		var tint: Color = REL[rel]
-		tint.a = 0.26
-		land.draw_colored_polygon(pts, tint)
-		for i in 6:
-			var n: Vector2i = h + [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)][i]
-			if _rel(n) != rel:
-				land.draw_line(pts[i], pts[(i + 1) % 6], REL[rel].lightened(0.15), 5 * zoom, true)
-	if _stale:
-		_near_mine.clear()
-	for l in [] if not _stale else G.player.lands + ([G.player.home] if G.player.home != null else []):
-		for q in range(-2, 3):
-			for r in range(maxi(-2, -q - 2), mini(2, -q + 2) + 1):
-				_near_mine[Vector2i(int(l.q) + q, int(l.r) + r)] = true
-	_stale = false
+	_ground = cells
+	soil.queue_redraw()
 	# 城池最后画，城名不被邻格遮住
 	var wild := []
 	var towns := []
 	for x in cells:
 		(wild if x[1].cityId == null and homes.get(x[0]) == null else towns).append(x)
 	_tags.clear()
-	Terrain.paint(land, cam, zoom, size, half, _taken)
-	for n in cells.size():
-		if n == wild.size():
-			_stamp()
-		var x: Array = wild[n] if n < wild.size() else towns[n - wild.size()]
+	for x in wild + towns:
 		var h: Vector2i = x[0]
 		var t: Dictionary = x[1]
 		var o: Vector2 = x[2]
@@ -480,9 +464,6 @@ func _paint() -> void:
 				_hold(h, o)
 			if truces.get(h, 0.0) > G.now() and owners.get(h) != null:
 				_sprite("flag", o + Vector2(-30, 16) * zoom, S * 0.85)
-			if int(t.level) > 0:
-				_level(o + Vector2(0, 52) * zoom, h, t)
-	_stamp()
 	if selected.x != -999:
 		var s := PackedVector2Array()
 		for v in _hex:
@@ -528,6 +509,41 @@ func _paint_trail() -> void:
 			var fs := int(31 * zoom)
 			var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			land.draw_string(UI.title_font, o + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff1cf") if end else Color("24170d"))
+
+var _ground := []
+const EDGE := [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)]
+const OPEN := Color(1, 0.93, 0.7)
+
+## 地皮：领地连片染色、只描外缘；紧邻自家的可占之地泛一层微光。其上铺画件。
+func _paint_soil() -> void:
+	if _stale:
+		_near_mine.clear()
+		for l in G.player.lands + ([G.player.home] if G.player.home != null else []):
+			for d in EDGE:
+				_near_mine[Vector2i(int(l.q), int(l.r)) + d] = true
+	_stale = false
+	for x in _ground:
+		var h: Vector2i = x[0]
+		var rel := _rel(h)
+		var open := _open(h)
+		if rel == "" and not open:
+			continue
+		var pts := PackedVector2Array()
+		for v in _hex:
+			pts.append(x[2] + v * zoom)
+		var tone: Color = OPEN if open else REL[rel]
+		soil.draw_colored_polygon(pts, Color(tone, 0.07 if open else 0.2))
+		for i in 6:
+			var n: Vector2i = h + EDGE[i]
+			if open and not _open(n) and _rel(n) == "":
+				soil.draw_line(pts[i], pts[(i + 1) % 6], Color(tone, 0.3), 2.5 * zoom, true)
+			elif not open and _rel(n) != rel:
+				soil.draw_line(pts[i], pts[(i + 1) % 6], Color(tone.lightened(0.15), 0.8), 4 * zoom, true)
+	Terrain.paint(soil, cam, zoom, size, size / 2 / zoom + Vector2.ONE * SPARE, _taken)
+
+## 紧邻自家、无主而可占。
+func _open(h: Vector2i) -> bool:
+	return _near_mine.has(h) and _rel(h) == "" and int(tile(h).get("level", 0)) > 0
 
 func _rel(h: Vector2i) -> String:
 	if homes.get(h) == null and owners.get(h) == null:
@@ -578,48 +594,6 @@ func focus(h: Vector2i) -> void:
 	selected = h
 	_center({"q": h.x, "r": h.y})
 	_tile_panel()
-
-const SEAL := {"food": Color("d9a93c"), "wood": Color("7d9a4f"), "stone": Color("b9b2a4"), "iron": Color("c0694a"), "coin": Color("e0c060")}
-const CN := ["", "一", "二", "三", "四", "五", "六", "七", "八"]
-
-## 地级：小字衬一抹淡墨，色分物产。自家近旁与选中的加圈；别处只淡淡标出，荒地不标，拉远即隐。
-func _level(o: Vector2, h: Vector2i, t: Dictionary) -> void:
-	var lv := int(t.level)
-	var mine: bool = h == selected or owners.get(h) != null or _near_mine.has(h)
-	if not mine and (lv < 3 or t.terrain == "river"):
-		return
-	var show := 1.0 if h == selected else clampf((zoom - 0.68) / 0.12, 0, 1) if mine else clampf((zoom - 0.8) / 0.12, 0, 1) * (0.34 if lv < 6 or t.terrain == "forest" else 0.62)
-	if show > 0:
-		_seals.append([o, lv, SEAL.get(t.resource, REL["mine"]), show, mine])
-
-## 同图同批画完：先底，再圈，后字，省下大半绘制次数。
-var _seals := []
-func _stamp() -> void:
-	if _disc == null:
-		_disc = _bake(func(d): return Color(0.06, 0.04, 0.03, 0.5 * smoothstep(21.0, 6.0, d)))
-		_rim = _bake(func(d): return Color(1, 1, 1, clampf(2.3 - absf(d - 15.5), 0, 1)))
-	for t in [_disc, _rim]:
-		for x in _seals:
-			if t == _disc or x[4]:
-				var half := 19.0 * zoom
-				land.draw_texture_rect(t, Rect2(x[0] - Vector2(half, half), Vector2(half, half) * 2), false, Color(Color.WHITE if t == _disc else x[2], x[3]))
-	for x in _seals:
-		var text: String = str(x[1]) if Lang.en else CN[x[1]]
-		var fs := int((24 if x[4] else 22) * zoom)
-		var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		land.draw_string(UI.title_font, x[0] + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(x[2].lightened(0.55), x[3]))
-	_seals.clear()
-
-static var _disc: Texture2D
-static var _rim: Texture2D
-## 以 22 为半径的圆形小图，深浅由离心距离定。
-static func _bake(tone: Callable) -> Texture2D:
-	var im := Image.create_empty(88, 88, false, Image.FORMAT_RGBA8)
-	for y in 88:
-		for x in 88:
-			im.set_pixel(x, y, tone.call(Vector2(x - 43.5, y - 43.5).length() / 2.0))
-	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
 
 ## 此格有主城、工事、营寨或野营，草木田舍让位。
 func _taken(c: Vector2i) -> bool:
@@ -687,6 +661,8 @@ func _city(id: String) -> Dictionary:
 var _towns := {}
 
 func _adjacent(h: Vector2i) -> bool:
+	if _near_mine.has(h): # 新得之地待交锋演完才在图上易主，名册先知
+		return true
 	for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
 		var n: Vector2i = h + d
 		if relation(owners.get(n)) in ["mine", "ally"] or relation(homes.get(n)) in ["mine", "ally"]:
@@ -696,23 +672,74 @@ func _adjacent(h: Vector2i) -> bool:
 			return true
 	return false
 
-func _find_land() -> void:
-	var best := Vector2i(-999, 0)
-	var score := 999
-	for h in owners:
-		var t := tile(h)
-		if int(t.get("level", 0)) > 0 and owners[h] == null and homes.get(h) == null and t.terrain != "mountain" and _adjacent(h):
-			if int(t.level) < score:
-				score = int(t.level)
-				best = h
-	if score == 999:
-		UI.toast("附近没有可占领的空地")
-		return
-	selected = best
-	_center({"q": best.x, "r": best.y})
-	_tile_panel()
+var _want := {"kind": "", "lv": 0}
 
-## 各档城池攻占所需的条件与进度。
+## 合于所求的空地，由近及远；不限等级时先列相连而易取的。held 为天下已占之格。
+func _lands(held: Dictionary) -> Array:
+	var out := []
+	if G.player.home == null:
+		return out
+	var home := Vector2i(int(G.player.home.q), int(G.player.home.r))
+	var mine: Array = [home] + G.player.lands.map(func(l): return Vector2i(int(l.q), int(l.r)))
+	var here := int(tile(home).region)
+	for i in G.cfg.map.tiles.size():
+		var t: Dictionary = G.cfg.map.tiles[i]
+		var lv := int(t.level)
+		if lv == 0 or held.has(i) or _want.lv > 0 and lv != _want.lv or t.resource != _want.kind and (_want.kind != "" or t.resource == "coin"):
+			continue
+		var h := Vector2i(int(t.q), int(t.r))
+		if owners.get(h) != null or homes.get(h) != null or builds.has(h):
+			continue
+		var far := 999
+		for m in mine:
+			far = mini(far, _hexdist(h, m))
+		# 隔州有山，须绕关隘，排在本州之后
+		out.append([far + (0 if int(t.region) == here else 200) + (0 if _want.lv > 0 else 0 if far == 1 else 400) + (0.0 if _want.lv > 0 else lv * 30.0), h, far, t])
+	out.sort_custom(func(a, b): return a[0] < b[0])
+	return out
+
+func _held() -> Dictionary:
+	var d = await G.req("map.powers", {}, true)
+	var held := {}
+	for id in d.lands if d != null else {}:
+		for i in d.lands[id]:
+			held[int(i)] = true
+	return held
+
+func _find_land() -> void:
+	_want = {"kind": "", "lv": 0}
+	var list := _lands(await _held())
+	if list.is_empty():
+		UI.toast("附近没有可占领的空地")
+	else:
+		focus(list[0][1])
+
+## 寻地：挑物产与等级，由近及远列出空地，点按即达。
+func _seek() -> void:
+	var held: Dictionary = await _held()
+	UI.modal("寻地", func(b):
+		UI.tabs(b, [["", "不限"]] + ["food", "wood", "stone", "iron", "coin"].map(func(k): return [k, UI.nm(k)]), _want.kind, func(k): _want.kind = k)
+		var levels := UI.tabs(b, [["0", "不限"]] + range(1, 9).map(func(i): return [str(i), "%d级" % i]), str(_want.lv), func(k): _want.lv = int(k))
+		if levels is GridContainer:
+			levels.columns = 5
+		var list := _lands(held)
+		if list.is_empty():
+			b.add_child(UI.label("近处没有这样的空地，换个等级或物产再寻。", 30, UI.DIM, true))
+			return
+		var go := func(h: Vector2i):
+			UI.close_all()
+			focus(h)
+		b.add_child(UI.button("寻地：去最近的一处", go.bind(list[0][1]), true))
+		for x in list.slice(0, 8):
+			var r := UI.row(UI.card(b), 16)
+			r.add_child(Terrain.sample(x[3].resource, int(x[3].level), 110))
+			var c := UI.col(r, 2)
+			c.size_flags_horizontal = SIZE_EXPAND_FILL
+			c.add_child(UI.label("%d 级%s地" % [int(x[3].level), UI.nm(x[3].resource)], 32))
+			c.add_child(UI.label("与领地相连，可直接占领" if x[2] == 1 else "距领地 %d 格 · %s州" % [x[2], _region(int(x[3].region)).name], 26, UI.GREEN.lightened(0.2) if x[2] == 1 else UI.DIM))
+			r.add_child(UI.button("前往", go.bind(x[1])))
+	, 0.8)
+
 func _siege_state(b: Node, city: Dictionary, st: Dictionary) -> bool:
 	var tier := int(city.tier)
 	var open: bool = tier <= int(main.panels.trend.tier)
@@ -756,6 +783,7 @@ func _tile_panel() -> void:
 	var here := {"q": h.x, "r": h.y}
 	var s := {}
 	_reveal(h)
+	_tab(h)
 	UI.sheet(heading, func(b):
 		var owner = homes.get(h) if homes.get(h) != null else owners.get(h)
 		var rel := _rel(h)
@@ -782,7 +810,7 @@ func _tile_panel() -> void:
 func _reveal(h: Vector2i) -> void:
 	var y := _screen(pos(h.x, h.y)).y
 	if y > size.y * 0.33:
-		var to := cam + Vector2(0, (y - size.y * 0.24) / zoom)
+		var to := cam + Vector2(0, (y - size.y * 0.27) / zoom)
 		create_tween().tween_method(func(v: Vector2):
 			cam = v, cam, to, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
@@ -826,7 +854,7 @@ func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: Str
 		b.add_child(UI.label("%s的城郊。同盟占够城郊，城门方可攻打。" % _city(t.suburb).name, 28, UI.BRONZE, true))
 	if int(t.level) > 0:
 		var g: Dictionary = G.cfg.map.guards[int(t.level) - 1]
-		var foe: Dictionary = g.foes[absi(h.x * 7 + h.y * 13) % g.foes.size()]
+		var foe := _foe(h)
 		var yield_ := UI.row(b, 14)
 		yield_.add_child(UI.icon(t.resource, 52))
 		yield_.add_child(UI.label("%d 级%s地，每小时产出 %d" % [int(t.level), UI.nm(t.resource), int(g.hourly)], 34))
@@ -1178,10 +1206,71 @@ func _rally(here: Dictionary, title_: String, engine: String, wait: int) -> void
 			UI.toast("集结令已发出，请盟友在同盟界面加入"), {"at": here, "action": "rally"})
 
 func _guard(b: Node, e: Dictionary) -> void:
-	var r := UI.row(b)
-	for id in e.heroIds:
-		r.add_child(UI.face(id, Vector2(116, 130)))
-	r.add_child(UI.label("守军 %d 级\n兵力 %d" % [int(e.level), int(e.troops[0] + e.troops[1] + e.troops[2])], 28, UI.DIM))
+	var c := UI.card(b)
+	var top := UI.row(c, 20)
+	top.add_child(UI.label("守军 %d 级" % int(e.level), 32, UI.BRONZE))
+	top.add_child(UI.label("兵力 %s" % UI.num(_sum(e.troops)), 30))
+	var r := UI.row(c, 18)
+	for i in e.heroIds.size():
+		var hero := G.get_cfg("heroes", e.heroIds[i])
+		var one := UI.row(r, 10)
+		one.add_child(UI.face(e.heroIds[i], Vector2(100, 112)))
+		var t := UI.col(one, 0)
+		t.size_flags_vertical = SIZE_SHRINK_CENTER
+		t.add_child(UI.label(hero.name, 28))
+		t.add_child(UI.label(G.get_cfg("troops", hero.troop).name, 26, UI.DIM))
+		t.add_child(UI.label(UI.num(e.troops[i]), 26, UI.DIM))
+	Power.facing(c, int(e.get("power", 0)))
+
+func _sum(list: Array) -> int:
+	return list.reduce(func(a, x): return a + int(x), 0)
+
+## 此地的守军：同级数种阵容，由坐标而定，与服务器同一算法。
+func _foe(h: Vector2i) -> Dictionary:
+	var g: Dictionary = G.cfg.map.guards[int(tile(h).level) - 1]
+	return g.foes[absi(h.x * 7 + h.y * 13) % g.foes.size()]
+
+## 选中一格时，格上浮出的小签：物产、几级、守军强弱。随地貌层一同平移缩放。
+var _chip: Control
+func _tab(h: Vector2i) -> void:
+	if is_instance_valid(_chip):
+		_chip.queue_free()
+	_chip = null
+	var t := tile(h)
+	if int(t.get("level", 0)) == 0 or homes.get(h) != null:
+		return
+	var p := PanelContainer.new()
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UI.skin("tab", 14))
+	var r := UI.row(p, 10)
+	r.add_child(UI.icon(t.resource, 40))
+	r.add_child(UI.label("%d 级%s地" % [int(t.level), UI.nm(t.resource)], 28))
+	if _rel(h) == "": # 有主之地不知其内，不妄评
+		var foe := int(_foe(h).get("power", 0))
+		var best := Power.best()
+		r.add_child(Power.chip(foe, 28))
+		if not best.is_empty():
+			r.add_child(Power.seal(best.n, foe, 28))
+	p.set_meta("at", h)
+	_chip = p
+	land.add_child(p)
+	_perch()
+	p.modulate.a = 0
+	p.offset_transform_enabled = true
+	var tw := p.create_tween().set_parallel()
+	tw.tween_property(p, "modulate:a", 1.0, 0.16)
+	tw.tween_property(p, "offset_transform_position:y", 0.0, 0.26).from(26.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## 小签落在格子上方，字号不随地貌缩放。
+func _perch() -> void:
+	if is_instance_valid(_chip):
+		var h: Vector2i = _chip.get_meta("at")
+		_chip.reset_size()
+		_chip.scale = Vector2.ONE * _drawn.z / zoom
+		_chip.position = _screen_drawn(pos(h.x, h.y) - Vector2(0, S * 1.05)) - Vector2(_chip.size.x / 2, _chip.size.y) * _chip.scale
+
+func _screen_drawn(p: Vector2) -> Vector2:
+	return (p - Vector2(_drawn.x, _drawn.y)) * _drawn.z + size / 2
 
 func _march(here: Dictionary, action: String, times := 1) -> void:
 	main.panels.pick_team("%s · 选择队伍" % ACTS[action], func(id, o):

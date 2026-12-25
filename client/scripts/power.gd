@@ -302,6 +302,10 @@ func _tip(b: Node, x: Dictionary) -> void:
 			say = "研习「%s」" % G.get_cfg("techs", x.id).name
 			art = UI.icon("book", 96)
 			go = func(): await _leave("city"); main.panels.academy.open(x.id)
+		"corps":
+			say = "%s进阶" % G.get_cfg("troops", x.id).name
+			art = UI.icon(x.id, 96)
+			go = func(): await _leave("city"); main.panels.corps.open(true)
 		"train":
 			say = "征募%s" % G.get_cfg("troops", x.id).name
 			art = UI.icon(x.id, 96)
