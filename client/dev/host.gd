@@ -1,0 +1,204 @@
+extends "res://dev/tour.gd"
+## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）。不打进安装包。
+var w: Node
+var home: Vector2i
+
+func mk(id: String, action: String, status: String, a: Vector2i, b: Vector2i, k: float, more := {}) -> void:
+	var t := G.now()
+	var m := {"id": id, "playerId": G.player.id if id[0] == "a" else "other", "teamId": "9", "action": action, "status": status, "from": {"q": a.x, "r": a.y}, "to": {"q": b.x, "r": b.y}, "start": t - k * 90000, "end": t + (1 - k) * 90000, "size": 3600, "troops": ["horse", "spear", "bow"]}
+	m.merge(more, true)
+	w.marches[id] = m
+
+func fray(h: Vector2i, kind: String, win: bool, fell := false, id := "a1", foe := ["shield", "spear", "bow"]) -> void:
+	w._on_push("clash", {"q": h.x, "r": h.y, "kind": kind, "marchId": id, "playerId": w.marches[id].playerId, "win": win, "fell": fell, "bouts": 2, "troops": w.marches[id].troops, "foe": foe})
+
+func clear() -> void:
+	w.marches.clear()
+	w.over.fights.clear()
+
+func look(h: Vector2i, z := 1.0) -> void:
+	w.cam = w.pos(h.x, h.y)
+	w._last_center = h
+	w.zoom = z
+
+func flat(c: Vector2i) -> Vector2i:
+	for r in range(2, 30):
+		for q in range(-r, r + 1):
+			var h := c + Vector2i(q, r - absi(q))
+			if [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)].all(func(d): var t: Dictionary = w.tile(h + d); return not t.is_empty() and t.terrain == "plain" and t.cityId == null):
+				return h
+	return c
+
+func _ready() -> void:
+	numbered = true
+	await ready_up()
+	await rich(10, 3)
+	if has("real"):
+		await _real()
+		print("DONE")
+		get_tree().quit()
+		return
+	await main.go("world")
+	w = main.screen
+	await wait(6.0)
+	UI.close_all()
+	home = Vector2i(int(G.player.home.q), int(G.player.home.r))
+	for t in w.get_children(): # 造景时不许刷新，免得兵马被清掉
+		if t is Timer:
+			t.stop()
+	var f := flat(home)
+	var only := arg("only")
+	if only in ["", "march"]:
+		clear()
+		look(f)
+		mk("a1", "occupy", "outbound", f + Vector2i(-4, 0), f + Vector2i(3, 0), 0.72, {"path": [[f.x - 4, f.y], [f.x, f.y], [f.x + 3, f.y - 3]]})
+		mk("b2", "contest", "outbound", f + Vector2i(2, 3), f + Vector2i(-5, 3), 0.6, {"troops": ["shield", "shield", "spear"], "size": 6000})
+		mk("a3", "siege", "outbound", f + Vector2i(-1, -4), f + Vector2i(-5, 4), 0.62, {"troops": ["spear", "shield", "bow"], "size": 9500})
+		mk("a4", "scout", "outbound", f + Vector2i(3, -5), f + Vector2i(1, 5), 0.3)
+		mk("a5", "occupy", "returning", f + Vector2i(3, 2), f + Vector2i(-3, 6), 0.4, {"size": 1100})
+		await shot("行军", 1.0)
+		await shot("行军", 0.25)
+		w.zoom = 1.6
+		await shot("行军近", 0.5)
+		w.zoom = 0.6
+		await shot("行军远", 0.5)
+	if only in ["", "camp"]:
+		clear()
+		look(f)
+		for i in 3:
+			mk("a%d" % i, "siege", "waiting", f + Vector2i(-2, -2) if i == 0 else f + Vector2i(20 + i, 0), f + Vector2i(4, 4), 0.75, {"rallyId": "r"})
+		mk("a5", "garrison", "stationed", f, f, 1)
+		mk("a6", "farm", "working", f + Vector2i(-2, 2), f + Vector2i(-2, 2), 0.4)
+		mk("a7", "drill", "working", f + Vector2i(1, 2), f + Vector2i(1, 2), 0.4, {"troops": ["spear", "shield", "bow"]})
+		await shot("营中", 1.0)
+		w.zoom = 1.5
+		await shot("营中近", 0.7)
+	if only in ["", "field"]:
+		for win in [true, false]:
+			clear()
+			look(f, 1.25)
+			mk("a1", "occupy", "outbound", f + Vector2i(-4, 1), f, 1.0, {"size": 5200})
+			await wait(0.4)
+			fray(f, "land", win)
+			for x in [["列阵", 0.7], ["混战", 2.0], ["混战", 1.2], ["收场", 2.7], ["散去", 1.0]]:
+				await shot(("野战胜" if win else "野战败") + x[0], x[1])
+	if only in ["", "siege"]:
+		var c: Dictionary = G.cfg.map.cities[0]
+		var h := Vector2i(int(c.q), int(c.r))
+		for x in [["home", home, true, true], ["city", h, true, true], ["city", h, false, false], ["city", h, true, false]]:
+			clear()
+			look(x[1], 1.1)
+			mk("a1", "siege", "outbound", x[1] + Vector2i(-5, 2), x[1], 0.97, {"size": 9800, "troops": ["spear", "shield", "bow"]})
+			await shot("临城", 1.0)
+			fray(x[1], x[0], x[2], x[3])
+			for y in [["合围", 1.6], ["攻城", 3.6], ["攻城", 3.0], ["收场", 5.4], ["散去", 1.6]]:
+				await shot("%s%s%s" % [x[0], "破" if x[3] else "退" if x[2] else "败", y[0]], y[1])
+	if only in ["", "load"]:
+		await _load_test(f)
+	print("DONE")
+	get_tree().quit()
+
+## 同屏四十队，另加两场攻城四场野战：各缩放下的排布耗时、绘制次数与帧耗时。
+func _load_test(f: Vector2i) -> void:
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for x in [["空", 1.0, 0, false], ["四十队", 1.0, 40, false], ["四十队", 0.55, 40, false], ["四十队又六战", 0.8, 40, true], ["十队", 1.0, 10, false]]:
+		clear()
+		look(f, x[1])
+		for i in x[2]:
+			var at := f + Vector2i(i % 5 - 2 - (i / 5 - 4) / 2, i / 5 - 4)
+			var to: Vector2i = at + [Vector2i(6, 0), Vector2i(-6, 0), Vector2i(0, 6), Vector2i(0, -6), Vector2i(6, -6)][i % 5]
+			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
+		if x[3]:
+			for i in 6:
+				fray(f + [Vector2i(0, 0), Vector2i(0, 4), Vector2i(-2, 2), Vector2i(3, -3), Vector2i(-3, -1), Vector2i(2, 2)][i], "city" if i > 9 else "hold" if i < 2 else "land", true, true, ["a0", "a2", "a4", "a6", "a8", "a10"][i])
+		await wait(2.0)
+		var draws := 0.0
+		var build := 0.0
+		var worst := 0.0
+		var cpu := 0.0
+		var gpu := 0.0
+		var from := Time.get_ticks_usec()
+		for i in 240:
+			w.cam.x += sin(i * 0.05) * 0.5
+			await get_tree().process_frame
+			draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			build += w.over.cost
+			worst = maxf(worst, w.over.cost)
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		print("HOST %s 缩放%.2f 在画%d队 画件%d 绘制%d次 排布%.2fms(最长%.2f) 渲染CPU%.2f GPU%.2f 帧%.2fms" % [x[0], x[1], w.over.armies, w.over.count, draws / 240, build / 240, worst, cpu / 240, gpu / 240, (Time.get_ticks_usec() - from) / 240000.0])
+		await shot("同屏" + x[0], 0.1)
+
+## 真实流程：先占一地看野战，再建盟（乙入盟），集结攻下中立城。
+func _real() -> void:
+	var me := arg("role", "a")
+	await enlist()
+	await main.go("world")
+	w = main.screen
+	await wait(6.0)
+	UI.close_all()
+	var seen := []
+	G.pushed.connect(func(kind, data): if kind == "clash": seen.append(data); print("CLASH ", data))
+	while G.keep() < 9:
+		await wait(0.3)
+		await G.req("state.get", {}, true)
+	var city: Dictionary = G.cfg.map.cities[0]
+	if me == "b":
+		for i in 80:
+			var d = await G.req("alliance.search", {}, true)
+			if d != null and d.alliances.size():
+				await G.req("alliance.apply", {"allianceId": d.alliances[0].id})
+				break
+			await wait(0.4)
+		for i in 200:
+			await wait(0.4)
+			if G.player.allianceId != null:
+				var d = await G.req("alliance.info", {}, true)
+				if d != null and d.rallies.size():
+					print("JOIN ", await G.req("rally.join", {"rallyId": d.rallies[0].id, "teamId": "1"}) != null)
+					break
+		await wait(40)
+		return
+	w._find_land()
+	UI.close_all()
+	var h: Vector2i = w.selected
+	w.zoom = 1.2
+	var got = await G.req("march.start", {"teamId": "1", "q": h.x, "r": h.y, "action": "occupy"})
+	print("PATH ", got.march.path, " SIZE ", got.march.size, " ", got.march.troops)
+	w.marches[got.march.id] = got.march
+	for i in 60:
+		if seen.size():
+			break
+		await wait(0.1)
+	await shot("真占地行军", 0.6)
+	await shot("真占地混战", 2.2)
+	print("OWNER HELD ", w.owners.get(h) != G.player.id)
+	await shot("真占地收场", 3.6)
+	print("OWNER ", w.owners.get(h) == G.player.id, " CLASHES ", seen.size())
+	await wait(2.0)
+	await G.req("alliance.create", {"name": "长风渡"})
+	await G.req("dev.land", {"q": int(city.q) + 1, "r": int(city.r)})
+	for i in 100:
+		var d = await G.req("alliance.info", {}, true)
+		if d != null and d.alliance.applications.size():
+			await G.req("alliance.approve", {"playerId": d.alliance.applications[0]})
+			break
+		await wait(0.4)
+	UI.close_all()
+	var rally = await G.req("rally.create", {"q": city.q, "r": city.r, "teamId": "1", "wait": 600})
+	print("RALLY ", rally != null)
+	UI.close_all()
+	w._last_center.x = -999
+	await shot("真集结扎营", 5.0)
+	w._center(city)
+	seen.clear()
+	for i in 600:
+		if seen.size():
+			break
+		await wait(0.1)
+	for x in [["合围", 1.6], ["攻城", 4.0], ["攻城", 4.0], ["破城", 5.0], ["散去", 2.0]]:
+		await shot("真" + x[0], x[1])
+	print("CITY ", w.cities.get(Vector2i(int(city.q), int(city.r)), {}).get("allianceId") == G.player.allianceId, " CLASHES ", seen.size())

@@ -27,6 +27,12 @@ def shade(o,wide=.8,dark=120):
     s=Image.new('L',im.size,0); y,x=np.mgrid[0:im.height,0:im.width]; d=np.hypot((x-p-mid-half*.3)/(half*1.25),(y-base+half*.1)/(half*.42))
     s=Image.fromarray((np.clip((1.15-d)/.5,0,1)*dark).astype('uint8')); im.putalpha(s); im.alpha_composite(o,(p,0))
     return im,(p+ax,base-int(half*.12))
+def gather(o):
+    """步卒第二步：画里两步相差太小，把小腿收拢，一开一合才见迈步。"""
+    a=np.asarray(o).astype(float); h,w=a.shape[:2]; col=a[int(h*.5):int(h*.7),:,3].sum(0); cx=(col*np.arange(w)).sum()/col.sum(); out=a.copy()
+    for y in range(int(h*.74),h):
+        k=1-.62*min(1,(y-h*.74)/(h*.16)); src=(np.arange(w)-cx)/k+cx; i=np.clip(src.round().astype(int),0,w-1); out[y]=np.where(((src>=0)&(src<w))[:,None],a[y][i],0)
+    return Image.fromarray(out.clip(0,255).astype('uint8'),'RGBA')
 def add(name,o,anchor=None): parts[name]=(o,anchor or (o.width//2,o.height//2))
 def fit(o,size): o=o.copy(); o.thumbnail((size,size),Image.LANCZOS); return o
 T=['spear','shield','bow','horse']
@@ -34,6 +40,7 @@ for sheet,kind in (('x_walk','w'),('x_fray','f')):
     cells,w=keyed(sheet,6,4)
     for i,o in enumerate(cells):
         t,d,k=T[i//6],'esn'[i%6//2],i%2; q=116/w
+        if kind=='w' and k and t!='horse': o=gather(o)
         add(f'{t}_{kind}{d}{k}',*shade(o.resize((max(1,round(o.width*q)),max(1,round(o.height*q))),Image.LANCZOS)))
 names='tent tent_big campfire rack hoe0 hoe1 porter sentry ladder mantlet cat0 cat1 banner palisade stone wreck'.split()
 cells,w=keyed('x_camp',4,4)
@@ -51,7 +58,7 @@ def soft(n,f,rgb=255):
     y,x=np.mgrid[-1:1:n*1j,-1:1:n*1j]; a=np.clip(f(x,y),0,1); c=np.broadcast_to(np.array(rgb),(n,n,3)); return Image.fromarray(np.dstack([c,a*255]).astype('uint8'),'RGBA')
 def cloudy(x,y):
     n=np.asarray(Image.fromarray((rng.random((7,7))*255).astype('uint8')).resize(x.shape[::-1],Image.BICUBIC),float)/255
-    return np.clip((1-np.hypot(x,y))*1.7,0,1)**1.4*(.35+.9*n)
+    return np.clip((1-np.hypot(x,y))*2.1,0,1)*(.3+1.15*n)
 add('puff',soft(72,cloudy)); add('glow',soft(72,lambda x,y:np.clip(1-np.hypot(x,y),0,1)**2.2)); add('dark',soft(96,lambda x,y:np.clip(1.1-np.hypot(x,y),0,1)**1.2,(16,11,8)))
 add('ring',soft(160,lambda x,y:np.clip(1-np.abs(np.hypot(x,y)-.86)/.06,0,1)*.95+(np.hypot(x,y)<.86)*(.1+.22*np.hypot(x,y)**3)))
 add('chev',soft(40,lambda x,y:np.clip((.2-np.abs(x+np.abs(y)*.8-.35))/.08,0,1)*(np.abs(y)<.8)))
