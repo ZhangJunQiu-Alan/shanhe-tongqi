@@ -19,10 +19,9 @@
           "id": "gallop",
           "troop": "horse",
           "mods": {
-            "normal": 8,
-            "skill": 8
+            "first": 12
           },
-          "text": "骑兵伤害+8%"
+          "text": "骑兵首回合伤害+12%"
         }
       ]
     },
@@ -35,18 +34,17 @@
           "id": "ambush",
           "side": 1,
           "mods": {
-            "first": 12
+            "first": 8
           },
-          "text": "守方首回合伤害+12%"
+          "text": "守方首回合伤害+8%"
         },
         {
           "id": "tangle",
           "troop": "horse",
           "mods": {
-            "normal": -8,
-            "skill": -8
+            "first": -8
           },
-          "text": "骑兵伤害-8%"
+          "text": "骑兵首回合伤害-8%"
         }
       ]
     },
@@ -59,10 +57,9 @@
           "id": "height",
           "troop": "bow",
           "mods": {
-            "normal": 8,
-            "skill": 8
+            "first": 12
           },
-          "text": "弓兵伤害+8%"
+          "text": "弓兵首回合伤害+12%"
         }
       ]
     },
@@ -75,9 +72,9 @@
           "id": "ford",
           "side": 0,
           "mods": {
-            "reduce": -6
+            "first": -8
           },
-          "text": "攻方受到伤害+6%"
+          "text": "攻方首回合伤害-8%"
         }
       ]
     },
@@ -90,9 +87,9 @@
           "id": "rampart",
           "side": 1,
           "mods": {
-            "reduce": 6
+            "morale": 10
           },
-          "text": "守方受到伤害-6%"
+          "text": "守方初始战意+10"
         }
       ]
     }
