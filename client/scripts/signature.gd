@@ -397,7 +397,7 @@ func _skill27() -> void:
 	for i in range(27, -1, -1):
 		bank.append(Vector2(-40 + i * (size.x + 80) / 27.0, y + 96 * open + sin(i * 0.6 + _t * 2 + 1) * 9))
 	if open > 0.02:
-		_slab(bank, "res://art/terrain/water.jpg", Color(1.15, 1.2, 1.25, open), 520, Vector2(-_t * 0.35, 0))
+		_slab(bank, "res://art/terrain/water.jpg", Color(0.62, 0.55, 0.68, open), 520, Vector2(-_t * 0.35, 0))
 		draw_polyline(bank.slice(0, 28), Color(0.85, 0.95, 0.95, 0.5 * open), 5, true)
 		draw_polyline(bank.slice(28), Color(0.85, 0.95, 0.95, 0.5 * open), 5, true)
 	for i in 22:

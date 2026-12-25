@@ -29,6 +29,11 @@ func _ready() -> void:
 			c.kind = t.kind
 			c.troop = h.troop
 			c.foe = foe
+			c.words = Voice.text(id, "cast" if full else "again")
+			if "--shots" in OS.get_cmdline_user_args():
+				get_tree().create_timer(0.75 if full else 0.4).timeout.connect(func():
+					RenderingServer.force_draw(false)
+					get_viewport().get_texture().get_image().save_png("%s/%s-%s.png" % [out, id, full]))
 			c.full = full
 			host.add_child(c)
 			_worst = 0.0

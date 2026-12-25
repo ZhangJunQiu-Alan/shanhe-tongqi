@@ -113,6 +113,7 @@ func _gui_input(e: InputEvent) -> void:
 func _stamp(i: int) -> void:
 	var px := (236 if title.length() <= 4 else 190) if full else 140
 	var l := Label.new()
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.text = title[i]
 	l.add_theme_font_override("font", UI.brush_font)
 	l.add_theme_font_size_override("font_size", px)

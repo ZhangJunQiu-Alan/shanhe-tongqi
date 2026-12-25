@@ -199,7 +199,7 @@ func refresh() -> void:
 		var b: Button = plates[id]
 		var open: bool = G.keep() >= int(c.unlock)
 		b.text = "%s %d" % [c.name, lv] if open else "%s 未开" % c.name
-		b.modulate.a = 1.0 if open else 0.55
+		b.modulate.a = 1.0 if open else 0.78
 		var next: bool = open and lv < c.levels.size() and (lv < G.keep() if id != "keep" else lv + 1 < int(G.cfg.rules.wallFrom) or int(G.player.buildings.wall) >= lv) and not working.has(id) and UI.affordable(c.levels[lv].cost)
 		var target: bool = G.quest().get("metric", "") == id and G.quest_value(G.quest()) < int(G.quest().target)
 		b.add_theme_color_override("font_color", UI.BRONZE if working.has(id) else UI.TEXT)
