@@ -20,13 +20,13 @@ export const corps={
 方楯营=Tower Shields|楯高及肩，立起来便是一堵会走的墙。=Shoulder-high boards. Stood upright, they are a wall that walks.`,[
   branch('a','坚壁=Bulwark','受到的伤害 -5%=Damage taken -5%',{reduce:5},`
 叠楯营=Stacked Shields|前排蹲，后排立，两层楯叠作鱼鳞。=Front rank kneels, rear rank stands, shields lapped like scales.
-负土营=Earthbearers|人人背一袋土，走到哪里，哪里就有营垒。=Every man carries a sack of earth. Where they halt, there is a rampart.
+负土营=Earth Bearers|人人背一袋土，走到哪里，哪里就有营垒。=Every man carries a sack of earth. Where they halt, there is a rampart.
 重楯卫=Heavy Pavises|楯重四十斤，持楯者三年不许退一步。=Forty pounds of shield, and three years' vow never to step back.
 镇岳卫=Mountain Wardens|敌将说，那不是一支军，是山脚挪到了阵前。=“That was no army,” said the enemy, “the mountain had moved.”`),
   branch('b','回锋=Riposte','所受伤害的 6% 反还来敌=Returns 6% of damage taken',{thorns:6},`
 藏锋盾=Hidden Edges|盾后藏短刀，等你砍完这一下。=A short blade waits behind the shield until your swing is spent.
 钩镶手=Hook Bucklers|上下两钩锁住来刃，中间一尺刺直取面门。=Two hooks lock the blade; the spike between them does the rest.
-断刃卫=Bladebreakers|营门口挂着一排断刀，都是来客留下的。=A row of broken swords hangs at their gate, left by visitors.
+断刃卫=Blade Breakers|营门口挂着一排断刀，都是来客留下的。=A row of broken swords hangs at their gate, left by visitors.
 回澜卫=Backwash Guard|浪头打得越急，退回去时卷走的越多。=The harder the wave strikes, the more it drags away.`)]),
  line('spear','wood',['tech7','tech17','tech32'],`
 竹枪手=Bamboo Spears|后山砍竹，火上烤硬，天亮前人手一杆。=Cut on the back hill, hardened over fire, one each by dawn.
@@ -41,7 +41,7 @@ export const corps={
   branch('b','拒骑=Horsebane','对骑兵的克制伤害再 +10%，普攻伤害 +3%=Bonus vs cavalry +10%, basic attack damage +3%',{counter:10,normal:3},`
 拒马枪=Braced Spears|枪尾抵进土里，剩下的交给来马。=Butt in the ground; let the horse do the rest.
 绊索营=Tripline Camp|枪林之前三十步，草里埋着绳。=Thirty paces before the spears, there is rope in the grass.
-断蹄营=Hoofbreakers|营中不许养马，怕夜里听了心软。=No horses in this camp. Hearing them at night softens the heart.
+断蹄营=Hoof Breakers|营中不许养马，怕夜里听了心软。=No horses in this camp. Hearing them at night softens the heart.
 枪林卫=Forest of Spears|骑将勒马回望：那片林子，昨日还没有。=The rider reined in. That forest was not there yesterday.`)]),
  line('bow','wood',['tech8','tech18','tech33'],`
 猎弓手=Hunting Bows|昨日射兔的弓，今日对准了人。=Yesterday the bow was for rabbits.
@@ -49,10 +49,10 @@ export const corps={
 长梢弓=Long-Tip Bows|弓梢加长半尺，箭便多飞四十步。=Half a foot more at the tips, forty paces more in flight.
 伏弦营=Silent Strings|弦上裹布，听见响时箭已经到了。=Cloth on the string. When you hear it, it has arrived.`,[
   branch('a','蹶张=Crossbows','普攻伤害 +6%=Basic attack damage +6%',{normal:6},`
-蹶张手=Foot-Drawn Crossbows|坐地蹬弩，腰腿并用，一箭透两层皮甲。=Seated, drawing with legs and back. One bolt, two coats of hide.
-踏弩营=Treadle Crossbows|三人一架，踏者、装者、射者，日夜换位。=Three to a bow: one treads, one loads, one shoots, all day.
+蹶张手=Foot Crossbows|坐地蹬弩，腰腿并用，一箭透两层皮甲。=Seated, drawing with legs and back. One bolt, two coats of hide.
+踏弩营=Treadle Bows|三人一架，踏者、装者、射者，日夜换位。=Three to a bow: one treads, one loads, one shoots, all day.
 连机弩=Linked Bolts|匣中十矢，扣一下，落一支。=Ten bolts in the box. Pull once, one falls.
-穿云弩=Cloudpiercers|试弩那天，箭没有落下来，至今还在找。=On the day of the trial the bolt never came down.`),
+穿云弩=Cloud Piercers|试弩那天，箭没有落下来，至今还在找。=On the day of the trial the bolt never came down.`),
   branch('b','火羽=Fire Arrows','战法与灼烧伤害 +10%，初始战意 +5=Tactic and burn damage +10%, starting morale +5',{skill:10,burn:10,morale:5},`
 裹油手=Oilcloth Archers|麻布浸油裹住箭头，火折子系在左腕。=Oiled hemp on the arrowhead, tinder tied to the left wrist.
 火羽营=Flame Feathers|他们等的不是号令，是风。=They wait not for orders but for wind.
@@ -71,7 +71,7 @@ export const corps={
   branch('b','绝尘=Outriders','速度 +8%，闪避 +3%；每将使全队行军快 4%=Speed +8%, dodge +3%; each such hero speeds the march by 4%',{speed:8,dodge:3},`
 斥候骑=Scout Riders|看见他们时，他们已经数完了你的灶。=By the time you see them, they have counted your cook fires.
 衔枚骑=Gagged Riders|人衔枚，马裹蹄，一夜走完三日的路。=Wood between the teeth, cloth on the hooves, three days' road in a night.
-追风骑=Windchasers|每人两匹马，马歇人不歇。=Two horses each. The horses rest; the riders do not.
+追风骑=Wind Chasers|每人两匹马，马歇人不歇。=Two horses each. The horses rest; the riders do not.
 绝尘骑=Dust Leavers|等尘土落定，地上只有蹄印和一封战书。=When the dust settled there were hoofprints, and a letter of challenge.`,4)])
  ]
 }

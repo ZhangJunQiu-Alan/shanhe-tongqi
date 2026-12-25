@@ -1,9 +1,11 @@
 class_name Corps extends Node
 ## 兵营：四系兵种的谱系树。上列四系现役之师，点之征兵疗伤；中为进阶之树，五阶起各分两支；底栏看详情。
 var main
-const PITCH := 204.0
 const D := 112.0
 const RED := Color("e08a72")
+## 英文名长，牌上折作两行，行距随之放宽
+var pitch := 204.0
+var tall := 74.0
 var line := "shield"
 var mode := "train"
 var pick := {"rank": 1, "branch": ""}
@@ -60,6 +62,9 @@ static func fielded(hero: String, want = null) -> String:
 static func title_of(hero: String, want = null) -> String:
 	var t: String = G.get_cfg("heroes", hero).troop
 	return title(t, int(of(t).rank), fielded(hero, want))
+
+static func step_of(rank: int) -> String:
+	return "Rank %d" % rank if Lang.en else "%s阶" % numeral(rank)
 
 ## 战报摘要里的一军：code 形如 "horse3,shield5a"。
 static func roll(code: String) -> String:
@@ -148,6 +153,8 @@ func open(promote := false) -> void:
 	if _who != G.player.id:
 		_who = G.player.id
 		_known = G.player.corps.duplicate(true)
+	pitch = 236.0 if Lang.en else 204.0
+	tall = 106.0 if Lang.en else 74.0
 	mode = "corps" if promote else "train"
 	if promote:
 		var j := _job()
@@ -259,7 +266,7 @@ func _heads() -> void:
 		i.offset_bottom = -82
 		b.add_child(i)
 		var hurt := int(G.player.wounded[t.id])
-		for x in [["%s %s" % [t.name, UI.num(G.player.troops[t.id])], -84, 29, Color("f8e6bd") if on else UI.TEXT], ["伤兵 %s" % UI.num(hurt) if hurt else "%s阶" % numeral(int(c.rank)), -46, 25, RED if hurt else UI.BRONZE.lightened(0.2)]]:
+		for x in [["%s %s" % [t.name, UI.num(G.player.troops[t.id])], -84, 29, Color("f8e6bd") if on else UI.TEXT], ["伤兵 %s" % UI.num(hurt) if hurt else step_of(int(c.rank)), -46, 25, RED if hurt else UI.BRONZE.lightened(0.2)]]:
 			var l := UI.label(x[0], x[2], x[3])
 			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 			l.offset_top = x[1]
@@ -282,7 +289,7 @@ func _heads() -> void:
 func _at(troop: String, rank: int, branch := "") -> Vector2:
 	var wide := UI.root.size.x * 0.92
 	var i: int = ["shield", "spear", "bow", "horse"].find(troop)
-	return Vector2(44 + wide * (i + 0.5) / 4 + {"": 0.0, "a": -wide / 16, "b": wide / 16}[branch], 92 + (rank - 1) * PITCH + (34 if rank >= split() else 0))
+	return Vector2(44 + wide * (i + 0.5) / 4 + {"": 0.0, "a": -wide / 16, "b": wide / 16}[branch], 92 + (rank - 1) * pitch + (34 if rank >= split() else 0))
 
 func _key(troop: String, rank: int, branch: String) -> String:
 	return "%s%d%s" % [troop, rank, branch]
@@ -357,7 +364,7 @@ func _node(troop: String, rank: int, branch: String) -> Button:
 	var lit: bool = s != "shut"
 	var w := UI.root.size.x * 0.92 / 8 if branch != "" else 176.0
 	var b := Button.new()
-	b.size = Vector2(w, D + 68)
+	b.size = Vector2(w, D - 6 + tall)
 	b.position = _at(troop, rank, branch) - Vector2(w / 2, D / 2)
 	b.pivot_offset = Vector2(w / 2, D / 2)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -388,16 +395,19 @@ func _node(troop: String, rank: int, branch: String) -> Button:
 			b.draw_arc(m, D * 0.5, 0, TAU, 48, Color(1.0, 0.8, 0.42), 5, true)
 		var f := figure.get_size() * minf(D * 1.12 / figure.get_height(), D * 1.12 / figure.get_width())
 		b.draw_texture_rect(figure, Rect2(m - Vector2(f.x / 2, f.y - D * 0.46), f), false, dim)
-		b.draw_style_box(plate, Rect2(0, D - 6, w, 74)))
-	var name_l := UI.title(card(troop, rank, branch).name, 22 if Lang.en else 27, {"now": Color("ffe9b8"), "done": Color("e2c78f"), "shut": Color("a3967f")}.get(s, Color("fff0cf")))
+		b.draw_style_box(plate, Rect2(0, D - 6, w, tall)))
+	var name_l := UI.title(card(troop, rank, branch).name, 21 if Lang.en else 27, {"now": Color("ffe9b8"), "done": Color("e2c78f"), "shut": Color("a3967f")}.get(s, Color("fff0cf")))
 	var low := UI.label("", 22, {"now": Color("ffcf7a"), "done": Color("b8965a"), "shut": Color("948570")}.get(s, Color("ffd9a0")))
 	low.text = _low(troop, rank, branch, s)
-	for x in [[name_l, D - 4, 34], [low, D + 25, 30]]:
+	if Lang.en:
+		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_l.add_theme_constant_override("line_spacing", -7)
+	for x in [[name_l, D - 4, tall - 40], [low, D + tall - 49, 30]]:
 		x[0].position = Vector2(3, x[1])
 		x[0].size = Vector2(w - 6, x[2])
 		x[0].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		UI.center(x[0])
-		b.add_child(UI.fit(x[0], w - 10))
+		b.add_child(x[0] if Lang.en and x[0] == name_l else UI.fit(x[0], w - 10))
 	b.set_meta("low", low)
 	UI.juice(b, "tab")
 	b.pressed.connect(func():
@@ -416,7 +426,7 @@ func _low(troop: String, rank: int, branch: String, s: String) -> String:
 		"shut":
 			if rank == int(of(troop).rank) + 1 and _next(of(troop), rank, branch):
 				return _lack(troop, rank)[0][0]
-	return "%s阶" % numeral(rank)
+	return step_of(rank)
 
 func _mark() -> void:
 	if cursor != null and is_instance_valid(cursor):

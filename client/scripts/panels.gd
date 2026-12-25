@@ -389,7 +389,12 @@ func _arm(v: Node, s: Dictionary, hero: String) -> void:
 	var troop: String = G.get_cfg("heroes", hero).troop
 	var c := Corps.of(troop)
 	if not c.get("both", false):
-		v.add_child(UI.fit(UI.label(Corps.title_of(hero), 25, UI.BRONZE), 290))
+		var l := UI.fit(UI.label(Corps.title_of(hero), 25, UI.BRONZE), 290)
+		# 与旁边可换支的按钮同高，下面的「撤下」方能齐平
+		if G.player.corps.values().any(func(x): return x.get("both", false)):
+			l.custom_minimum_size.y = 104
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		v.add_child(l)
 		return
 	var now := Corps.fielded(hero, s.b.get(hero))
 	var b := UI.button("%s ⇄" % Corps.card(troop, int(c.rank), now).name, func():
@@ -397,10 +402,10 @@ func _arm(v: Node, s: Dictionary, hero: String) -> void:
 		var x := Corps.branch_of(troop, s.b[hero])
 		UI.toast("%s：%s" % [x.name, x.trait])
 		UI.refresh_modal(true))
-	b.custom_minimum_size = Vector2(290, 76)
+	b.custom_minimum_size = Vector2(290, 104)
 	b.icon = UI.tex(Corps.art(troop, int(c.rank), now))
 	b.add_theme_constant_override("icon_max_width", 56)
-	b.add_theme_font_size_override("font_size", 24 if Lang.en else 28)
+	b.add_theme_font_size_override("font_size", 20 if Lang.en else 28)
 	b.clip_text = true
 	v.add_child(b)
 
