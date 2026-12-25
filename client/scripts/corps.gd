@@ -37,14 +37,11 @@ static func branch_of(troop: String, id: String) -> Dictionary:
 
 static func card(troop: String, rank: int, branch := "") -> Dictionary:
 	var l := tree(troop)
-	if rank < split() or branch == "":
-		return l.ranks[mini(rank, split() - 1) - 1]
+	if rank < split():
+		return l.ranks[rank - 1]
+	if branch == "":
+		return {"name": G.get_cfg("troops", troop).name, "note": ""}
 	return branch_of(troop, branch).ranks[rank - split()]
-
-static func art(troop: String, rank: int, branch := "") -> String:
-	var k := ("8" if rank >= 8 else "5") + (branch if branch != "" else "a") if rank >= split() else "3" if rank >= 3 else "1"
-	var p := "res://art/corps/%s_%s.png" % [troop, k]
-	return p if ResourceLoader.exists(p) else "res://art/troops/%s.png" % troop
 
 static func numeral(rank: int) -> String:
 	return str(rank) if Lang.en else ["一", "二", "三", "四", "五", "六", "七", "八"][rank - 1]
@@ -57,8 +54,15 @@ static func fielded(hero: String, want = null) -> String:
 	var c := of(G.get_cfg("heroes", hero).troop)
 	if int(c.rank) < split():
 		return ""
-	return str(want) if want != null and c.get("both", false) else str(c.branch)
+	return str(want) if want != null and c.get("both", false) else first(c)
 
+## 先开的一支；尚未择定则为空。
+static func first(c: Dictionary) -> String:
+	return str(c.branch) if c.get("branch") != null else ""
+
+## 旧档补来的品阶已过分支，却还没择支：选定即成，不费分文。
+static func unsettled(c: Dictionary) -> bool:
+	return int(c.rank) >= split() and first(c) == ""
 static func title_of(hero: String, want = null) -> String:
 	var t: String = G.get_cfg("heroes", hero).troop
 	return title(t, int(of(t).rank), fielded(hero, want))
@@ -101,7 +105,7 @@ func _state(troop: String, rank: int, branch: String) -> String:
 		var to := split() if int(j.count) <= now else int(j.count)
 		if rank == to and (branch == "" or j.get("branch", "") == branch or rank > split() and _opened(c, branch)):
 			return "busy"
-	if _next(c, rank, branch) and _lack(troop, rank).is_empty():
+	if _next(c, rank, branch) and (unsettled(c) or _lack(troop, rank).is_empty()):
 		return "open"
 	return "shut"
 
@@ -122,6 +126,8 @@ func _lack(troop: String, rank: int) -> Array:
 	return _needs(troop, rank).filter(func(x): return not x[1])
 
 func _price(troop: String, rank: int) -> Dictionary:
+	if rank <= int(of(troop).rank) and unsettled(of(troop)):
+		return {"cost": {}, "seconds": 0}
 	var s: Dictionary = tree(troop).steps[rank - 1]
 	var k := float(G.cfg.corps.second) if rank <= int(of(troop).rank) else 1.0
 	var cost := {}
@@ -132,8 +138,10 @@ func _price(troop: String, rank: int) -> Dictionary:
 ## 某系最该看的一步。
 func _aim(troop: String) -> Dictionary:
 	var c := of(troop)
+	if unsettled(c):
+		return {"rank": split(), "branch": "a"}
 	var r := mini(int(c.rank) + 1, 8)
-	return {"rank": r, "branch": "" if r < split() else str(c.get("branch", "a"))}
+	return {"rank": r, "branch": "" if r < split() else first(c)}
 
 ## 有哪一系此刻便可进、也付得起；没有则为空。
 func ready_line() -> String:
@@ -227,7 +235,7 @@ func _sync() -> void:
 		if str(p.corps[k]) != str(_known.get(k, {})):
 			risen = k
 	var fresh: Dictionary = p.corps.get(risen, {})
-	var second: bool = risen != "" and int(fresh.rank) == int(_known.get(risen, fresh).rank)
+	var second: bool = fresh.get("both", false) and not _known.get(risen, {}).get("both", false)
 	_known = p.corps.duplicate(true)
 	if risen != "" and mode == "corps":
 		line = risen
@@ -240,7 +248,7 @@ func _sync() -> void:
 	_dock()
 	_mark()
 	if risen != "":
-		var b: String = str(fresh.get("branch", ""))
+		var b: String = first(fresh) if not fresh.is_empty() else ""
 		if second:
 			b = "b" if b == "a" else "a"
 		_rise(risen, int(fresh.rank), b, second)
@@ -257,7 +265,7 @@ func _heads() -> void:
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, UI.skin("slab_hot" if on else "slab", 8))
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		var i := UI.picture(art(t.id, int(c.rank), str(c.get("branch", ""))), Vector2.ZERO)
+		var i := UI.picture(Crest.path(t.id, int(c.rank), first(c)), Vector2.ZERO)
 		i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		i.offset_top = 12
@@ -384,7 +392,7 @@ func _node(troop: String, rank: int, branch: String) -> Button:
 		b.add_child(o)
 		b.set_meta("orb", o)
 	var disc := UI.tex("res://art/orn/boss.png")
-	var figure := UI.tex(art(troop, rank, branch))
+	var figure := Crest.portrait(troop, rank, branch)
 	var plate := UI.skin("slab_hot" if s == "now" else "tab_on" if s in ["open", "busy"] else "tab", 0)
 	b.draw.connect(func():
 		var m := Vector2(w, D) / 2
@@ -422,7 +430,7 @@ func _node(troop: String, rank: int, branch: String) -> Button:
 func _low(troop: String, rank: int, branch: String, s: String) -> String:
 	match s:
 		"now": return "现役"
-		"open": return "可另开" if rank <= int(of(troop).rank) else "可进阶"
+		"open": return "可择支" if unsettled(of(troop)) else "可另开" if rank <= int(of(troop).rank) else "可进阶"
 		"shut":
 			if rank == int(of(troop).rank) + 1 and _next(of(troop), rank, branch):
 				return _lack(troop, rank)[0][0]
@@ -516,7 +524,7 @@ func _train() -> void:
 			training = training or j.kind == "train"
 			main.panels.haste.line(dock, j, "%s %s %d  " % ["征募" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
 	var h := UI.row(dock)
-	h.add_child(UI.fit(UI.title(title(line, int(c.rank), str(c.get("branch", ""))), 42, Color("f3dfae")), 560))
+	h.add_child(UI.fit(UI.title(title(line, int(c.rank), first(c)), 42, Color("f3dfae")), 560))
 	UI.spacer(h)
 	h.add_child(UI.label("伤兵 %s" % UI.num(p.wounded[line]), 28, RED if int(p.wounded[line]) else UI.DIM))
 	dock.add_child(UI.label("克制%s，伤害 +%d%%。被%s所克。" % [G.get_cfg("troops", t.counter).name, int(t.bonus), G.cfg.troops.filter(func(x): return x.counter == line)[0].name], 28, UI.DIM, true))
@@ -543,7 +551,7 @@ func _promote() -> void:
 	var s := _state(line, rank, pick.branch)
 	var x := card(line, rank, pick.branch)
 	var h := UI.row(dock, 22)
-	var pic := UI.art(art(line, rank, pick.branch), 190)
+	var pic := UI.art(Crest.path(line, rank, pick.branch), 190)
 	if s == "shut":
 		pic.modulate = Color(0.62, 0.59, 0.55)
 	h.add_child(pic)
@@ -574,7 +582,7 @@ func _promote() -> void:
 	need.add_theme_constant_override("h_separation", 10)
 	need.add_theme_constant_override("v_separation", 8)
 	dock.add_child(need)
-	for n in _needs(line, rank):
+	for n in [] if unsettled(c) and rank <= int(c.rank) else _needs(line, rank):
 		need.add_child(main.panels.academy._chip(n[0], null, n[1], n[2]))
 	if s == "busy":
 		return
@@ -586,13 +594,13 @@ func _promote() -> void:
 	var mine := _next(c, rank, pick.branch)
 	if not mine:
 		why = "须先开设此支" if rank > split() and int(c.rank) >= split() and not _opened(c, pick.branch) else "须逐阶而进"
-	elif not j.is_empty():
+	elif not j.is_empty() and not unsettled(c):
 		why = "待此番操练既成，方可再进"
-	left.add_child(UI.label(why if why != "" else "工期 %s" % UI.duration(G.ms(price.seconds)), 27, RED if why != "" else UI.DIM))
+	left.add_child(UI.label(why if why != "" else "品阶已足，选定即成；另一支日后可再开" if unsettled(c) else "工期 %s" % UI.duration(G.ms(price.seconds)), 27, RED if why != "" else UI.DIM))
 	var args := {"troop": line}
 	if rank == split():
 		args.branch = pick.branch
-	var go := UI.button("另开此支" if rank <= int(c.rank) else "进阶", func(): await G.req("corps.promote", args), true, s == "open" and j.is_empty() and UI.affordable(price.cost))
+	var go := UI.button("选定此支" if unsettled(c) and rank <= int(c.rank) else "另开此支" if rank <= int(c.rank) else "进阶", func(): await G.req("corps.promote", args), true, s == "open" and (j.is_empty() or unsettled(c)) and UI.affordable(price.cost))
 	go.custom_minimum_size = Vector2(230, 100)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(go)

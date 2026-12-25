@@ -1,5 +1,5 @@
 import type {Storage} from './storage.ts'
-import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
+import {byId,cfg,check,integer,object,resources,str,type Data} from './config.ts'
 import {newRealm,newPlayer,refitRealm,seasonInfo,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
@@ -37,7 +37,7 @@ const shapes:Record<string,string>={
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
  'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
- 'dev.grant':'resources items','dev.skipChapter':'chapter','dev.land':'q r'
+ 'dev.grant':'resources items','dev.skipChapter':'chapter','dev.land':'q r','dev.corps':'rank branch'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  switch(type.split('.')[0]){
@@ -80,6 +80,8 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
      earn(p,c.w,{[key]:integer(n,1)})
     }
    }
+  }else if(type==='dev.corps'){
+   for(const l of cfg.corps.lines)p.corps[l.id]={rank:integer(d.rank,1,8),...(d.branch?{branch:byId(l.branches,d.branch).id,both:true}:{})}
   }else if(type==='dev.land'){
    const pt=coordinate(d)
    check(!c.w.owners[key(pt)]&&!c.w.homes[key(pt)])

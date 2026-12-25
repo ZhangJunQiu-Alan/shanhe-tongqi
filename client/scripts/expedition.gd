@@ -62,7 +62,7 @@ func legend(x: Dictionary) -> void:
 		for id in x.heroIds:
 			r.add_child(UI.hero_card(id, Vector2(276, 390), "%d级" % int(x.level)))
 		b.add_child(UI.label(x.rule, 30, UI.BRONZE, true))
-		Power.facing(b, int(x.enemy.power))
+		Power.facing(b, int(x.enemy.power), false, int(x.enemy.rank))
 		b.add_child(UI.label("附加条件：%s" % goal_text(x.goal), 30, UI.TEXT, true))
 		var stars := int(G.player.legends.get(x.id, 0))
 		var gain: Dictionary = x.rewards.duplicate()
@@ -71,7 +71,7 @@ func legend(x: Dictionary) -> void:
 				gain[k] = gain.get(k, 0) + x.first[k]
 		b.add_child(UI.amounts(gain))
 		insight(b, "l" + x.id.trim_prefix("legend"))
-		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t), {}, int(x.enemy.power)), true)
+		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t), {}, int(x.enemy.power), false, int(x.enemy.rank)), true)
 		go.custom_minimum_size.y = 110
 		b.add_child(go), 0.86)
 
@@ -117,9 +117,9 @@ func _tower(b: Node) -> void:
 		c.add_child(Power.chip(f.enemy.power, 28))
 		c.add_child(UI.amounts(f.rewards))
 		if now:
-			Power.facing(v, int(f.enemy.power), true)
+			Power.facing(v, int(f.enemy.power), true, int(f.enemy.rank))
 			insight(v, "t%d" % (i + 1))
-			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb, {}, int(f.enemy.power), true), true)
+			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb, {}, int(f.enemy.power), true, int(f.enemy.rank)), true)
 			go.custom_minimum_size.y = 104
 			v.add_child(go)
 	var gifts: Array = G.cfg.tactics.filter(func(t): return t.source.begins_with("t") and int(t.source.substr(1)) > at)

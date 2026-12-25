@@ -75,5 +75,9 @@ export const corps={
 绝尘骑=Dust Leavers|等尘土落定，地上只有蹄印和一封战书。=When the dust settled there were hoofprints, and a letter of challenge.`,4)])
  ]
 }
-// 守军的品阶随带兵多寡而定：与同等带兵上限的城主应有的品阶相当
-export const foeRank=(n:number)=>Math.max(1,KEEP.filter(k=>280+100*k<=n).length)
+// 关卡守军的品阶，按届时主城等级（keep）配：五阶以前低城主一阶，此后同阶；守军不带分支特性，城主便始终占着特性的便宜
+const FOES=[1,7,9,11,12,14,15,17]
+export const guardRank=(keep:number)=>FOES.filter(k=>k<=keep).length
+// 百战台以层计：第几层起为几阶
+const FLOORS=[1,12,24,36,42,49,62,84]
+export const floorRank=(floor:number)=>FLOORS.filter(n=>n<=floor).length

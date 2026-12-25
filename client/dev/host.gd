@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）。不打进安装包。
+## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --ranks 则在真实服务器上看高阶、两支与守方；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）；--only=load --rank=8 以八阶之军测代价。不打进安装包。
 var w: Node
 var home: Vector2i
 
@@ -33,6 +33,11 @@ func _ready() -> void:
 	numbered = true
 	await ready_up()
 	await rich(10, 3)
+	if has("ranks"):
+		await _ranks()
+		print("DONE")
+		get_tree().quit()
+		return
 	if has("real"):
 		await _real()
 		print("DONE")
@@ -62,6 +67,21 @@ func _ready() -> void:
 		await shot("行军近", 0.5)
 		w.zoom = 0.6
 		await shot("行军远", 0.5)
+	if only in ["", "rank"]:
+		# 同一支军三档六样，自上而下：素甲、五阶两支、八阶两支
+		clear()
+		look(f, 1.25)
+		for i in 5:
+			mk("a%d" % i, "occupy", "outbound", f + Vector2i(-6 - i + 2, i * 2 - 4), f + Vector2i(4 - i + 2, i * 2 - 4), 0.62, {"size": 6000, "rank": [1, 5, 5, 8, 8][i], "branch": ["", "a", "b", "a", "b"][i]})
+		await shot("品阶", 1.0)
+		w.zoom = 0.9
+		await shot("品阶远", 0.5)
+		clear()
+		look(f, 1.35)
+		mk("b1", "occupy", "outbound", f + Vector2i(-4, 1), f, 1.0, {"size": 5200, "rank": 8, "branch": "a"})
+		await wait(0.4)
+		w._on_push("clash", {"q": f.x, "r": f.y, "kind": "land", "marchId": "b1", "playerId": "other", "win": true, "fell": false, "bouts": 2, "troops": ["horse", "spear", "bow"], "foe": ["shield", "spear", "bow"], "foeRank": 6, "foeBranch": "b"})
+		await shot("品阶混战", 2.4)
 	if only in ["", "camp"]:
 		clear()
 		look(f)
@@ -110,7 +130,7 @@ func _load_test(f: Vector2i) -> void:
 		for i in x[2]:
 			var at := f + Vector2i(i % 5 - 2 - (i / 5 - 4) / 2, i / 5 - 4)
 			var to: Vector2i = at + [Vector2i(6, 0), Vector2i(-6, 0), Vector2i(0, 6), Vector2i(0, -6), Vector2i(6, -6)][i % 5]
-			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
+			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "rank": int(arg("rank", "1")), "branch": "b", "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
 		if x[3]:
 			for i in 6:
 				fray(f + [Vector2i(0, 0), Vector2i(0, 4), Vector2i(-2, 2), Vector2i(3, -3), Vector2i(-3, -1), Vector2i(2, 2)][i], "city" if i > 9 else "hold" if i < 2 else "land", true, true, ["a0", "a2", "a4", "a6", "a8", "a10"][i])
@@ -135,6 +155,71 @@ func _load_test(f: Vector2i) -> void:
 		await shot("同屏" + x[0], 0.1)
 
 ## 真实流程：先占一地看野战，再建盟（乙入盟），集结攻下中立城。
+## 以八阶甲支、五阶乙支先后去占八级地，看两军甲色旗帜；再改以旁人之眼看同一支行军，所据只有服务器给出的字段。
+func _ranks() -> void:
+	await enlist()
+	await main.go("world")
+	w = main.screen
+	await wait(6.0)
+	UI.close_all()
+	var last := [null]
+	G.pushed.connect(func(kind, data): if kind == "clash": last[0] = data)
+	home = Vector2i(int(G.player.home.q), int(G.player.home.r))
+	var aims := []
+	for t in G.cfg.map.tiles:
+		var h := Vector2i(int(t.q), int(t.r))
+		if int(t.level) >= 7 and not w.homes.has(h) and t.cityId == null:
+			aims.append(h)
+	aims.sort_custom(func(a, b): return w.pos(a.x, a.y).distance_to(w.pos(home.x, home.y)) < w.pos(b.x, b.y).distance_to(w.pos(home.x, home.y)))
+	var k := 0
+	for x in [[8, "a"], [5, "b"]]:
+		await G.req("dev.corps", {"rank": x[0], "branch": x[1]})
+		await G.req("dev.grant")
+		for t in ["shield", "spear", "bow", "horse"]:
+			await G.req("troop.train", {"troop": t, "count": 1000}, true)
+			for j in G.player.queues.duplicate():
+				await G.req("queue.speed", {"queueId": j.id, "items": {"writ8": 9}}, true)
+			await wait(0.4)
+		await G.sync()
+		await G.save_team("1", G.player.teams["1"].heroIds, "wedge", [x[1], x[1], x[1]])
+		# 有的地被山水隔着去不了，便换一块
+		var h: Vector2i
+		var got = null
+		while got == null and k < 40:
+			h = aims[k]
+			k += 1
+			for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+				if await G.req("dev.land", {"q": h.x + d.x, "r": h.y + d.y}, true) != null:
+					break
+			got = await G.req("march.start", {"teamId": "1", "q": h.x, "r": h.y, "action": "occupy"})
+			await wait(0.3)
+		if got == null:
+			print("STUCK")
+			continue
+		var m: Dictionary = got.march
+		print("MARCH ", m.rank, " ", m.get("branch"), " ", (m.end - m.start) / 1000.0, "s")
+		w.marches[m.id] = m
+		w._last_center = home
+		w.zoom = 1.6
+		await wait(0.5)
+		var way := func(): return clampf((G.now() - m.start) / (m.end - m.start), 0, 1)
+		w.cam = w.pos(m.from.q, m.from.r).lerp(w.pos(h.x, h.y), way.call())
+		await shot("行军%d%s" % x, 0.2)
+		# 旁人所见：改主人之名，编队与军籍便无从查起
+		print("SEEN ", w.over._class(m.merged({"playerId": "other"}, true)))
+		w.cam = w.pos(h.x, h.y)
+		last[0] = null
+		for i in 1500:
+			if last[0] != null:
+				break
+			await wait(0.1)
+		print("CLASH ", last[0])
+		await shot("交锋%d%s" % x, 1.8)
+		for i in 600:
+			if not w.marches.values().any(func(y): return y.playerId == G.player.id):
+				break
+			await wait(0.2)
+
 func _real() -> void:
 	var me := arg("role", "a")
 	await enlist()

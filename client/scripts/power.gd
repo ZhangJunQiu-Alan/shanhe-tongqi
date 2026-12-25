@@ -69,7 +69,7 @@ static func best(full := false) -> Dictionary:
 			top = {"n": int(t.get("full" if full else "ready", 0)), "id": t.teamId}
 	return top
 
-static func facing(parent: Node, foe: int, full := false) -> void:
+static func facing(parent: Node, foe: int, full := false, rank := 0) -> void:
 	if foe <= 0:
 		return
 	var b := best(full)
@@ -77,27 +77,52 @@ static func facing(parent: Node, foe: int, full := false) -> void:
 		parent.add_child(UI.label("敌军战力 %s" % UI.num(foe), 30, UI.BRONZE))
 	else:
 		versus(parent, b.n, foe, "第%s队" % b.id)
+		hint(parent, G.player.teams[b.id], b.n, foe, rank)
 
-## 地块上现有守军的战力；view 为该格的 map.view。有主之地与主城不知其内，返回零。
-static func guard(view: Dictionary, field: Dictionary) -> int:
+## 敌强而多半强在品阶，且尚有一系够得着下一阶：指一条路，点了便去兵营。
+static func hint(parent: Node, team: Dictionary, mine: int, foe: int, rank: int) -> void:
+	if rank < 2 or mine <= 0 or float(mine) / foe >= float(G.find(G.cfg.power.verdicts, "even").ratio) or G.keep() < 4:
+		return
+	var lag := 0.0
+	var way := false
+	for h in team.heroIds:
+		var c := Corps.of(G.get_cfg("heroes", h).troop)
+		var step := float(G.cfg.corps.step) / 100
+		lag += log((1 + step * (rank - 1)) / (1 + step * (int(c.rank) - 1))) / team.heroIds.size()
+		var next: Array = Corps.tree(G.get_cfg("heroes", h).troop).steps
+		way = way or int(c.rank) < rank and G.keep() >= int(next[mini(int(c.rank), 7)].keep)
+	# 武、谋、统同升，折成战力之差；占去一半以上方算主因
+	var due := lag * float(G.cfg.power.exponent) * (float(G.cfg.power.stats.main) + float(G.cfg.power.stats.guard))
+	if not way or due < log(float(foe) / mine) / 2:
+		return
+	var b := UI.button("敌军%s，兵种进阶可破" % Corps.step_of(rank), func():
+		UI.close_all()
+		await UI.root.goto_quest({"metric": "corps"}))
+	b.add_theme_font_size_override("font_size", 28)
+	b.icon = Crest.portrait(G.get_cfg("heroes", team.heroIds[0]).troop, rank)
+	b.add_theme_constant_override("icon_max_width", 48)
+	parent.add_child(b)
+
+## 地块上现有的守军；view 为该格的 map.view。有主之地与主城不知其内，返回空。
+static func guard(view: Dictionary, field: Dictionary) -> Dictionary:
 	var q := int(field.at.q)
 	var r := int(field.at.r)
 	for c in view.get("cities", []):
 		var waves: Array = G.find(G.cfg.map.cities, c.id).get("waves", [])
-		return int(waves[int(c.broken)].power) if c.get("allianceId") == null and int(c.broken) < waves.size() else 0
+		return waves[int(c.broken)] if c.get("allianceId") == null and int(c.broken) < waves.size() else {}
 	for c in view.get("camps", []):
 		if field.action == "raid":
-			return int(G.cfg.map.guards[int(c.level) - 1].enemy.power)
+			return G.cfg.map.guards[int(c.level) - 1].enemy
 	var here: Dictionary = view.tiles[0] if view.get("tiles", []).size() else {}
 	if here.is_empty() or here.home != null or not (field.action == "sweep" or field.action == "occupy" and here.owner == null):
-		return 0
+		return {}
 	for t in G.cfg.map.tiles:
 		if int(t.q) == q and int(t.r) == r:
 			if int(t.level) < 1:
-				return 0
+				return {}
 			var foes: Array = G.cfg.map.guards[int(t.level) - 1].foes
-			return int(foes[absi(q * 7 + r * 13) % foes.size()].power)
-	return 0
+			return foes[absi(q * 7 + r * 13) % foes.size()]
+	return {}
 
 # ---- 顶栏与增幅 ----
 func badge() -> Button:

@@ -12,6 +12,7 @@ const AIR := 200000.0
 const PLAIN := 1
 const GLOW := 2
 const WAVE := 4
+const PLAINEST := [1, ""]
 const MARKS := {"scout": "斥", "siege": "攻", "garrison": "守", "occupy": "拓", "contest": "夺", "sweep": "肃", "raid": "剿", "raze": "拔", "farm": "屯", "drill": "练", "relieve": "援"}
 const LAST := {"land": 6.5, "camp": 5.5, "hold": 11.0, "home": 13.0, "city": 14.5} ## 各类交锋演多久（秒）
 var world
@@ -35,6 +36,7 @@ var _seen := []
 var _pen: Control
 var _said := 0.0
 var _foot := FOOT
+var _corps := {} ## 正在排布的这一军各兵种品阶：兵种 → [阶, 支]，空键为全军最高
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -191,10 +193,12 @@ func _build() -> void:
 	# 同屏队伍越多，每队画得越省
 	var room: float = clampf(16.0 / maxf(armies, 1), 0.34, 1.0)
 	for x in list:
+		_corps = _class(x[0])
 		if x[1] is Vector2:
 			_camp(x[0], x[1], room)
 		else:
 			_march(x[0], x[1], room)
+	_corps = {}
 	_orders()
 	if world._hurt:
 		for h in world.cities:
@@ -226,16 +230,39 @@ static func _roll(i: int, k := 0) -> float:
 static func _way(d: Vector2) -> int:
 	return 1 if d.y > absf(d.x) * 0.42 else 2 if d.y < -absf(d.x) * 0.42 else 0
 
-func _man(troop: String, kind: String, d: Vector2, frame: int, o: Vector2, tint: Color, lift := 0.0) -> void:
+## nth 为队中次序，高阶之军按次序有人负背旗；不给则不负。
+func _man(troop: String, kind: String, d: Vector2, frame: int, o: Vector2, tint: Color, lift := 0.0, nth := -1) -> void:
 	var p: PackedFloat32Array = _men[troop][(6 if kind == "f" else 0) + _way(d) * 2 + frame]
+	var c: Array = _corps.get(troop, _corps.get("", PLAINEST))
+	if nth >= 0 and c[0] >= 5:
+		var id := Crest.back(troop, c[0], c[1], nth)
+		if id != "":
+			# 面朝外者旗在身后，背向者旗在身前
+			_put(id, o - Vector2(signf(d.x) * _foot * 0.08, lift + _foot * (0.62 if troop == "horse" else 0.36)), _foot * 0.8, tint, d.x < 0, o.y + (0.3 if _way(d) == 2 else -0.3))
 	# 画件高矮不一，按同一比例折算，人马才一般大
-	_lay(p, o - Vector2(0, lift), _foot * p[7] / 108.0, tint, d.x < 0, o.y, 0)
+	_lay(p, o - Vector2(0, lift), _foot * p[7] / 108.0, Color(tint, tint.a + Crest.mark(troop, c[0], c[1])), d.x < 0, o.y, 0)
 
 func _flag(o: Vector2, tone: Color, mark: String, left := false, high := 124.0, z := INF) -> void:
-	_put("banner", o, high, tone.lightened(0.08), left, z, WAVE)
+	var rank: int = _corps.get("", PLAINEST)[0]
+	high *= Crest.flag_high(rank)
+	_put(Crest.flag("banner", rank), o, high, tone.lightened(0.08), left, z, WAVE)
 	if mark != "" and world.zoom > 0.5:
 		var k := high / 124.0
 		_text.append([o + Vector2((-38 if left else 6) * k, -84 * k), mark, tone])
+
+## 一军各兵种的品阶：自家照编队与军籍，旁人只知最高一阶。
+func _class(m: Dictionary) -> Dictionary:
+	var out := {"": Crest.read(m)}
+	var team: Dictionary = G.player.teams.get(m.get("teamId", ""), {}) if m.playerId == G.player.id else {}
+	var corps: Dictionary = G.player.get("corps", {})
+	if team.is_empty() or corps.is_empty():
+		return out
+	var picks = team.get("branches")
+	for i in team.heroIds.size():
+		var t: String = G.get_cfg("heroes", team.heroIds[i]).troop
+		var own = picks[i] if picks != null and i < picks.size() and picks[i] != null else corps[t].get("branch")
+		out[t] = [int(corps[t].rank), own if own != null else ""]
+	return out
 
 func _tone(m: Dictionary) -> Color:
 	return _hue(world.relation(m.playerId))
@@ -329,7 +356,7 @@ func _march(m: Dictionary, r: Dictionary, room: float) -> void:
 			var k := clampi(int(s / STEP), 0, last)
 			var d := _dir(pts, k, last)
 			var t: String = arms[i % arms.size()]
-			_man(t, "w", d, int(_t * 4.0 + i * 0.5) % 2, pts[k] + Vector2((_roll(i) - 0.5) * 10, 10 + (i % 2) * 14), tone, absf(sin(_t * 9 + i)) * 2.5)
+			_man(t, "w", d, int(_t * 4.0 + i * 0.5) % 2, pts[k] + Vector2((_roll(i) - 0.5) * 10, 10 + (i % 2) * 14), tone, absf(sin(_t * 9 + i)) * 2.5, i)
 			_puff(pts[k] - d * 16, i, d, 0.7)
 		_flag(head - ahead * 22 + Vector2(0, 6), tone, mark, left, 190 if z < 0.74 else 130)
 		return
@@ -370,7 +397,7 @@ func _march(m: Dictionary, r: Dictionary, room: float) -> void:
 				var s := row * 7 + j
 				var lag := (_roll(s) - 0.5) * 9.0
 				var beat := _t * (3.6 if troop == "horse" else 2.7) + _roll(s, 1) * 0.35 + row * 0.12
-				_man(troop, "w", d, int(beat * 2) % 2, o + side * (j - (files - 1) / 2.0) * wide + d * lag, tone, absf(sin(beat * TAU)) * (2.6 if troop == "horse" else 1.6))
+				_man(troop, "w", d, int(beat * 2) % 2, o + side * (j - (files - 1) / 2.0) * wide + d * lag, tone, absf(sin(beat * TAU)) * (2.6 if troop == "horse" else 1.6), s)
 			if row % 2 == 0 or troop == "horse":
 				_puff(o - d * 12, row, d, 1.0 if troop == "horse" else 0.6)
 			if not planted:
@@ -425,7 +452,7 @@ func _camp(m: Dictionary, o: Vector2, room: float) -> void:
 			# 两卒绕营巡哨
 			var a := _t * 0.22 + i * PI + _roll(int(o.x)) * TAU
 			var p := o + Vector2(cos(a) * 88, 16 + sin(a) * 44)
-			_man(arms[i % arms.size()], "w", Vector2(-sin(a), cos(a) * 0.5), int(_t * 4 + i) % 2, p, tone, absf(sin(_t * 12 + i)))
+			_man(arms[i % arms.size()], "w", Vector2(-sin(a), cos(a) * 0.5), int(_t * 4 + i) % 2, p, tone, absf(sin(_t * 12 + i)), i)
 		_put("sentry", o + Vector2(28, 30), FOOT, tone)
 	elif m.action == "farm":
 		_put("cart", o + Vector2(66, -8), 62, tone)
@@ -443,7 +470,7 @@ func _camp(m: Dictionary, o: Vector2, room: float) -> void:
 		var beat := fposmod(_t * 0.55, 1.0)
 		for i in 6:
 			var p := o + Vector2(-44 + (i % 3) * 42 + (i / 3) * 10, 18 + (i / 3) * 34)
-			_man(arms[(i / 3) % arms.size()], "f", Vector2.RIGHT, 1 if beat > 0.5 and beat < 0.8 else 0, p, tone)
+			_man(arms[(i / 3) % arms.size()], "f", Vector2.RIGHT, 1 if beat > 0.5 and beat < 0.8 else 0, p, tone, 0, i)
 	_flag(o + Vector2(-84, 14), tone, mark)
 
 ## 待发之师：先立中军帐，兵马从城中陆续赶来，列队渐满；同来集结者越多，营盘越大。
@@ -469,7 +496,7 @@ func _muster(m: Dictionary, o: Vector2, gate: Vector2, tone: Color, arms: Array,
 	var here := int(4 + (full - 4) * minf(1.0, part * 1.15))
 	for i in here:
 		var p := o + Vector2(-24 + (i % 6) * 29 + (i / 6) * 9, 42 + (i / 6) * 25)
-		_man(arms[(i / 6) % arms.size()], "w", Vector2.RIGHT, 1, p, tone, maxf(0, sin(_t * 1.6 + i * 2.4) - 0.9) * 8)
+		_man(arms[(i / 6) % arms.size()], "w", Vector2.RIGHT, 1, p, tone, maxf(0, sin(_t * 1.6 + i * 2.4) - 0.9) * 8, i)
 	if here < full:
 		for i in 3:
 			var k := fposmod(_t * 0.16 + i * 0.33, 1.0)
@@ -546,7 +573,7 @@ func clash(d: Dictionary) -> void:
 		dir = Vector2(0.45 * (1 if dir.x >= 0 else -1), dir.y).normalized()
 	fights.append({"h": h, "o": o, "at": _t, "last": LAST[d.kind] + minf(int(d.bouts), 6) * 0.35, "kind": d.kind, "win": d.win, "fell": d.fell, "bouts": int(d.bouts),
 		"troops": d.troops if d.troops.size() else ["spear", "shield", "bow"], "foe": d.foe, "size": strong, "tone": _tone(mine), "other": foe if foe != _tone(mine) else NEUTRAL, "dir": dir,
-		"ids": ids, "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
+		"corps": _class(m if m.has("playerId") else mine), "foes": {"": Crest.read(d, "foeRank", "foeBranch")}, "ids": ids, "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
 	world.land.queue_redraw()
 
 func at_war(h: Vector2i) -> bool:
@@ -615,6 +642,7 @@ func _field(f: Dictionary, age: float) -> void:
 		if troops.is_empty():
 			continue
 		var tone: Color = f.tone if side == 0 else f.other
+		_corps = f.corps if side == 0 else f.foes
 		var way := u if side == 0 else -u
 		var won: bool = f.win == (side == 0)
 		for i in n:
@@ -632,7 +660,7 @@ func _field(f: Dictionary, age: float) -> void:
 				_put(troop + "_down", stand + Vector2(0, 2), (38 if troop != "horse" else 50), Color(tone, k * fade), way.x < 0, stand.y - 12)
 				continue
 			if age < 0.2:
-				_man(troop, "w", way, int(_t * 6 + _roll(id)) % 2, p, tone, absf(sin(_t * 17 + id)) * 2)
+				_man(troop, "w", way, int(_t * 6 + _roll(id)) % 2, p, tone, absf(sin(_t * 17 + id)) * 2, i)
 			elif age < 0.84:
 				var beat := fposmod(_t * 1.25 + _roll(id, 6), 1.0)
 				var hit := beat > 0.55 and beat < 0.85
@@ -640,12 +668,12 @@ func _field(f: Dictionary, age: float) -> void:
 					p += way * (9.0 if hit else 0.0) + way * 6 * sin(_t * 1.3 + id)
 				elif beat > 0.6 and not far:
 					_dart(p - Vector2(0, 26), slot + way * 40 - Vector2(0, 12), (beat - 0.6) / 0.4, 34, false)
-				_man(troop, "f", way, 1 if hit else 0, p, tone)
+				_man(troop, "f", way, 1 if hit else 0, p, tone, 0, i)
 				if rank == 0:
 					_clang(p + way * 18, id)
 			elif won:
 				# 振臂高呼
-				_man(troop, "f" if int(_t * 2 + _roll(id)) % 2 else "w", way, 0, p + way * 16 * smoothstep(0.84, 1.0, age), Color(tone, fade), absf(sin(_t * 7 + id)) * 6)
+				_man(troop, "f" if int(_t * 2 + _roll(id)) % 2 else "w", way, 0, p + way * 16 * smoothstep(0.84, 1.0, age), Color(tone, fade), absf(sin(_t * 7 + id)) * 6, i)
 			else:
 				var run := (age - 0.84) * 230 * (0.8 + _roll(id) * 0.6)
 				_man(troop, "w", -way, int(_t * 7 + _roll(id)) % 2, p - way * run + v * (_roll(id, 7) - 0.5) * run * 0.6, Color(tone, clampf((1.2 - age) * 4, 0, 1)), absf(sin(_t * 19 + id)) * 3)
@@ -660,18 +688,20 @@ func _field(f: Dictionary, age: float) -> void:
 	if age > 0.84:
 		_cue(f, 2, ("cheer" if f.win else "rout") if f.mine else "stamp", -5.0)
 		if f.win:
+			_corps = f.corps
 			_plant(o + Vector2(0, 4), f.tone, (age - 0.84) / 0.12, fade, 128)
 
 ## 插旗：旗杆自空中落下，砸起一圈尘土。
 func _plant(o: Vector2, tone: Color, k: float, fade: float, high: float) -> void:
 	var drop := pow(1 - clampf(k, 0, 1), 2) * 90
-	_put("banner", o - Vector2(0, drop), high, Color(tone.lightened(0.08), clampf(k * 3, 0, 1) * fade), false, o.y + 40, WAVE)
+	_put(Crest.flag("banner", _corps.get("", PLAINEST)[0]), o - Vector2(0, drop), high, Color(tone.lightened(0.08), clampf(k * 3, 0, 1) * fade), false, o.y + 40, WAVE)
 	if k > 1 and k < 3.4:
 		var s := 40 + (k - 1) * 46
 		_put("dustring", o + Vector2(0, s * 0.18), s, Color(0.9, 0.78, 0.58, 0.8 * (3.4 - k) / 2.4), false, o.y - 1, PLAIN)
 
 ## 攻城：四面列阵，投石、箭雨、云梯、冲车齐上，城头起火；破城则旌旗易主，不破则收兵，败则溃走。
 func _siege(f: Dictionary, age: float) -> void:
+	_corps = f.corps
 	var o: Vector2 = f.o
 	var r: Vector3 = f.r
 	var far: bool = world.zoom < 0.74
@@ -713,12 +743,12 @@ func _siege(f: Dictionary, age: float) -> void:
 				_put(troop + "_down", p, 36 if troop != "horse" else 48, Color(f.tone, clampf((age - falls) * 9, 0, 1) * fade), look.x < 0, p.y - 12)
 				continue
 			if age < 0.2:
-				_man(troop, "w", look if k > 0.9 else (at - o).orthogonal() * signf(angle_difference(come, a)), int(_t * 5 + _roll(id)) % 2, p, f.tone, absf(sin(_t * 14 + id)) * 2)
+				_man(troop, "w", look if k > 0.9 else (at - o).orthogonal() * signf(angle_difference(come, a)), int(_t * 5 + _roll(id)) % 2, p, f.tone, absf(sin(_t * 14 + id)) * 2, id)
 			elif storm:
 				var beat := fposmod(_t * 0.95 + _roll(id, 6), 1.0)
 				# 前排一阵阵冲到墙下又退回
 				var rush := 0.0 if troop == "bow" else maxf(0, sin(_t * 0.9 + g * 1.7 + rank)) * 20
-				_man(troop, "f", look, 1 if beat > 0.5 and beat < 0.8 else 0, p + (o - at).normalized() * rush, f.tone)
+				_man(troop, "f", look, 1 if beat > 0.5 and beat < 0.8 else 0, p + (o - at).normalized() * rush, f.tone, 0, id)
 			elif f.fell:
 				# 城破：蜂拥而入，余者欢呼
 				var rush := clampf(away * 3.2 - _roll(id) * 0.35, 0, 1)

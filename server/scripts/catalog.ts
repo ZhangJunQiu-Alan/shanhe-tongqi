@@ -7,7 +7,7 @@ import { affixes, equipment, gearRules, sets, slots } from './gear.ts'
 import { cast, chapters } from './story.ts'
 import { legends } from './legends.ts'
 import { achievements, arena, events, grounds, labels, pass, shops, tower, trends, wares, war, weekly } from './extras.ts'
-import { corps, foeRank } from './corps.ts'
+import { corps, floorRank, guardRank } from './corps.ts'
 import { fest, online } from './fest.ts'
 import './phrases.ts'
 
@@ -125,7 +125,7 @@ const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良'&&+x.id.slice(5)<
 function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
   const extra=level>=80?2:level>=40?1:0
   const n=24+Math.min(level,72)*17+Math.max(0,level-72)*13
-  return {heroIds,formation:formations[i%4].id,level,rank:foeRank(n),troops:range(3,j=>n+j*2),
+  return {heroIds,formation:formations[i%4].id,level,rank:1,troops:range(3,j=>n+j*2),
     ...(extra?{skills:range(3,j=>range(extra,k=>learnable[(i*5+j*11+k*17)%learnable.length].id))}:{})}
 }
 const pools=['特米斯托克利 黄盖 甘宁 孙尚香|周瑜','徐晃 曹仁 夏侯惇 张辽 典韦|曹操','李舜臣 阿基米德 贞德 贝利撒留|织田信长','黄忠 陆逊 姜维 马超|诸葛亮','莱昂尼达 萨拉丁 汉尼拔 凯撒 亚历山大|拿破仑',
@@ -141,7 +141,7 @@ const campaign=range(96,i=>{
   const chapter=Math.ceil(i/8),stage=(i-1)%8+1,c=chapters[chapter-1],s=c.stages[stage-1]
   const level=i<=40?Math.ceil(i*1.7):28+i
   return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[1,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
-    enemy:enemy(level,i,stageHeroes(chapter,stage)),stamina:4,
+    enemy:{...enemy(level,i,stageHeroes(chapter,stage)),rank:guardRank([1,4,5,6,8,9,11,12,14,15,17,18][chapter-1]+1)},stamina:4,
     rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i%4===0?{speedups:1}:{}),...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
     first:{tokens:stage===8?4:1,manual:3,...(stage===8?{writ1:2}:{speedups:2}),wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
 }).map(s=>({...s,rewards:Object.fromEntries(Object.entries(s.rewards).filter(([,n])=>n))}))
@@ -279,9 +279,9 @@ const regions=names('霁原=Clearsky|苍陂=Greenbank|云岫=Cloudpeak|临川=Ri
 const perks=words('food:8 wood:8 force:3 guard:3 stone:8 iron:8 mind:3 speed:3 march:8 train:15 siege:15 clinic:15 build:8 gather:15 coin:8 capacity:10 harvest:5')
 const cityNames=names('白榆=White Elm|砚城=Inkstone|千帆=Thousand Sails|铜梁=Copperbeam|风鸣=Windsong|东沚=East Isle|石渠=Stonewater|凌霄=Skyreach|晴滩=Sunny Shoals|临渚=Isletside|明阙=Bright Gate|柳汀=Willowbank|惊涛=Breakers|远岑=Farpeak|谷雨=Spring Rain|长亭=Long Pavilion|月潭=Moonpool|落霞=Afterglow|海棠=Crabapple|听松=Listening Pines|沉璧=Sunken Jade|白鹭=Egret|青崧=Green Summit|丹枫=Red Maple|玉衡=Jade Sight|平芜=Level Green|归雁=Homing Geese|寒汀=Cold Shore|流萤=Fireflies|乌衣=Black Robes|栖梧=Phoenix Tree|双溪=Twin Brooks|北斗=Northern Dipper|南薰=South Wind|承露=Dew Terrace|永宁=Lasting Peace|天衡=Tianheng')
 const gateNames=names('鸣沙关=Singing Sands Gate|断云关=Broken Cloud Gate|虎跳关=Tiger Leap Gate|雁回关=Returning Geese Gate|金锁关=Golden Lock Gate|石门关=Stone Door Gate|落星关=Fallen Star Gate|玄岭关=Dark Ridge Gate|苍龙关=Azure Dragon Gate|白马关=White Horse Gate|铁瓮关=Iron Urn Gate|青泥关=Blue Mud Gate|伏牛关=Crouching Ox Gate|剪江关=River Shears Gate|烟萝关=Misty Vine Gate|赤壤关=Red Earth Gate|双阙关=Twin Tower Gate|飞狐关=Flying Fox Gate|冷泉关=Cold Spring Gate|望乡关=Homeward Gate|鹰愁关=Eagle Sorrow Gate|百丈关=Hundred Fathom Gate|风陵关=Wind Tomb Gate|月牙关=Crescent Gate')
-// 城防与守军随档次加重，守军品阶略低于届时城主应有的一阶；逐支击破守军，方能动摇城防
+// 城防与守军随档次加重，守军品阶与届时城主相当；逐支击破守军，方能动摇城防
 const wallOf=[0,1600,6000,16000,34000,64000]
-const garrison=(tier:number,i:number)=>range(tier,k=>({...enemy(tier*13+(k-1)*2,i+k-1),rank:[2,3,4,5,7][tier-1]}))
+const garrison=(tier:number,i:number)=>range(tier,k=>({...enemy(tier*13+(k-1)*2,i+k-1),rank:[2,3,5,7,8][tier-1]}))
 // 每州四城，越近中原档次越高；王畿四辅拱卫天衡
 const sites=range(9,id=>{
   const x0=(id-1)%3*50,y0=Math.floor((id-1)/3)*50,kind=birth.includes(id)?[1,1,1,2]:id===5?[4,4,4,4]:[2,3,3,4]
@@ -305,14 +305,14 @@ for(const [i,g] of gates.entries()){
 const landFoe=(level:number,k:number)=>{
   const e=enemy([2,8,16,25,35,46,57,68][level-1],level*6+k,range(3,j=>heroes.filter(h=>level>5||h.quality==='良'||h.quality==='优')[(level*17+k*23+j*31)%60].id))
   const troops=e.troops.map(n=>Math.round(n*(1+level*.04)))
-  return {...e,rank:foeRank(troops[0]),troops}
+  return {...e,rank:[1,1,1,1,1,3,5,6][level-1],troops}
 }
 const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
   guards:range(8,i=>({level:i,enemy:landFoe(i,0),foes:range(6,k=>landFoe(i,k)),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
-const floors=range(tower.floors,i=>({floor:i,enemy:enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),
+const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),rank:floorRank(i)},
   rewards:(i%10===0?{tokens:3,steel:4,shards:25,writ1:1}:i%5===0?{shards:12,whet:3,speedups:3}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
-const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:foeRank(180+100*Math.min(20,6+Math.floor(i/2))),formation:x.formation},
+const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,map,season,war,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,

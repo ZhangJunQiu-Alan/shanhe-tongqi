@@ -18,7 +18,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | fest.drill / fest.trial / fest.tale / fest.buy | tier,teamId? / teamId / stage,teamId? / wareId（省 teamId 为扫荡） | player, report?, rewards, relics?, hero? |
 | city.collect | - | player |
 | troop.train | troop, count | player |
-| corps.promote | troop, branch?（a/b；升五阶时必给，五阶后给另一支为另开） | player（corps{系:{rank,branch?,both?}}；队列 kind=corps, target=系, count=目标阶, branch?） |
+| corps.promote | troop, branch?（a/b；升五阶时必给，五阶后给另一支为另开；旧档补来的品阶尚无 branch 时，给一支即刻选定，不费物资、不占队列，未选定前不可再进） | player（corps{系:{rank,branch?,both?}}；队列 kind=corps, target=系, count=目标阶, branch?） |
 | troop.heal | - | player |
 | hero.levelup / hero.starup / hero.cultivate | heroId | player |
 | hero.equip | heroId, slot, itemId | player |
@@ -83,8 +83,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
 march 在途时带 `path`（所经之路的转折点 [[q,r],…]，含起终点；半途召回则自折返处起）、`size`（出发时总兵力）、`troops`（三将兵种），外人可见；驻扎后无 path。
-`clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种]}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空。
-兵种品阶：数据见 shared/corps.json。战报 sides[s][i] 带 rank 与 branch?（五阶起）；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield5a"；march 带 rank（全队最高阶）；守军 enemy.rank 为其品阶，分支由武将编号定，奇为 b、偶为 a。同盟 requests 带 kind(build/corps) 与 target。旧战报没有这些字段。
+`clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种], foeRank?, foeBranch?}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空；foeRank、foeBranch 为首战守方（守军或玩家）品阶最高的一部，无人守御时没有。
+兵种品阶：数据见 shared/corps.json。战报 sides[s][i] 带 rank 与 branch?（五阶起）；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield5a"；march 带 rank 与 branch?（以全队品阶最高的一部为准，同阶取靠前者；五阶以下或尚未择支则无 branch），外人可见的品阶仅此两项；守军 enemy.rank 为其品阶，分支由武将编号定，奇为 b、偶为 a，只关样貌名号，不带特性加成。同盟 requests 带 kind(build/corps) 与 target。旧战报没有这些字段。
 
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。

@@ -25,7 +25,8 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
    for(const x of cfg.talents)for(const n of x.nodes.slice(0,h.talents[x.id]??0))add(mods,n.stat,n.value)
   }
   const {rank,branch}=p?fielded(p,id,team.branches?.[i]):garrisoned(id,team.rank)
-  for(const [k,v] of Object.entries(traits(hero.troop,branch)?.mods??{}))add(mods,k,v)
+  // 分支特性是城主操练所得，守军只论品阶
+  if(p)for(const [k,v] of Object.entries(traits(hero.troop,branch)?.mods??{}))add(mods,k,v)
   const stat=(k:Stat)=>Math.round((k==='speed'?1:lift(rank))*(hero[k]+growth+(flat[k]??0))*
    (100+(formation?.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
   const stats={force:stat('force'),mind:stat('mind'),guard:stat('guard'),speed:stat('speed')}

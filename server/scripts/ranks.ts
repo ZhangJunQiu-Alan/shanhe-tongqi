@@ -1,7 +1,7 @@
 // 兵种进阶体检：阶差、分支与守军配阶前后的胜率。用法：node scripts/ranks.ts [每项场数]
 import {byId,cfg,sum} from '../src/config.ts'
 import {army,battle,type Army} from '../src/battle.ts'
-import {foeRank,lineOf} from '../src/corps.ts'
+import {lineOf} from '../src/corps.ts'
 const N=Number(process.argv[2]??600)
 let seed=7
 const roll=(n:number)=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n
@@ -11,8 +11,8 @@ type Side=ReturnType<typeof army>
 type Shape=(u:Side[number])=>{rank:number,branch?:string}
 const outfit=(units:Side,shape:Shape)=>units.map(u=>{
  const {rank,branch}=shape(u),k=(1+cfg.corps.step*(rank-1)/100)/(1+cfg.corps.step*(u.rank-1)/100),mods:Record<string,number>={...u.mods}
- const trait=(b:string|undefined,sign:number)=>{if(b)for(const [m,v] of Object.entries(byId(lineOf(u.troop).branches,b).mods))mods[m]=(mods[m]??0)+v*sign}
- trait(u.branch,-1);trait(branch,1)
+ const trait=(b:string|undefined)=>{if(b)for(const [m,v] of Object.entries(byId(lineOf(u.troop).branches,b).mods))mods[m]=(mods[m]??0)+v}
+ trait(branch)
  const {speed=0,...rest}=mods
  return {...u,rank,branch,force:u.force*k,mind:u.mind*k,guard:u.guard*k,speed:u.speed*(1+speed/100),mods:rest} as Side[number]
 })
@@ -38,18 +38,17 @@ const lord=(keep:number,ids:string[],grown:number)=>{
  return army({heroIds:ids,formation:'wedge',troops:[n,n,n],level:Math.min(60,keep*5)},undefined,undefined,0,{force:grown,mind:grown,guard:grown})
 }
 const ranked=(rank:number):Shape=>u=>({rank,branch:rank<cfg.corps.split?undefined:'ab'[Number(u.heroId.slice(1))%2]})
-const own:Shape=u=>({rank:u.rank,branch:u.branch})
+const own:Shape=u=>({rank:u.rank})
 function row(name:string,foes:Army[],keep:number){
  const each=(mine:Shape,theirs:Shape,grown:number[],n=N)=>trios.map((ids,k)=>rate(i=>[outfit(lord(keep,ids,grown[k]),mine),outfit(army(foes[i%foes.length]),theirs)],n))
  let lo=trios.map(()=>-80),hi=trios.map(()=>400)
  for(let i=0;i<11;i++){const mid=lo.map((x,k)=>(x+hi[k])/2);each(plain,plain,mid,120).forEach((x,k)=>{if(x<50)lo[k]=mid[k];else hi[k]=mid[k]})}
  const mean=(mine:Shape,theirs:Shape,more=0)=>f(sum(each(mine,theirs,hi.map(x=>x+more)))/trios.length),r=at(keep)
- console.log(' '+name.padEnd(5,'　'),`主城${String(keep).padStart(2)} 我${r}阶 敌${foes[0].rank}阶 养成${f(sum(hi)/hi.length)}%`,'改前',mean(plain,plain),' 按期',mean(ranked(r),own),' 落后一阶',mean(ranked(Math.max(1,r-1)),own),' 从未进阶',mean(plain,own),' 从未进阶而养成多一成',mean(plain,own,10))
+ console.log(' '+name.padEnd(5,'　'),`主城${String(keep).padStart(2)} 我${r}阶 敌${foes[0].rank}阶 养成${f(sum(hi)/hi.length)}%`,'改前',mean(plain,plain),' 按期',mean(ranked(r),own),' 落后一阶',mean(ranked(Math.max(1,r-1)),own),' 落后两阶',mean(ranked(Math.max(1,r-2)),own),' 从未进阶',mean(plain,own),' 从未进阶而养成多一成',mean(plain,own,10))
 }
 console.log('三、守军配阶前后的胜率%：取改前胜负各半之处')
 for(const g of cfg.map.guards)row(`${g.level}级地`,g.foes,[2,3,5,7,8,10,12,14][g.level-1])
 for(const i of [1,8,16,24,32,40,48,56,64,72,80,88,96])row(`第${i}关`,[cfg.campaign[i-1].enemy],Math.min(20,Math.max(cfg.campaign[i-1].unlock,2)+1))
 for(const i of [1,6,12,18,24])row('名战'+i,[cfg.legends[i-1].enemy],cfg.legends[i-1].unlock)
 for(const i of [10,30,50,70,100])row(`台${i}层`,[cfg.tower.floors[i-1].enemy],Math.min(20,6+Math.round(i/7)))
-for(const id of ['c1','c4','c12','c17','c37']){const c=byId(cfg.map.cities,id);row(`${c.tier}档城`,c.waves,[8,9,12,15,18][c.tier-1])}
-console.log('守军品阶：带兵',[380,780,980,1180,1380,1580,1780,1980].map(n=>n+'→'+foeRank(n)).join(' '))
+for(const id of ['c1','c4','c6','c17','c37']){const c=byId(cfg.map.cities,id);row(`${c.tier}档城`,c.waves,[8,9,12,15,18][c.tier-1])}

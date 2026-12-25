@@ -954,7 +954,7 @@
       ],
       "formation": "square",
       "level": 43,
-      "rank": 1,
+      "rank": 2,
       "troops": [
         757,
         759,
@@ -1692,7 +1692,7 @@
       ],
       "formation": "wedge",
       "level": 68,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1182,
         1184,
@@ -1742,7 +1742,7 @@
       ],
       "formation": "square",
       "level": 69,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1199,
         1201,
@@ -1793,7 +1793,7 @@
       ],
       "formation": "wing",
       "level": 70,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1216,
         1218,
@@ -1843,7 +1843,7 @@
       ],
       "formation": "line",
       "level": 71,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1233,
         1235,
@@ -1894,7 +1894,7 @@
       ],
       "formation": "wedge",
       "level": 72,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1250,
         1252,
@@ -1946,7 +1946,7 @@
       ],
       "formation": "square",
       "level": 73,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1263,
         1265,
@@ -1997,7 +1997,7 @@
       ],
       "formation": "wing",
       "level": 74,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1276,
         1278,
@@ -2047,7 +2047,7 @@
       ],
       "formation": "line",
       "level": 75,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1289,
         1291,
@@ -2098,7 +2098,7 @@
       ],
       "formation": "wedge",
       "level": 76,
-      "rank": 4,
+      "rank": 3,
       "troops": [
         1302,
         1304,
@@ -2150,7 +2150,7 @@
       ],
       "formation": "square",
       "level": 77,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1315,
         1317,
@@ -2201,7 +2201,7 @@
       ],
       "formation": "wing",
       "level": 78,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1328,
         1330,
@@ -2251,7 +2251,7 @@
       ],
       "formation": "line",
       "level": 79,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1341,
         1343,
@@ -2302,7 +2302,7 @@
       ],
       "formation": "wedge",
       "level": 80,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1354,
         1356,
@@ -2357,7 +2357,7 @@
       ],
       "formation": "square",
       "level": 81,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1367,
         1369,
@@ -2411,7 +2411,7 @@
       ],
       "formation": "wing",
       "level": 82,
-      "rank": 4,
+      "rank": 5,
       "troops": [
         1380,
         1382,
@@ -3005,7 +3005,7 @@
       ],
       "formation": "square",
       "level": 93,
-      "rank": 5,
+      "rank": 7,
       "troops": [
         1523,
         1525,
@@ -3059,7 +3059,7 @@
       ],
       "formation": "wing",
       "level": 94,
-      "rank": 5,
+      "rank": 7,
       "troops": [
         1536,
         1538,
@@ -3112,7 +3112,7 @@
       ],
       "formation": "line",
       "level": 95,
-      "rank": 5,
+      "rank": 7,
       "troops": [
         1549,
         1551,
@@ -3166,7 +3166,7 @@
       ],
       "formation": "wedge",
       "level": 96,
-      "rank": 5,
+      "rank": 7,
       "troops": [
         1562,
         1564,
@@ -3221,7 +3221,7 @@
       ],
       "formation": "square",
       "level": 97,
-      "rank": 5,
+      "rank": 7,
       "troops": [
         1575,
         1577,
@@ -3275,7 +3275,7 @@
       ],
       "formation": "wing",
       "level": 98,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1588,
         1590,
@@ -3328,7 +3328,7 @@
       ],
       "formation": "line",
       "level": 99,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1601,
         1603,
@@ -3382,7 +3382,7 @@
       ],
       "formation": "wedge",
       "level": 100,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1614,
         1616,
@@ -3437,7 +3437,7 @@
       ],
       "formation": "square",
       "level": 101,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1627,
         1629,
@@ -3491,7 +3491,7 @@
       ],
       "formation": "wing",
       "level": 102,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1640,
         1642,
@@ -3544,7 +3544,7 @@
       ],
       "formation": "line",
       "level": 103,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1653,
         1655,
@@ -3598,7 +3598,7 @@
       ],
       "formation": "wedge",
       "level": 104,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1666,
         1668,
@@ -3653,7 +3653,7 @@
       ],
       "formation": "square",
       "level": 105,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1679,
         1681,
@@ -3707,7 +3707,7 @@
       ],
       "formation": "wing",
       "level": 106,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1692,
         1694,
@@ -3760,7 +3760,7 @@
       ],
       "formation": "line",
       "level": 107,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1705,
         1707,
@@ -3814,7 +3814,7 @@
       ],
       "formation": "wedge",
       "level": 108,
-      "rank": 6,
+      "rank": 7,
       "troops": [
         1718,
         1720,
@@ -3869,7 +3869,7 @@
       ],
       "formation": "square",
       "level": 109,
-      "rank": 6,
+      "rank": 8,
       "troops": [
         1731,
         1733,
@@ -3923,7 +3923,7 @@
       ],
       "formation": "wing",
       "level": 110,
-      "rank": 6,
+      "rank": 8,
       "troops": [
         1744,
         1746,
@@ -3976,7 +3976,7 @@
       ],
       "formation": "line",
       "level": 111,
-      "rank": 6,
+      "rank": 8,
       "troops": [
         1757,
         1759,
@@ -4030,7 +4030,7 @@
       ],
       "formation": "wedge",
       "level": 112,
-      "rank": 6,
+      "rank": 8,
       "troops": [
         1770,
         1772,
@@ -4085,7 +4085,7 @@
       ],
       "formation": "square",
       "level": 113,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1783,
         1785,
@@ -4139,7 +4139,7 @@
       ],
       "formation": "wing",
       "level": 114,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1796,
         1798,
@@ -4192,7 +4192,7 @@
       ],
       "formation": "line",
       "level": 115,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1809,
         1811,
@@ -4246,7 +4246,7 @@
       ],
       "formation": "wedge",
       "level": 116,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1822,
         1824,
@@ -4301,7 +4301,7 @@
       ],
       "formation": "square",
       "level": 117,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1835,
         1837,
@@ -4355,7 +4355,7 @@
       ],
       "formation": "wing",
       "level": 118,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1848,
         1850,
@@ -4408,7 +4408,7 @@
       ],
       "formation": "line",
       "level": 119,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1861,
         1863,
@@ -4462,7 +4462,7 @@
       ],
       "formation": "wedge",
       "level": 120,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1874,
         1876,
@@ -4517,7 +4517,7 @@
       ],
       "formation": "square",
       "level": 121,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1887,
         1889,
@@ -4571,7 +4571,7 @@
       ],
       "formation": "wing",
       "level": 122,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1900,
         1902,
@@ -4624,7 +4624,7 @@
       ],
       "formation": "line",
       "level": 123,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1913,
         1915,
@@ -4678,7 +4678,7 @@
       ],
       "formation": "wedge",
       "level": 124,
-      "rank": 7,
+      "rank": 8,
       "troops": [
         1926,
         1928,

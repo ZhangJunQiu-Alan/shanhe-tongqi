@@ -13,11 +13,15 @@ export function fielded(p:Player,heroId:string,want?:string|null){
 }
 // 守军：两支由武将编号而定，同一处守军次次相同
 export const garrisoned=(heroId:string,rank=1)=>({rank,branch:rank<cfg.corps.split?undefined:'ab'[Number(heroId.slice(1))%2]})
-// 守军品阶随带兵多寡，与同等带兵上限的城主应有的品阶相当（与 scripts/corps.ts 的 foeRank 同法）
-export const foeRank=(n:number)=>Math.max(1,lineOf('shield').steps.filter(s=>byId(cfg.buildings,'keep').levels[s.keep-1].effect.unitCap!<=n).length)
+// 主城几级便应有几阶
+export const dueRank=(keep:number)=>lineOf('shield').steps.filter(s=>s.keep<=keep).length
+// 时令、擂台等临时敌军随带兵多寡配阶，与同等带兵上限的城主相当
+export const foeRank=(n:number)=>Math.max(1,dueRank(byId(cfg.buildings,'keep').levels.filter(l=>l.effect.unitCap!<=n).length))
 export const lift=(rank:number)=>1+cfg.corps.step*(rank-1)/100
 export const traits=(troop:string,branch?:string)=>branch?byId(lineOf(troop).branches,branch):undefined
-export const topRank=(p:Player,team:Team)=>Math.max(...team.heroIds.map(h=>p.corps[troopOf(h)].rank))
+// 一军在图上的样子：以品阶最高的一部为准，旁人只见得到这些
+export const lead=(units:{rank:number,branch?:string}[])=>{const {rank,branch}=units.reduce((a,b)=>b.rank>a.rank?b:a);return {rank,branch}}
+export const banner=(p:Player,team:Team)=>lead(team.heroIds.map((h,i)=>fielded(p,h,team.branches?.[i])))
 // 轻骑带得全队行军更快
 export const swift=(p:Player,team?:Team)=>(team?.heroIds??[]).reduce((n,h,i)=>n+(traits(troopOf(h),fielded(p,h,team!.branches?.[i]).branch)?.march??0),0)
 export const code=(u:{troop:string,rank:number,branch?:string})=>u.troop+u.rank+(u.branch??'')
@@ -42,12 +46,20 @@ export function promotion(p:Player,troop:unknown,want:unknown){
   return {troop:line.id,rank:c.rank,branch:pick,seconds:step.seconds*second,cost:Object.fromEntries(Object.entries(step.cost).map(([k,n])=>[k,Math.ceil(n*second)])) as Amounts}
  }
  const step=line.steps[c.rank]
+ check(c.rank<split||c.branch,'请先选定一支')
  check(step,'此系已臻极品')
  check(p.buildings.keep>=step.keep,`主城达到${step.keep}级后方可进阶`)
  check(p.buildings.barracks>=step.barracks,`兵营达到${step.barracks}级后方可进阶`)
  check(!step.tech||p.techs.includes(step.tech),step.tech?`须先在书院通晓「${byId(cfg.techs,step.tech).name}」`:'')
  check((step.rank===split)===!!pick,'请先选定一支')
  return {troop:line.id,rank:step.rank,branch:pick,seconds:step.seconds,cost:step.cost as Amounts}
+}
+// 旧档补来的五阶以上尚未择支：选定即成，不费分文
+export function settled(p:Player,troop:unknown,want:unknown){
+ const c=p.corps[byId(cfg.corps.lines,troop).id]
+ if(c.rank<cfg.corps.split||c.branch||want==null)return false
+ c.branch=byId(lineOf(String(troop)).branches,want).id
+ return true
 }
 export function promoted(p:Player,troop:string,rank:number,branch?:string){
  const c=p.corps[troop]

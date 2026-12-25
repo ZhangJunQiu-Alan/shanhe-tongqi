@@ -5,7 +5,7 @@ class_name Army extends Node2D
 const POSES := ["stand", "run1", "run2", "wind", "strike", "cheer", "flee", "fall", "down"]
 enum {STAND, RUN1, RUN2, WIND, STRIKE, CHEER, FLEE, FALL, DOWN}
 const FORM := {"horse": Vector2i(5, 5), "shield": Vector2i(6, 6), "spear": Vector2i(6, 6), "bow": Vector2i(6, 6)}
-const MOST := 460
+const MOST := 540
 const LITTER := 90
 ## 尘色与场上飘物，随地貌
 const AIR := {
@@ -205,7 +205,7 @@ func scatter(q: Squad) -> void:
 			_runs.append({"m": m, "q": q, "t": -randf() * 0.35, "side": randf_range(-1, 1), "pace": randf_range(230, 420) * (1.25 if q.troop == "horse" else 1.0)})
 		line.clear()
 	q.due.clear()
-	litter("flag_foe" if q.foe else "flag_mine", q.home + Vector2(randf_range(-60, 60), 30), 1.35 * (1 if randf() > 0.5 else -1), 0.82)
+	litter(Crest.flag("flag_foe" if q.foe else "flag_mine", q.rank), q.home + Vector2(randf_range(-60, 60), 30), 1.35 * (1 if randf() > 0.5 else -1), 0.82)
 
 func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -> void:
 	var dir := 1.0 if q.foe else -1.0
@@ -282,7 +282,13 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 		if q.hard and r < 4 and m.b > 0.66:
 			form = FALL
 			lift += 44 * kick
+	tint.a += Crest.mark(q.troop, q.rank, q.branch, q.foe)
 	_add(pose[form], x, y, big, lean, tint, lift, m.b < 0.2)
+	# 背旗：我军背向，旗在身前；敌军面向，旗在身后
+	if q.rank >= 5 and form != FLEE and form != FALL:
+		var b := Crest.back(q.troop, q.rank, q.branch, int(m.a * 97))
+		if b != "":
+			_add(_id[b + ("_foe" if q.foe else "_mine")], x, y + (-0.3 if q.foe else 0.3), big, lean, Color(m.tone, m.tone, m.tone, minf(m.age * 3, 1)), lift + (72 if q.troop == "horse" else 46) * big, true)
 
 ## 每队两面旗，插在阵中，高出人头。
 func _flags(q: Squad, dt: float) -> void:
@@ -298,7 +304,7 @@ func _flags(q: Squad, dt: float) -> void:
 		q.poles[i] = at if q.poles[i] == Vector2.ZERO else q.poles[i].lerp(at, 1.0 - exp(-dt * (16.0 if q.acting else 5.0)))
 		at = q.poles[i]
 		var sway := sin(clock * 1.9 + i * 2 + q.home.x) * 0.045 + clampf(m.vx / 5000.0, -0.15, 0.15)
-		_add(_id["flag_foe" if q.foe else "flag_mine"], at.x, at.y, _big(at.y) * (0.84 if i else 1.0), sway, Color(1, 1, 1, 3), 10 * absf(sin(clock * 6)) if q.cheer else 0.0)
+		_add(_id[Crest.flag("flag_foe" if q.foe else "flag_mine", q.rank)], at.x, at.y, _big(at.y) * (0.84 if i else 1.0) * Crest.flag_high(q.rank), sway, Color(1, 1, 1, 3), 10 * absf(sin(clock * 6)) if q.cheer else 0.0)
 
 func _add(f: int, x: float, y: float, k: float, lean: float, c: Color, lift := 0.0, flip := false) -> void:
 	_keys.append((int(y * 4 + 8192) << 16) | _queue.size())
@@ -317,13 +323,13 @@ func _fly(dt: float) -> void:
 		var y: float = m.y + back * e.far * k
 		if e.t >= 1:
 			_falls.remove_at(i)
-			_lay(pose[DOWN], x, y, _big(y), (m.b - 0.5) * 0.5, m.a > 0.5, m.tone * 0.82)
+			_lay(pose[DOWN], x, y, _big(y), (m.b - 0.5) * 0.5, m.a > 0.5, m.tone * 0.82, Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe))
 			puff(x, y, 34, -20, 0)
 			puff(x, y, 34, 20, 0)
 			if m.b > 0.6:
 				litter("broken" if m.b > 0.8 else "stuck", Vector2(x + e.way * 34, y + 8), (m.a - 0.5) * 0.9, 1.0)
 			continue
-		_add(pose[FALL], x, y, _big(y), e.way * 0.5 * k * k, Color(m.tone, m.tone, m.tone), sin(k * PI) * e.high)
+		_add(pose[FALL], x, y, _big(y), e.way * 0.5 * k * k, Color(m.tone, m.tone, m.tone, 1 + Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe)), sin(k * PI) * e.high)
 	for i in range(_runs.size() - 1, -1, -1):
 		var e: Dictionary = _runs[i]
 		var m: Man = e.m
@@ -339,7 +345,7 @@ func _fly(dt: float) -> void:
 		m.tick += dt * 7
 		if randf() < dt * 3.5:
 			puff(m.x, m.y, 20, 0, -back * 40)
-		_add(_pose[("foe" if e.q.foe else "mine") + e.q.troop][FLEE], m.x, m.y, _big(m.y), sin(m.tick * PI) * 0.06, Color(m.tone, m.tone, m.tone, fade), absf(sin(m.tick * PI)) * 9)
+		_add(_pose[("foe" if e.q.foe else "mine") + e.q.troop][FLEE], m.x, m.y, _big(m.y), sin(m.tick * PI) * 0.06, Color(m.tone, m.tone, m.tone, fade + Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe)), absf(sin(m.tick * PI)) * 9)
 
 func puff(x: float, y: float, r: float, vx: float, vy: float) -> void:
 	if _puffs.size() < 90:
@@ -397,8 +403,8 @@ func _drift() -> void:
 func litter(what: String, at: Vector2, lean: float, k: float) -> void:
 	_lay(_id[what], at.x, at.y, _big(at.y) * k, lean, false, 0.9)
 
-func _lay(f: int, x: float, y: float, k: float, lean: float, flip: bool, tone: float) -> void:
-	_litter.append([f, x, y, k, lean, flip, tone, clock])
+func _lay(f: int, x: float, y: float, k: float, lean: float, flip: bool, tone: float, mark := 0.0) -> void:
+	_litter.append([f, x, y, k, lean, flip, tone, clock, mark])
 	if _litter.size() > LITTER:
 		_litter.pop_front()
 
@@ -413,7 +419,7 @@ func _rest() -> void:
 	_n = 0
 	for e in _litter:
 		var a := 1.0 - smoothstep(20, 26, clock - e[7])
-		_put(e[0], _screen(e[1], e[2]), e[2], e[3], e[4], Color(e[6], e[6], e[6], a), e[5])
+		_put(e[0], _screen(e[1], e[2]), e[2], e[3], e[4], Color(e[6], e[6], e[6], a + e[8]), e[5])
 	RenderingServer.multimesh_set_buffer(_still.multimesh.get_rid(), _buf)
 	_still.multimesh.visible_instance_count = _n
 	_buf = keep

@@ -1,7 +1,7 @@
 import {cfg,check,byId,resources,values,integer,object,sum,type Amounts,type Data} from './config.ts'
 import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
 import {index} from './hex.ts'
-import {promoted,promotion} from './corps.ts'
+import {promoted,promotion,settled} from './corps.ts'
 
 export function need(p:Player,n:number){
  check(p.buildings.keep>=n,`主城达到${n}级后开放`,'LOCKED')
@@ -169,6 +169,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  // 进阶：升一阶，或在分支之后另开一支；成后该系现有士卒一并换装
  case 'corps.promote':{
   need(p,4)
+  if(settled(p,d.troop,d.branch))break
   const x=promotion(p,d.troop,d.branch)
   queue('corps',x.troop,x.rank,x.cost,x.seconds,x.branch)
   break

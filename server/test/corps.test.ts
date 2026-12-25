@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,byId,type Amounts} from '../src/config.ts'
+import {cfg,byId} from '../src/config.ts'
 import {army,battle} from '../src/battle.ts'
-import {foeRank,mean} from '../src/corps.ts'
+import {dueRank,foeRank} from '../src/corps.ts'
 import {refit,newRealm,newPlayer,type Player} from '../src/model.ts'
 import {rivals,setup,strong,team} from './support.ts'
 import {advise,armyPower,heroPower,teamPower} from '../src/power.ts'
@@ -102,20 +102,51 @@ test('满阶约强三成：可敌多一成半之兵，再多便不敌；分支�
  assert.ok(rate(()=>side(4),()=>side(1))>.7)
  assert.ok(rate(()=>side(8),()=>side(1,1650))>.5);assert.ok(rate(()=>side(8),()=>side(1,1950))<.2)
 })
-test('守军配阶：随带兵多寡而升，低地与前几章仍是一阶',()=>{
+test('守军配阶：低地与前两章仍是一阶，渐次而升；守军不带分支特性',()=>{
  assert.deepEqual([380,780,1380,1980].map(foeRank),[1,2,5,8])
- for(const g of cfg.map.guards.slice(0,4))for(const f of g.foes)assert.equal(f.rank,1)
+ for(const g of cfg.map.guards.slice(0,5))for(const f of g.foes)assert.equal(f.rank,1)
  for(const s of cfg.campaign.slice(0,16))assert.equal(s.enemy.rank,1)
- for(const list of [cfg.campaign.map(s=>s.enemy.rank),cfg.tower.floors.map(f=>f.enemy.rank),cfg.map.guards.map(g=>g.enemy.rank)])assert.ok(list.every((r,i)=>!i||r>=list[i-1]))
- assert.equal(cfg.campaign.at(-1)!.enemy.rank,7)
+ const lists=[cfg.campaign.map(s=>s.enemy.rank),cfg.tower.floors.map(f=>f.enemy.rank),cfg.map.guards.map(g=>g.enemy.rank)]
+ for(const list of lists)assert.ok(list.every((r,i)=>!i||r>=list[i-1]))
+ assert.deepEqual(lists.map(l=>l.at(-1)),[8,8,6]);assert.equal(cfg.tower.floors[49].enemy.rank,6)
+ // 关卡守军不高过届时城主按期应有的品阶
+ for(const s of cfg.campaign)assert.ok(s.enemy.rank<=dueRank(Math.min(20,s.unlock+1)),s.id)
+ const u=army({heroIds:['h10'],formation:'',troops:[900],rank:8})[0];assert.ok(u.branch);assert.deepEqual(u.mods,{})
 })
-test('旧存档补作一阶；赛季更替随兵力一并归一',t=>{
- const w=newRealm(0,1),p=newPlayer(w,0);delete (p as Partial<Player>).corps
- refit(p,w);assert.deepEqual(p.corps.bow,{rank:1});assert.equal(mean(p),1)
+test('旧存档按主城一次补足品阶，分支待选；择支不费分文，此后照常；新号从一阶起',t=>{
+ const w=newRealm(0,1),old=(keep:number)=>{const p=newPlayer(w,0);p.buildings.keep=keep;delete (p as Partial<Player>).corps;return refit(p,w)}
+ assert.deepEqual([1,5,10,13,20].map(k=>old(k).corps.bow),[1,2,4,6,8].map(rank=>({rank})))
+ assert.equal(newPlayer(w,0).corps.bow.rank,1)
+ const p=old(13);p.buildings.keep=20;refit(p,w);assert.equal(p.corps.bow.rank,6)
  const {a,edit,advance}=ready(t)
- edit(p=>{p.corps.bow={rank:7,branch:'a'}})
- advance(61*24*HOUR);assert.deepEqual(a.state().corps.bow,{rank:1})
- assert.deepEqual((a.state().items as Amounts).writ8,0)
+ edit(p=>{delete (p as Partial<Player>).corps})
+ assert.deepEqual(a.state().corps.shield,{rank:7})
+ a.call('team.save',{...team,troops:[900,900,900]});assert.equal(a.call('campaign.fight',{teamId:'1',stageId:'stage1'}).report.sides[0].every((u:{branch?:string})=>u.branch===undefined),true)
+ assert.throws(()=>a.call('corps.promote',{troop:'shield'}),/请先选定一支/)
+ const iron=a.state().resources.iron;a.call('corps.promote',{troop:'shield',branch:'b'})
+ assert.deepEqual(a.state().corps.shield,{rank:7,branch:'b'});assert.equal(a.state().resources.iron,iron);assert.equal(a.state().queues.length,0)
+ a.call('corps.promote',{troop:'shield',branch:'a'});assert.equal(a.state().queues[0].kind,'corps')
+ // 赛季更替归一
+ advance(61*24*HOUR);assert.deepEqual(a.state().corps.shield,{rank:1})
+})
+test('旁人所见：行军与交锋只多出品阶与分支，守方是守军或玩家都有',t=>{
+ const e=rivals(t),{a,c}=e,set=(p:typeof a,rank:number,branch:string)=>{const s=p.state();for(const k in s.corps)s.corps[k]={rank,branch};e.db.put('player:'+p.id,s)}
+ set(a,8,'b');set(c,6,'a')
+ const sent:{push:string,data:any,to:string[]}[]=[];e.game.send=x=>{sent.push({...x,data:structuredClone(x.data)} as typeof sent[number])}
+ const home=a.state().home!,land=e.free(home,1,1);c.call('map.view',{...land,radius:5})
+ const m=a.call('march.start',{teamId:'1',action:'occupy',...land}).march
+ assert.deepEqual([m.rank,m.branch],[8,'b'])
+ const seen=c.call('map.view',{...land,radius:3}).marches.find((x:{id:string})=>x.id===m.id)
+ assert.deepEqual(Object.keys(seen).sort(),['id','playerId','teamId','action','from','to','start','end','status','path','size','troops','rank','branch'].sort())
+ e.advance(m.end-e.now())
+ const x=sent.find(y=>y.push==='clash')!;assert.ok(x.to.includes(c.id))
+ assert.deepEqual(Object.keys(x.data).sort(),['q','r','kind','marchId','playerId','win','fell','bouts','troops','foe','foeRank',...(x.data.foeRank>=5?['foeBranch']:[])].sort());assert.equal(x.data.foeRank,1)
+ // 守方是玩家：攻其主城
+ e.change(w=>{w.phase=1;w.start=e.now()-8*24*HOUR});for(const p of [a,c]){const s=p.state();s.protectedUntil=0;s.calm=0;e.db.put('player:'+p.id,s)}
+ e.advance(HOUR);sent.length=0
+ const to=c.state().home!;e.own(a,neighbors(to).find(n=>cfg.map.tiles[index(n)].level>0&&!a.realm().homes[key(n)]&&!a.realm().owners[key(n)])!)
+ const s=a.call('march.start',{teamId:'1',action:'siege',...to}).march;e.advance(s.end-e.now())
+ const y=sent.find(z=>z.push==='clash'&&z.data.kind==='home')!.data;assert.deepEqual([y.foeRank,y.foeBranch],[6,'a'])
 })
 test('战力：进阶与分支计入队伍与总数，单将不计；建言会劝进阶，所涨属实',t=>{
  const {a,edit}=ready(t);a.call('team.save',{...team,troops:[900,900,900]})

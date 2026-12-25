@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {key,type Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
-import {freshCorps,type Corps} from './corps.ts'
+import {dueRank,freshCorps,type Corps} from './corps.ts'
 export const uid=()=>randomUUID()
 // power 眼下战力，ready 补员之后，full 满编
 export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,branches?:(string|null)[],power?:number,ready?:number,full?:number}
@@ -31,9 +31,9 @@ export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tal
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
-export type March={id:string,playerId:string,teamId:string,action:string,rank?:number,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],pave?:{cells:Point[],leg:number,won:number,force:number}}
+export type March={id:string,playerId:string,teamId:string,action:string,rank?:number,branch?:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],pave?:{cells:Point[],leg:number,won:number,force:number}}
 // 图上交锋：fell 为城寨工事就此失守
-export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[]}
+export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[],foeRank?:number,foeBranch?:string}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
@@ -79,7 +79,9 @@ export function refit(p:Player,w:Realm){
   const rise=Math.min(h.copies??0,cfg.rules.starCap-h.stars)
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
- p.pity.神??=0;p.corps??=freshCorps()
+ p.pity.神??=0;
+ // 兵种进阶之前的旧档：按主城等级一次补到应有的品阶，分支留待自选
+ if(!p.corps){p.corps=freshCorps();for(const c of values(p.corps))c.rank=dueRank(p.buildings.keep)}
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  // 舆图重绘后，旧城址与旧领地不复存在

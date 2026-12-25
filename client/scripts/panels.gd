@@ -411,7 +411,7 @@ func _arm(v: Node, s: Dictionary, hero: String) -> void:
 		UI.toast("%s：%s" % [x.name, x.trait])
 		UI.refresh_modal(true))
 	b.custom_minimum_size = Vector2(290, 104)
-	b.icon = UI.tex(Corps.art(troop, int(c.rank), now))
+	b.icon = Crest.portrait(troop, int(c.rank), now)
 	b.add_theme_constant_override("icon_max_width", 56)
 	b.add_theme_font_size_override("font_size", 20 if Lang.en else 28)
 	b.clip_text = true
@@ -451,7 +451,7 @@ func _best(id: String, limit: int) -> Array:
 ## 选一队行事。field 为空时只选队伍（战役等）；为 {at, action, times} 时是大地图出征，
 ## action 收到（队伍，{stay, arrive}），并可由野外驻地接着出发。
 ## foe 为敌军战力，full 为真则按满编演武计；大地图上由所指地块自行查得。
-func pick_team(heading: String, action: Callable, field := {}, foe := 0, full := false) -> void:
+func pick_team(heading: String, action: Callable, field := {}, foe := 0, full := false, rank := 0) -> void:
 	var s := {"arrive": 0.0, "stay": false}
 	var away := {}
 	var strikes := []
@@ -459,7 +459,9 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 		var d = await G.req("map.view", {"q": field.at.q, "r": field.at.r, "radius": 0}, true)
 		if d == null:
 			return
-		foe = Power.guard(d, field)
+		var post := Power.guard(d, field)
+		foe = int(post.get("power", 0))
+		rank = int(post.get("rank", 0))
 		for m in d.marches:
 			if m.playerId == G.player.id:
 				away[m.teamId] = m
@@ -483,7 +485,7 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 					UI.refresh_modal(true))
 				b.add_child(k)
 		for t in G.player.teams.values():
-			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]), foe, full)
+			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]), foe, full, rank)
 		b.add_child(UI.label("由主城或营地出征前，会自动补满兵员。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
 	if field.is_empty():
 		return
@@ -499,7 +501,7 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 	G.pushed.connect(heard)
 	sheet.tree_exiting.connect(func(): G.pushed.disconnect(heard))
 
-func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false) -> void:
+func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false, rank := 0) -> void:
 	var v := UI.card(b)
 	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
 	var cost := int(G.cfg.rules.vigor.rookie if float(G.player.protectedUntil) > G.now() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
@@ -519,6 +521,7 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 	var mine := int(t.get("full" if full else "ready" if based else "power", 0))
 	if foe > 0:
 		Power.versus(v, mine, foe)
+		Power.hint(v, t, mine, foe, rank)
 	else:
 		v.add_child(Power.chip(mine, 34))
 	var r := UI.row(v)

@@ -8,7 +8,7 @@ import {note} from './lab.ts'
 import {army,battle,casualties,terrain,type Army,type Ground} from './battle.ts'
 import {busy,ready,refill,tire,vigor} from './heroes.ts'
 import {guild,coordinate,rank,syncMembers} from './social.ts'
-import {swift,topRank} from './corps.ts'
+import {banner,lead,swift} from './corps.ts'
 import {bonus,earn,effect,landCap,need,record} from './economy.ts'
 import {allied,beacons,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,snares,starved,tally,warOf,warTick} from './war.ts'
 import type {Context} from './context.ts'
@@ -46,12 +46,13 @@ function trace(m:March,team:Team,p:Point[]){
  m.size=sum(team.troops);m.troops=team.heroIds.map(id=>byId(cfg.heroes,id).troop)
 }
 // 交锋示于图上：一次行军只发一条，此后诸战续记其中，随本次推送一并送出
-function flare(c:Context,m:March,foe:string[]=[]){
+function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
  const w=c.w,k=key(m.to),id=m.id+m.end
  let x=c.clashes.get(id)
  if(!x){
   x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'land',
-   marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe}
+   marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe:foe.map(u=>u.troop)}
+  if(foe.length){const {rank,branch}=lead(foe);x.foeRank=rank;if(branch)x.foeBranch=branch}
   c.clashes.set(id,x);c.local('clash',x,[m.to],[m.playerId])
  }
  return x
@@ -104,7 +105,7 @@ function notify(c:Context,m:March){
 }
 function remove(c:Context,m:March){
  delete c.w.marches[m.id]
- c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to],[m.playerId])
+ c.local('march.update',{...veil(m),status:'done',end:c.now},[m.from,m.to],[m.playerId])
 }
 // 可驻扎补员之处：主城、自家分城营寨、本盟要塞与城池
 export function isBase(w:Realm,p:Player,pt:Point){
@@ -189,7 +190,7 @@ function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,{times=1,arr
  check(start>=c.now,'行军来不及在此时抵达')
  check(start<=c.now+ms(w,cfg.war.maxDelayHours*3600),'定时出征至多提前十二小时')
  const m:March=field??{id:uid(),playerId:p.id,teamId:team.teamId,action,from,to:pt,start,end:start+travel,status:'outbound'}
- Object.assign(m,{action,rank:topRank(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
+ Object.assign(m,{action,...banner(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
  if(times>1)m.times=times
  if(start>c.now)m.hush=true
  w.marches[m.id]=m
@@ -541,7 +542,7 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,terms:Terms=
  const m=values(w.marches).find(m=>m.playerId===p.id&&m.teamId===team.teamId)
  for(let bout=0;bout<BOUTS;bout++){
   const b=clash(w,p,team,enemy,terms)
-  if(m){const x=flare(c,m,b.sides[1].map(u=>u.troop));x.bouts++;x.win=b.result==='win'}
+  if(m){const x=flare(c,m,b.sides[1]);x.bouts++;x.win=b.result==='win'}
   casualties(p,team,b);c.report(p,title,b)
   won=b.result==='win'
   const killed=(s:number)=>sum(b.losses.slice(s*3,s*3+3).map(l=>l.lost))

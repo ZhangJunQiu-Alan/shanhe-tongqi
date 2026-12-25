@@ -1211,7 +1211,7 @@ func _guard(b: Node, e: Dictionary) -> void:
 		t.add_child(UI.label(hero.name, 28))
 		t.add_child(UI.label(G.get_cfg("troops", hero.troop).name, 26, UI.DIM))
 		t.add_child(UI.label(UI.num(e.troops[i]), 26, UI.DIM))
-	Power.facing(c, int(e.get("power", 0)))
+	Power.facing(c, int(e.get("power", 0)), false, int(e.get("rank", 1)))
 
 func _sum(list: Array) -> int:
 	return list.reduce(func(a, x): return a + int(x), 0)
