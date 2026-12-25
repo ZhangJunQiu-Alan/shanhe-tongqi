@@ -473,7 +473,7 @@ export function world(c:Context,p:Player,type:string,d:Data){
   const id=w.homes[k];check(id,'此处没有主城')
   const o=c.player(id),v=vassal(o,c.now)
   const dim=(o.buffs.veil??0)>c.now&&!allied(w,p,id)
-  return {id,name:o.name,hp:dim?null:wallNow(w,o,c.now),max:dim?null:wallMax(o),vassal:v,calm:o.calm,protectedUntil:o.protectedUntil,shield:shielded(o,c.now)?o.shield:null,brace:o.brace}
+  return {id,name:o.name,hp:dim?null:wallNow(w,o,c.now),max:dim?null:wallMax(o),vassal:v,calm:o.calm,protectedUntil:o.protectedUntil,shield:o.shield&&o.shield.until>c.now?o.shield:null,brace:o.brace}
  }
  if(type==='march.plan'){
   // 出征前估算：路程用时、断粮减损与此地地利

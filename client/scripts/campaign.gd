@@ -161,6 +161,7 @@ func _stage(i: int, open: bool) -> void:
 				gain[k] = gain.get(k, 0) + s.first[k]
 		b.add_child(UI.amounts(gain))
 		main.panels.expedition.insight(b, "s%d" % (i + 1))
+		main.panels.bag.ration(b, int(s.stamina))
 		var a := UI.row(b)
 		if stars > 0:
 			a.add_child(UI.button("重温", func():

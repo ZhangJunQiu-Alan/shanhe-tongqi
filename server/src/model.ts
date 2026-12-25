@@ -20,7 +20,7 @@ export type Player={
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
- muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,trends:string[],
+ muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number,store:number},book?:number,trends:string[],
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档

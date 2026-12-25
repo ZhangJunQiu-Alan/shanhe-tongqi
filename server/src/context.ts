@@ -1,7 +1,7 @@
 import type {Storage} from './storage.ts'
 import {cfg,values,check,type Amounts} from './config.ts'
 import {uid,ms,refit,type Realm,type Player,type Mail,type Clash} from './model.ts'
-import {landCap,settle,teamCap} from './economy.ts'
+import {capacity,landCap,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
 import {key,type Point} from './hex.ts'
 import {deadline} from './trend.ts'
@@ -80,7 +80,7 @@ export class Context {
  flush(){
   if(this.battles)tally(this.db,this.now,d=>{d.battles+=this.battles})
   for(const [id,p] of this.players){
-   p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w)}
+   p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w),store:capacity(p,this.w)}
    this.db.put('player:'+id,p)
    this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil}
    this.push('player.update',p,[id])

@@ -249,7 +249,7 @@ func _on_push(kind: String, data) -> void:
 func _change(data: Dictionary) -> void:
 	var k := Vector2i(int(data.q), int(data.r))
 	if data.has("owner"):
-		if data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
+		if not data.has("home") and data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
 			_planted(k)
 		owners[k] = data.owner
 	if data.has("home"):
@@ -327,6 +327,13 @@ func _march_list() -> void:
 			b.custom_minimum_size = Vector2(110, 64)
 			b.add_theme_font_size_override("font_size", 26)
 			h.add_child(b)
+		for x in [["haste", "急行"], ["recall", "回营"]]:
+			# 回营之令只列在返程上，免得与「召回」并排误点
+			if main.panels.bag.can(x[0], m) and (x[0] == "haste" or m.status == "returning"):
+				var b := UI.button(x[1], func(): await main.panels.bag.order(x[0], m))
+				b.custom_minimum_size = Vector2(110, 64)
+				b.add_theme_font_size_override("font_size", 26)
+				h.add_child(b)
 
 func _input_map(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -839,10 +846,12 @@ func _land_panel(b: Node, h: Vector2i, here: Dictionary, t: Dictionary, rel: Str
 				b.add_child(UI.label("须先连接己方或盟友领地，才能争夺。", 28, Color("e08a72"), true))
 			elif G.keep() < 8:
 				b.add_child(UI.label("主城 8 级后可争夺他人领地。", 28, Color("e08a72"), true))
-			elif float(G.player.protectedUntil) > G.now():
+			elif G.rookie():
 				b.add_child(UI.label("主动争夺会立即解除你的新手保护。", 28, Color("e08a72"), true))
 			if free:
 				acts.append(["occupy", "争夺", func(): _march(here, "contest"), true, adj and calm <= G.now() and G.keep() >= 8])
+	if main.panels.bag.fits(self, h):
+		acts.append(["move", "迁城至此", func(): main.panels.bag.preview("move_any", here)])
 	if rel != "mine":
 		acts.append(["scout", "侦察", func(): _march(here, "scout")])
 	if rel == "ally":
@@ -942,7 +951,7 @@ func paving() -> bool:
 	return marches.values().any(func(m): return m.get("pave") != null)
 
 func _toll() -> int:
-	return int(G.cfg.rules.vigor.rookie if float(G.player.protectedUntil) > G.now() else G.cfg.rules.vigor.cost)
+	return int(G.cfg.rules.vigor.rookie if G.rookie() else G.cfg.rules.vigor.cost)
 
 ## 这一队现在能否听令：在家为空字典，驻在野外为其行军，正忙则为 null。
 func _posted(id: String):

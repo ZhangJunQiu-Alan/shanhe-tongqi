@@ -273,7 +273,7 @@ func _reconnect() -> void:
 func _index(c: Dictionary) -> void:
 	cfg = c
 	index = {}
-	for kind in ["buildings", "heroes", "tactics", "formations", "troops", "equipment", "techs", "campaign", "quests", "legends", "events"]:
+	for kind in ["buildings", "heroes", "tactics", "formations", "troops", "equipment", "techs", "campaign", "quests", "legends", "events", "items"]:
 		var m := {}
 		for x in c[kind]:
 			m[x.id] = x
@@ -320,7 +320,12 @@ func effect(b: String) -> Dictionary:
 	return get_cfg("buildings", b).levels[int(player.buildings[b]) - 1].effect
 
 func have(id: String) -> int:
-	return int(player.resources.get(id, player.items.get(id, 0)))
+	return int(player.resources.get(id, player.items.get(id, player.get("bag", {}).get(id, 0))))
+
+## 新手保护期内出征省力；挂免战牌的不算。
+func rookie() -> bool:
+	var s = player.get("shield")
+	return float(player.protectedUntil) > now() and (s == null or float(s.from) > now())
 
 func quest() -> Dictionary:
 	var i: int = player.quests.size()

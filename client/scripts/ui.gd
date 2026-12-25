@@ -12,7 +12,12 @@ const QUALITY := {"凡": Color("8a8373"), "良": Color("7f94a0"), "优": Color("
 const STATS := ["force", "mind", "guard", "speed"]
 
 func nm(k: String) -> String:
-	return G.cfg.labels.get(k, k)
+	return G.cfg.labels.get(k, G.get_cfg("items", k).get("name", k))
+
+## 道具之图；没有画时退回现有图标。
+func item_art(id: String) -> String:
+	var path := "res://art/items/%s.png" % id
+	return path if ResourceLoader.exists(path) else "res://art/icons/%s.png" % G.get_cfg("items", id).get("icon", id)
 
 var body_font: Font = preload("res://fonts/body.otf")
 var title_font: Font = preload("res://fonts/title.otf")
@@ -254,7 +259,7 @@ func _wire(b: Button, text: String, action: Callable) -> void:
 			b.remove_meta("busy"))
 
 func nav_art(id: String) -> Texture2D:
-	var t := tex("res://art/nav/%s.png" % id)
+	var t := tex("res://art/nav/%s.png" % id) if G.get_cfg("items", id).is_empty() else tex(item_art(id))
 	return t if t != null else tex("res://art/map/%s.png" % NAV_SPARE.get(id, "flag"))
 
 const NAV_SPARE := {"occupy": "flag", "garrison": "post", "farm": "cart", "drill": "b_drum", "sweep": "cavalry", "scout": "rider", "raise": "camp", "move": "cart", "abandon": "broken", "order": "b_banner", "share": "b_beacon", "build": "scaffold"}
@@ -412,7 +417,7 @@ func banner(text: String, sub := "", sound := "level") -> void:
 
 ## 资源图标；贴图未就绪时以印章字代替。
 func icon(k: String, size := 40) -> Control:
-	var path := "res://art/icons/%s.png" % k
+	var path := item_art(k)
 	if ResourceLoader.exists(path):
 		var t := picture(path, Vector2(size, size))
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -16,7 +16,7 @@ func work(here: Dictionary, action: String) -> void:
 			b.add_child(UI.label("就地操演，得阅历 %d。领地等级越高，所得越多。" % (int(t.level) * int(w.xp) * n), 30, UI.TEXT, true))
 		UI.tabs(b, range(1, int(G.cfg.war.work.maxTimes) + 1).map(func(i): return [str(i), "%d 次" % i]), s.n, func(k): s.n = k)
 		var cost: Dictionary = G.cfg.rules.vigor
-		b.add_child(UI.label("历时 %s，每将耗体力 %d。" % [UI.duration(G.ms(w.seconds) * n), n * int(cost.rookie if float(G.player.protectedUntil) > G.now() else cost.cost)], 28, UI.DIM, true))
+		b.add_child(UI.label("历时 %s，每将耗体力 %d。" % [UI.duration(G.ms(w.seconds) * n), n * int(cost.rookie if G.rookie() else cost.cost)], 28, UI.DIM, true))
 		b.add_child(UI.button("选择队伍", func(): world._march(here, action, n), true)), 0.6)
 
 # ---- 分城与营寨 ----
@@ -90,8 +90,11 @@ func _assault(b: Node, here: Dictionary, title_: String) -> Array:
 # ---- 主城 ----
 func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 	var v := UI.card(b, UI.BRONZE)
-	v.add_child(UI.label("城防 %s / %s" % [UI.num(d.hp), UI.num(d.max)], 32, UI.BRONZE))
-	v.add_child(UI.bar(float(d.hp), float(d.max), 14))
+	if d.hp == null:
+		v.add_child(UI.label("烟幕四合，看不出城防虚实。", 32, UI.BRONZE))
+	else:
+		v.add_child(UI.label("城防 %s / %s" % [UI.num(d.hp), UI.num(d.max)], 32, UI.BRONZE))
+		v.add_child(UI.bar(float(d.hp), float(d.max), 14))
 	v.add_child(UI.label("城防每时自复 %d%%。归零即失守：失一成库存，臣服于人二十四小时，领地不失。" % int(G.cfg.war.home.regen), 27, UI.DIM, true))
 	var lord = d.vassal
 	if lord != null:
@@ -99,8 +102,12 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 		v.add_child(UI.countdown(float(lord.until) - G.ms(G.cfg.war.home.vassalHours * 3600), lord.until, "解除尚余 "))
 	elif float(d.calm) > G.now():
 		v.add_child(UI.countdown(float(d.calm) - G.ms(G.cfg.war.home.calmHours * 3600), d.calm, "休养尚余 "))
-	if float(d.protectedUntil) > G.now():
-		v.add_child(UI.countdown(float(d.protectedUntil) - G.ms(G.cfg.map.protectionHours * 3600), d.protectedUntil, "新手保护尚余 "))
+	var ward = d.get("shield")
+	var calm := float(ward.from) if ward != null else float(d.protectedUntil)
+	if calm > G.now():
+		v.add_child(UI.countdown(calm - G.ms(G.cfg.map.protectionHours * 3600), calm, "新手保护尚余 "))
+	if ward != null:
+		v.add_child(UI.countdown(ward.from, ward.until, "免战牌高悬，尚余 ") if calm <= G.now() else UI.label("其后接续免战 %s" % UI.duration(float(ward.until) - calm), 27, UI.BRONZE))
 	var brace = d.brace
 	if brace != null and float(brace.until) > G.now():
 		if float(brace.from) > G.now():
@@ -114,10 +121,11 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 			return _assault(b, here, d.name) + [["scout", "侦察", func(): world._march(here, "scout")]]
 		return [["scout", "侦察", func(): world._march(here, "scout")]]
 	if d.id != G.player.id:
+		var near := [["move", "迁来近旁", func(): main.panels.bag.preview("move_ally", here)]] if main.panels.bag.has("move_ally") > 0 and _mate(d.id) else []
 		if lord != null:
 			b.add_child(UI.label("击退留守的敌军，便可为盟友解围。", 28, UI.DIM, true))
-			return [["occupy", "解围", func(): world._march(here, "relieve"), true], ["garrison", "协防驻守", func(): world._march(here, "garrison")]]
-		return [["garrison", "协防驻守", func(): world._march(here, "garrison"), true]]
+			return [["occupy", "解围", func(): world._march(here, "relieve"), true], ["garrison", "协防驻守", func(): world._march(here, "garrison")]] + near
+		return [["garrison", "协防驻守", func(): world._march(here, "garrison"), true]] + near
 	if lord != null:
 		var cost := {}
 		for k in ["food", "wood", "stone", "iron"]:
@@ -130,11 +138,25 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 				UI.toast("已脱离臣服"), true, UI.affordable(cost)))
 	var c: Dictionary = G.cfg.war.brace
 	b.add_child(UI.label("坚守：召回诸军闭门，%d 分钟后起四面城门紧闭 %d 小时，其间不可出兵，也无人能攻入。" % [int(c.prepMinutes), int(c.hours)], 27, UI.DIM, true))
-	return [["garrison", "闭门坚守", func():
+	var bag: Node = main.panels.bag
+	var out := []
+	if ward == null and ["truce8", "truce24", "truce72"].any(func(k): return bag.has(k) > 0):
+		out.append(["truce8", "免战", func(): bag.open("ward")])
+	if float(d.hp) < float(d.max) and bag.has("mortar") > 0:
+		v.add_child(UI.button("修城（夯土灰浆余 %d）" % bag.has("mortar"), func():
+			if await bag.use("mortar", {}, "城墙已修葺") != null:
+				UI.close_all()
+				world._tile_panel()))
+	if ["move_wild", "move_ally", "move_any"].any(func(k): return bag.has(k) > 0):
+		out.append(["move_wild", "迁城", func(): bag.open("move")])
+	return out + [["garrison", "闭门坚守", func():
 		if await G.req("city.brace") != null:
 			UI.close_all()
 			world._tile_panel()
-			UI.toast("号令已下，诸门将闭"), false, brace == null or float(brace.until) + G.ms(c.restHours * 3600) <= G.now()], ["move", "弃城流浪", _wander]]
+			UI.toast("号令已下，诸门将闭"), false, brace == null or float(brace.until) + G.ms(c.restHours * 3600) <= G.now()], ["abandon", "弃城流浪", _wander]]
+
+func _mate(id: String) -> bool:
+	return main.panels.guild.info.get("alliance", {}).get("roles", {}).has(id)
 
 func move(here: Dictionary) -> void:
 	var m: Dictionary = G.cfg.war.move

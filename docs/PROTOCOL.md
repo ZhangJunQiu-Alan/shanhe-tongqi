@@ -10,7 +10,9 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | auth.redeem | code, deviceId | token, secret, player；旧设备随即失效 |
 | account.code | - | code, seconds；一次性迁移码 |
 | account.erase | name（须与当前名号一致） | erased |
-| player.rename | name | player |
+| player.rename | name | player（初次定名免费，其后耗更名帖一份） |
+| item.use | itemId, count?, q?, r?, marchId?, heroId?, teamId?, name? | player，另视道具带 march / home / wall / rewards |
+| item.plan | itemId（限迁城令）, q?, r? | {stuck, why, to}：此刻为何动不得身、此处为何落不得城（可行则皆为 null）、将落于何处（寻野为 null） |
 | state.get | - | player 全量 |
 | city.upgrade / city.cancel | building / queueId | player |
 | queue.speed / queue.finish | queueId, items{speedups,writ1,writ8} / queueId（余工五分钟内免费） | player |
@@ -34,14 +36,14 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | tech.research | techId | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
 | map.enter | - | 出生点, player |
-| map.view | q, r, radius(<=18) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻）, cities[]（hp、守军、城郊、holder）, holds[], builds[], camps, marches[]（视野内的与自己的全部） |
+| map.view | q, r, radius(<=18) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻、shield 主城免战或新手保护的截止时刻，0 为无）, cities[]（hp、守军、城郊、holder）, holds[], builds[], camps, marches[]（视野内的与自己的全部） |
 | march.plan | q, r, teamId? | seconds（无路则 null）, hunger, cost 体力, ground 战场（见 grounds.json） |
 | pave.plan | q, r, teamId? | cells[]{q,r,level}, room 领地余额；带 teamId 另有 odds[] 各格拿下的把握, left 余兵比例, cost, have 体力, seconds, stop{at,text}（止步于第几格之后，无则 null） |
 | pave.start | teamId, cells[]{q,r}（照预览原样送回）, stay? | march（自己的行军带 pave{cells,leg,won,force}，他人看不到）, player |
 | march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout/raid/raze/farm/drill/relieve), stay?（true 为战后驻留）, times?（作业轮数 1-5）, arrive?（约定抵达时刻，毫秒整数） | march |
 | march.recall | marchId | march |
 | map.abandon | q, r | player |
-| map.powers / map.home | - / q, r | 各盟势力 / 主城城防与臣服状态 |
+| map.powers / map.home | - / q, r | 各盟势力 / 主城城防与臣服状态，shield {from,until}；对方燃着遮烟幕时 hp、max 为 null |
 | map.move / map.wander | q, r / - | player |
 | hold.raise / hold.upgrade / hold.remove | kind(branch/stockade), q, r, name / q, r | … |
 | city.brace / vassal.ransom / valor.claim | - | player |
@@ -76,10 +78,12 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 `POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
 
-推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
+推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除；带 home 时并带 shield，挂牌、落牌也以 {q,r,shield} 告知。迁城先推旧址（home:null），再推新址。
 march 在途时带 `path`（所经之路的转折点 [[q,r],…]，含起终点；半途召回则自折返处起）、`size`（出发时总兵力）、`troops`（三将兵种），外人可见；驻扎后无 path。
 `clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种]}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空。
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。
 坐标：轴向六边形 (q,r)，地图存储为 odd-r 偏移，换算写在 shared/hex 说明中。
+
+道具：`shared/items.json`，每项 {id, name, desc, kind, icon, batch?, hours?, percent?, value?, resource?}；规则数值在 `war.truce / relocate / hurry / buffCap / parting`。角色字段 bag（道具与份数）、buffs（yield/drill/veil 的截止时刻）、shield（免战牌 {from,until}，无则 null；protectedUntil 恒为庇护的总截止时刻，新手保护与免战牌共用）、truceAt（此前不得再挂牌）。奖励里的道具 id 与物资混写，入账时自归行囊。march.hurry 为本段已急行次数。
