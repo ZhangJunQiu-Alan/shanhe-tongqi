@@ -4,6 +4,11 @@
     "h21",
     "h11"
   ],
+  "gate": {
+    "map": 2,
+    "quest": 1,
+    "alliance": 4
+  },
   "militiaFloor": 240,
   "levelXp": 65,
   "starShards": 30,

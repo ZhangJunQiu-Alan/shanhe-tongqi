@@ -77,7 +77,7 @@ function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)
   return {heroIds,formation:formations[i%4].id,level,troops:range(3,j=>24+Math.min(level,72)*17+Math.max(0,level-72)*13+j*2),
     ...(extra?{skills:range(3,j=>range(extra,k=>learnable[(i*5+j*11+k*17)%learnable.length].id))}:{})}
 }
-const pools=['甘宁 孙尚香 太史慈 特米斯托克利|周瑜','徐晃 曹仁 夏侯惇 张辽 典韦|曹操','李舜臣 阿基米德 贞德 贝利撒留|织田信长','黄忠 陆逊 姜维 马超|诸葛亮','莱昂尼达 萨拉丁 汉尼拔 凯撒 亚历山大|拿破仑',
+const pools=['特米斯托克利 黄盖 甘宁 孙尚香|周瑜','徐晃 曹仁 夏侯惇 张辽 典韦|曹操','李舜臣 阿基米德 贞德 贝利撒留|织田信长','黄忠 陆逊 姜维 马超|诸葛亮','莱昂尼达 萨拉丁 汉尼拔 凯撒 亚历山大|拿破仑',
   '黄盖 甘宁 程普 庞统 吕蒙|周瑜','颜良 公孙瓒 张郃 高顺 陈宫|袁绍','王平 魏延 严颜 黄月英 法正|姜维','维钦托利 芝诺比娅 斯巴达克斯 布狄卡 西庇阿|汉尼拔','特米斯托克利 拉美西斯二世 阿提拉 帖木儿 居鲁士|莱昂尼达',
   '西庇阿 查理大帝 理查一世 古斯塔夫 威灵顿|凯撒','司马懿 孙策 成吉思汗 亚历山大 居鲁士|吕布'].map(s=>s.split('|').map(named))
 // 每章有自己的守将，末关由名将坐镇
@@ -89,7 +89,7 @@ function stageHeroes(chapter:number,stage:number){
 const campaign=range(96,i=>{
   const chapter=Math.ceil(i/8),stage=(i-1)%8+1,c=chapters[chapter-1],s=c.stages[stage-1]
   const level=i<=40?Math.ceil(i*1.7):28+i
-  return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[2,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
+  return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[1,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
     enemy:enemy(level,i,stageHeroes(chapter,stage)),stamina:4,
     rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i%4===0?{speedups:1}:{}),...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
     first:{tokens:stage===8?4:1,manual:3,...(stage===8?{writ1:2}:{speedups:2}),wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
@@ -98,40 +98,40 @@ const story=chapters.map(c=>({id:c.id,name:c.name,intro:c.intro,stages:c.stages.
 
 const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破。幕僚清点完仓廪，只等你一句话：先把灯火点起来。=The fighting has stopped and the old city is in ruins. Your staff have counted what is left in the stores and are waiting for one word from you: light the lamps.
 收取城中物资=Collect goods in the city|collect|1|city
-改建主城至二级=Raise the Keep to level 2|keep|2|city
 在招贤馆招募一次=Recruit once in the Hall of Worthies|draw|1|recruit
 编成第一支队伍=Form your first team|team|1|team
 通过渡口第一关=Clear the first ferry stage|stage|1|campaign
-# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
+改建主城至二级=Raise the Keep to level 2|keep|2|city
+# 山河初见=First Sight of the Land|城门洞开，天下就在脚下。先寻一块落脚之地，再问远方。=The gate stands open and the world is at your feet. Find a place to stand before you ask what is far away.
+迁入出生州=Settle in your home province|enter|1|map
+占领一块资源地=Occupy a resource tile|occupy|1|map
 为武将提升等级=Level up a hero|level|1|hero
 扩建林场=Expand the Lumber Camp|forest|2|city
+将主城升至三级=Raise the Keep to level 3|keep|3|city
+# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
+累计占领两块地=Occupy 2 tiles in total|occupy|2|map
+通过渡口第三关=Clear the third ferry stage|stage|3|campaign
 修整农田=Improve the Farm|farm|2|city
 扩建仓库=Expand the Storehouse|store|2|city
-将主城升至三级=Raise the Keep to level 3|keep|3|city
-# 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
-扩建石矿=Expand the Quarry|quarry|2|city
-扩建铁矿=Expand the Iron Mine|mine|2|city
-通过渡口第三关=Clear the third ferry stage|stage|3|campaign
-修筑三级城墙=Build the City Wall to level 3|wall|3|city
 将主城升至四级=Raise the Keep to level 4|keep|4|city
-# 整军出关=Ready to March|兵书摊满长案。练兵、治学、整队，做完这些，便可推开城门。=Books of war cover the long table. Drill the men, light the academy, order the ranks. Then you may open the gate.
+# 歃盟守望=Sworn Together|独木难支。有人愿与你共守烽烟，也有人正等你递出盟书。=One post cannot hold a roof. Some would keep watch beside you, and some are waiting for you to offer them the oath.
+加入或创建同盟=Join or found an alliance|join|1|alliance
 扩建兵营至二级=Expand the Barracks to level 2|barracks|2|city
 完成一次征兵=Train soldiers once|train|1|troop
 在书院完成一项研究=Finish one study in the Academy|research|1|tech
 将主城升至五级=Raise the Keep to level 5|keep|5|city
-扩建四级校场=Build the Drill Ground to level 4|drill|4|city
-将主城升至六级=Raise the Keep to level 6|keep|6|city
-# 山河初见=First Sight of the Land|城门洞开，天下就在脚下。先寻一块落脚之地，再问远方。=The gate stands open and the world is at your feet. Find a place to stand before you ask what is far away.
-迁入出生州=Settle in your home province|enter|1|map
+# 整军出关=Ready to March|兵书摊满长案。练兵、治学、整队，做完这些，便可走得更远。=Books of war cover the long table. Drill the men, light the academy, order the ranks. Then you may go further.
 派出斥候=Send out a scout|scout|1|map
-占领一块资源地=Occupy a resource tile|occupy|1|map
-锻造一件装备=Forge a piece of gear|forgeCount|1|equip
-将主城升至七级=Raise the Keep to level 7|keep|7|city
-# 歃盟守望=Sworn Together|独木难支。有人愿与你共守烽烟，也有人正等你递出盟书。=One post cannot hold a roof. Some would keep watch beside you, and some are waiting for you to offer them the oath.
-加入或创建同盟=Join or found an alliance|join|1|alliance
 为同盟捐献一次=Donate once to your alliance|donate|1|alliance
-累计占领三块地=Occupy 3 tiles in total|occupy|3|map
+锻造一件装备=Forge a piece of gear|forgeCount|1|equip
+扩建四级校场=Build the Drill Ground to level 4|drill|4|city
+通过渡口第五关=Clear the fifth ferry stage|stage|5|campaign
+将主城升至六级=Raise the Keep to level 6|keep|6|city
+# 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
+修筑三级城墙=Build the City Wall to level 3|wall|3|city
+累计占领五块地=Occupy 5 tiles in total|occupy|5|map
 通过渡口第八关=Clear the eighth ferry stage|stage|8|campaign
+将主城升至七级=Raise the Keep to level 7|keep|7|city
 将主城升至八级=Raise the Keep to level 8|keep|8|city
 # 旌旗相望=Banners in Sight|领地渐广，处处要人把守。胜负不只在沙场，也在平日的积累。=Your land is growing and all of it needs guarding. Battles are won on ordinary days as well.
 在己方领地驻守=Garrison your own land|garrison|1|map
@@ -265,7 +265,7 @@ const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.f
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,map,season,war,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
-  rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+  rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
   lang:{en}}
 t('山河同契','The Covenant')

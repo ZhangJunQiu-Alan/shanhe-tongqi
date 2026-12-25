@@ -515,12 +515,13 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 				strikes.append([float(o.strike), "军令 %s" % G.hour(o.strike)])
 	var kind: String = field.get("action", "")
 	var world: Node = main.screen if main.current == "world" else null
-	UI.modal(heading, func(b):
+	var sheet := UI.modal(heading, func(b):
 		if G.player.teams.is_empty():
 			b.add_child(UI.label("尚未编成队伍。", 32, UI.DIM))
 			b.add_child(UI.button("前往编队", func(): team("1"), true))
 			return
-		if world != null and not kind in ["", "rally"]:
+		# 约时与留驻是会战的讲究，初来乍到者先不必看
+		if world != null and not kind in ["", "rally"] and G.keep() >= 5:
 			b.add_child(UI.label("何时抵达", 28, UI.BRONZE))
 			world._times(b, s, "arrive", "即刻", strikes)
 			if kind in ["occupy", "contest", "sweep", "farm", "drill"]:
@@ -531,6 +532,19 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 		for t in G.player.teams.values():
 			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]))
 		b.add_child(UI.label("由主城或营地出征前，会自动补满兵员。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
+	if field.is_empty():
+		return
+	# 队伍在外归来，页上随即可点，不必关了重开
+	var heard := func(what: String, data):
+		if what == "march.update" and data.playerId == G.player.id:
+			if data.status == "done":
+				away.erase(data.teamId)
+			else:
+				away[data.teamId] = data
+			if UI.top_modal() == sheet:
+				UI.refresh_modal(true)
+	G.pushed.connect(heard)
+	sheet.tree_exiting.connect(func(): G.pushed.disconnect(heard))
 
 func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable) -> void:
 	var v := UI.card(b)
@@ -546,6 +560,8 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 		h.add_child(eta)
 		if idle:
 			_eta(eta, t.teamId, field.at)
+		elif m.status in ["outbound", "returning"]:
+			h.add_child(UI.countdown(m.start, m.end, "归营 " if m.status == "returning" else "抵达 "))
 	var r := UI.row(v)
 	for i in 3:
 		var c := UI.col(r, 2)

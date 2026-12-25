@@ -66,7 +66,7 @@ func _ready() -> void:
 			var on: Array = x.more.filter(func(m): return m[2] == ("win" if x.report.result == "win" else "loss"))
 			_say("战果 %s，可接 %s" % [x.report.result, on.map(func(m): return m[1])])
 			if x.finish.is_valid():
-				x.finish.call(on[0][0] if on.size() else "")
+				x.finish.call(on[0][0] if on.size() and G.quest_value(G.quest()) < int(G.quest().target) else "")
 			x.queue_free()
 			continue
 		if x != null:

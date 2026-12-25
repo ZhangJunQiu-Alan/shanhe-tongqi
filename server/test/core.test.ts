@@ -106,7 +106,7 @@ test('formation ownership and campaign replay, rewards, stamina',t=>{
  assert.throws(()=>call('team.save',{...team,troops:[-1,1,1]}))
  call('team.save',team)
  const data={teamId:'1',stageId:'stage1'}
- assert.throws(()=>call('campaign.fight',data))
+ assert.throws(()=>call('campaign.fight',{teamId:'1',stageId:'stage9'}))
  call('city.upgrade',{building:'keep'});advance(52000)
  assert.throws(()=>call('campaign.sweep',{stageId:'stage1'}))
  const {stars,report,rewards}=call('campaign.fight',data)

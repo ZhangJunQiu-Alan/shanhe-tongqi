@@ -6,8 +6,8 @@ var info := {}
 var war := {}
 
 func open(which := "") -> void:
-	if G.keep() < 7:
-		UI.toast("主城 7 级后开放同盟")
+	if G.keep() < int(G.cfg.rules.gate.alliance):
+		UI.toast("主城 4 级后开放同盟")
 		return
 	if G.player.allianceId == null:
 		await _seek()

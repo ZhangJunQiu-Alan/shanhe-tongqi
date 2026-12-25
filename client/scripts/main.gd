@@ -300,7 +300,7 @@ func rebuild() -> void:
 
 func go(tab: String) -> void:
 	if tab == "world" and not G.map_open():
-		UI.toast("主城升至 6 级并完成第四章指引后，可出城经略天下")
+		UI.toast("主城升至 2 级并完成首章指引后，可出城经略天下")
 		return
 	if tab == "recruit" and G.quest().get("id", "") == "q1-1":
 		UI.toast("先跟随指引，收取城中物资")
@@ -365,6 +365,9 @@ func _refresh() -> void:
 		if not m.read or (not m.claimed and m.rewards.size() > 0):
 			unread += 1
 	for b in side.get_children():
+		# 入口随进度一样样添出来，初来只见眼下用得着的
+		var from: Array = {"日常": [3, 1], "同盟": [0, int(G.cfg.rules.gate.alliance)], "战报": [4, 1], "聊天": [0, 2], "榜单": [0, 3]}.get(b.get_meta("name"), [0, 1])
+		b.visible = p.quests.size() >= from[0] and G.keep() >= from[1]
 		if b.get_meta("name") == "邮件":
 			UI.badge(b, unread)
 		if b.get_meta("name") == "聊天":

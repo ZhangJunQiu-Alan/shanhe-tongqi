@@ -108,7 +108,7 @@ export function warTick(c:Context){
 const mayBuild=(t:typeof cfg.map.tiles[number])=>t.level>0&&t.terrain!=='mountain'&&!t.cityId
 export function strategy(c:Context,p:Player,type:string,d:Data){
  const w=c.w
- need(p,7)
+ need(p,cfg.rules.gate.alliance)
  const a=guild(w,p),level=rank(a,p.id)
  const tell=()=>c.push('alliance.update',a,Object.keys(a.roles))
  switch(type){

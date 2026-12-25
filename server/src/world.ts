@@ -251,8 +251,8 @@ function cancelRally(c:Context,r:Rally){
 }
 export function world(c:Context,p:Player,type:string,d:Data){
  const w=c.w
- need(p,6)
- check(p.quests.length>=cfg.quests.filter(q=>q.chapter<=4).length,'请完成第四章指引')
+ need(p,cfg.rules.gate.map)
+ check(p.quests.length>=cfg.quests.filter(q=>q.chapter<=cfg.rules.gate.quest).length,'请先完成首章指引')
  if(type==='map.enter'){
   if(!p.home){check(spawn(c,p),'出生州暂无空地');record(p,'enter')}
   return {spawn:p.home,player:p}

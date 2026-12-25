@@ -39,7 +39,7 @@ export function leave(c:Context,a:Alliance,id:string){
 }
 export function alliance(c:Context,p:Player,type:string,d:Data){
  const w=c.w
- need(p,7)
+ need(p,cfg.rules.gate.alliance)
  let a:Alliance
  switch(type){
  case 'alliance.search':{

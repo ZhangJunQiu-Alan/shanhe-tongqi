@@ -696,7 +696,7 @@ func _result() -> void:
 		if x.id.begins_with(str(mine)):
 			dead += int(x.dead)
 			hurt += int(x.wounded)
-	var note := UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt], 28, UI.DIM)
+	var note := UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇会来补员" % [dead, hurt], 28, UI.DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 	if rewards.size():

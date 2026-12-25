@@ -1,26 +1,26 @@
 extends Control
 ## 情境引导：荀彧随任务出言，聚光落在下一步该点的控件上。只提示、不拦操作。
 
-# 任务 → 荀彧的话。只有写在这里的任务才有引导。
+# 任务 → 荀彧的话。未写在此的任务只有箭头，没有言语。
 const LINES := {
-	"q1-1": "主公初至，仓廪尚空。农官已在田头候着，先把城中物资收进来吧。",
-	"q1-2": "城是立身之本。主城每高一级，诸般营造才有余地。",
-	"q1-3": "独木难支。招贤馆外已有人递了名帖，主公不妨见一见。",
-	"q1-4": "有将还须成队。三人各司其职，胜过一人独勇。",
-	"q1-5": "渡口有流寇出没。敌少我多，正好试一试锋刃。",
-	"q2-1": "此战所得阅历，可用来磨砺武将。",
-	"q2-2": "营造处处用木，林场不可荒着。",
-	"q2-3": "兵马未动，粮草先行。农田该修整了。",
-	"q2-4": "库房将满，再收的物资便要白白霉坏。",
-	"q3-3": "渡口还剩几处营寨。若战不利，先看兵种克制，再议增兵。",
-	"q3-4": "四方渐知此处有城。墙，要赶在客人之前修好。",
-	"q4-2": "兵营既成，可以募兵了。伤亡之后，也从这里补员。",
-	"q4-3": "书院藏书已理出头绪，择一卷研习，长远受用。",
-	"q5-1": "城门可以开了。门外，便是天下。",
-	"q5-2": "未知虚实，不可轻动。先遣斥候一探。",
-	"q5-3": "取地当由近及远，挑守军最弱的一块下手。",
-	"q5-4": "铁匠铺炉火正旺，为将士添一件趁手的兵器。",
-	"q6-1": "孤城难守。寻一处同盟，彼此照应。"}
+	"q1-1": "主公，仓廪尚空。先把城中物资收进来。",
+	"q1-2": "独木难支。招贤馆外有人递了名帖，去见一见。",
+	"q1-3": "有将还须成队。三人各司其职，胜过一人独勇。",
+	"q1-4": "渡口有流寇出没，正好试一试锋刃。",
+	"q1-5": "渡口已定。修好主城，便可开城门。",
+	"q2-1": "城门开了。门外，便是天下。",
+	"q2-2": "挑一块最近的地，插上我们的旗。",
+	"q2-3": "此战所得阅历，可用来磨砺武将。",
+	"q3-1": "地要连成片，才守得住。再取一块。",
+	"q3-2": "渡口还剩几处营寨。先看兵种克制，再点将。",
+	"q4-1": "孤城难守。寻一处同盟，彼此照应。",
+	"q4-3": "兵营既成，可以募兵了。伤亡也从这里补。",
+	"q4-4": "书院已理出头绪，择一卷研习，长远受用。",
+	"q5-1": "未知虚实，不可轻动。先遣斥候一探。",
+	"q5-3": "铁匠铺炉火正旺，添一件趁手的兵器。",
+	"q6-1": "四方渐知此处有城。墙要赶在客人之前修好。"}
+# 前几章处处有箭头；此后玩家自会行路，只留任务条
+const UNTIL := 6
 const PATHS := {
 	"draw": ["reveal", "draw", "quest"],
 	"team": ["save", "auto", "team", "quest"],
@@ -102,9 +102,25 @@ func _layer() -> Node:
 			top = c
 	return top if top != null else UI._modals.back() if UI.has_modal() else null
 
+## 有工在身时不叫玩家干等：可免费了结的指「完工」，太久的指「加速」，再教他配齐使用。
+func _hasten(j: Dictionary) -> Control:
+	var due: bool = main.panels.haste.due(j)
+	if not due and G.have("speedups") < 1:
+		return null
+	if _layer() == null:
+		for n in get_tree().get_nodes_in_group("g_finish"):
+			if n.is_visible_in_tree() and not n.is_queued_for_deletion() and n.get_meta("job").id == j.id:
+				return n
+		return null
+	for k in ["use", "fill"]:
+		for n in get_tree().get_nodes_in_group("g_" + k):
+			if n.is_visible_in_tree() and not n.is_queued_for_deletion() and not n.disabled and _layer().is_ancestor_of(n):
+				return n
+	return null
+
 func _find() -> Control:
 	var q := G.quest()
-	if q.is_empty() or not LINES.has(q.id) or not Sfx.guide or main.current == "":
+	if q.is_empty() or int(q.chapter) > UNTIL or not Sfx.guide or main.current == "" or main.current == "world" and main.screen != null and main.screen.get("arriving"):
 		return null
 	var done: bool = G.quest_value(q) >= int(q.target)
 	var keys: Array = ["ok"]
@@ -113,16 +129,12 @@ func _find() -> Control:
 	elif G.player.buildings.has(q.metric):
 		for j in G.player.queues:
 			if j.kind == "build" and j.target == q.metric:
-				# 余工可免费了结的，教玩家去点「完工」，不必干等
-				for n in get_tree().get_nodes_in_group("g_finish"):
-					if _layer() == null and n.is_visible_in_tree() and not n.is_queued_for_deletion() and n.get_meta("job").id == j.id and main.panels.haste.due(j):
-						return n
-				return null
+				return _hasten(j)
 		keys += ["upgrade", "quest"]
 	else:
 		for j in G.player.queues:
 			if j.kind == q.metric:
-				return null
+				return _hasten(j)
 		if main.current == "world" and main.screen != null and main.screen.get("marches") != null:
 			for m in main.screen.marches.values():
 				if m.playerId == G.player.id and m.action == q.metric and m.status == "outbound":
@@ -155,7 +167,7 @@ func _process(delta: float) -> void:
 	var q := G.quest()
 	# 等奖励飞完、弹窗收起再开口
 	# 事已办成便不必再嘱咐
-	if G.quest_value(q) >= int(q.target):
+	if G.quest_value(q) >= int(q.target) or not LINES.has(q.id):
 		said = q.id
 	_calm = _calm + delta if said != q.id and _layer() == null and not UI.has_modal() else 0.0
 	if _calm > 1.7:
@@ -176,10 +188,14 @@ func _draw() -> void:
 		var dy := Vector2(0, l if i < 2 else -l)
 		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), Color(0.06, 0.04, 0.03, 0.8), 13)
 		draw_polyline(PackedVector2Array([x + dx, x, x + dy]), c, 7)
-	# 朱砂箭簇
+	# 落点处一圈圈漾开，远远便看得见
+	for k in 2:
+		var w := fposmod(t * 0.8 + k * 0.5, 1.0)
+		draw_rect(_rect.grow(4 + w * 44), Color(1.0, 0.86, 0.5, 0.7 * (1 - w)), false, 6 * (1 - w) + 1)
+	# 描金箭簇
 	var up := _rect.position.y > 190
 	var tip := Vector2(r.get_center().x, (r.position.y - 16) if up else (r.end.y + 16))
 	tip.y += (-1 if up else 1) * absf(sin(t * 3.2)) * 22
 	var s := -1.0 if up else 1.0
-	for k in [[1.25, Color(0.06, 0.04, 0.03, 0.85)], [1.0, Color("c23a26")]]:
+	for k in [[1.3, Color(0.35, 0.07, 0.04, 0.95)], [1.0, Color("ffd98a")]]:
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(30, 40 * s) * k[0], tip + Vector2(0, 28 * s) * k[0], tip + Vector2(-30, 40 * s) * k[0]]), k[1])

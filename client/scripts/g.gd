@@ -291,11 +291,11 @@ func quest_value(q: Dictionary) -> int:
 	return int(player.buildings.get(q.metric, player.stats.get(q.metric, 0)))
 
 func map_open() -> bool:
-	if keep() < 6:
+	if keep() < int(cfg.rules.gate.map):
 		return false
 	var n := 0
 	for q in cfg.quests:
-		if int(q.chapter) <= 4:
+		if int(q.chapter) <= int(cfg.rules.gate.quest):
 			n += 1
 	return player.quests.size() >= n
 

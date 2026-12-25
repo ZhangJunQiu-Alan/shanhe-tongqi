@@ -8,6 +8,7 @@ const ACTS := {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "s
 const RES := {"food": "粮", "wood": "木", "stone": "石", "iron": "铁", "coin": "钱"}
 var cam := Vector2.ZERO
 var zoom := 1.0
+var arriving := false
 var owners := {}
 var homes := {}
 var names := {}
@@ -113,10 +114,12 @@ func _enter() -> void:
 		if d == null:
 			main.go("city")
 			return
-		UI.toast("已在此地立下基业，新手保护期内主城不会被攻打")
+		_arrive()
 	elif G.quest().get("metric", "") == "enter":
 		await G.req("map.enter")
-	if is_inside_tree():
+		if is_inside_tree():
+			_center(G.player.home)
+	elif is_inside_tree():
 		_center(G.player.home)
 
 func pos(q: float, r: float) -> Vector2:
@@ -199,6 +202,8 @@ func _on_push(kind: String, data) -> void:
 	if kind == "map.update":
 		var k := Vector2i(int(data.q), int(data.r))
 		if data.has("owner"):
+			if data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
+				_planted(k)
 			owners[k] = data.owner
 		if data.has("home"):
 			homes[k] = data.home
@@ -582,6 +587,33 @@ func _burst(h: Vector2i, big: bool, mine: bool) -> void:
 		UI.sparks(p, Color("f0a04a"), 60 if big else 30)
 		if mine:
 			Sfx.buzz(30)
+
+## 夺得一地：插旗声、火星与产出飘字；头一块地隆重些。
+func _planted(h: Vector2i) -> void:
+	var t := tile(h)
+	var hourly := int(G.cfg.map.guards[int(t.level) - 1].hourly)
+	Sfx.buzz(40)
+	UI.sparks(_screen(pos(h.x, h.y)), Color("ffd98a"), 50)
+	var gain := "%s每小时 +%d" % [UI.nm(t.resource), hourly]
+	if G.player.stats.get("occupy", 0) <= 1:
+		UI.banner("第一块疆土", gain, "build")
+	else:
+		UI.toast("新得一地，%s每小时 +%d" % [UI.nm(t.resource), hourly])
+
+## 初出城门：先看见群山大川，再缓缓落到自家城上。
+func _arrive() -> void:
+	arriving = true
+	zoom = 0.55
+	_center(G.player.home)
+	cam += Vector2(-900, -1300)
+	var to := pos(G.player.home.q, G.player.home.r)
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(v): cam = v; canvas.queue_redraw(), cam, to, 2.4)
+	tw.tween_method(func(v): zoom = v, 0.55, 1.0, 2.4)
+	tw.chain().tween_callback(func():
+		UI.banner(place.text.get_slice(" ", 0) if place.text != "" else "天下", "已在此地立下基业，新手保护期内主城不会被攻打", "level")
+		await get_tree().create_timer(1.8).timeout
+		arriving = false)
 
 func _put(id: String, o: Vector2, width: float, flip := false, tone := Color.WHITE) -> bool:
 	var t := UI.tex("res://art/map/%s.png" % id)

@@ -1,5 +1,5 @@
 extends Node
-## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--play 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
+## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--strip 每招匀取十帧拼成一条，并报绘制次数；--play 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
 var main
 var out := ""
 
@@ -51,13 +51,23 @@ func _ready() -> void:
 			s.allies.assign(us.filter(func(u): return u.top == top).slice(0, int(t.targets)).map(func(x): return x.home))
 		else:
 			s.foes.assign(theirs.slice(0, int(t.targets)).map(func(x): return x.home))
-		s.shake = b._punch
+		var strip := "--strip" in OS.get_cmdline_user_args()
+		if not strip:
+			s.shake = b._punch
 		b.area.add_child(s)
 		b.area.move_child(s, b.field.get_index() + 1)
+		if strip:
+			await _strip(s, id + ("t" if top else ""))
+			continue
 		for k in [0.4, 0.75, 1.0]:
 			while is_instance_valid(s) and s._t < Signature.BEAT[id] * k:
 				await get_tree().process_frame
+			# 存图会卡一下，其后首帧画面不全：先定格两帧再拍
+			s.set_process(false)
+			await get_tree().process_frame
+			await get_tree().process_frame
 			_shot("%s%s-%03d" % [id, "t" if top else "", k * 100])
+			s.set_process(true)
 		await _wait(0.7)
 	if only.is_empty() or "men" in only:
 		foes[0].squad.hit(true)
@@ -75,6 +85,35 @@ func _ready() -> void:
 		_shot("x-rout2")
 	print("DONE")
 	get_tree().quit()
+
+## 逐帧手摇，免得存图拖慢节拍。
+func _strip(s: Signature, n: String) -> void:
+	s.set_process(false)
+	var end: float = Signature.BEAT[s.tactic] + 0.33
+	var wide: Image
+	var most := 0
+	s.hide()
+	for i in 3:
+		await get_tree().process_frame
+	var rest := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	s.show()
+	for i in 10:
+		var goal := end * (i + 0.6) / 9.6
+		while s._t < goal - 0.001:
+			s.step(minf(1 / 60.0, goal - s._t))
+			await get_tree().process_frame
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+		most = maxi(most, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+		var im := get_viewport().get_texture().get_image()
+		im.resize(270, 600, Image.INTERPOLATE_LANCZOS)
+		im.convert(Image.FORMAT_RGB8)
+		if wide == null:
+			wide = Image.create(1350, 900, false, Image.FORMAT_RGB8)
+		wide.blit_rect(im, Rect2i(0, 34, 270, 450), Vector2i(i % 5 * 270, i / 5 * 450))
+	wide.save_png("%s/%s.png" % [out, n])
+	print("SHOT ", n, " 绘制 ", most - rest)
+	s.queue_free()
 
 ## 救治满员与残部各一次，再一次兼伤兼救，接战果。
 func _show(b: Control) -> void:

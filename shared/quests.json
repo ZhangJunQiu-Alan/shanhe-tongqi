@@ -20,23 +20,6 @@
     "id": "q1-2",
     "chapter": 1,
     "chapterName": "安家落户",
-    "name": "改建主城至二级",
-    "metric": "keep",
-    "target": 2,
-    "goto": "city",
-    "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
-      "coin": 220,
-      "speedups": 2
-    }
-  },
-  {
-    "id": "q1-3",
-    "chapter": 1,
-    "chapterName": "安家落户",
     "name": "在招贤馆招募一次",
     "metric": "draw",
     "target": 1,
@@ -47,7 +30,7 @@
     }
   },
   {
-    "id": "q1-4",
+    "id": "q1-3",
     "chapter": 1,
     "chapterName": "安家落户",
     "name": "编成第一支队伍",
@@ -60,7 +43,7 @@
     }
   },
   {
-    "id": "q1-5",
+    "id": "q1-4",
     "chapter": 1,
     "chapterName": "安家落户",
     "name": "通过渡口第一关",
@@ -70,6 +53,23 @@
     "rewards": {
       "shards": 10,
       "xp": 400,
+      "speedups": 2
+    }
+  },
+  {
+    "id": "q1-5",
+    "chapter": 1,
+    "chapterName": "安家落户",
+    "name": "改建主城至二级",
+    "metric": "keep",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 535,
+      "food": 535,
+      "iron": 535,
+      "stone": 535,
+      "coin": 220,
       "speedups": 2,
       "tokens": 1
     }
@@ -77,7 +77,41 @@
   {
     "id": "q2-1",
     "chapter": 2,
-    "chapterName": "渡口试锋",
+    "chapterName": "山河初见",
+    "name": "迁入出生州",
+    "metric": "enter",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "tokens": 1
+    }
+  },
+  {
+    "id": "q2-2",
+    "chapter": 2,
+    "chapterName": "山河初见",
+    "name": "占领一块资源地",
+    "metric": "occupy",
+    "target": 1,
+    "goto": "map",
+    "rewards": {
+      "wood": 940,
+      "food": 940,
+      "iron": 940,
+      "stone": 940,
+      "coin": 320,
+      "tokens": 1
+    }
+  },
+  {
+    "id": "q2-3",
+    "chapter": 2,
+    "chapterName": "山河初见",
     "name": "为武将提升等级",
     "metric": "level",
     "target": 1,
@@ -88,9 +122,9 @@
     }
   },
   {
-    "id": "q2-2",
+    "id": "q2-4",
     "chapter": 2,
-    "chapterName": "渡口试锋",
+    "chapterName": "山河初见",
     "name": "扩建林场",
     "metric": "forest",
     "target": 2,
@@ -105,43 +139,9 @@
     }
   },
   {
-    "id": "q2-3",
-    "chapter": 2,
-    "chapterName": "渡口试锋",
-    "name": "修整农田",
-    "metric": "farm",
-    "target": 2,
-    "goto": "city",
-    "rewards": {
-      "wood": 940,
-      "food": 940,
-      "iron": 940,
-      "stone": 940,
-      "coin": 320,
-      "speedups": 3
-    }
-  },
-  {
-    "id": "q2-4",
-    "chapter": 2,
-    "chapterName": "渡口试锋",
-    "name": "扩建仓库",
-    "metric": "store",
-    "target": 2,
-    "goto": "city",
-    "rewards": {
-      "wood": 940,
-      "food": 940,
-      "iron": 940,
-      "stone": 940,
-      "coin": 320,
-      "speedups": 3
-    }
-  },
-  {
     "id": "q2-5",
     "chapter": 2,
-    "chapterName": "渡口试锋",
+    "chapterName": "山河初见",
     "name": "将主城升至三级",
     "metric": "keep",
     "target": 3,
@@ -159,41 +159,24 @@
   {
     "id": "q3-1",
     "chapter": 3,
-    "chapterName": "备粮修垒",
-    "name": "扩建石矿",
-    "metric": "quarry",
+    "chapterName": "渡口试锋",
+    "name": "累计占领两块地",
+    "metric": "occupy",
     "target": 2,
-    "goto": "city",
+    "goto": "map",
     "rewards": {
       "wood": 1615,
       "food": 1615,
       "iron": 1615,
       "stone": 1615,
       "coin": 420,
-      "speedups": 4
+      "tokens": 1
     }
   },
   {
     "id": "q3-2",
     "chapter": 3,
-    "chapterName": "备粮修垒",
-    "name": "扩建铁矿",
-    "metric": "mine",
-    "target": 2,
-    "goto": "city",
-    "rewards": {
-      "wood": 1615,
-      "food": 1615,
-      "iron": 1615,
-      "stone": 1615,
-      "coin": 420,
-      "speedups": 4
-    }
-  },
-  {
-    "id": "q3-3",
-    "chapter": 3,
-    "chapterName": "备粮修垒",
+    "chapterName": "渡口试锋",
     "name": "通过渡口第三关",
     "metric": "stage",
     "target": 3,
@@ -205,12 +188,29 @@
     }
   },
   {
+    "id": "q3-3",
+    "chapter": 3,
+    "chapterName": "渡口试锋",
+    "name": "修整农田",
+    "metric": "farm",
+    "target": 2,
+    "goto": "city",
+    "rewards": {
+      "wood": 1615,
+      "food": 1615,
+      "iron": 1615,
+      "stone": 1615,
+      "coin": 420,
+      "speedups": 4
+    }
+  },
+  {
     "id": "q3-4",
     "chapter": 3,
-    "chapterName": "备粮修垒",
-    "name": "修筑三级城墙",
-    "metric": "wall",
-    "target": 3,
+    "chapterName": "渡口试锋",
+    "name": "扩建仓库",
+    "metric": "store",
+    "target": 2,
     "goto": "city",
     "rewards": {
       "wood": 1615,
@@ -224,7 +224,7 @@
   {
     "id": "q3-5",
     "chapter": 3,
-    "chapterName": "备粮修垒",
+    "chapterName": "渡口试锋",
     "name": "将主城升至四级",
     "metric": "keep",
     "target": 4,
@@ -242,7 +242,24 @@
   {
     "id": "q4-1",
     "chapter": 4,
-    "chapterName": "整军出关",
+    "chapterName": "歃盟守望",
+    "name": "加入或创建同盟",
+    "metric": "join",
+    "target": 1,
+    "goto": "alliance",
+    "rewards": {
+      "wood": 2560,
+      "food": 2560,
+      "iron": 2560,
+      "stone": 2560,
+      "coin": 520,
+      "tokens": 1
+    }
+  },
+  {
+    "id": "q4-2",
+    "chapter": 4,
+    "chapterName": "歃盟守望",
     "name": "扩建兵营至二级",
     "metric": "barracks",
     "target": 2,
@@ -257,9 +274,9 @@
     }
   },
   {
-    "id": "q4-2",
+    "id": "q4-3",
     "chapter": 4,
-    "chapterName": "整军出关",
+    "chapterName": "歃盟守望",
     "name": "完成一次征兵",
     "metric": "train",
     "target": 1,
@@ -270,9 +287,9 @@
     }
   },
   {
-    "id": "q4-3",
+    "id": "q4-4",
     "chapter": 4,
-    "chapterName": "整军出关",
+    "chapterName": "歃盟守望",
     "name": "在书院完成一项研究",
     "metric": "research",
     "target": 1,
@@ -283,46 +300,12 @@
     }
   },
   {
-    "id": "q4-4",
+    "id": "q4-5",
     "chapter": 4,
-    "chapterName": "整军出关",
+    "chapterName": "歃盟守望",
     "name": "将主城升至五级",
     "metric": "keep",
     "target": 5,
-    "goto": "city",
-    "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
-      "coin": 520,
-      "speedups": 5
-    }
-  },
-  {
-    "id": "q4-5",
-    "chapter": 4,
-    "chapterName": "整军出关",
-    "name": "扩建四级校场",
-    "metric": "drill",
-    "target": 4,
-    "goto": "city",
-    "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
-      "coin": 520,
-      "speedups": 5
-    }
-  },
-  {
-    "id": "q4-6",
-    "chapter": 4,
-    "chapterName": "整军出关",
-    "name": "将主城升至六级",
-    "metric": "keep",
-    "target": 6,
     "goto": "city",
     "rewards": {
       "wood": 2560,
@@ -337,24 +320,7 @@
   {
     "id": "q5-1",
     "chapter": 5,
-    "chapterName": "山河初见",
-    "name": "迁入出生州",
-    "metric": "enter",
-    "target": 1,
-    "goto": "map",
-    "rewards": {
-      "wood": 3775,
-      "food": 3775,
-      "iron": 3775,
-      "stone": 3775,
-      "coin": 620,
-      "tokens": 1
-    }
-  },
-  {
-    "id": "q5-2",
-    "chapter": 5,
-    "chapterName": "山河初见",
+    "chapterName": "整军出关",
     "name": "派出斥候",
     "metric": "scout",
     "target": 1,
@@ -369,13 +335,13 @@
     }
   },
   {
-    "id": "q5-3",
+    "id": "q5-2",
     "chapter": 5,
-    "chapterName": "山河初见",
-    "name": "占领一块资源地",
-    "metric": "occupy",
+    "chapterName": "整军出关",
+    "name": "为同盟捐献一次",
+    "metric": "donate",
     "target": 1,
-    "goto": "map",
+    "goto": "alliance",
     "rewards": {
       "wood": 3775,
       "food": 3775,
@@ -386,9 +352,9 @@
     }
   },
   {
-    "id": "q5-4",
+    "id": "q5-3",
     "chapter": 5,
-    "chapterName": "山河初见",
+    "chapterName": "整军出关",
     "name": "锻造一件装备",
     "metric": "forgeCount",
     "target": 1,
@@ -399,12 +365,43 @@
     }
   },
   {
+    "id": "q5-4",
+    "chapter": 5,
+    "chapterName": "整军出关",
+    "name": "扩建四级校场",
+    "metric": "drill",
+    "target": 4,
+    "goto": "city",
+    "rewards": {
+      "wood": 3775,
+      "food": 3775,
+      "iron": 3775,
+      "stone": 3775,
+      "coin": 620,
+      "speedups": 6
+    }
+  },
+  {
     "id": "q5-5",
     "chapter": 5,
-    "chapterName": "山河初见",
-    "name": "将主城升至七级",
+    "chapterName": "整军出关",
+    "name": "通过渡口第五关",
+    "metric": "stage",
+    "target": 5,
+    "goto": "campaign",
+    "rewards": {
+      "shards": 22,
+      "xp": 1600,
+      "speedups": 6
+    }
+  },
+  {
+    "id": "q5-6",
+    "chapter": 5,
+    "chapterName": "整军出关",
+    "name": "将主城升至六级",
     "metric": "keep",
-    "target": 7,
+    "target": 6,
     "goto": "city",
     "rewards": {
       "wood": 3775,
@@ -419,28 +416,28 @@
   {
     "id": "q6-1",
     "chapter": 6,
-    "chapterName": "歃盟守望",
-    "name": "加入或创建同盟",
-    "metric": "join",
-    "target": 1,
-    "goto": "alliance",
+    "chapterName": "备粮修垒",
+    "name": "修筑三级城墙",
+    "metric": "wall",
+    "target": 3,
+    "goto": "city",
     "rewards": {
       "wood": 5260,
       "food": 5260,
       "iron": 5260,
       "stone": 5260,
       "coin": 720,
-      "tokens": 1
+      "writ1": 1
     }
   },
   {
     "id": "q6-2",
     "chapter": 6,
-    "chapterName": "歃盟守望",
-    "name": "为同盟捐献一次",
-    "metric": "donate",
-    "target": 1,
-    "goto": "alliance",
+    "chapterName": "备粮修垒",
+    "name": "累计占领五块地",
+    "metric": "occupy",
+    "target": 5,
+    "goto": "map",
     "rewards": {
       "wood": 5260,
       "food": 5260,
@@ -453,24 +450,7 @@
   {
     "id": "q6-3",
     "chapter": 6,
-    "chapterName": "歃盟守望",
-    "name": "累计占领三块地",
-    "metric": "occupy",
-    "target": 3,
-    "goto": "map",
-    "rewards": {
-      "wood": 5260,
-      "food": 5260,
-      "iron": 5260,
-      "stone": 5260,
-      "coin": 720,
-      "tokens": 1
-    }
-  },
-  {
-    "id": "q6-4",
-    "chapter": 6,
-    "chapterName": "歃盟守望",
+    "chapterName": "备粮修垒",
     "name": "通过渡口第八关",
     "metric": "stage",
     "target": 8,
@@ -482,9 +462,26 @@
     }
   },
   {
+    "id": "q6-4",
+    "chapter": 6,
+    "chapterName": "备粮修垒",
+    "name": "将主城升至七级",
+    "metric": "keep",
+    "target": 7,
+    "goto": "city",
+    "rewards": {
+      "wood": 5260,
+      "food": 5260,
+      "iron": 5260,
+      "stone": 5260,
+      "coin": 720,
+      "writ1": 1
+    }
+  },
+  {
     "id": "q6-5",
     "chapter": 6,
-    "chapterName": "歃盟守望",
+    "chapterName": "备粮修垒",
     "name": "将主城升至八级",
     "metric": "keep",
     "target": 8,
