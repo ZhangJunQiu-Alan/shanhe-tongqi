@@ -536,6 +536,10 @@ func goto_quest(q: Dictionary) -> void:
 			screen.show_tab(m)
 
 func _on_push(kind: String, data) -> void:
+	if current == "world" and kind in ["report.new", "chronicle"] and screen.get("over") != null:
+		var wait: float = screen.over.left(kind == "chronicle")
+		if wait > 0:
+			await get_tree().create_timer(wait).timeout
 	if kind == "mail.new":
 		UI.toast(data.text if data.title.begins_with("铺路") else "新邮件：%s" % data.title)
 	elif kind == "report.new" and current != "campaign" and not (current == "world" and screen.paving()):
