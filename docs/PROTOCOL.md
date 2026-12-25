@@ -18,6 +18,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | fest.drill / fest.trial / fest.tale / fest.buy | tier,teamId? / teamId / stage,teamId? / wareId（省 teamId 为扫荡） | player, report?, rewards, relics?, hero? |
 | city.collect | - | player |
 | troop.train | troop, count | player |
+| corps.promote | troop, branch?（a/b；升五阶时必给，五阶后给另一支为另开） | player（corps{系:{rank,branch?,both?}}；队列 kind=corps, target=系, count=目标阶, branch?） |
 | troop.heal | - | player |
 | hero.levelup / hero.starup / hero.cultivate | heroId | player |
 | hero.equip | heroId, slot, itemId | player |
@@ -29,7 +30,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | arena.info / arena.fight / arena.claim | - / rank, rivalId, teamId / - | … |
 | week.claim / pass.claim / shop.buy | id / - / wareId | rewards, player |
 | recruit.draw | count(1/10), free? | results[]（heroId, quality, duplicate, stars, shards）, player |
-| team.save | teamId, heroIds[3], formation, troops[3] | player |
+| team.save | teamId, heroIds[3], formation, troops[3], branches?[3]（各将所选分支 a/b/null，须两支俱开；省略则沿用） | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
 | tech.research | techId | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
@@ -77,6 +78,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 `POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
+兵种品阶：数据见 shared/corps.json。战报 sides[s][i] 带 rank 与 branch?（五阶起）；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield5a"；march 带 rank（全队最高阶）；守军 enemy.rank 为其品阶，分支由武将编号定，奇为 b、偶为 a。同盟 requests 带 kind(build/corps) 与 target。旧战报没有这些字段。
+
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。

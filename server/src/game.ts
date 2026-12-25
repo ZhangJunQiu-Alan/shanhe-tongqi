@@ -21,10 +21,10 @@ export type Session={id:string,realmId:string}
 const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','auth.redeem':'code deviceId','account.code':'','account.erase':'name','player.rename':'name','state.get':'',
  'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'',
- 'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
+ 'troop.train':'troop count','corps.promote':'troop branch','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
- 'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
+ 'team.save':'teamId heroIds formation troops branches','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
  'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
@@ -54,7 +54,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'trend':return trends(c,p,type,d)
  case 'lab':return lab(c,p,type,d)
  case 'fest':return fest(c,p,type,d)
- case 'city':case 'troop':case 'tech':case 'queue':
+ case 'city':case 'troop':case 'corps':case 'tech':case 'queue':
   if(type==='city.brace'||type==='troop.muster')return world(c,p,type,d)
   return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)

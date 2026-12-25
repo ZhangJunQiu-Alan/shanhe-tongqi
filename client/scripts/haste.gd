@@ -13,6 +13,11 @@ func title_of(j: Dictionary) -> String:
 		"build": return "%s扩建" % G.get_cfg("buildings", j.target).name
 		"train": return "征兵 · %s" % G.get_cfg("troops", j.target).name
 		"heal": return "疗伤 · %s" % G.get_cfg("troops", j.target).name
+		"corps":
+			var n := int(j.count)
+			if n <= int(Corps.of(j.target).rank):
+				return "另开一支 · %s" % Corps.branch_of(j.target, j.branch).name
+			return "进阶 · %s" % Corps.card(j.target, n, str(j.get("branch", Corps.of(j.target).get("branch", "")))).name
 	return "研习 · %s" % G.get_cfg("techs", j.target).name
 
 ## 一行进度，右侧随余时长短换作「加速」或「完工」。

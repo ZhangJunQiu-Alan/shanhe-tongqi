@@ -2,6 +2,7 @@ import {randomInt} from 'node:crypto'
 import {byId,cfg,check,integer,own,str,sum,values,type Data,type Amounts} from './config.ts'
 import {ms,newHero,type Realm,type Player,type Team} from './model.ts'
 import {need,effect,pay,record,teamCap} from './economy.ts'
+import {choose} from './corps.ts'
 import {gear,talent,wear} from './gear.ts'
 import {key} from './hex.ts'
 
@@ -81,7 +82,7 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  const heroes=heroIds.map(id=>{own(p.heroes,id);return byId(cfg.heroes,id)})
  check(sum(heroes.map(h=>h.command))<=drill.command,'超出统御上限')
  const troops=d.troops.map(n=>integer(n,1,effect(p,'keep').unitCap))
- const team:Team={teamId,heroIds,formation,troops}
+ const branches=choose(p,heroIds,d.branches,p.teams[teamId]),team:Team={teamId,heroIds,formation,troops,...(branches?{branches}:{})}
  const reserve={...p.troops}
  for(const t of [...others,team])t.heroIds.forEach((h,i)=>{
   const troop=byId(cfg.heroes,h).troop
