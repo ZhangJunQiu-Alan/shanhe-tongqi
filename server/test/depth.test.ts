@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
-import {distance,key,neighbors} from '../src/hex.ts'
+import {disc,key,point} from '../src/hex.ts'
 import {hunger} from '../src/war.ts'
 import {refit,refitRealm,type Player} from '../src/model.ts'
 import {catalog} from '../scripts/catalog.ts'
@@ -81,22 +81,8 @@ test('周任务、岁功册与限购在换周换日后刷新',t=>{
  env.advance(DAY);a.call('shop.buy',{wareId:'market1'})
  env.advance(7*DAY);assert.deepEqual(a.state().weekClaimed,[])
 })
-test('据点：清剿得物资并从地图上移除，定时重布',t=>{
- const env=setup(t,true),a=env.join('a');a.high();strong(env,a)
- a.call('team.save',{...team,troops:[1500,1500,1500]});env.advance(1)
- const w=a.realm(),home=a.state().home!
- // 主城若落在据点上，据点让位
- assert.ok(values(w.camps).length>=cfg.war.campCount-1)
- const [k,camp]=Object.entries(w.camps).filter(([,x])=>x.level<=3).sort(([x],[y])=>{const at=(k:string)=>{const [q,r]=k.split(',').map(Number);return distance({q,r},home)};return at(x)-at(y)})[0],[q,r]=k.split(',').map(Number)
- const had=a.state().items.xp+a.state().items.shards+a.state().resources.coin
- const m=a.call('march.start',{teamId:'1',action:'raid',q,r}).march
- env.advance(m.end-env.now())
- assert.equal(a.realm().camps[k],undefined,camp.kind);assert.equal(a.state().stats.camp,1)
- assert.notEqual(a.state().items.xp+a.state().items.shards+a.state().resources.coin,had)
- env.advance(cfg.war.campHours*HOUR);assert.equal(values(a.realm().camps).length,cfg.war.campCount)
-})
 test('外交：宣战、友盟互斥，战争按战绩分胜负，盟约须提前解除',t=>{
- const {a,b,c,ids,advance,change,own,free}=rivals(t)
+ const {a,b,c,ids,advance,change}=rivals(t)
  assert.throws(()=>a.call('war.declare',{allianceId:ids[1]}))
  b.call('march.start',{teamId:'1',action:'scout',...a.state().home!})
  advance(7*DAY)
@@ -105,9 +91,9 @@ test('外交：宣战、友盟互斥，战争按战绩分胜负，盟约须提�
  assert.throws(()=>a.call('pact.accept',{pactId:pact.id}))
  c.call('pact.accept',{pactId:pact.id})
  assert.throws(()=>a.call('war.declare',{allianceId:ids[1]}))
- // 友盟之地可驻守，不可争夺
- const land=free(c.state().home!);own(c,land)
- assert.throws(()=>a.call('march.start',{teamId:'1',action:'contest',...land}))
+ const m=a.call('march.start',{teamId:'1',action:'garrison',...c.state().home!}).march
+ advance(m.end-m.start)
+ assert.equal(a.realm().marches[m.id].status,'stationed')
  a.call('pact.break',{pactId:pact.id});advance(cfg.war.breakHours*HOUR)
  assert.equal(a.realm().pacts.length,0)
  a.call('war.declare',{allianceId:ids[1]})
@@ -120,12 +106,12 @@ test('外交：宣战、友盟互斥，战争按战绩分胜负，盟约须提�
  assert.ok(a.call('chronicle.list').rows.length>=4)
 })
 test('工事：要塞出兵、粮道、拒马迟滞、拔寨',t=>{
- const {a,b,c,ids,advance,own,free,change,db}=rivals(t)
- const front=free(c.state().home!,2,5);own(a,front)
+ const {a,b,c,ids,advance,free,change,db}=rivals(t)
+ const front=free(a.state().home!,2,5)
  assert.throws(()=>b.call('build.raise',{kind:'fort',...front}))
  const far=hunger(a.realm(),a.state(),front)
  a.call('build.raise',{kind:'fort',...front})
- const next=cfg.map.tiles.filter(n=>distance(n,front)<=3&&distance(n,front)>0&&n.terrain!=='mountain')[0]
+ const next=disc(front,2).map(point).find(n=>key(n)!==key(front))!
  advance(cfg.war.structures[0].seconds*1000)
  assert.equal(hunger(a.realm(),a.state(),front),0);assert.ok(far>=0)
  // 驻入要塞便以要塞为营：侦察归来仍在要塞
@@ -161,18 +147,18 @@ test('军令与分组：组长号令本组，按令行事记盟勋',t=>{
  assert.ok(a.realm().alliances[ids[0]].orders[0].done.includes(b.id))
 })
 test('城池：器械加成、守城驻军、贡赋与州郡积分随时间累积',t=>{
- const {a,b,ids,advance,change,own,now}=rivals(t)
+ const {a,b,ids,advance,change,now}=rivals(t)
  const city=cfg.map.cities[0],pt={q:city.q,r:city.r}
  a.call('team.save',{...team,troops:[1500,1500,1500]});b.call('team.save',{...team,troops:[1500,1500,1500]})
- // 城郊未占则城门不开
- assert.throws(()=>a.call('rally.create',{...pt,teamId:'1'}),/城郊/)
- own(a,neighbors(pt)[0])
+ b.call('alliance.leave')
+ assert.throws(()=>a.call('rally.create',{...pt,teamId:'1'}),/同盟人数不足/)
+ b.call('alliance.apply',{allianceId:ids[0]});a.call('alliance.approve',{playerId:b.id})
  change(w=>{Object.assign(w.cities[city.id],{hp:1,at:now(),broken:1,brokenAt:now()})})
  const funds=a.realm().alliances[ids[0]].funds
  const {rally}=a.call('rally.create',{...pt,teamId:'1',engine:'ram'})
  assert.equal(a.realm().alliances[ids[0]].funds,funds-900)
  b.call('rally.join',{rallyId:rally.id,teamId:'1'})
- advance(cfg.map.rallyWaits[0]*1000);advance(values(a.realm().rallies)[0].end-a.realm().start-(cfg.map.rallyWaits[0]*1000)-1+1)
+ advance(cfg.map.rallyWaits[0]*1000);advance(values(a.realm().rallies)[0].end-now())
  assert.equal(a.realm().cities[city.id].allianceId,ids[0])
  const {points}=a.call('alliance.info').alliance
  advance(10*HOUR)

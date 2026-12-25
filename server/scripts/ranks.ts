@@ -55,7 +55,7 @@ const anchors=[
  [-9.6875,-21.875,-17.1875,-16.015625],
  [58.046875,32.96875,38.359375,43.046875],
 ]
-for(const g of cfg.map.guards)row(`${g.level}级地`,g.foes,[2,3,5,7,8,10,12,14][g.level-1])
+for(const g of cfg.map.guards)row(`${g.level}级野怪`,g.foes,[2,3,5,7,8,10,12,14][g.level-1])
 for(const i of [1,8,16,24,32,40,48,56,64,72,80,88,96])row(`第${i}关`,[cfg.campaign[i-1].enemy],Math.min(20,Math.max(cfg.campaign[i-1].unlock,2)+1),i===64?anchors[0]:undefined)
 for(const i of [1,6,12,18,24])row('名战'+i,[cfg.legends[i-1].enemy],cfg.legends[i-1].unlock,i===12?anchors[1]:undefined)
 for(const i of [10,30,50,70,100])row(`台${i}层`,[cfg.tower.floors[i-1].enemy],Math.min(20,6+Math.round(i/7)),i===70?anchors[2]:undefined)

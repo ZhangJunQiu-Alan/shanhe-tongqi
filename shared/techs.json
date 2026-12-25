@@ -635,7 +635,7 @@
   },
   {
     "id": "tech30",
-    "name": "以战养战",
+    "name": "采集效率",
     "stat": "gather",
     "bonus": 10,
     "level": 13,
@@ -859,7 +859,7 @@
   },
   {
     "id": "tech40",
-    "name": "屯田军户",
+    "name": "城内增产",
     "stat": "harvest",
     "bonus": 7,
     "level": 17,
@@ -904,7 +904,7 @@
   },
   {
     "id": "tech42",
-    "name": "搜山检海",
+    "name": "高效采集",
     "stat": "gather",
     "bonus": 10,
     "level": 17,

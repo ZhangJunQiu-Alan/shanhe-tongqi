@@ -134,7 +134,8 @@ test('旁人所见：行军与交锋只多出品阶与分支，守方是守军�
  set(a,8,'b');set(c,6,'a')
  const sent:{push:string,data:any,to:string[]}[]=[];e.game.send=x=>{sent.push({...x,data:structuredClone(x.data)} as typeof sent[number])}
  const home=a.state().home!,land=e.free(home,1,1);c.call('map.view',{...land,radius:5})
- const m=a.call('march.start',{teamId:'1',action:'occupy',...land}).march
+ e.change(w=>{w.camps[key(land)]={kind:'bandit',level:1,mob:true}})
+ const m=a.call('march.start',{teamId:'1',action:'raid',...land}).march
  assert.deepEqual([m.rank,m.branch],[8,'b'])
  const seen=c.call('map.view',{...land,radius:3}).marches.find((x:{id:string})=>x.id===m.id)
  assert.deepEqual(Object.keys(seen).sort(),['id','playerId','teamId','action','from','to','start','end','status','path','size','troops','rank','branch'].sort())
@@ -148,7 +149,7 @@ test('旁人所见：行军与交锋只多出品阶与分支，守方是守军�
  // 守方是玩家：攻其主城
  e.change(w=>{w.phase=1;w.start=e.now()-8*24*HOUR});for(const p of [a,c]){const s=p.state();s.protectedUntil=0;s.calm=0;e.db.put('player:'+p.id,s)}
  e.advance(HOUR);sent.length=0
- const to=c.state().home!;e.own(a,neighbors(to).find(n=>cfg.map.tiles[index(n)].level>0&&!a.realm().homes[key(n)]&&!a.realm().owners[key(n)])!)
+ const to=c.state().home!
  const s=a.call('march.start',{teamId:'1',action:'siege',...to}).march;e.advance(s.end-e.now())
  const y=sent.find(z=>z.push==='clash'&&z.data.kind==='home')!.data;assert.deepEqual([y.foeRank,y.foeBranch],[6,'a'])
 })

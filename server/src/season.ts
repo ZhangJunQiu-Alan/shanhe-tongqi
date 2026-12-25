@@ -16,8 +16,8 @@ function rollover(c:Context){
   c.mail(p,`第${w.season}赛季结算`,`个人功勋${p.merit}，同盟占城${cities}座，州郡积分第${at||'—'}位。请查收本赛季奖励。`,{tokens})
  }
  w.season++;w.start=c.now;w.phase=0;w.cities=freshTowns()
- w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={}
- w.builds={};w.pacts=[];w.wars=[];w.camps={};w.campsAt=c.now;w.chronicle=[];w.arena=[];w.holds={};w.trend={i:0,done:{}};w.tally={}
+ w.homes={};w.marches={};w.rallies={}
+ w.builds={};w.pacts=[];w.wars=[];w.camps={};w.nodes={};w.sitesAt=c.now;w.chronicle=[];w.arena=[];w.holds={};w.trend={i:0,done:{}};w.tally={}
  for(const a of values(w.alliances)){
   a.cities=[];a.marks=[];a.orders=[];a.routes=[];a.points=0;a.pointsAt=c.now;a.funds=0;a.applications=[]
   for(const id in a.techs)a.techs[id]=0

@@ -3,8 +3,9 @@ export type Point = { q: number, r: number }
 export const N=150
 export const key = ({q,r}:Point) => q + ',' + r
 export const unkey = (k:string):Point => {const [q,r]=k.split(',').map(Number);return {q,r}}
-export const index = ({q,r}:Point) => {
-  const x=q+Math.floor(r/2)
+export const displayX = ({q,r}:Point) => q+Math.floor(r/2)
+export const index = (pt:Point) => {
+  const x=displayX(pt),{r}=pt
   return x>=0 && x<N && r>=0 && r<N ? r*N+x : -1
 }
 export const point = (i:number) => ({q:i%N-Math.floor(Math.floor(i/N)/2),r:Math.floor(i/N)})
@@ -22,5 +23,3 @@ export function disc(c:Point,n:number){
   }
   return out
 }
-// 每块地的守军各不相同，由坐标定
-export const guardOf=<T>(g:{foes:T[]},p:Point)=>g.foes[Math.abs(p.q*7+p.r*13)%g.foes.length]

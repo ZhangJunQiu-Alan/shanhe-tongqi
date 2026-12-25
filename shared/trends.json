@@ -1,13 +1,13 @@
 [
   {
     "id": "w1",
-    "name": "开荒拓土",
-    "metric": "lands",
+    "name": "资源采集",
+    "metric": "gathers",
     "per": 3,
-    "least": 40,
+    "least": 20,
     "day": 4,
     "opens": 0,
-    "intro": "荒野初辟，处处要人。让炊烟连成一片。",
+    "intro": "全区完成采集次数目标即可领奖。",
     "rewards": {
       "tokens": 3,
       "manual": 10
@@ -49,7 +49,7 @@
     "least": 8,
     "day": 20,
     "opens": 3,
-    "intro": "得一关，便得半州的来去。",
+    "intro": "占领关隘可提升同盟成员的行军速度。",
     "rewards": {
       "tokens": 4,
       "steel": 5
@@ -72,13 +72,13 @@
   },
   {
     "id": "w6",
-    "name": "膏腴之地",
-    "metric": "rich",
-    "per": 0.8,
-    "least": 30,
+    "name": "高级采集",
+    "metric": "gathersHigh",
+    "per": 2,
+    "least": 20,
     "day": 33,
     "opens": 4,
-    "intro": "好地不会自己等人，守得住才算数。",
+    "intro": "全区完成指定次数的高级资源采集即可领奖。",
     "rewards": {
       "tokens": 5,
       "steel": 6

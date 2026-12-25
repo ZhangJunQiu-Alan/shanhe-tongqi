@@ -7,14 +7,12 @@ import {setup,strong,team} from './support.ts'
 
 const HOUR=3600000
 
-test('建筑积存，领地直接入库，收取受库存容量限制',t=>{
+test('建筑积存，收取受库存容量限制',t=>{
  const e=setup(t,true,60),a=e.join('collect')
- const tile=cfg.map.tiles.find(x=>x.resource==='food'&&x.level>0&&!x.cityId)!
- a.call('dev.land',{q:tile.q,r:tile.r})
  const before=a.state(),cap=capacity(before,a.realm())
  e.advance(HOUR/60)
- const after=a.state(),land=cfg.map.guards[tile.level-1].hourly
- assert.equal(after.resources.food,before.resources.food+land)
+ const after=a.state()
+ assert.equal(after.resources.food,before.resources.food)
  assert.equal(after.resources.wood,before.resources.wood)
  assert.equal(after.pending.farm,420)
  assert.equal(after.pending.forest,420)

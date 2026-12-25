@@ -1,7 +1,8 @@
 import {sqlite} from '../src/storage.ts'
 import {Game} from '../src/game.ts'
-import {cfg,values} from '../src/config.ts'
-import {distance,key,type Point} from '../src/hex.ts'
+import {values} from '../src/config.ts'
+import {disc,distance,point,type Point} from '../src/hex.ts'
+import {emptySite} from '../src/nodes.ts'
 import type {Player,Realm} from '../src/model.ts'
 import type {Data} from '../src/config.ts'
 import type {TestContext} from 'node:test'
@@ -53,7 +54,7 @@ export const strong=(env:Env,p:Seat)=>{
  s.stamina=120
  env.db.put('player:'+p.id,s)
 }
-// 两个同盟，各两人；领地直接指派
+// 两个同盟，各两人。
 export function rivals(t:Parameters<typeof setup>[0]){
  const env=setup(t,true),seats=['a','b','c','d'].map(env.join),[a,b,c,d]=seats
  for(const p of seats)p.high()
@@ -67,9 +68,9 @@ export function rivals(t:Parameters<typeof setup>[0]){
  for(const id of ids)w.alliances[id].funds=90000
  env.db.put('realm:'+w.id,w)
  const change=(f:(w:Realm)=>void)=>{const w=a.realm();f(w);env.db.put('realm:'+w.id,w,env.now()+1)}
- const own=(p:Seat,pt:Point)=>{
-  const s=p.state();s.lands.push(pt);env.db.put('player:'+p.id,s);change(w=>{w.owners[key(pt)]=p.id;delete w.camps[key(pt)]})
+ const free=(near:Point,min=1,max=4)=>{
+  const w=a.realm()
+  return disc(near,max).map(point).filter(n=>distance(n,near)>=min&&emptySite(w,n)).sort((x,y)=>distance(x,near)-distance(y,near))[0]
  }
- const free=(near:Point,min=1,max=4)=>{const w=a.realm();return cfg.map.tiles.filter(n=>n.level>0&&!n.cityId&&n.terrain!=='mountain'&&distance(n,near)>=min&&distance(n,near)<=max&&!w.owners[key(n)]&&!w.homes[key(n)]).sort((x,y)=>distance(x,near)-distance(y,near)).map(n=>({q:n.q,r:n.r}))[0]}
- return {...env,a,b,c,d,ids,own,free,change}
+ return {...env,a,b,c,d,ids,free,change}
 }

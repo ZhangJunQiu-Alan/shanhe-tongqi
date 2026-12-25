@@ -1,10 +1,11 @@
 // 同盟战争：外交、宣战、军令、分组、军事建筑、断粮与州郡积分。
 import {byId,cfg,check,integer,object,own,str,sum,values,type Amounts,type Data} from './config.ts'
-import {disc,distance,index,key,type Point} from './hex.ts'
+import {disc,distance,key,type Point} from './hex.ts'
 import {dayOf,ms,uid,type Alliance,type Build,type March,type Player,type Realm} from './model.ts'
 import {need,record} from './economy.ts'
 import {clean} from './moderation.ts'
 import {coordinate,guild,rank} from './social.ts'
+import {emptySite} from './nodes.ts'
 import type {Context} from './context.ts'
 
 const W=cfg.war
@@ -47,13 +48,13 @@ export function snares(w:Realm,p:Player){
 // 烽燧示警
 export function beacons(c:Context,m:March){
  const p=c.player(m.playerId)
- if(!['contest','siege','raze'].includes(m.action)&&!m.rallyId)return
+ if(!['siege','raze'].includes(m.action)&&!m.rallyId)return
  for(const a of values(c.w.alliances)){
   if(a.id===p.allianceId||pactOf(c.w,a.id,p.allianceId))continue
   if(near(c.w,a.id,'beacon',m.to))c.push('beacon',{march:m,name:p.name,alliance:p.allianceId?c.w.alliances[p.allianceId].name:null},Object.keys(a.roles))
  }
 }
-// ---- 战果：杀敌、夺地、拔寨、破城都记入同盟战争 ----
+// ---- 战果：杀敌、拔寨、破城都记入同盟战争 ----
 export function score(c:Context,p:Player,foe:string|null|undefined,n:number){
  const war=warOf(c.w,p.allianceId,foe,c.now)
  if(war&&p.allianceId)war.score[p.allianceId]=(war.score[p.allianceId]??0)+Math.round(n)
@@ -104,7 +105,12 @@ export function warTick(c:Context){
  w.pacts=w.pacts.filter(x=>x.state!=='ending'||x.end>c.now)
  for(const x of [...w.wars])if(x.end<=c.now)endWar(c,x)
 }
-const mayBuild=(t:typeof cfg.map.tiles[number])=>t.level>0&&t.terrain!=='mountain'&&!t.cityId
+export function checkBuild(w:Realm,p:Player,pt:Point){
+ check(emptySite(w,pt),'请选择空地')
+ const a=p.allianceId?w.alliances[p.allianceId]:undefined
+ const range=W.buildRange
+ check(p.home&&distance(p.home,pt)<=range||a&&(values(w.builds).some(b=>b.allianceId===a.id&&b.kind==='fort'&&!b.end&&distance(b,pt)<=range)||a.cities.some(id=>distance(byId(cfg.map.cities,id),pt)<=range)),'须在主城、本盟要塞或城池12格内建造')
+}
 export function strategy(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  need(p,cfg.rules.gate.alliance)
@@ -223,7 +229,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
  case 'build.raise':{
   check(level<=2,'仅官员及以上可建造')
   const pt=coordinate(d),kind=byId(W.structures,d.kind),k=key(pt)
-  check(mayBuild(cfg.map.tiles[index(pt)])&&w.owners[k]&&allianceOf(w,w.owners[k])===a.id&&!w.builds[k]&&!w.homes[k]&&!w.holds[k],'须建在本盟成员的领地上')
+  checkBuild(w,p,pt)
   const all=values(w.builds)
   check(all.filter(b=>b.allianceId===a.id&&b.kind===kind.id).length<kind.limit,'此类建筑已达上限')
   check(a.funds>=kind.cost,'同盟资金不足')

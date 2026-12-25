@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,sum,type Amounts} from '../src/config.ts'
 import {capacity} from '../src/economy.ts'
-import {key,neighbors,index} from '../src/hex.ts'
+import {displayX,key,neighbors,point,index} from '../src/hex.ts'
 import {uid,type Mail,type March,type Player} from '../src/model.ts'
 import type {ScoutReport} from '../src/scout.ts'
 import {setup,rivals,team,type Seat} from './support.ts'
@@ -171,26 +171,27 @@ test('侦察五档逐级显露，主城守军含城内空闲队伍，遮烟后�
  assert.equal(dim.blocked,'veil');assert.equal(dim.strength,undefined);assert.equal(dim.wall,undefined)
  const victim=c.state()
  assert.equal(victim.mail.find(m=>m.title==='侦察警报')?.text.includes(a.state().name),true)
- assert.deepEqual(victim.alerts[0].args,[a.state().name,'主城',at.q,at.r])
+ assert.deepEqual(victim.alerts[0].args,[a.state().name,'主城',displayX(at),at.r])
  e.advance(7*DAY)
  assert.throws(()=>b.call('scout.shared',{id:shared}),/已过期/)
 })
 
-test('低级斥候可看到中立城关、资源地、据点的完整公开守军',t=>{
+test('低级斥候可看到中立城关与野怪的完整公开守军',t=>{
  const e=setup(t,true),a=e.join('public-guard');a.high()
  const town=cfg.map.cities.find(x=>x.kind==='city')!,gate=cfg.map.cities.find(x=>x.kind==='gate')!
  const home=a.state().home!,land=neighbors(home).find(p=>cfg.map.tiles[index(p)].level>0)!
- const camp=cfg.map.tiles.find(p=>p.level===2&&!p.cityId&&key(p)!==key(land))!
- for(const [target,kind] of [[town,'city'],[gate,'gate'],[land,'land'],[camp,'camp']] as const){
+ const camp=point(cfg.map.tiles.findIndex(p=>p.level===2&&!p.cityId))
+ for(const [target,kind] of [[town,'city'],[gate,'gate'],[land,'empty'],[camp,'camp']] as const){
   const now=e.now(),w=a.realm()
   edit(e,a,p=>p.buildings.drill=1)
-  w.campsAt=now+HOUR;w.camps=kind==='camp'?{[key(camp)]:{kind:cfg.war.camps[0].id,level:2}}:{}
+  w.sitesAt=now+HOUR;w.camps=kind==='camp'?{[key(camp)]:{kind:cfg.war.camps[0].id,level:2,mob:true}}:{}
   const to={q:target.q,r:target.r}
   const m:March={id:uid(),playerId:a.id,teamId:'1',from:home,to,action:'scout',status:'outbound',start:now,end:now+1}
   w.marches={[m.id]:m};e.db.put('realm:'+w.id,w,m.end)
   e.advance(1)
   const x=a.state().mail.find(x=>x.payload)!.payload!
   assert.equal(x.kind,kind);assert.equal(x.tier,1);assert.equal(x.odds,undefined)
+  if(kind==='empty'){assert.ok(!x.publicTeams?.length);continue}
   assert.ok(x.publicTeams?.length)
   assert.ok(x.publicTeams.every(x=>x.formation&&x.units.every(u=>u.heroId&&u.rank&&u.skills?.length)))
  }
