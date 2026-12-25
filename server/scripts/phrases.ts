@@ -1420,6 +1420,7 @@ table(String.raw`凡=C
 物料=Materials
 {0}已用={0} used
 囊中空空。签到、活跃、周务、清剿与同盟军需皆有所得=Nothing here yet. Sign in, stay active, do weekly tasks, clear camps or visit the Alliance Stores
+{0} · 尚余={0} · Time left
 新手保护=Newcomer protection
 免战=Truce
 {0}时={0}h
