@@ -73,7 +73,7 @@ test('选区、满员、同区名字唯一，过开荒仍可加入并领取补�
  assert.equal(db.get('player:'+b.session.id),undefined)
 })
 
-test('旧设备存档和令牌仍可进入，绑定保留进度，改密和注销撤销凭据',async t=>{
+test('旧设备存档须先绑定账号，进度保留；不接受新游客，改密和注销撤销凭据',async t=>{
  const db=sqlite(':memory:');t.after(()=>db.close())
  const now=1800000000000,w=newRealm(now,1),p=newPlayer(w,now)
  p.buildings.keep=5;w.roster[p.id]={name:p.name,merit:p.merit,allianceId:p.allianceId}
@@ -83,9 +83,11 @@ test('旧设备存档和令牌仍可进入，绑定保留进度，改密和注�
  db.put('device:'+hash(deviceId),{...old,secretHash:hash(secret),tokenHash:hash(token)})
  db.put('owner:'+p.id,'device:'+hash(deviceId));db.put('token:'+hash(token),old)
  const game=new Game(db,{now:()=>now})
- assert.equal(game.request(null,'auth.resume',{token}).session.id,p.id)
+ assert.equal((game.request(null,'auth.resume',{token}).data as any).player,undefined)
  const guest=game.request(null,'auth.guest',{deviceId,secret})
  assert.equal(guest.session.id,p.id)
+ for(const [type,d] of [['realm.list',{}],['realm.enter',{realmId:w.id}],['state.get',{}]] as const)assert.throws(()=>game.request(guest.session,type,d),matches('BIND'))
+ assert.throws(()=>game.request(null,'auth.guest',{deviceId:'brand-new'}),matches('AUTH'))
  assert.throws(()=>game.request(null,'auth.resume',{token}),matches('AUTH'))
  const bound=await game.requestAccount(guest.session,'account.bind',creds)
  assert.equal(bound.session.id,p.id)
@@ -108,7 +110,7 @@ test('旧设备存档和令牌仍可进入，绑定保留进度，改密和注�
  await assert.rejects(game.requestAccount(null,'auth.login',{...creds,password:'new password'}),matches('AUTH'))
 })
 
-test('新游客绑定后可以在另一台设备登录，账号下的角色进度不丢',async t=>{
+test('开发服的游客绑定后可以在另一台设备登录，账号下的角色进度不丢',async t=>{
  const {game,join}=setup(t,true)
  const guest=join('guest')
  guest.call('dev.grant',{items:{tokens:20}})

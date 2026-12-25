@@ -136,7 +136,12 @@ func setup() -> void:
 		side.add_child(k)
 	collect_all = UI.button("全部收取", func(): collect(), true)
 	collect_all.hide()
-	side.add_child(collect_all)
+	add_child(collect_all)
+	collect_all.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	collect_all.offset_left = 28
+	collect_all.offset_right = 268
+	collect_all.offset_top = -main.insets().y - 104
+	collect_all.offset_bottom = -main.insets().y - 16
 	collect_fx = Control.new()
 	collect_fx.mouse_filter = MOUSE_FILTER_IGNORE
 	collect_fx.z_index = 12

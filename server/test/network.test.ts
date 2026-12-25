@@ -62,7 +62,7 @@ async function client(port:number){
  return {ws,inbox,request}
 }
 test('HTTP and two WebSocket clients, authorization, validation, private pushes and chat',{timeout:8000},async t=>{
- const app=await listen({host:'127.0.0.1',port:0,db:sqlite(':memory:')})
+ const app=await listen({host:'127.0.0.1',port:0,guests:true,db:sqlite(':memory:')})
  t.after(()=>app.close())
  const base='http://127.0.0.1:'+app.port
  assert.equal((await (await fetch(base+'/health')).json() as any).ok,true)

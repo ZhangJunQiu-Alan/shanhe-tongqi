@@ -115,7 +115,7 @@ test('旧存档：启用前建的城不混入新增与留存，照常启动；gm
  let db=sqlite(file)
  db.close();assert.match(gm('stats'),/尚无统计/);assert.match(gm('crashes'),/没有收到/)
  db=sqlite(file)
- const game=(now:number)=>new Game(db,{now:()=>now})
+ const game=(now:number)=>new Game(db,{guests:true,now:()=>now})
  const {session}=guest(game(yesterday),'old')
  for(const k of db.keys('stats'))db.remove(k) // 抹成升级前的样子
  const p=db.get<Player>('player:'+session.id)!;delete (p as Partial<Player>).seen;db.put('player:'+session.id,p)

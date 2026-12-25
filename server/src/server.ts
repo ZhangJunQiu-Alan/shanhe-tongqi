@@ -18,14 +18,14 @@ function limiter(capacity:number,rate:number){
   left--;return true
  }
 }
-export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false,proxy=false,notice=release}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean,notice?:()=>Release}={}){
+export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=dev,db=sqlite(),now=Date.now,trust=false,proxy=false,notice=release}:{port?:number,host?:string,scale?:number,dev?:boolean,guests?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean,notice?:()=>Release}={}){
  const sockets=new Map<WebSocket,Session|null>()
  function send(ws:WebSocket,msg:unknown){
   if(ws.readyState!==WebSocket.OPEN)return
   if(ws.bufferedAmount>2**21){ws.terminate();return}
   ws.send(typeof msg==='string'?msg:JSON.stringify(msg))
  }
- const game=new Game(db,{scale,dev,now,send:e=>{
+ const game=new Game(db,{scale,dev,guests,now,send:e=>{
   const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
   for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})

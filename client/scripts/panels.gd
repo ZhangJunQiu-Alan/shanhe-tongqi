@@ -1009,7 +1009,7 @@ func more() -> void:
 		b.add_child(UI.toggle(func(): return "协助改进（上报错误）：开" if Watch.on else "协助改进（上报错误）：关", func(): Watch.use(not Watch.on)))
 		b.add_child(UI.label("仅在出错或闪退时上报版本、机型、系统、内存、当前界面与错误信息，不含昵称、聊天与账号。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))
-		b.add_child(UI.label("%s  ·  %s" % [G.username if not G.username.is_empty() else Lang.say("游客"), G.realm_label(G.realm_number)], 28, UI.DIM))
+		b.add_child(UI.label("%s  ·  %s" % [G.username, G.realm_label(G.realm_number)], 28, UI.DIM))
 		UI.share(b, [UI.button("绑定账号", func(): _account_credentials(true)) if G.username.is_empty() else UI.button("修改密码", func(): _account_credentials(false)), UI.button("切换账号", G.switch_account)])
 		UI.share(b, [UI.button("隐私与条款", func(): OS.shell_open(TERMS)), UI.button("注销账号", _erase)])
 		if G.dev:

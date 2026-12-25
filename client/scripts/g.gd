@@ -318,10 +318,8 @@ func sign_in(address: String, method: String, data := {}, remember := true) -> D
 			args = _guest_args(f, method == "saved")
 			if args.is_empty():
 				return _fail("EMPTY", "")
-	elif method == "auth.guest":
-		args = _guest_args(f, false)
 	var r := await _rpc(type, args)
-	if not r.ok and type == "auth.guest" and args.has("secret") and r.error.code == "AUTH" and method in ["auto", "auth.guest"]:
+	if not r.ok and type == "auth.guest" and args.has("secret") and r.error.code == "AUTH" and method == "auto":
 		args = {"deviceId": Crypto.new().generate_random_bytes(16).hex_encode()}
 		r = await _rpc(type, args)
 	if not r.ok and method == "auto" and type == "auth.resume" and r.error.code == "AUTH":

@@ -6,9 +6,9 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | type | data | 返回 |
 |---|---|---|
 | auth.register / auth.login | username, password | token, username, realmId, dev |
-| auth.guest | deviceId, secret? | token, secret, username（空串）, realmId, dev；已登记的设备须提供原 secret，兼容旧档 |
+| auth.guest | deviceId, secret? | token, secret, username（空串）, realmId, dev；只供旧设备存档登录后绑定，新设备仅开发服可用 |
 | auth.resume | token | username, realmId, dev；已有角色时另带 player、season |
-| account.bind | username, password | token, username, realmId, dev；游客绑定并撤销原设备凭据 |
+| account.bind | username, password | token, username, realmId, dev；旧设备存档绑定并撤销原设备凭据 |
 | account.password | current, password | token, username, realmId, dev；验证当前密码并撤销旧令牌 |
 | account.logout | - | loggedOut；撤销当前令牌 |
 | account.erase | name（须与当前角色名一致） | erased；删除账号和所有区的角色 |
@@ -84,7 +84,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
 | player.block / player.unblock | playerId | player |
 
-认证响应中的 `realmId` 为上次所在区，尚未建角为空串。注册、密码登录、游客登录、绑定与改密都会签发新令牌，上一枚立即失效。认证成功后处理旧在线连接，推送 `{push:"kicked",data:{message}}` 后以 4001 关闭。错误码 `AUTH` 表示认证未通过，`RATE` 表示限流，`TAKEN` 表示用户名或区内角色名已使用，`FULL` 表示区已满。密码错误与用户名不存在共用一条提示。
+认证响应中的 `realmId` 为上次所在区，尚未建角为空串。注册、密码登录、游客登录、绑定与改密都会签发新令牌，上一枚立即失效。认证成功后处理旧在线连接，推送 `{push:"kicked",data:{message}}` 后以 4001 关闭。未绑定的旧设备账号只能调用 account.bind、account.logout、net.ping，其余返回 `BIND`。错误码 `AUTH` 表示认证未通过，`RATE` 表示限流，`TAKEN` 表示用户名或区内角色名已使用，`FULL` 表示区已满。密码错误与用户名不存在共用一条提示。
 
 服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
 **邮件**：`player`（含 `player.update`）带 `mailUnread` 和 `mailBadge`。后者含未读、待领及转存提示。`mail.new` 推送 `{id,title,at,kind,read,attachment,hasReport,pending,badge,reserve?}`，铺路兼带 `text`。点开的 `mail` 包含正文 `text`、待领 `rewards`、`claimed`、`attached?` 及可选 `payload`。物资装不下时保留余量。每页至多 25 封，邮箱主体上限 200 封。

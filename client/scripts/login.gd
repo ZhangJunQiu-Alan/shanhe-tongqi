@@ -127,9 +127,14 @@ func _view(next: String) -> void:
 				_view("form"), true))
 	elif next == "form":
 		_form()
+	elif next == "bind":
+		_bind()
 	elif next == "realms":
-		_panel.add_child(UI.mid(UI.label("游客" if G.username.is_empty() else Lang.say("账号 {0}").replace("{0}", G.username), 34, UI.BRONZE)))
-		_panel.add_child(UI.button(_realm_text(_realm), _choose))
+		if not G.username.is_empty():
+			_panel.add_child(UI.mid(UI.label(Lang.say("账号 {0}").replace("{0}", G.username), 34, UI.BRONZE)))
+		# 只有一个区时不必选
+		if _realms.size() > 1:
+			_panel.add_child(UI.button(_realm_text(_realm), _choose))
 		_panel.add_child(UI.button("开始游戏", _start, true, _available(_realm)))
 		_panel.add_child(UI.button("切换账号", func():
 			if not _busy:
@@ -167,7 +172,50 @@ func _form() -> void:
 		_auth(_tab, {"username": user.text.strip_edges(), "password": password.text}, remember[0])
 	password.text_submitted.connect(func(_text): submit.call())
 	card.add_child(UI.button("登录" if _tab == "auth.login" else "注册", submit, true))
-	card.add_child(UI.button("游客试玩", func(): _auth("auth.guest")))
+
+## 旧版本的设备存档：设好用户名和密码方可继续。
+func _bind() -> void:
+	var card := UI.card(_panel)
+	card.add_child(UI.title("绑定账号", 38, UI.BRONZE))
+	card.add_child(UI.label("请为现有角色设置用户名和密码，游戏进度会保留。", 28, UI.DIM, true))
+	var user := UI.field("用户名", 20, 88, _typed_username, true)
+	user.name = "Username"
+	card.add_child(user)
+	var password := password_field(card, "密码")
+	card.add_child(UI.label("用户名用 4–20 位字母、数字或下划线，密码用 8–64 个字符。", 28, UI.DIM, true))
+	var submit := func():
+		if _busy:
+			return
+		user.release_focus()
+		password.release_focus()
+		_typed_username = user.text
+		_busy = true
+		_status.text = "正在连接……"
+		var r := await G.lobby("account.bind", {"username": user.text.strip_edges(), "password": password.text})
+		if r.ok:
+			G.update_account(r.data, true)
+			await _enter_lobby(true)
+		else:
+			_busy = false
+			_status.text = r.error.message
+	password.text_submitted.connect(func(_text): submit.call())
+	card.add_child(UI.button("确认", submit, true))
+	card.add_child(UI.button("使用其他账号", func():
+		if not _busy:
+			G.switch_account()))
+
+func _enter_lobby(at_once: bool) -> void:
+	var r := await G.lobby("realm.list")
+	_busy = false
+	if not r.ok:
+		_lobby_error(r)
+		return
+	_realms = r.data.realms
+	_realm = G.find(_realms, r.data.selected)
+	_status.text = ""
+	_view("realms")
+	if _auto or at_once and _realms.size() == 1:
+		await _start()
 
 func _address() -> void:
 	UI.modal("服务器地址", func(b):
@@ -193,18 +241,14 @@ func _auth(method: String, data := {}, remember := true) -> void:
 	_busy = true
 	_status.text = "正在连接……"
 	var r := await G.sign_in(address, method, data, remember)
-	if r.ok:
-		r = await G.lobby("realm.list")
-		if r.ok:
-			_realms = r.data.realms
-			_realm = G.find(_realms, r.data.selected)
-	_busy = false
-	if r.ok:
+	if r.ok and G.username.is_empty() and not G.dev:
+		_busy = false
 		_status.text = ""
-		_view("realms")
-		if _auto:
-			await _start()
+		_view("bind")
+	elif r.ok:
+		await _enter_lobby(method in ["auth.login", "auth.register"])
 	else:
+		_busy = false
 		_status.text = "" if r.error.code == "EMPTY" else ("登录已过期，请重新登录" if method == "saved" and r.error.code == "AUTH" else r.error.message)
 		if method == "auto" or method == "saved" and r.error.code != "EMPTY":
 			_view("form")

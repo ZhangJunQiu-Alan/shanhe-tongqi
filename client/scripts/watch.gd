@@ -239,7 +239,7 @@ func _notice(d: Dictionary, must: bool) -> void:
 			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			b.add_child(l)
 		b.add_child(UI.label("下载后直接覆盖安装即可。" if url != "" else "请向发包给你的人索取新包，直接覆盖安装即可。", 30, UI.TEXT, true))
-		b.add_child(UI.label("请直接覆盖安装。游客账号未绑定时卸载旧版，账号将无法找回。", 28, Color("e0a552"), true))
+		b.add_child(UI.label("请直接覆盖安装。旧版进度需在新版绑定账号后才能换机，切勿先卸载旧版。", 28, Color("e0a552"), true))
 		var acts := []
 		if not must:
 			acts.append(UI.button("稍后", UI.close_modal))

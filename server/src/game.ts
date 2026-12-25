@@ -114,11 +114,12 @@ export class Game {
  db:Storage
  scale:number
  dev:boolean
+ guests:boolean // 未注册也可进入，只供开发与测试
  now:()=>number
  send:(push:Push)=>void
- constructor(db:Storage,{scale=1,dev=false,now=Date.now,send=(_push:Push)=>{}}={}){
+ constructor(db:Storage,{scale=1,dev=false,guests=dev,now=Date.now,send=(_push:Push)=>{}}:{scale?:number,dev?:boolean,guests?:boolean,now?:()=>number,send?:(push:Push)=>void}={}){
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
-  this.db=db;this.scale=scale;this.dev=dev;this.now=now;this.send=send
+  this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send
  }
  private deliver(e:Push,realmId:string){
   if(e.near){
@@ -248,6 +249,7 @@ export class Game {
    if(type==='auth.guest'){
     const device='device:'+hash(str(input.deviceId,128)),old=refitAccount(this.db,device)
     const secret=input.secret===undefined?random():str(input.secret,128,16)
+    check(old||this.guests,'请先注册账号','AUTH')
     check(old?old.secretHash===hash(secret):input.secret===undefined,'设备凭据无效','AUTH')
     const a:Account=old??{id:uid(),device,secretHash:hash(secret),last:'',roles:{}}
     this.db.put(device,a.id)
@@ -258,7 +260,7 @@ export class Game {
     const digest=hash(input.token),a=byToken(this.db,digest)
     check(a?.tokenHash===digest,'请先登录','AUTH')
     const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
-    if(!s.id||!w)return this.signed(a)
+    if(!s.id||!w||!this.guests&&!a.username)return this.signed(a)
     const c=new Context(this.db,refitRealm(w),t),p=c.player(s.id)
     c.flush()
     return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p),season:seasonInfo(w,t)}}
@@ -269,6 +271,7 @@ export class Game {
     this.db.remove('token:'+a.tokenHash);delete a.tokenHash;save(this.db,a)
     return {session:session!,data:{loggedOut:true}}
    }
+   check(this.guests||a.username,'请先绑定账号','BIND')
    if(type==='realm.list'){
     const realms=this.realms(t).map((w,i)=>{
      const count=Object.keys(w.roster).length,cap=cfg.map.realmCap,p=this.db.get<Player>('player:'+a.roles[w.id])

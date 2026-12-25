@@ -2,7 +2,8 @@ class_name CityLife extends Control
 ## 城中生气：炊烟、行人、巡卒、灯火与飞鸟，随各建筑等级一样样添上。坐标以城池画为 0-1。
 
 class Bubble extends Control:
-	const SIDE := 104.0
+	const SIDE := 144.0
+	const SCALE := SIDE / 104.0
 	var count: Label
 	var full := false
 	var number := -1
@@ -11,14 +12,14 @@ class Bubble extends Control:
 		size = Vector2.ONE * SIDE
 		pivot_offset = size / 2
 		mouse_filter = MOUSE_FILTER_IGNORE
-		var icon := UI.icon(resource, 48 if show_count else 60)
+		var icon := UI.icon(resource, 68 if show_count else 80)
 		icon.size = icon.custom_minimum_size
-		icon.position = size / 2 - icon.size / 2 - Vector2(0, 12 if show_count else 0)
+		icon.position = size / 2 - icon.size / 2 - Vector2(0, 16 if show_count else 0)
 		add_child(icon)
 		if show_count:
-			count = UI.label("", 24, UI.TEXT)
-			count.size = Vector2(SIDE, 34)
-			count.position.y = 57
+			count = UI.label("", 32, UI.TEXT)
+			count.size = Vector2(SIDE, 44)
+			count.position.y = 80
 			UI.center(count)
 			add_child(count)
 
@@ -34,8 +35,9 @@ class Bubble extends Control:
 	func _draw() -> void:
 		var p := size / 2
 		var metal := Color("dca748") if full else Color("978064")
+		draw_set_transform(p - p * SCALE, 0, Vector2.ONE * SCALE)
 		draw_circle(p + Vector2(0, 3), 51, Color(0.07, 0.04, 0.02, 0.55), true, -1, true)
-		draw_circle(p, 49, Color("65471f") if full else Color("382c23"), true, -1, true)
+		draw_circle(p, 49, Color("65471f") if full else Color("5a4632"), true, -1, true)
 		draw_arc(p, 48, 0, TAU, 40, metal, 3.0, true)
 		draw_arc(p, 43, PI * 1.13, PI * 1.76, 14, metal.lightened(0.24), 2.0, true)
 

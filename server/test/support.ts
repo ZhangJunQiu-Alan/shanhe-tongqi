@@ -19,7 +19,7 @@ export function setup(t:TestContext,dev=false,scale=1){
  t.after(()=>db.close())
  const start=1800000000000
  let time=start
- const game=new Game(db,{dev,scale,now:()=>time})
+ const game=new Game(db,{dev,scale,guests:true,now:()=>time})
  function join(deviceId:string){
   const {session,data}=guest(game,deviceId)
   const {id,realmId}=session
