@@ -38,6 +38,46 @@ class Worm:
 	var length := 1.0
 	var hand := 1.0
 	var delay := 0.0
+	var drawn := -1
+	var pts := []
+	var spine := []
+
+static var _held := []
+## 进招贤馆便在后台备好画与着色，引弓时不致一顿。
+static func warm(on: Control) -> void:
+	if _held.size():
+		return
+	var all := ["sky.jpg"] + ["body", "head", "tail", "claw", "face", "bow", "arrow", "crane1", "crane2", "crane3", "peak1", "peak2", "peak3", "peak4", "cloud1", "cloud2", "cloud3", "cloud4"].map(func(n): return n + ".png")
+	_held.append(null)
+	for n in all:
+		ResourceLoader.load_threaded_request("res://art/dragon/" + n)
+	for n in all:
+		var path: String = "res://art/dragon/" + n
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await on.get_tree().process_frame
+			if not is_instance_valid(on) or not on.is_inside_tree():
+				_held.clear()
+				return
+		_held.append(ResourceLoader.load_threaded_get(path))
+	# 每帧画一小点，把着色器先编好
+	for n in ["gilt", "leaf", "omen"]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % n)
+		m.set_shader_parameter("grain", CutIn.grain())
+		var p := TextureRect.new()
+		p.texture = _held[1]
+		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p.size = Vector2(2, 2)
+		p.modulate.a = 0.02
+		p.material = m
+		p.mouse_filter = MOUSE_FILTER_IGNORE
+		on.add_child(p)
+		_held.append(m)
+		for i in 3:
+			await on.get_tree().process_frame
+			if not is_instance_valid(on) or not on.is_inside_tree():
+				return
+		p.queue_free()
 
 static func pic(id: String) -> Texture2D:
 	return UI.tex("res://art/dragon/%s.png" % id)
@@ -190,12 +230,7 @@ func _paint(on: Control) -> void:
 			var v := Vector2(-u.y, u.x) * (0.25 + 0.5 * absf(sin(_clock * 3 * f[3] + f[2])))
 			on.draw_colored_polygon(PackedVector2Array([p - u, p + v, p + u * 0.8, p - v]), Color(1, 1, 1, 0.85))
 
-## 前后两层各画脊线的一段：小于 0.8 倍者在山后。
-func _wind(on: Control, w: Worm) -> void:
-	var head := w.at
-	if head <= 0:
-		return
-	var dim := 1.0
+func _trace(w: Worm, head: float) -> void:
 	var pts := []
 	for i in COUNT:
 		var s := head - i * STEP
@@ -213,6 +248,20 @@ func _wind(on: Control, w: Worm) -> void:
 		var k := float(i) / (COUNT - 1)
 		var wave := sin(pts[i][1] / 150.0 - _clock * 5.0) * 26.0 * smoothstep(0.02, 0.3, k)
 		spine.append([Vector2(p.x, p.y) + n * wave * p.z, n, t, p.z, k])
+	w.pts = pts
+	w.spine = spine
+
+## 前后两层各画脊线的一段：小于 0.8 倍者在山后。
+func _wind(on: Control, w: Worm) -> void:
+	var head := w.at
+	if head <= 0:
+		return
+	var dim := 1.0
+	if w.drawn != Engine.get_process_frames():
+		w.drawn = Engine.get_process_frames()
+		_trace(w, head)
+	var pts: Array = w.pts
+	var spine: Array = w.spine
 	var near := on == _front
 	var line := size.x / 1080.0 * 0.8
 	var run := []

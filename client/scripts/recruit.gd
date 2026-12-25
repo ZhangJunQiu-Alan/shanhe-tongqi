@@ -26,6 +26,7 @@ func setup() -> void:
 	p.add_theme_stylebox_override("panel", UI.skin("silk", 40))
 	body.add_child(p)
 	box = UI.col(p)
+	Dragon.warm(stage)
 
 func _fated() -> Array:
 	var list: Array = G.cfg.gacha.fated
