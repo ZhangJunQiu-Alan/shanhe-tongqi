@@ -122,6 +122,136 @@
       "period": "week"
     },
     {
+      "id": "guild9",
+      "shop": "guild",
+      "gives": {
+        "truce8": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 300
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "guild10",
+      "shop": "guild",
+      "gives": {
+        "truce24": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 750
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "guild11",
+      "shop": "guild",
+      "gives": {
+        "move_wild": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 200
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "guild12",
+      "shop": "guild",
+      "gives": {
+        "move_ally": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 350
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "guild13",
+      "shop": "guild",
+      "gives": {
+        "move_any": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 800
+      },
+      "limit": 1,
+      "period": "week"
+    },
+    {
+      "id": "guild14",
+      "shop": "guild",
+      "gives": {
+        "haste": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 60
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "guild15",
+      "shop": "guild",
+      "gives": {
+        "recall": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 90
+      },
+      "limit": 3,
+      "period": "week"
+    },
+    {
+      "id": "guild16",
+      "shop": "guild",
+      "gives": {
+        "yield": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 80
+      },
+      "limit": 3,
+      "period": "week"
+    },
+    {
+      "id": "guild17",
+      "shop": "guild",
+      "gives": {
+        "mortar": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 70
+      },
+      "limit": 4,
+      "period": "week"
+    },
+    {
+      "id": "guild18",
+      "shop": "guild",
+      "gives": {
+        "veil": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 90
+      },
+      "limit": 2,
+      "period": "week"
+    },
+    {
       "id": "arena1",
       "shop": "arena",
       "gives": {
@@ -197,6 +327,45 @@
         "laurel": 60
       },
       "limit": 7,
+      "period": "week"
+    },
+    {
+      "id": "arena7",
+      "shop": "arena",
+      "gives": {
+        "vigor": 1
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 60
+      },
+      "limit": 5,
+      "period": "week"
+    },
+    {
+      "id": "arena8",
+      "shop": "arena",
+      "gives": {
+        "stamina": 1
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 80
+      },
+      "limit": 3,
+      "period": "week"
+    },
+    {
+      "id": "arena9",
+      "shop": "arena",
+      "gives": {
+        "drill": 1
+      },
+      "tactic": "",
+      "cost": {
+        "laurel": 80
+      },
+      "limit": 3,
       "period": "week"
     },
     {
@@ -302,6 +471,19 @@
       },
       "limit": 1,
       "period": "day"
+    },
+    {
+      "id": "market9",
+      "shop": "market",
+      "gives": {
+        "rename": 1
+      },
+      "tactic": "",
+      "cost": {
+        "coin": 6000
+      },
+      "limit": 1,
+      "period": "week"
     },
     {
       "id": "bookskill163",

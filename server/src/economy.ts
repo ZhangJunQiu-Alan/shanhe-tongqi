@@ -24,6 +24,7 @@ export function earn(p:Player,w:Realm,rewards:Amounts){
  const cap=capacity(p,w)
  for(const [id,n] of Object.entries(rewards)){
   if(resources.includes(id))p.resources[id]=Math.min(cap,p.resources[id]+n)
+  else if(cfg.items.some(x=>x.id===id))p.bag[id]=(p.bag[id]??0)+n
   else p.items[id]=(p.items[id]??0)+n
  }
 }
@@ -54,17 +55,22 @@ function calendar(p:Player,w:Realm,t:number){
  const week=weekOf(w,t)
  if(p.week!==week){p.week=week;p.weekly={};p.weekClaimed=[];p.valorClaimed=0}
 }
+// 道具增益，某一时刻是否在效
+const boost=(p:Player,id:'yield'|'drill',t:number)=>(p.buffs[id]??0)>t?byId(cfg.items,id).percent!:0
 export function production(p:Player,w:Realm){
  const rates:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
  for(const id of resources){
   const base=sum(cfg.buildings.map(b=>effect(p,b.id)[id]??0))
   const land=sum(p.lands.map(pt=>cfg.map.tiles[index(pt)]).map(t=>t.resource===id?cfg.map.guards[t.level-1].hourly:0))
-  rates[id]=Math.floor((base+land+(id==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0))*levy*(1+(bonus(p,w,id)+bonus(p,w,'harvest'))/100))
+  rates[id]=Math.floor((base+land+(id==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0))*levy*(1+(bonus(p,w,id)+bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt))/100))
  }
  return rates
 }
 function accrue(p:Player,w:Realm,t:number){
  if(t<=p.updatedAt)return
+ // 增产若在途中到期，分两段计
+ const ends=p.buffs.yield??0
+ if(ends>p.updatedAt&&ends<t)accrue(p,w,ends)
  calendar(p,w,t)
  const cap=capacity(p,w),hours=(t-p.updatedAt)*w.scale/3600000
  for(const [id,rate] of Object.entries(production(p,w))){
@@ -86,6 +92,7 @@ export function finish(p:Player,w:Realm,j:Job){
  record(p,j.kind)
 }
 export function settle(p:Player,w:Realm,t:number){
+ if(p.shield&&p.shield.until<=t){p.truceAt=Math.max(p.truceAt,p.shield.until+ms(w,cfg.war.truce.rest*3600));p.shield=null}
  const step=ms(w,cfg.rules.staminaSeconds),ticks=Math.floor((t-p.staminaAt)/step)
  p.stamina=Math.min(cfg.rules.staminaCap,p.stamina+ticks)
  p.staminaAt=p.stamina===cfg.rules.staminaCap?t:p.staminaAt+ticks*step
@@ -102,7 +109,7 @@ export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,branch?:string){
-  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])
+  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])+(kind==='train'?boost(p,'drill',t):0)
   seconds=Math.ceil(seconds*100/(100+haste))
   const jobs=p.queues.filter(j=>j.kind===kind)
   check(jobs.length<(kind==='build'?cfg.rules.queues:kind==='heal'?4:1)&&!jobs.some(j=>j.target===target),'队列正在使用')

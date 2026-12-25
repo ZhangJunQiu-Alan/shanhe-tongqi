@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --ranks 则在真实服务器上看高阶、两支与守方；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）；--only=load --rank=8 以八阶之军测代价。不打进安装包。
+## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --ranked=8a（或 5b 等）则在真实服务器上以此阶此支之军行军交锋；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）；--only=load --rank=8 以八阶之军测代价。不打进安装包。
 var w: Node
 var home: Vector2i
 
@@ -33,7 +33,7 @@ func _ready() -> void:
 	numbered = true
 	await ready_up()
 	await rich(10, 3)
-	if has("ranks"):
+	if arg("ranked") != "":
 		await _ranks()
 		print("DONE")
 		get_tree().quit()
@@ -155,7 +155,7 @@ func _load_test(f: Vector2i) -> void:
 		await shot("同屏" + x[0], 0.1)
 
 ## 真实流程：先占一地看野战，再建盟（乙入盟），集结攻下中立城。
-## 以八阶甲支、五阶乙支先后去占八级地，看两军甲色旗帜；再改以旁人之眼看同一支行军，所据只有服务器给出的字段。
+## 以所指品阶之军去占七级以上之地，看两军甲色旗帜；再改以旁人之眼看同一支行军，所据只有服务器给出的字段。
 func _ranks() -> void:
 	await enlist()
 	await main.go("world")
@@ -164,6 +164,8 @@ func _ranks() -> void:
 	UI.close_all()
 	var last := [null]
 	G.pushed.connect(func(kind, data): if kind == "clash": last[0] = data)
+	while G.player.home == null:
+		await wait(0.3)
 	home = Vector2i(int(G.player.home.q), int(G.player.home.r))
 	var aims := []
 	for t in G.cfg.map.tiles:
@@ -172,14 +174,9 @@ func _ranks() -> void:
 			aims.append(h)
 	aims.sort_custom(func(a, b): return w.pos(a.x, a.y).distance_to(w.pos(home.x, home.y)) < w.pos(b.x, b.y).distance_to(w.pos(home.x, home.y)))
 	var k := 0
-	for x in [[8, "a"], [5, "b"]]:
+	for x in [[int(arg("ranked")), arg("ranked").right(1)]]:
 		await G.req("dev.corps", {"rank": x[0], "branch": x[1]})
 		await G.req("dev.grant")
-		for t in ["shield", "spear", "bow", "horse"]:
-			await G.req("troop.train", {"troop": t, "count": 1000}, true)
-			for j in G.player.queues.duplicate():
-				await G.req("queue.speed", {"queueId": j.id, "items": {"writ8": 9}}, true)
-			await wait(0.4)
 		await G.sync()
 		await G.save_team("1", G.player.teams["1"].heroIds, "wedge", [x[1], x[1], x[1]])
 		# 有的地被山水隔着去不了，便换一块
@@ -215,10 +212,6 @@ func _ranks() -> void:
 			await wait(0.1)
 		print("CLASH ", last[0])
 		await shot("交锋%d%s" % x, 1.8)
-		for i in 600:
-			if not w.marches.values().any(func(y): return y.playerId == G.player.id):
-				break
-			await wait(0.2)
 
 func _real() -> void:
 	var me := arg("role", "a")

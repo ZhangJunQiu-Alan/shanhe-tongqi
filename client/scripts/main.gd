@@ -18,6 +18,7 @@ var quest_box: PanelContainer
 var side: HBoxContainer
 var nav: HBoxContainer
 var net_label: Label
+var boons: HBoxContainer ## 免战与增益的小标
 var screen: Control
 var current := ""
 var panels := preload("res://scripts/panels.gd").new()
@@ -31,7 +32,7 @@ func _ready() -> void:
 	add_child(panels)
 	power.main = self
 	add_child(power)
-	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste", "academy", "corps"]:
+	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -189,7 +190,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -243,6 +244,7 @@ func _build() -> void:
 	net_label = UI.label("", 26, Color("d2705c"))
 	nr.add_child(net_label)
 	nr.add_child(power.badge())
+	boons = UI.row(nr, 4)
 	res_row = UI.row(tv, 4)
 	for k in ["food", "wood", "stone", "iron", "coin"]:
 		var cell := UI.row(res_row, 6)
@@ -383,10 +385,14 @@ func insets() -> Vector2:
 
 func _refresh() -> void:
 	var p := G.player
-	name_label.text = "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
+	# 小标在侧时地方不够，功勋让位，字也收小
+	var tight: bool = panels.bag._active().size() > 0
+	name_label.add_theme_font_size_override("font_size", 27 if tight else 34)
+	name_label.text = "%s   体力 %d" % [p.name, int(p.stamina)] if tight else "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
 	name_label.clip_text = true
 	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	level_label.text = str(G.keep())
+	panels.bag.badges(boons)
 	var cap := int(G.effect("store").capacity)
 	for k in res_labels:
 		var v := int(p.resources[k])
@@ -530,6 +536,10 @@ func goto_quest(q: Dictionary) -> void:
 			screen.show_tab(m)
 
 func _on_push(kind: String, data) -> void:
+	if current == "world" and kind in ["report.new", "chronicle"] and screen.get("over") != null:
+		var wait: float = screen.over.left(kind == "chronicle")
+		if wait > 0:
+			await get_tree().create_timer(wait).timeout
 	if kind == "mail.new":
 		UI.toast(data.text if data.title.begins_with("铺路") else "新邮件：%s" % data.title)
 	elif kind == "report.new" and current != "campaign" and not (current == "world" and screen.paving()):

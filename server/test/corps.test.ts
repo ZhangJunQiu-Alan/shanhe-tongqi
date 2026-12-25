@@ -138,7 +138,11 @@ test('旁人所见：行军与交锋只多出品阶与分支，守方是守军�
  assert.deepEqual([m.rank,m.branch],[8,'b'])
  const seen=c.call('map.view',{...land,radius:3}).marches.find((x:{id:string})=>x.id===m.id)
  assert.deepEqual(Object.keys(seen).sort(),['id','playerId','teamId','action','from','to','start','end','status','path','size','troops','rank','branch'].sort())
- e.advance(m.end-e.now())
+ // 急行与立刻回营之后，推送仍带品阶与分支
+ a.call('dev.grant',{items:{haste:1,recall:1}})
+ const fast=a.call('item.use',{itemId:'haste',marchId:m.id}).march,push=sent.filter(y=>y.push==='march.update').at(-1)!
+ assert.deepEqual([push.data.rank,push.data.branch,push.to.includes(c.id)],[8,'b',true])
+ e.advance(fast.end-e.now())
  const x=sent.find(y=>y.push==='clash')!;assert.ok(x.to.includes(c.id))
  assert.deepEqual(Object.keys(x.data).sort(),['q','r','kind','marchId','playerId','win','fell','bouts','troops','foe','foeRank',...(x.data.foeRank>=5?['foeBranch']:[])].sort());assert.equal(x.data.foeRank,1)
  // 守方是玩家：攻其主城

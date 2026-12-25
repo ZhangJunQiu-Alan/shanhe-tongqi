@@ -71,6 +71,7 @@ func legend(x: Dictionary) -> void:
 				gain[k] = gain.get(k, 0) + x.first[k]
 		b.add_child(UI.amounts(gain))
 		insight(b, "l" + x.id.trim_prefix("legend"))
+		main.panels.bag.ration(b, int(x.stamina))
 		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t), {}, int(x.enemy.power), false, int(x.enemy.rank)), true)
 		go.custom_minimum_size.y = 110
 		b.add_child(go), 0.86)

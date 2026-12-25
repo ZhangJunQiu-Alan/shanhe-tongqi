@@ -62,3 +62,15 @@ save('win',room(mix(3.2,*[(i*.16,drum(70+i*4,.6,.8)) for i in range(4)],(.66,bel
 save('lose',room(mix(2.8,(0,drum(48,1.5)),(.1,pluck(N(3),2.4,.3)),(.7,pluck(N(1),2.2,.3,.9)),(1.3,pluck(N(0)/2,1.5,.2)))),.7)
 def roar(d): t=T(d); f=62+46*np.sin(np.pi*t/d)**.7+5*np.sin(2*np.pi*23*t); p=2*np.pi*np.cumsum(f)/SR; b=sum(np.sin(p*k)/k**.7 for k in range(1,14))+R.normal(size=len(t))*1.2; return filt(b,[90,1500],'band')*np.sin(np.pi*t/d)**.8*.5
 save('dragon',room(mix(5.0,(0,drum(40,1.8,1)),(0,swish(1.1,250,3600,.7)),(.1,roar(1.7)*.55),(.9,swish(1.0,400,2600,.55)),(1.7,swish(.9,300,4200,.6)),*[(.3+i*.26,pluck(N(k),2.2,.7,.4)) for i,k in enumerate([0,3,5,7,8,10])],(2.35,drum(38,2.0,1.2)),(2.35,roar(2.0)),(2.4,bell(98,2.6,.7))),.4),.88)
+# 道具与护城：立旗、撤旗、受击、起营、落营、急行、鸣金、丰年
+def flap(d,rate=9): t=T(d); return filt(R.normal(size=len(t)),[180,1500],'band')*(.5+.5*np.sin(2*np.pi*(rate*t+1.2*np.sin(3*t))))**3*np.sin(np.pi*t/d)**.7
+def hoofs(d,step=.115): return mix(d,*[(i*step+j*.03,wood(330+R.integers(0,90),.07,.8)+drum(105,.07,.5)[:int(.07*SR)]) for i in range(int(d/step)) for j in (0,1)])*np.sin(np.pi*T(d)/d)**.6
+def gong(f,d=2.6,amp=1.): t=T(d); y=sum(a*np.sin(2*np.pi*f*k*(t+.012*np.exp(-t*5)))*np.exp(-t*q)*(1-np.exp(-t*s)) for k,a,q,s in[(1,1,1.3,400),(1.48,.6,1.8,60),(2.21,.55,2.2,30),(3.05,.4,2.8,18),(4.37,.3,3.5,12)]); return amp*y/np.abs(y).max()
+save('ward_up',room(mix(2.4,(0,swish(.7,260,2600,.6)),(.08,flap(1.1)*1.1),(.12,drum(58,.9,.7)),(.3,bell(294,2.0,.45)),*[(.34+i*.1,pluck(N(5+k),1.8,.7,.45)) for i,k in enumerate([0,2,4])]),.35),.6)
+save('ward_down',room(mix(1.9,(0,swish(1.2,1800,320,.7)),(.05,flap(.8,6)*.7),(.2,bell(196,1.6,.35)),*[(.1+i*.14,pluck(N(7-k),1.4,.4,.4)) for i,k in enumerate([0,2,4])]),.35),.45)
+save('ward_hit',room(mix(2.4,(0,drum(50,1.0,1)),(0,gong(174,2.3,.75)),(.02,wood(300,.12,.5)),(.1,swish(.8,900,3600,.35)),(.12,flap(.7,12)*.6)),.3),.75)
+save('trek',room(mix(2.6,(0,drum(62,.6,.8)),(.22,drum(62,.5,.6)),(.36,drum(70,.5,.6)),(.1,swish(1.5,220,2200,.6)),(.45,hoofs(1.8,.15)*.5),(.4,creak(1.8)/.6),(.5,flap(1.6,7)*.45)),.3),.65)
+save('settle',room(mix(2.4,(0,drum(44,1.5,1.1)),(.0,swish(.7,160,1100,.7)),(.16,drum(70,.5,.6)),(.3,flap(.9)*.8),(.36,pluck(N(5),1.7,.8,.5)),(.46,pluck(N(8),1.6,.8,.45)),(.4,bell(392,1.7,.3))),.32),.75)
+save('haste',room(mix(1.6,(0,swish(.6,500,4200,.7)),(.05,hoofs(1.4,.1)*.8),(0,drum(74,.4,.6)))),.6)
+save('recall',room(mix(2.2,*[(i*.24,gong(330,1.5,.8-i*.15)) for i in range(3)],(.5,swish(.9,300,1800,.45))),.28),.55)
+save('yield',room(mix(1.8,(0,swish(.9,1600,5200,.3)),*[(.05+i*.09,pluck(N(5+k),1.4,.85,.5)) for i,k in enumerate([0,2,3,5])],(.4,bell(1174,1.1,.2)))),.45)

@@ -9,6 +9,7 @@ import { legends } from './legends.ts'
 import { achievements, arena, events, grounds, labels, pass, shops, tower, trends, wares, war, weekly } from './extras.ts'
 import { corps, floorRank, guardRank } from './corps.ts'
 import { fest, online } from './fest.ts'
+import { items } from './items.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -264,8 +265,8 @@ const quests=questLines.flatMap(([,...tasks],c)=>tasks.map((task,i)=>{
 const daily={
   online,tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|占领土地=Occupy a tile|清剿据点=Clear a camp|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
     id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate occupy camp tower arena enhance')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
-  chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4},{tokens:1,speedups:3},{speedups:5,elixir:8},{tokens:1,writ1:1},{tokens:2,writ1:1,elixir:12}][i-1] as Record<string,number>})),
-  sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10},{tokens:2,writ1:1},{manual:12,ore:8},{writ1:2,elixir:15},{shards:30,steel:3},{tokens:5,writ8:1}][i-1] as Record<string,number>}))
+  chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4,chest_food:1},{tokens:1,speedups:3},{speedups:5,elixir:8,vigor:1},{tokens:1,writ1:1,haste:1},{tokens:2,writ1:1,elixir:12,stamina:1}][i-1] as Record<string,number>})),
+  sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10,chest_stone:1},{tokens:2,writ1:1,yield:1},{manual:12,ore:8,drill:1},{writ1:2,elixir:15,mortar:1},{shards:30,steel:3,recall:1},{tokens:5,writ8:1,truce8:1}][i-1] as Record<string,number>}))
 }
 // 五品：良才、优才、绝世、天命（按周轮值）、神话。概率以百分计，精确到千分之一
 const gacha={rates:{良:72,优:22,绝:4,天:1.2,神:.8},pity:{优:10,绝:40,神:200},dailyFree:1,single:1,ten:10,
@@ -315,7 +316,7 @@ const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
-  gacha,map,season,war,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
+  gacha,map,season,war,items,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
   rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},

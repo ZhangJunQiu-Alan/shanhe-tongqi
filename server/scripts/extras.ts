@@ -1,5 +1,6 @@
 // 日常、活动、成就、商店、同盟建筑与赛季册。
 import {pair,t} from './lang.ts'
+import {buffCap,hurry,parting,relocate,truce} from './items.ts'
 const range=<T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
 type Amounts=Record<string,number>
 
@@ -61,23 +62,23 @@ export const events=`鼓角连营=Drums Over the Camps|fight|4 10 20
 旧史重温=Old Battles Again|legend|1 3 5`.split('\n').map((l,i)=>{
   const [name,metric,goals]=l.split('|')
   return {id:'event'+(i+1),name:pair(name),metric,days:3,tiers:goals.split(' ').map((n,k)=>({target:+n,rewards:[
-    {speedups:6,manual:10},{tokens:2,writ1:2,shards:15},{tokens:4,writ8:1,shards:30,honor:60}][k] as Amounts}))}
+    {speedups:6,manual:10,chest_wood:1},{tokens:2,writ1:2,shards:15,haste:1},{tokens:4,writ8:1,shards:30,honor:60,vigor:1}][k] as Amounts}))}
 })
-export const weekly=`登城巡视七次=Collect goods 7 times|collect|7
-出战二十五次=Fight 25 battles|fight|25
-征兵两千人=Train 2,000 soldiers|trainCount|2000
-清剿据点十处=Clear 10 camps|camp|10
-捐献二十次=Donate 20 times|donate|20
-领命十次=Answer 10 alliance orders|heed|10
-打擂十二场=Fight 12 arena bouts|arena|12
-强化装备八次=Enhance gear 8 times|enhance|8
-屯田十次=Farm the land 10 times|farm|10
-练兵八次=Drill 8 times|drill|8`.split('\n').map((l,i)=>{
-  const [name,metric,target]=l.split('|')
-  return {id:'w'+(i+1),name:pair(name),metric,target:+target,points:60,rewards:{writ1:1,coin:1200,shards:12,steel:2} as Amounts}
+export const weekly=`登城巡视七次=Collect goods 7 times|collect|7|yield:1
+出战二十五次=Fight 25 battles|fight|25|vigor:2
+征兵两千人=Train 2,000 soldiers|trainCount|2000|drill:1
+清剿据点十处=Clear 10 camps|camp|10|haste:2
+捐献二十次=Donate 20 times|donate|20|chest_coin:1
+领命十次=Answer 10 alliance orders|heed|10|recall:1
+打擂十二场=Fight 12 arena bouts|arena|12|stamina:1
+强化装备八次=Enhance gear 8 times|enhance|8|chest_iron:1
+屯田十次=Farm the land 10 times|farm|10|chest_food:2
+练兵八次=Drill 8 times|drill|8|veil:1`.split('\n').map((l,i)=>{
+  const [name,metric,target,gift]=l.split('|'),[g,n]=gift.split(':')
+  return {id:'w'+(i+1),name:pair(name),metric,target:+target,points:60,rewards:{writ1:1,coin:1200,shards:12,steel:2,[g]:+n} as Amounts}
 })
 // 岁功册：全部免费，活跃即得
-export const pass={step:100,levels:range(50,i=>({level:i,rewards:(i%10===0?{tokens:8,writ8:1,steel:6,shards:40}:i%5===0?{tokens:3,writ1:3,shards:20}:
+export const pass={step:100,levels:range(50,i=>({level:i,rewards:(i%10===0?{tokens:8,writ8:1,steel:6,shards:40,move_any:1}:i%5===0?{tokens:3,writ1:3,shards:20,truce24:1}:
   [{speedups:4},{manual:6},{ore:8},{elixir:12}][i%4]) as Amounts}))}
 
 const tiers=(name:string,metric:string,goals:number[])=>({name,metric,goals})
@@ -112,10 +113,12 @@ const more=[
   tiers('躬耕=Hands in the Soil','farm',[3,20,60,150,400]),tiers('演兵=Drill Without Rest','drill',[3,20,60,150,400]),tiers('武勋=Marks of Valour','valor',[500,5000,20000,60000,200000]),
   tiers('叩关=Knocking at the Gate','batter',[1,5,20,60,150]),tiers('义师=Friends at the Wall','relieve',[1,3,8,20,50])
 ]
+// 部分成就另赠道具：初成者一份，久功者一份
+const feats:Record<string,Amounts[]>={build:[{mortar:1},{mortar:3}],occupy:[{haste:1},{move_wild:1}],defend:[{truce8:1},{truce24:1}],batter:[{vigor:1},{recall:2}],camp:[{haste:1},{stamina:2}],rally:[{haste:2},{haste:3}],relieve:[{move_ally:1},{truce24:1}]}
 export const achievements=[
   ...legacy.split('\n').map(l=>{const [name,metric,target]=l.split('|');return {name:pair(name),metric,target:+target}}),
   ...more.flatMap(x=>{const [a,b]=x.name.split('=');return x.goals.map((target,i)=>({name:t(`${a}·${numerals[i]}`,`${b} ${roman[i]}`),metric:x.metric,target}))})
-].map((a,i)=>({id:'a'+(i+1),...a,rewards:{tokens:1+i%3,shards:15+i%3*15} as Amounts}))
+].map((a,i)=>({id:'a'+(i+1),...a,rewards:{tokens:1+i%3,shards:15+i%3*15,...feats[a.metric]?.[+a.target<10?0:1]} as Amounts}))
 
 // 商店：货币、限购周期。mystery 类由客户端直接显示所得
 const goods=(shop:string,text:string)=>text.split('\n').map((l,i)=>{
@@ -132,13 +135,26 @@ steel:3|honor:180|4|week
 whet:3|honor:120|5|week
 elixir:10|honor:60|7|week
 writ1:1|honor:90|7|week
-writ8:1|honor:480|2|week`),
+writ8:1|honor:480|2|week
+truce8:1|honor:300|1|week
+truce24:1|honor:750|1|week
+move_wild:1|honor:200|1|week
+move_ally:1|honor:350|1|week
+move_any:1|honor:800|1|week
+haste:1|honor:60|5|week
+recall:1|honor:90|3|week
+yield:1|honor:80|3|week
+mortar:1|honor:70|4|week
+veil:1|honor:90|2|week`),
   ...goods('arena',`shards:10|laurel:80|6|week
 tokens:1|laurel:100|6|week
 steel:3|laurel:120|5|week
 whet:4|laurel:90|5|week
 xp:2000|laurel:40|10|week
-elixir:15|laurel:60|7|week`),
+elixir:15|laurel:60|7|week
+vigor:1|laurel:60|5|week
+stamina:1|laurel:80|3|week
+drill:1|laurel:80|3|week`),
   ...goods('market',`wood:1500|coin:300|3|day
 iron:1500|coin:300|3|day
 food:1500|coin:300|3|day
@@ -146,7 +162,8 @@ stone:1500|coin:300|3|day
 ore:6|coin:900|3|day
 manual:4|coin:700|2|day
 speedups:3|coin:900|2|day
-whet:1|coin:1200|1|day`)
+whet:1|coin:1200|1|day
+rename:1|coin:6000|1|week`)
 ]
 
 // 同盟建筑。range 为作用半径，limit 为全盟数量上限
@@ -170,9 +187,9 @@ defend|驻防=Defend|garrison relieve
 gather|会合=Assemble|garrison occupy farm drill
 clear|清剿=Clear Out|raid sweep
 scout|侦察=Scout|scout`.split('\n').map(l=>{const [id,name,actions]=l.split('|');return {id,name:pair(name),actions:actions.split(' ')}})
-export const camps=`bandit|山寨=Bandit Hideout|xp:160 steel:.25 ore:1|占山为王的溃兵，抢来的东西堆了半山。=Deserters who made themselves kings of a hill. Half of it is stolen goods.
-caravan|遇劫商队=Robbed Caravan|coin:220 tokens:.18 whet:.2|替他们赶走强人，掌柜自有重谢。=Drive off the robbers and the merchants will be generous.
-ruins|残碑旧垒=Broken Stones|manual:.8 shards:.9 elixir:1|前朝的营垒，地下还埋着没来得及带走的东西。=A camp of the old dynasty. Things were buried here in a hurry.`.split('\n').map(l=>{
+export const camps=`bandit|山寨=Bandit Hideout|xp:160 steel:.25 ore:1 haste:.02 chest_iron:.03|占山为王的溃兵，抢来的东西堆了半山。=Deserters who made themselves kings of a hill. Half of it is stolen goods.
+caravan|遇劫商队=Robbed Caravan|coin:220 tokens:.18 whet:.2 vigor:.02 chest_coin:.03|替他们赶走强人，掌柜自有重谢。=Drive off the robbers and the merchants will be generous.
+ruins|残碑旧垒=Broken Stones|manual:.8 shards:.9 elixir:1 mortar:.02 veil:.015|前朝的营垒，地下还埋着没来得及带走的东西。=A camp of the old dynasty. Things were buried here in a hurry.`.split('\n').map(l=>{
   const [id,name,loot,note]=l.split('|')
   return {id,name:pair(name),loot:Object.fromEntries(loot.split(' ').map(x=>{const [k,v]=x.split(':');return [k,+v]})) as Amounts,note:pair(note)}
 })
@@ -188,7 +205,7 @@ export const trends=`开荒拓土=Breaking New Ground|lands|3|40|4|0|荒野初�
 群寇荡平=The Bandits Scattered|camps|2|30|7|2|道路不靖，商旅不行。先把强人赶出山林。=The roads are unsafe and no merchant will travel. Drive the robbers from the woods first.|tokens:3 steel:3
 百城易帜=New Flags on Old Walls|cities|.08|4|14|0|城头换了旗，城里的人还要过日子。=The flags change above the walls. The people inside still have to live.|tokens:4 shards:20
 雄关在握=Hands on the Gates|gates|0|8|20|3|得一关，便得半州的来去。=Hold one gate and you hold half a province's coming and going.|tokens:4 steel:5
-烽火连天=Beacons to the Sky|kills|1500|60000|27|0|这一年，家家都有人没能回来。=That year, every house had someone who did not come home.|tokens:5 shards:30
+烽火连天=Beacons to the Sky|kills|1500|60000|27|0|这一年，家家都有人没能回来。=That year, every house had someone who did not come home.|tokens:5 shards:30 truce72:1
 膏腴之地=The Fat of the Land|rich|.8|30|33|4|好地不会自己等人，守得住才算数。=Good land waits for no one. It is yours when you can hold it.|tokens:5 steel:6
 四辅归心=The Four Pillars|great|0|3|44|5|王畿四辅，是最后一道门槛。=The four cities of the heartland are the last threshold.|tokens:6 shards:40
 问鼎天衡=The Question at Tianheng|throne|0|1|56|0|鼎有多重，要亲手去量。=How heavy is the cauldron? You must weigh it with your own hands.|tokens:10 shards:60 steel:10`.split('\n').map((l,i)=>{
@@ -222,6 +239,7 @@ export const war={
   // 主城城防、臣服与坚守
   home:{base:4000,perLevel:600,regen:6,loot:10,vassalHours:24,calmHours:8,levy:10,tribute:500,ransom:1500,relieveLevel:5},
   brace:{prepMinutes:30,hours:4,restHours:20},
+  truce,relocate,hurry,buffCap,parting,
   move:{coin:300,hours:24},wander:{days:7,relief:800},
   holds,
   work:{farm:{seconds:1800,hours:3},drill:{seconds:1200,xp:150},maxTimes:5},
@@ -229,7 +247,7 @@ export const war={
   pave:{max:12,guard:.1,least:.35,trials:16},
   maxDelayHours:12,routes:{limit:8,points:12,hours:24},
   // 武勋：与人交战即得，胜败皆计，按周领赏
-  valor:[[100,{tokens:1,elixir:5}],[400,{tokens:2,shards:15}],[1200,{tokens:3,steel:3,shards:20}],[3000,{tokens:4,steel:5,shards:30}],[8000,{tokens:6,steel:8,shards:50}]].map(([need,rewards])=>({need:need as number,rewards:rewards as Amounts}))
+  valor:[[100,{tokens:1,elixir:5}],[400,{tokens:2,shards:15,vigor:2}],[1200,{tokens:3,steel:3,shards:20,haste:3}],[3000,{tokens:4,steel:5,shards:30,recall:2}],[8000,{tokens:6,steel:8,shards:50,move_any:1}]].map(([need,rewards])=>({need:need as number,rewards:rewards as Amounts}))
 }
 export const tower={floors:100,stamina:2}
 export const arena={attempts:5,reach:12,floorSize:60,

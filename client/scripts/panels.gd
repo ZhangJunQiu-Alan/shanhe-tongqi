@@ -13,6 +13,7 @@ var lab
 var fest
 var haste
 var academy
+var bag
 var corps
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "引渠灌田，供养军民。", "forest": "依山取材，营造所需。", "quarry": "开山采石，筑城之本。", "mine": "掘矿炼铁，甲兵所系。", "store": "囤积物资，库满则产出停止。", "houses": "百姓安居，赋税自来。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
@@ -470,7 +471,15 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 				strikes.append([float(o.strike), "军令 %s" % G.hour(o.strike)])
 	var kind: String = field.get("action", "")
 	var world: Node = main.screen if main.current == "world" else null
+	# 与人为敌之举会摘下自家的免战牌，点将时先说明白
+	var hostile := false
+	if world != null and kind in ["contest", "siege", "raze", "scout", "rally"]:
+		var h := Vector2i(int(field.at.q), int(field.at.r))
+		var holder = world.cities.get(h, {}).get("allianceId")
+		hostile = world._rel(h) == "enemy" or holder != null and holder != G.player.allianceId
 	var sheet := UI.modal(heading, func(b):
+		if hostile and bag.shield().size() and not G.rookie():
+			b.add_child(UI.label("你正挂着免战牌。此举一出，牌即落下。", 30, Color("e08a72"), true))
 		if G.player.teams.is_empty():
 			b.add_child(UI.label("尚未编成队伍。", 32, UI.DIM))
 			b.add_child(UI.button("前往编队", func(): team("1"), true))
@@ -504,7 +513,7 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false, rank := 0) -> void:
 	var v := UI.card(b)
 	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
-	var cost := int(G.cfg.rules.vigor.rookie if float(G.player.protectedUntil) > G.now() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
+	var cost := int(G.cfg.rules.vigor.rookie if G.rookie() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
 	var idle: bool = m.is_empty() or m.status == "stationed"
 	if not field.is_empty():
 		var where: String = "在主城" if m.is_empty() else "驻于（%d，%d）" % [int(m.to.q), int(m.to.r)] if m.status == "stationed" else "途中或有事在身"
@@ -533,6 +542,8 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 		if not field.is_empty():
 			c.add_child(UI.label("体力 %d" % stock, 25, UI.DIM if stock >= cost else Color("d2705c")))
 	var fit := not war or G.team_vigor(t) >= cost
+	if not fit and idle and bag.has("vigor") > 0:
+		v.add_child(UI.button("敬壮行酒，全队体力 +%d（余 %d）" % [int(G.get_cfg("items", "vigor").value), bag.has("vigor")], func(): await bag.toast_to(t.teamId)))
 	r.add_child(UI.button("第%s队\n出征" % t.teamId if fit else "第%s队\n体力不足" % t.teamId, func():
 		# 主城与营地里的队伍先补员；驻在野外的，有多少兵便带多少
 		var base: bool = m.is_empty() or (m.get("base") != null and int(m.base.q) == int(m.to.q) and int(m.base.r) == int(m.to.r))
@@ -712,8 +723,7 @@ func more() -> void:
 		var s := G.season
 		b.add_child(UI.label("第 %d 赛季 · 第 %d 天 · %s" % [int(s.number), int(s.day), s.phase], 34, UI.BRONZE))
 		b.add_child(UI.label("赛季共 %d 天。结束后城池、领地、资源、兵力、科技与武将等级重置；武将、星级、修为、战法、装备、求贤令与保底进度全部保留。" % int(G.cfg.season.days), 28, UI.DIM, true))
-		b.add_child(UI.label("行囊", 34))
-		b.add_child(UI.amounts(G.player.items))
+		b.add_child(UI.button("行囊", func(): bag.open(), true))
 		var r := UI.row(b)
 		var e := UI.field("", 16, 88, Lang.say(G.player.name), true)
 		r.add_child(e)
@@ -722,6 +732,7 @@ func more() -> void:
 			e.release_focus()
 			if await G.req("player.rename", {"name": n}) != null:
 				UI.toast("名号已更改")))
+		b.add_child(UI.label("初次定名不费一物，其后每改一次用更名帖一份（现有 %d）。" % bag.has("rename"), 26, UI.DIM, true))
 		b.add_child(UI.label("语言 / Language", 34))
 		var lr := UI.row(b)
 		for k in [["zh", "中文"], ["en", "English"]]:
