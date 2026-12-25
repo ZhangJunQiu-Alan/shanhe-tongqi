@@ -3,6 +3,7 @@ import {byId,cfg,check,resources,str,sum,values,type Amounts,type Data} from './
 import {army,type Army,type Side} from './battle.ts'
 import {effect} from './economy.ts'
 import {enhanceCost,gearBonus,recipe} from './gear.ts'
+import {choose,freshCorps,promotion} from './corps.ts'
 import {refill} from './heroes.ts'
 import {foe,force,ladder,strength,tales} from './fest.ts'
 import type {Player,Realm,Team} from './model.ts'
@@ -38,7 +39,7 @@ export function marked(){
 // ---- 己方 ----
 export type Power={total:number,parts:{heroes:number,troops:number,buildings:number,techs:number,gear:number}}
 // 单论其人：科技、同盟与兵种品阶另计
-const alone=(p:Player):Player=>({...p,techs:[],allianceId:null,corps:{}} as Player)
+const alone=(p:Player):Player=>({...p,techs:[],allianceId:null,corps:freshCorps()})
 const cap=(p:Player)=>effect(p,'keep').unitCap
 // 三员同样的将各领满兵，他所占的一份；故三将之和约等于满编的一队
 function single(p:Player,w:Realm,id:string,bare=false){
@@ -54,7 +55,7 @@ export function teamPowers(p:Player,w:Realm,team:Team){
 }
 const curve=([k,e]:number[],level:number)=>k*level**e
 const works=(p:Player)=>sum(Object.entries(p.buildings).map(([id,n])=>curve(P.works,n)*(id==='keep'?P.keep:1)))
-const soldier=(p:Player,troop:string)=>curve(P.soldier,p.buildings.keep)*(1+P.rank*(((p as {corps?:Record<string,{rank:number}>}).corps?.[troop]?.rank??1)-1))
+const soldier=(p:Player,troop:string)=>curve(P.soldier,p.buildings.keep)*(1+P.rank*(p.corps[troop].rank-1))
 // 武将只取最强的若干位，多养无益
 const best=(p:Player,w:Realm)=>{const who=alone(p);return Object.keys(p.heroes).map(id=>({id,n:single(who,w,id)})).sort((a,b)=>b.n-a.n)}
 function assess(p:Player,w:Realm,rows:{id:string,n:number}[]):Power{
@@ -116,6 +117,11 @@ export function advise(p:Player,w:Realm):Advice[]{
    if(n>0)offer({kind:'train',id:t.id,gain:Math.round(n*soldier(p,t.id))},Object.fromEntries(Object.entries(cost).map(([k,c])=>[k,c*n])),!p.queues.some(j=>j.kind==='train'))
   }
  }
+ for(const t of cfg.troops)try{
+  // 门槛未到者 promotion 自会回绝；五阶须择支，两支所涨相同，去兵营再选
+  const step=promotion(p,t.id,p.corps[t.id].rank===cfg.corps.split-1?'a':undefined),grown={...p,corps:{...p.corps,[t.id]:{rank:step.rank}}}
+  offer({kind:'corps',id:t.id,gain:Math.round((p.troops[t.id]??0)*(soldier(grown,t.id)-soldier(p,t.id)))},step.cost,!p.queues.some(j=>j.kind==='corps'))
+ }catch{}
  return [...pick.values()].sort((a,b)=>+b.ok-+a.ok||b.worth-a.worth).slice(0,3).map(({worth,...a})=>a)
 }
 export function power(p:Player,w:Realm,type:string,d:Data){
@@ -130,6 +136,7 @@ export function power(p:Player,w:Realm,type:string,d:Data){
  check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&new Set(d.heroIds).size===3)
  const team={teamId:str(d.teamId),heroIds:d.heroIds.map(x=>str(x)),formation:byId(cfg.formations,d.formation).id,troops:[0,0,0]}
  for(const id of team.heroIds)check(Object.hasOwn(p.heroes,id),'未拥有该项目')
- const {ready,full}=teamPowers({...p,teams:Object.fromEntries(Object.entries(p.teams).filter(([k])=>k!==team.teamId))},w,team)
+ const branches=choose(p,team.heroIds,d.branches,p.teams[team.teamId])
+ const {ready,full}=teamPowers({...p,teams:Object.fromEntries(Object.entries(p.teams).filter(([k])=>k!==team.teamId))},w,{...team,branches})
  return {power:ready,full}
 }

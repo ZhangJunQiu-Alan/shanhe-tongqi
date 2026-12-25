@@ -8,6 +8,7 @@ import {note} from './lab.ts'
 import {army,battle,casualties,terrain,type Army,type Ground} from './battle.ts'
 import {busy,ready,refill,tire,vigor} from './heroes.ts'
 import {guild,coordinate,rank,syncMembers} from './social.ts'
+import {swift,topRank} from './corps.ts'
 import {bonus,earn,effect,landCap,need,record} from './economy.ts'
 import {allied,beacons,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,snares,starved,tally,warOf,warTick} from './war.ts'
 import type {Context} from './context.ts'
@@ -58,9 +59,9 @@ function flare(c:Context,m:March,foe:string[]=[]){
 export const steps=(a:Point,b:Point)=>route(a,b)?.length??-1
 const way=(w:Realm,p:Player,a:Point,b:Point,gated=true)=>route(a,b,gated?closed(w,p):undefined,snares(w,p))
 // 行军用时（秒）：受地形、科技与拒马影响
-function pace(w:Realm,p:Player,path:Point[]){
+function pace(w:Realm,p:Player,path:Point[],team?:Team){
  const slow=snares(w,p)
- return Math.max(1,sum(path.map(index).map(i=>toil[i]/10+(slow.has(i)?cfg.war.slow:0)))*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march')))
+ return Math.max(1,sum(path.map(index).map(i=>toil[i]/10+(slow.has(i)?cfg.war.slow:0)))*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march')+swift(p,team)))
 }
 function friendly(w:Realm,p:Player,id:string){
  return id===p.id||!!(id&&p.allianceId&&p.allianceId===w.roster[id]?.allianceId)
@@ -117,13 +118,14 @@ export function returnHome(c:Context,m:March){
  // 营地若已失守，便直接回主城
  const to=m.base&&isBase(c.w,p,m.base)?m.base:p.home!
  if(!atHome(p,to))m.base=to;else delete m.base
- const home=way(c.w,p,from,to,false)??[],travel=ms(c.w,pace(c.w,p,home))
+ const team=p.teams[m.teamId]
+ const home=way(c.w,p,from,to,false)??[],travel=ms(c.w,pace(c.w,p,home,team))
  // 半途折返：已走多久便回多久；若是从野外动身，再加上从那里回营的路
  const back=m.status==='outbound'?way(c.w,p,m.from,to,false)??[]:[]
- const duration=m.status==='outbound'?Math.min(travel,Math.max(0,start-m.start)+(back.length?ms(c.w,pace(c.w,p,back)):0)):travel
+ const duration=m.status==='outbound'?Math.min(travel,Math.max(0,start-m.start)+(back.length?ms(c.w,pace(c.w,p,back,team)):0)):travel
  // 半途召回，图上便从半途折返
  const out=m.status==='outbound'&&start<m.end?[m.from,...way(c.w,p,m.from,m.to)??[]]:[],here=out[Math.round((out.length-1)*(start-m.start)/(m.end-m.start))]
- trace(m,p.teams[m.teamId],here?[here,...way(c.w,p,here,to,false)??[]]:[from,...home])
+ trace(m,team,here?[here,...way(c.w,p,here,to,false)??[]]:[from,...home])
  Object.assign(m,{from,to,start,end:start+Math.max(1,duration),status:'returning'})
  delete m.rallyId;delete m.hush;delete m.stay;delete m.times;delete m.pave
  notify(c,m)
@@ -182,12 +184,12 @@ function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,{times=1,arr
  const path=way(w,p,from,pt)
  check(path&&(path.length||field&&['sweep','farm','drill'].includes(action)),'没有可通行的路线')
  if(TIRING.includes(action))tire(p,w,team,toll(p,c.now)*times,c.now)
- const travel=ms(w,path.length?pace(w,p,path):1)
+ const travel=ms(w,path.length?pace(w,p,path,team):1)
  const start=arrive?arrive-travel:c.now
  check(start>=c.now,'行军来不及在此时抵达')
  check(start<=c.now+ms(w,cfg.war.maxDelayHours*3600),'定时出征至多提前十二小时')
  const m:March=field??{id:uid(),playerId:p.id,teamId:team.teamId,action,from,to:pt,start,end:start+travel,status:'outbound'}
- Object.assign(m,{action,from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
+ Object.assign(m,{action,rank:topRank(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
  if(times>1)m.times=times
  if(start>c.now)m.hush=true
  w.marches[m.id]=m
@@ -225,7 +227,7 @@ function halted(p:Player,w:Realm,team:Team,force:number,at:Point,now:number,{tro
 }
 // 预演：用时、体力与各格拿下的把握，算法与实战同出一处
 function rehearse(w:Realm,p:Player,team:Team,from:Point,cells:Point[],now:number){
- const P=cfg.war.pave,first=way(w,p,from,cells[0]),times=cells.map((x,i)=>i?pace(w,p,[x]):first?.length?pace(w,p,first):0)
+ const P=cfg.war.pave,first=way(w,p,from,cells[0]),times=cells.map((x,i)=>i?pace(w,p,[x],team):first?.length?pace(w,p,first,team):0)
  const rest=Object.fromEntries(team.heroIds.map(h=>[h,p.heroes[h].rest??0])),force=sum(team.troops)
  let t=now,cost=0,stop:{at:number,text:string}|null=first?null:{at:0,text:'没有可通行的路线'}
  for(const i of cells.keys()){
@@ -468,7 +470,7 @@ export function world(c:Context,p:Player,type:string,d:Data){
   // 出征前估算：路程用时、断粮减损与此地地利
   const m=d.teamId?values(w.marches).find(m=>m.playerId===p.id&&m.teamId===d.teamId&&m.status==='stationed'):undefined
   const path=way(w,p,m?m.to:p.home,pt)
-  return {seconds:path?.length?pace(w,p,path):null,ground:scene(w,pt),hunger:hunger(w,p,pt),cost:toll(p,c.now)}
+  return {seconds:path?.length?pace(w,p,path,typeof d.teamId==='string'&&Object.hasOwn(p.teams,d.teamId)?p.teams[d.teamId]:undefined):null,ground:scene(w,pt),hunger:hunger(w,p,pt),cost:toll(p,c.now)}
  }
  if(type==='map.abandon'){
   check(!w.builds[k]&&!w.holds[k],'此地建有工事或城寨，不能放弃')
@@ -754,7 +756,7 @@ function resolveRally(c:Context,r:Rally){
  if(group.length<2){cancelRally(c,r);return}
  if(group[0].status==='waiting'){
   // 全军以最慢的一路为准，同时抵达
-  r.end=c.now+Math.max(...group.map(m=>ms(w,pace(w,c.player(m.playerId),way(w,c.player(m.playerId),m.from,m.to,false)??[]))))
+  r.end=c.now+Math.max(...group.map(m=>{const p=c.player(m.playerId);return ms(w,pace(w,p,way(w,p,m.from,m.to,false)??[],p.teams[m.teamId]))}))
   for(const m of group){
    m.status='outbound';m.start=c.now;m.end=r.end;record(c.player(m.playerId),'rally');notify(c,m)
    const p=c.player(m.playerId);if(r.kind!=='city')p.protectedUntil=Math.min(p.protectedUntil,c.now)

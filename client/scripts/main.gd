@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(panels)
 	power.main = self
 	add_child(power)
-	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste", "academy"]:
+	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste", "academy", "corps"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -189,7 +189,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "power"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "power", "corps"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -515,6 +515,7 @@ func goto_quest(q: Dictionary) -> void:
 		"stage", "fight": go("campaign")
 		"train", "trainCount": await go("city"); panels.barracks()
 		"build": go("city")
+		"corps": await go("city"); panels.corps.open(true)
 		"research": await go("city"); panels.academy.open()
 		"forgeCount": await go("city"); panels.forge()
 		"enter", "scout", "occupy", "garrison", "farm", "drill": go("world")

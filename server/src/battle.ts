@@ -3,10 +3,11 @@ import {byId,cfg,sum,type Amounts} from './config.ts'
 import {seasonInfo,type Realm,type Player,type Team} from './model.ts'
 import {bonus} from './economy.ts'
 import {gearStats} from './gear.ts'
+import {fielded,garrisoned,lift,traits} from './corps.ts'
 
 const STATS=['force','mind','guard','speed'] as const
 type Stat=typeof STATS[number]
-export type Army=Pick<Team,'heroIds'|'formation'|'troops'>&{level?:number,skills?:string[][]}
+export type Army=Pick<Team,'heroIds'|'formation'|'troops'|'branches'>&{rank?:number,level?:number,skills?:string[][]}
 // extra 为战场规则、断粮、器械等带来的百分比加成
 export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
  const formation=team.formation?byId(cfg.formations,team.formation):null // 单论一将时不列阵
@@ -23,13 +24,15 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
    for(const [k,v] of Object.entries(gear.mods))add(mods,k,v)
    for(const x of cfg.talents)for(const n of x.nodes.slice(0,h.talents[x.id]??0))add(mods,n.stat,n.value)
   }
-  const stat=(k:Stat)=>Math.round((hero[k]+growth+(flat[k]??0))*
+  const {rank,branch}=p?fielded(p,id,team.branches?.[i]):garrisoned(id,team.rank)
+  for(const [k,v] of Object.entries(traits(hero.troop,branch)?.mods??{}))add(mods,k,v)
+  const stat=(k:Stat)=>Math.round((k==='speed'?1:lift(rank))*(hero[k]+growth+(flat[k]??0))*
    (100+(formation?.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
   const stats={force:stat('force'),mind:stat('mind'),guard:stat('guard'),speed:stat('speed')}
   if(flat.morale)add(mods,'morale',flat.morale)
   for(const k of STATS)delete mods[k]
   const known=[hero.tacticId,...h?.skills??team.skills?.[i]??[]],level=p?1:Math.min(10,1+Math.floor((team.level??1)/12))
-  return {heroId:id,troop:hero.troop,troops:team.troops[i],...stats,mods,skills:known.map(id=>({id,level:p?.tactics[id]??level}))}
+  return {heroId:id,troop:hero.troop,rank,...(branch?{branch}:{}),troops:team.troops[i],...stats,mods,skills:known.map(id=>({id,level:p?.tactics[id]??level}))}
  })
 }
 export type Side=ReturnType<typeof army>
@@ -42,9 +45,9 @@ export function terrain(sides:[Side,Side],ground:Ground):Edge[]{
   return hit.length?[{side,id:r.id,text:r.text}]:[]
  }))
 }
-export function counter(a:string,b:string){
+export function counter(a:string,b:string,more=0){
  const troop=byId(cfg.troops,a)
- return troop.counter===b?1+troop.bonus/100:1
+ return troop.counter===b?1+(troop.bonus+more)/100:1
 }
 type Target={id:string,damage:number,heal:number,shield:number,troopsLeft:number,morale:number,fx:string[]}
 type Kind='normal'|'tactic'|'open'|'follow'|'riposte'|'tide'|'brink'|'slay'|'combo'|'burn'|'poison'|'bleed'|'regen'|'stunned'|'disarmed'
@@ -106,7 +109,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const more=(skill?mod(actor,'skill'):mod(actor,'normal'))*Math.max(.2,1+total(actor,'amp')/100)*(round?1:mod(actor,'first'))
   const taken=Math.max(.25,1+(total(target,'vulner')-total(target,'reduce')-(target.mods.reduce??0))/100)
   const cond=skill?.cond&&meets(target,skill.cond.type)?1+skill.cond.bonus/100:1
-  const amount=strength(actor,kind,power)*180/(80+stat(target,'guard'))*counter(actor.troop,target.troop)*more*taken*cond*heat()
+  const amount=strength(actor,kind,power)*180/(80+stat(target,'guard'))*counter(actor.troop,target.troop,actor.mods.counter)*more*taken*cond*heat()
   const lost=hurt(target,Math.max(1,Math.round(amount)))
   target.hits++
   const thorns=total(target,'thorns')+(target.mods.thorns??0)

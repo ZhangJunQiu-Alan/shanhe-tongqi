@@ -1,0 +1,745 @@
+{
+  "step": 2.5,
+  "split": 5,
+  "second": 0.5,
+  "lines": [
+    {
+      "id": "shield",
+      "ranks": [
+        {
+          "name": "团牌手",
+          "note": "门板锯下半扇，钉两道藤条，便是乡里的第一面盾。"
+        },
+        {
+          "name": "蒙皮盾",
+          "note": "生牛皮浸过桐油，箭头扎上去只留一个白点。"
+        },
+        {
+          "name": "铁沿盾",
+          "note": "盾沿包铁，既挡刀，也砸人。"
+        },
+        {
+          "name": "方楯营",
+          "note": "楯高及肩，立起来便是一堵会走的墙。"
+        }
+      ],
+      "branches": [
+        {
+          "id": "a",
+          "name": "坚壁",
+          "trait": "受到的伤害 -5%",
+          "mods": {
+            "reduce": 5
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "叠楯营",
+              "note": "前排蹲，后排立，两层楯叠作鱼鳞。"
+            },
+            {
+              "name": "负土营",
+              "note": "人人背一袋土，走到哪里，哪里就有营垒。"
+            },
+            {
+              "name": "重楯卫",
+              "note": "楯重四十斤，持楯者三年不许退一步。"
+            },
+            {
+              "name": "镇岳卫",
+              "note": "敌将说，那不是一支军，是山脚挪到了阵前。"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "回锋",
+          "trait": "所受伤害的 6% 反还来敌",
+          "mods": {
+            "thorns": 6
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "藏锋盾",
+              "note": "盾后藏短刀，等你砍完这一下。"
+            },
+            {
+              "name": "钩镶手",
+              "note": "上下两钩锁住来刃，中间一尺刺直取面门。"
+            },
+            {
+              "name": "断刃卫",
+              "note": "营门口挂着一排断刀，都是来客留下的。"
+            },
+            {
+              "name": "回澜卫",
+              "note": "浪头打得越急，退回去时卷走的越多。"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "rank": 1,
+          "keep": 1,
+          "barracks": 1,
+          "tech": null,
+          "seconds": 0,
+          "cost": {}
+        },
+        {
+          "rank": 2,
+          "keep": 5,
+          "barracks": 3,
+          "tech": null,
+          "seconds": 600,
+          "cost": {
+            "iron": 1500,
+            "stone": 1050,
+            "coin": 600,
+            "ore": 4
+          }
+        },
+        {
+          "rank": 3,
+          "keep": 7,
+          "barracks": 5,
+          "tech": "tech9",
+          "seconds": 3600,
+          "cost": {
+            "iron": 4500,
+            "stone": 3150,
+            "coin": 1800,
+            "ore": 8
+          }
+        },
+        {
+          "rank": 4,
+          "keep": 9,
+          "barracks": 7,
+          "tech": null,
+          "seconds": 10800,
+          "cost": {
+            "iron": 9500,
+            "stone": 6650,
+            "coin": 3800,
+            "ore": 14,
+            "steel": 3
+          }
+        },
+        {
+          "rank": 5,
+          "keep": 11,
+          "barracks": 9,
+          "tech": "tech19",
+          "seconds": 28800,
+          "cost": {
+            "iron": 17000,
+            "stone": 11900,
+            "coin": 6800,
+            "ore": 22,
+            "steel": 6
+          }
+        },
+        {
+          "rank": 6,
+          "keep": 13,
+          "barracks": 11,
+          "tech": null,
+          "seconds": 57600,
+          "cost": {
+            "iron": 27000,
+            "stone": 18900,
+            "coin": 10800,
+            "ore": 32,
+            "steel": 10
+          }
+        },
+        {
+          "rank": 7,
+          "keep": 15,
+          "barracks": 13,
+          "tech": "tech31",
+          "seconds": 108000,
+          "cost": {
+            "iron": 40000,
+            "stone": 28000,
+            "coin": 16000,
+            "ore": 44,
+            "steel": 15
+          }
+        },
+        {
+          "rank": 8,
+          "keep": 17,
+          "barracks": 15,
+          "tech": null,
+          "seconds": 172800,
+          "cost": {
+            "iron": 56000,
+            "stone": 39200,
+            "coin": 22400,
+            "ore": 60,
+            "steel": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "spear",
+      "ranks": [
+        {
+          "name": "竹枪手",
+          "note": "后山砍竹，火上烤硬，天亮前人手一杆。"
+        },
+        {
+          "name": "铁锥枪",
+          "note": "枪头三棱，拔出来比扎进去还疼。"
+        },
+        {
+          "name": "长槊手",
+          "note": "一丈八尺，先学会走路不绊着自己。"
+        },
+        {
+          "name": "列枪营",
+          "note": "百枪齐放，只听得见一声。"
+        }
+      ],
+      "branches": [
+        {
+          "id": "a",
+          "name": "登垒",
+          "trait": "首回合伤害 +10%，攻城值 +10%",
+          "mods": {
+            "first": 10,
+            "siege": 10
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "攀堞手",
+              "note": "短枪衔在口中，两手留给城墙。"
+            },
+            {
+              "name": "夺门营",
+              "note": "城门开一道缝，他们便算进去了。"
+            },
+            {
+              "name": "破垒营",
+              "note": "每人腰间一枚旧城砖，是上一座城的。"
+            },
+            {
+              "name": "开城锐士",
+              "note": "鼓未三通，城头已换了旗。"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "拒骑",
+          "trait": "对骑兵的克制伤害再 +10%，普攻伤害 +3%",
+          "mods": {
+            "counter": 10,
+            "normal": 3
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "拒马枪",
+              "note": "枪尾抵进土里，剩下的交给来马。"
+            },
+            {
+              "name": "绊索营",
+              "note": "枪林之前三十步，草里埋着绳。"
+            },
+            {
+              "name": "断蹄营",
+              "note": "营中不许养马，怕夜里听了心软。"
+            },
+            {
+              "name": "枪林卫",
+              "note": "骑将勒马回望：那片林子，昨日还没有。"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "rank": 1,
+          "keep": 1,
+          "barracks": 1,
+          "tech": null,
+          "seconds": 0,
+          "cost": {}
+        },
+        {
+          "rank": 2,
+          "keep": 5,
+          "barracks": 3,
+          "tech": null,
+          "seconds": 600,
+          "cost": {
+            "iron": 1500,
+            "wood": 1050,
+            "coin": 600,
+            "ore": 4
+          }
+        },
+        {
+          "rank": 3,
+          "keep": 7,
+          "barracks": 5,
+          "tech": "tech7",
+          "seconds": 3600,
+          "cost": {
+            "iron": 4500,
+            "wood": 3150,
+            "coin": 1800,
+            "ore": 8
+          }
+        },
+        {
+          "rank": 4,
+          "keep": 9,
+          "barracks": 7,
+          "tech": null,
+          "seconds": 10800,
+          "cost": {
+            "iron": 9500,
+            "wood": 6650,
+            "coin": 3800,
+            "ore": 14,
+            "steel": 3
+          }
+        },
+        {
+          "rank": 5,
+          "keep": 11,
+          "barracks": 9,
+          "tech": "tech17",
+          "seconds": 28800,
+          "cost": {
+            "iron": 17000,
+            "wood": 11900,
+            "coin": 6800,
+            "ore": 22,
+            "steel": 6
+          }
+        },
+        {
+          "rank": 6,
+          "keep": 13,
+          "barracks": 11,
+          "tech": null,
+          "seconds": 57600,
+          "cost": {
+            "iron": 27000,
+            "wood": 18900,
+            "coin": 10800,
+            "ore": 32,
+            "steel": 10
+          }
+        },
+        {
+          "rank": 7,
+          "keep": 15,
+          "barracks": 13,
+          "tech": "tech32",
+          "seconds": 108000,
+          "cost": {
+            "iron": 40000,
+            "wood": 28000,
+            "coin": 16000,
+            "ore": 44,
+            "steel": 15
+          }
+        },
+        {
+          "rank": 8,
+          "keep": 17,
+          "barracks": 15,
+          "tech": null,
+          "seconds": 172800,
+          "cost": {
+            "iron": 56000,
+            "wood": 39200,
+            "coin": 22400,
+            "ore": 60,
+            "steel": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "bow",
+      "ranks": [
+        {
+          "name": "猎弓手",
+          "note": "昨日射兔的弓，今日对准了人。"
+        },
+        {
+          "name": "角弓手",
+          "note": "牛角贴里，筋胶缠背，三年方成一张。"
+        },
+        {
+          "name": "长梢弓",
+          "note": "弓梢加长半尺，箭便多飞四十步。"
+        },
+        {
+          "name": "伏弦营",
+          "note": "弦上裹布，听见响时箭已经到了。"
+        }
+      ],
+      "branches": [
+        {
+          "id": "a",
+          "name": "蹶张",
+          "trait": "普攻伤害 +6%",
+          "mods": {
+            "normal": 6
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "蹶张手",
+              "note": "坐地蹬弩，腰腿并用，一箭透两层皮甲。"
+            },
+            {
+              "name": "踏弩营",
+              "note": "三人一架，踏者、装者、射者，日夜换位。"
+            },
+            {
+              "name": "连机弩",
+              "note": "匣中十矢，扣一下，落一支。"
+            },
+            {
+              "name": "穿云弩",
+              "note": "试弩那天，箭没有落下来，至今还在找。"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "火羽",
+          "trait": "战法与灼烧伤害 +10%，初始战意 +5",
+          "mods": {
+            "skill": 10,
+            "burn": 10,
+            "morale": 5
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "裹油手",
+              "note": "麻布浸油裹住箭头，火折子系在左腕。"
+            },
+            {
+              "name": "火羽营",
+              "note": "他们等的不是号令，是风。"
+            },
+            {
+              "name": "燎原手",
+              "note": "一人点火，十人放箭，百步之内无青草。"
+            },
+            {
+              "name": "流火军",
+              "note": "守军以为星落，抬头看了一眼。"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "rank": 1,
+          "keep": 1,
+          "barracks": 1,
+          "tech": null,
+          "seconds": 0,
+          "cost": {}
+        },
+        {
+          "rank": 2,
+          "keep": 5,
+          "barracks": 3,
+          "tech": null,
+          "seconds": 600,
+          "cost": {
+            "iron": 1500,
+            "wood": 1050,
+            "coin": 600,
+            "ore": 4
+          }
+        },
+        {
+          "rank": 3,
+          "keep": 7,
+          "barracks": 5,
+          "tech": "tech8",
+          "seconds": 3600,
+          "cost": {
+            "iron": 4500,
+            "wood": 3150,
+            "coin": 1800,
+            "ore": 8
+          }
+        },
+        {
+          "rank": 4,
+          "keep": 9,
+          "barracks": 7,
+          "tech": null,
+          "seconds": 10800,
+          "cost": {
+            "iron": 9500,
+            "wood": 6650,
+            "coin": 3800,
+            "ore": 14,
+            "steel": 3
+          }
+        },
+        {
+          "rank": 5,
+          "keep": 11,
+          "barracks": 9,
+          "tech": "tech18",
+          "seconds": 28800,
+          "cost": {
+            "iron": 17000,
+            "wood": 11900,
+            "coin": 6800,
+            "ore": 22,
+            "steel": 6
+          }
+        },
+        {
+          "rank": 6,
+          "keep": 13,
+          "barracks": 11,
+          "tech": null,
+          "seconds": 57600,
+          "cost": {
+            "iron": 27000,
+            "wood": 18900,
+            "coin": 10800,
+            "ore": 32,
+            "steel": 10
+          }
+        },
+        {
+          "rank": 7,
+          "keep": 15,
+          "barracks": 13,
+          "tech": "tech33",
+          "seconds": 108000,
+          "cost": {
+            "iron": 40000,
+            "wood": 28000,
+            "coin": 16000,
+            "ore": 44,
+            "steel": 15
+          }
+        },
+        {
+          "rank": 8,
+          "keep": 17,
+          "barracks": 15,
+          "tech": null,
+          "seconds": 172800,
+          "cost": {
+            "iron": 56000,
+            "wood": 39200,
+            "coin": 22400,
+            "ore": 60,
+            "steel": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "horse",
+      "ranks": [
+        {
+          "name": "驮马兵",
+          "note": "昨日还在驮粮，今日先学会不摔下来。"
+        },
+        {
+          "name": "轻鞍骑",
+          "note": "去了一半鞍具，马跑起来像松了口气。"
+        },
+        {
+          "name": "束甲骑",
+          "note": "甲片用皮绳一片片束紧，奔起来不响。"
+        },
+        {
+          "name": "镫骑营",
+          "note": "脚下多了两只铁环，双手从此都归刀枪。"
+        }
+      ],
+      "branches": [
+        {
+          "id": "a",
+          "name": "铁流",
+          "trait": "首回合伤害 +10%，普攻伤害 +2%",
+          "mods": {
+            "first": 10,
+            "normal": 2
+          },
+          "march": 0,
+          "ranks": [
+            {
+              "name": "披甲骑",
+              "note": "人甲三十斤，马甲六十斤，只冲一次。"
+            },
+            {
+              "name": "具装骑",
+              "note": "只露出马眼，那双眼睛也不看你。"
+            },
+            {
+              "name": "铁流骑",
+              "note": "远看是一条河，近了才听见铁声。"
+            },
+            {
+              "name": "裂阵骑",
+              "note": "敌阵中间忽然多了一条路，路上没有人。"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "绝尘",
+          "trait": "速度 +8%，闪避 +3%；每将使全队行军快 4%",
+          "mods": {
+            "speed": 8,
+            "dodge": 3
+          },
+          "march": 4,
+          "ranks": [
+            {
+              "name": "斥候骑",
+              "note": "看见他们时，他们已经数完了你的灶。"
+            },
+            {
+              "name": "衔枚骑",
+              "note": "人衔枚，马裹蹄，一夜走完三日的路。"
+            },
+            {
+              "name": "追风骑",
+              "note": "每人两匹马，马歇人不歇。"
+            },
+            {
+              "name": "绝尘骑",
+              "note": "等尘土落定，地上只有蹄印和一封战书。"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "rank": 1,
+          "keep": 1,
+          "barracks": 1,
+          "tech": null,
+          "seconds": 0,
+          "cost": {}
+        },
+        {
+          "rank": 2,
+          "keep": 5,
+          "barracks": 3,
+          "tech": null,
+          "seconds": 600,
+          "cost": {
+            "iron": 1500,
+            "food": 1050,
+            "coin": 600,
+            "ore": 4
+          }
+        },
+        {
+          "rank": 3,
+          "keep": 7,
+          "barracks": 5,
+          "tech": "tech10",
+          "seconds": 3600,
+          "cost": {
+            "iron": 4500,
+            "food": 3150,
+            "coin": 1800,
+            "ore": 8
+          }
+        },
+        {
+          "rank": 4,
+          "keep": 9,
+          "barracks": 7,
+          "tech": null,
+          "seconds": 10800,
+          "cost": {
+            "iron": 9500,
+            "food": 6650,
+            "coin": 3800,
+            "ore": 14,
+            "steel": 3
+          }
+        },
+        {
+          "rank": 5,
+          "keep": 11,
+          "barracks": 9,
+          "tech": "tech20",
+          "seconds": 28800,
+          "cost": {
+            "iron": 17000,
+            "food": 11900,
+            "coin": 6800,
+            "ore": 22,
+            "steel": 6
+          }
+        },
+        {
+          "rank": 6,
+          "keep": 13,
+          "barracks": 11,
+          "tech": null,
+          "seconds": 57600,
+          "cost": {
+            "iron": 27000,
+            "food": 18900,
+            "coin": 10800,
+            "ore": 32,
+            "steel": 10
+          }
+        },
+        {
+          "rank": 7,
+          "keep": 15,
+          "barracks": 13,
+          "tech": "tech34",
+          "seconds": 108000,
+          "cost": {
+            "iron": 40000,
+            "food": 28000,
+            "coin": 16000,
+            "ore": 44,
+            "steel": 15
+          }
+        },
+        {
+          "rank": 8,
+          "keep": 17,
+          "barracks": 15,
+          "tech": null,
+          "seconds": 172800,
+          "cost": {
+            "iron": 56000,
+            "food": 39200,
+            "coin": 22400,
+            "ore": 60,
+            "steel": 22
+          }
+        }
+      ]
+    }
+  ]
+}

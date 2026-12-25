@@ -99,6 +99,8 @@ func agenda() -> Array:
 		add.call("体力", "%d / %d，满了便不再恢复" % [int(p.stamina), int(G.cfg.rules.staminaCap)], 1, "icons/war", "前往", func(): _leave(func(): main.go("campaign")), int(p.stamina) >= int(G.cfg.rules.staminaCap))
 	if not p.queues.any(func(j): return j.kind == "build"):
 		add.call("营造", "工匠正闲着", 1, "icons/plan", "前往", func(): _leave(func(): main.go("city")), true)
+	if main.panels.corps.ready_line() != "":
+		add.call("进阶", "%s可进一阶" % G.get_cfg("troops", main.panels.corps.ready_line()).name, 1, "troops/%s" % main.panels.corps.ready_line(), "前往", func(): _leave(func(): main.goto_quest({"metric": "corps"})))
 	if full and not p.queues.any(func(j): return j.kind == "research"):
 		add.call("研习", "书院正闲着", 1, "icons/manual", "前往", func(): _leave(func(): main.goto_quest({"metric": "research"})), true)
 	return out

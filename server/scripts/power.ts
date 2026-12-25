@@ -9,8 +9,8 @@ import {forged} from '../src/gear.ts'
 import {newHero,newPlayer,newRealm,type Player,type Team} from '../src/model.ts'
 import {idle,odds,sidePower} from '../src/power.ts'
 
-const MODS=['normal','skill','reduce','burn','heal','shield','morale','leech','first','thorns'] as const
-const TOP:Amounts={normal:40,skill:35,reduce:25,burn:50,heal:45,shield:30,morale:45,leech:20,first:35,thorns:10}
+const MODS=['normal','skill','reduce','burn','heal','shield','morale','leech','first','thorns','dodge','counter'] as const
+const TOP:Amounts={normal:40,skill:35,reduce:25,burn:50,heal:45,shield:30,morale:45,leech:20,first:35,thorns:10,dodge:12,counter:25}
 let seed=20261225
 const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 const int=(a:number,b:number)=>a+Math.floor(rnd()*(b-a+1))
@@ -25,7 +25,7 @@ function squad(troops:number,rich:number):Side{
   const growth=base+int(0,Math.round(60*rich)),stat=(k:'force'|'mind'|'guard'|'speed',i:number)=>Math.round((h[k]+growth+(rnd()<.4?int(0,100)*rich:0))*(100+pct[i])/100)
   const mods:Amounts={};for(const k of MODS)if(rnd()<.35)mods[k]=Math.round(rnd()*TOP[k])
   const known=[h.tacticId];for(let i=int(0,2);i;i--){const t=free[int(0,free.length-1)];if(!known.includes(t.id))known.push(t.id)}
-  return {heroId:h.id,troop:h.troop,troops:Math.max(20,Math.round(troops*(rnd()<.6?1:.5+rnd()*.7))),force:stat('force',0),mind:stat('mind',1),guard:stat('guard',2),speed:stat('speed',3),mods,skills:known.map(id=>({id,level:Math.max(1,level-int(0,2))}))}
+  return {heroId:h.id,troop:h.troop,rank:1,branch:undefined,troops:Math.max(20,Math.round(troops*(rnd()<.6?1:.5+rnd()*.7))),force:stat('force',0),mind:stat('mind',1),guard:stat('guard',2),speed:stat('speed',3),mods,skills:known.map(id=>({id,level:Math.max(1,level-int(0,2))}))}
  })
 }
 const crude=(s:Side)=>s.reduce((n,u)=>n+(u.troops+69)*Math.sqrt(Math.max(u.force,u.mind)*(80+u.guard)),0)
@@ -49,7 +49,7 @@ function fit(n:number){
   return x
  }
  const data=Array.from({length:n},()=>{const s=pair();return {x:s.map(side=>side.map(feats)),y:won(battle(s,int(0,2**31)).result)}})
- const w:number[]=names.map((_,i)=>i===0||i===1?1:i===3?.8:i<5?.05:i<15?.5:.1),m=w.map(()=>0),v=w.map(()=>0);let k=8,mk=0,vk=0,bias=0,step=0
+ const w:number[]=names.map((_,i)=>i===0||i===1?1:i===3?.8:i<5?.05:i<5+MODS.length?.5:.1),m=w.map(()=>0),v=w.map(()=>0);let k=8,mk=0,vk=0,bias=0,step=0
  for(let epoch=0;epoch<14;epoch++){
   const lr=.012*.72**epoch
   let loss=0
@@ -65,7 +65,7 @@ function fit(n:number){
    step++
    const adam=(g:number,m:number,v:number)=>{const a=.9*m+.1*g,b=.999*v+.001*g*g;return [a,b,lr*(a/(1-.9**step))/(Math.sqrt(b/(1-.999**step))+1e-8)]}
    // 兵力一项定为一次方，其余相对于它
-   for(let j=1;j<w.length;j++){const [a,b,d]=adam(g[j]/64,m[j],v[j]);m[j]=a;v[j]=b;w[j]=Math.max(j<15?0:.004,w[j]-d)}
+   for(let j=1;j<w.length;j++){const [a,b,d]=adam(g[j]/64,m[j],v[j]);m[j]=a;v[j]=b;w[j]=Math.max(j<5+MODS.length?0:.004,w[j]-d)}
    {const [a,b,d]=adam(gk/64,mk,vk);mk=a;vk=b;k-=d*30}
    bias-=lr*gb/64
   }
@@ -85,6 +85,7 @@ export function grown(depth:number):{p:Player,team:Team}{
  const p=newPlayer(realm,0),keep=Math.max(1,Math.round(depth*20)),near=(n:number)=>Math.max(0,Math.round(n*depth*(.6+rnd()*.5)))
  for(const b in p.buildings)p.buildings[b]=keep
  p.techs=cfg.techs.filter(t=>t.level<=keep&&rnd()<.8).map(t=>t.id)
+ for(const c of Object.values(p.corps)){c.rank=Math.min(8,1+near(7));if(c.rank>=cfg.corps.split)c.branch='ab'[int(0,1)]}
  const ids:string[]=[];while(ids.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)].id;if(!ids.includes(h))ids.push(h)}
  for(const id of ids){
   const h=p.heroes[id]=newHero();h.level=Math.min(60,Math.max(1,near(60)));h.stars=int(0,Math.round(5*depth));h.cultivation=near(100)

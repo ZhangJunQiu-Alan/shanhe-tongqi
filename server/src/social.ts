@@ -1,11 +1,13 @@
 import {cfg,check,own,byId,str,sum,values,integer,object,type Data} from './config.ts'
-import {uid,newAlliance,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
+import {uid,newAlliance,type Job,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {N,index} from './hex.ts'
 import type {Context} from './context.ts'
 import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
+// 盟友可助之事：营造与兵种进阶
+const aided=(j:Job)=>j.kind==='build'||j.kind==='corps'
 export function coordinate(d:Data){
  const pt={q:integer(d.q,-N,N),r:integer(d.r,0,N-1)}
  check(index(pt)>=0,'坐标超出地图')
@@ -67,7 +69,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   const level=rank(a,p.id)
   switch(type){
   case 'alliance.info':tally(w,a,c.now);return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
-   requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(j=>j.kind==='build').map(j=>({playerId:id,queueId:j.id,end:j.end})))}
+   requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(aided).map(j=>({playerId:id,queueId:j.id,kind:j.kind,target:j.target,end:j.end})))}
   case 'alliance.approve':case 'alliance.reject':{
    const id=str(d.playerId)
    check(level<=2&&a.applications.includes(id),'无权审批或申请已失效')
@@ -104,7 +106,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
    const id=str(d.playerId)
    check(id!==p.id&&Object.hasOwn(a.roles,id),'只能帮助其他盟友')
    const target=c.player(id),j=byId(target.queues,d.queueId)
-   check(j.kind==='build'&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
+   check(aided(j)&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
    j.helpers.push(p.id);accelerate(target,w,j,c.now,Math.max(cfg.rules.helpSeconds,(j.end-j.start)*w.scale/1000*cfg.rules.helpShare));break
   }
   case 'alliance.mark':{
