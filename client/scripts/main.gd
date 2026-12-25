@@ -1,24 +1,13 @@
 extends Control
 
-const TABS := [["city", "城池"], ["heroes", "武将"], ["recruit", "招贤"], ["campaign", "战役"], ["world", "天下"]]
 var bg: TextureRect
 var dim: ColorRect
 var fx: Control
 var wipe: ColorRect
-var shown := {}
 var last_levels := {}
 var _sway := Vector2.ZERO
 var content: Control
-var hud: Control
-var res_row: HBoxContainer
-var name_label: Label
-var level_label: Label
-var res_labels := {}
-var quest_box: PanelContainer
-var side: HBoxContainer
-var nav: HBoxContainer
-var net_label: Label
-var boons: HBoxContainer ## 免战与增益的小标
+var hud: Hud
 var screen: Control
 var current := ""
 var panels := preload("res://scripts/panels.gd").new()
@@ -32,7 +21,9 @@ func _ready() -> void:
 	add_child(panels)
 	power.main = self
 	add_child(power)
-	for k in ["armory", "guild", "expedition", "ledger", "letters", "mailbox", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
+	for k in ["mall", "card", "armory", "guild", "expedition", "ledger", "letters", "mailbox", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
+		if not ResourceLoader.exists("res://scripts/%s.gd" % k):
+			continue
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -165,7 +156,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "chat"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -179,79 +170,11 @@ func _build() -> void:
 	content = Control.new()
 	UI.cover(content)
 	add_child(content)
-	hud = VBoxContainer.new()
-	UI.cover(hud)
-	hud.add_theme_constant_override("separation", 0)
+	hud = Hud.new()
+	hud.main = self
+	hud.top_safe = safe_top()
 	add_child(hud)
-
-	var top := PanelContainer.new()
-	var st := UI.skin("slab", 20)
-	st.set_expand_margin_all(14)
-	st.expand_margin_top = 40
-	st.content_margin_top = 12 + safe_top()
-	top.add_theme_stylebox_override("panel", st)
-	hud.add_child(top)
-	var line := UI.row(top, 20)
-	var crest := PanelContainer.new()
-	crest.add_theme_stylebox_override("panel", UI.skin("red", 14))
-	crest.custom_minimum_size = Vector2(118, 118)
-	line.add_child(crest)
-	level_label = UI.title("", 56, Color("f0ddb2"))
-	UI.center(level_label)
-	crest.add_child(level_label)
-	var tv := UI.col(line, 8)
-	var nr := UI.row(tv)
-	name_label = UI.title("", 34)
-	nr.add_child(name_label)
-	net_label = UI.label("", 26, Color("d2705c"))
-	nr.add_child(net_label)
-	nr.add_child(power.badge())
-	boons = UI.row(nr, 4)
-	res_row = UI.row(tv, 4)
-	for k in ["food", "wood", "stone", "iron", "coin"]:
-		var cell := UI.row(res_row, 6)
-		cell.size_flags_horizontal = SIZE_EXPAND_FILL
-		cell.add_child(UI.icon(k, 36))
-		var l := UI.label("", 28)
-		cell.add_child(l)
-		res_labels[k] = l
-
-	UI.spacer(hud)
-	side = UI.row(hud, 8)
-	var margin := StyleBoxEmpty.new()
-	margin.set_content_margin_all(12)
-	quest_box = PanelContainer.new()
-	var qs := UI.skin("silk", 26)
-	quest_box.add_theme_stylebox_override("panel", qs)
-	hud.add_child(quest_box)
-	var np := PanelContainer.new()
-	var ns := UI.skin("slab", 10)
-	ns.set_expand_margin_all(14)
-	ns.expand_margin_bottom = 40
-	np.add_theme_stylebox_override("panel", ns)
-	hud.add_child(np)
-	nav = UI.row(np, 8)
-	for t in TABS:
-		var b := UI.button(t[1], func(): go(t[0]))
-		b.custom_minimum_size = Vector2(0, 142)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_override("font", UI.title_font)
-		b.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
-		b.set_meta("tab", t[0])
-		_emblem(b, t[0], 88)
-		for k in ["normal", "hover"]:
-			b.add_theme_stylebox_override(k, UI.skin("tab"))
-		nav.add_child(b)
-	for s in [["日常", panels.daily, "daily"], ["同盟", panels.alliance, "alliance"], ["战报", panels.reports, "reports"], ["邮件", panels.mail, "mail"], ["聊天", panels.chat, "chat"], ["榜单", panels.ranks, "ranks"], ["更多", panels.more, "more"]]:
-		var b := UI.button(s[0], s[1])
-		b.custom_minimum_size = Vector2(0, 104)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
-		for k in ["normal", "hover"]:
-			b.add_theme_stylebox_override(k, UI.skin("btn", 8))
-		b.set_meta("name", s[0])
-		_emblem(b, s[2], 58)
-		side.add_child(b)
+	hud.setup()
 	G.player_changed.connect(_refresh)
 	G.connection_changed.connect(_on_net)
 	G.pushed.connect(_on_push)
@@ -284,27 +207,19 @@ func _warm() -> void:
 				list.append("res://art/map/%s%d.png" % [k, i])
 	UI.warm(list)
 
-## 底栏图标：图在上，字压在下缘。
-func _emblem(b: Button, id: String, size_: float) -> void:
-	var art := UI.tex("res://art/nav/%s.png" % id)
-	if art == null:
-		return
-	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.icon = art
-	b.expand_icon = true
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.add_theme_constant_override("icon_max_width", int(size_))
-
 ## 换语言后重排顶栏与当前界面。
 func rebuild() -> void:
 	var at := current
 	current = "city" if at != "city" else "heroes"
 	await go(at)
-	for b in nav.get_children():
-		b.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
-	for b in side.get_children():
-		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
+	hud.queue_free()
+	hud = Hud.new()
+	hud.main = self
+	hud.top_safe = safe_top()
+	add_child(hud)
+	move_child(hud, content.get_index() + 1)
+	hud.setup()
+	hud.turned(at)
 	_refresh()
 
 func go(tab: String) -> void:
@@ -336,59 +251,25 @@ func go(tab: String) -> void:
 	bg.set_anchors_and_offsets_preset(PRESET_TOP_LEFT if tab == "city" else PRESET_FULL_RECT)
 	bg.texture = UI.tex(pic) if ResourceLoader.exists(pic) else UI.tex("res://art/scenes/campaign.jpg")
 	dim.color.a = {"city": 0.0, "heroes": 0.62, "recruit": 0.1, "campaign": 0.2, "world": 1.0}[tab]
-	for b in nav.get_children():
-		var on: bool = b.get_meta("tab") == tab
-		for k in ["font_color", "font_hover_color", "font_focus_color"]:
-			b.add_theme_color_override(k, Color("f4e2b8") if on else UI.DIM)
-		for k in ["normal", "hover"]:
-			b.add_theme_stylebox_override(k, UI.skin("tab_on" if on else "tab"))
+	hud.turned(tab)
 
 ## 屏幕内容可用的上下边距。
 func insets() -> Vector2:
-	return Vector2(150 + safe_top(), 536)
+	var low := Hud.NAV + (Hud.CHAT if hud != null and hud.chat_box.visible else 0.0)
+	return Vector2(Hud.TOP + safe_top(), low + (Hud.QUEST + 16 if current in ["city", "world"] and not G.quest().is_empty() else 12.0))
 
 func _refresh() -> void:
 	var p := G.player
-	# 小标在侧时地方不够，功勋让位，字也收小
-	var tight: bool = panels.bag._active().size() > 0
-	name_label.add_theme_font_size_override("font_size", 27 if tight else 34)
-	name_label.text = "%s   体力 %d" % [p.name, int(p.stamina)] if tight else "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
-	name_label.clip_text = true
-	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
-	level_label.text = str(G.keep())
-	panels.bag.badges(boons)
-	refresh_stock()
+	hud.refresh()
 	for id in p.buildings:
 		var lv := int(p.buildings[id])
 		if last_levels.has(id) and lv > last_levels[id]:
 			_celebrate(id, lv)
 		last_levels[id] = lv
-	for b in nav.get_children():
-		if b.get_meta("tab") == "world":
-			b.modulate.a = 1.0 if G.map_open() else 0.45
-		elif b.get_meta("tab") == "recruit":
-			b.modulate.a = 0.45 if G.quest().get("id", "") == "q1-1" else 1.0
-	var unread := int(p.get("mailBadge", 0))
-	for b in side.get_children():
-		# 入口随进度一样样添出来，初来只见眼下用得着的
-		var from: Array = {"日常": [3, 1], "同盟": [0, int(G.cfg.rules.gate.alliance)], "战报": [4, 1], "聊天": [0, 2], "榜单": [0, 3]}.get(b.get_meta("name"), [0, 1])
-		b.visible = p.quests.size() >= from[0] and G.keep() >= from[1]
-		if b.get_meta("name") == "邮件":
-			UI.badge(b, unread)
-		if b.get_meta("name") == "聊天":
-			UI.badge(b, panels.letters.unread())
-		if b.get_meta("name") == "日常":
-			UI.badge(b, -1 if panels.daily_ready() else 0)
-	_quest()
+	_chapter()
 
 func refresh_stock() -> void:
-	var cap := int(G.player.get("caps", {}).get("store", G.effect("store").capacity))
-	for k in res_labels:
-		var v := int(G.player.resources[k])
-		if res_labels[k].text == "" or shown.get(k, v) != v:
-			UI.roll(res_labels[k], shown.get(k, v), v)
-		shown[k] = v
-		res_labels[k].add_theme_color_override("font_color", Color("e0a552") if v >= cap else UI.TEXT)
+	hud.stock()
 
 ## 建筑落成：题字、火星，并写明具体提升。
 func _celebrate(id: String, lv: int) -> void:
@@ -407,7 +288,7 @@ func _celebrate(id: String, lv: int) -> void:
 var _lost: Control
 
 func _on_net(on: bool) -> void:
-	net_label.text = "" if on else "重连中……"
+	hud.net_label.text = "" if on else "重连中……"
 	if on:
 		if _lost != null:
 			_lost.queue_free()
@@ -415,7 +296,7 @@ func _on_net(on: bool) -> void:
 			UI.toast("连接已恢复")
 		return
 	await get_tree().create_timer(3.0).timeout
-	if net_label.text == "" or _lost != null:
+	if hud.net_label.text == "" or _lost != null:
 		return
 	_lost = ColorRect.new()
 	_lost.color = Color(0.03, 0.022, 0.016, 0.82)
@@ -435,34 +316,15 @@ func _on_net(on: bool) -> void:
 	actions.add_child(UI.button("立即重试", G.retry_now, true))
 	actions.add_child(UI.button("返回登录", func(): G.return_to_login()))
 
-func _quest() -> void:
-	UI.clear(quest_box)
+func _chapter() -> void:
 	var q := G.quest()
-	var h := UI.row(quest_box)
-	if q.is_empty():
-		h.add_child(UI.label("主线已成，且向赛季争锋。", 32, Color("2e2118")))
+	if q.is_empty() or int(q.chapter) == seen_chapter:
 		return
-	var v := UI.col(h, 2)
-	v.add_child(UI.label("第%s章 · %s" % [panels.NUMERALS[int(q.chapter) - 1], q.chapterName], 27, Color("8a3a26")))
-	var n := mini(G.quest_value(q), int(q.target))
-	v.add_child(UI.label(("%s (%d/%d)" if Lang.en else "%s（%d/%d）") % [Lang.say(q.name), n, int(q.target)], 34, Color("2e2118")))
-	var done := n >= int(q.target)
-	var b := UI.button("领取" if done else "前往", func():
-		if done:
-			var d = await G.req("quest.claim", {"questId": q.id})
-			if d != null:
-				UI.reward_toast(d.rewards)
-		else:
-			goto_quest(q), true)
-	b.custom_minimum_size.x = 190
-	b.add_to_group("g_quest")
-	h.add_child(b)
-	if int(q.chapter) != seen_chapter:
-		seen_chapter = int(q.chapter)
-		if q.id.ends_with("-1") and not done and not UI.has_modal():
-			get_tree().create_timer(0.1 if seen_chapter == 1 else 1.7).timeout.connect(func():
-				if G.quest().get("id", "") == q.id and not UI.has_modal():
-					panels.chapter(q))
+	seen_chapter = int(q.chapter)
+	if q.id.ends_with("-1") and G.quest_value(q) < int(q.target) and not UI.has_modal():
+		get_tree().create_timer(0.1 if seen_chapter == 1 else 1.7).timeout.connect(func():
+			if G.quest().get("id", "") == q.id and not UI.has_modal():
+				panels.chapter(q))
 
 ## 收起各页，到大地图上某一格。
 func visit(at: Dictionary, orders := true) -> void:
@@ -516,9 +378,7 @@ func _on_push(kind: String, data) -> void:
 	if kind == "mail.new":
 		if G.player.size():
 			G.player.mailBadge = data.badge
-			for b in side.get_children():
-				if b.get_meta("name") == "邮件":
-					UI.badge(b, int(data.badge))
+			UI.badge(hud.nav.mail, int(data.badge))
 		if data.title != "侦察警报":
 			UI.toast(data.get("text", "新邮件：%s" % data.title))
 	elif kind == "scout.alert":

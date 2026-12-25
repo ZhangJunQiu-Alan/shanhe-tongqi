@@ -17,9 +17,6 @@ var _speed := 0.0
 var _drag := false
 var plates := {}
 var queue_box: VBoxContainer
-var side: VBoxContainer
-var season_gate: Button
-var gift: Button
 var life: CityLife
 var bubbles := {}
 var collect_all: Button
@@ -122,18 +119,6 @@ func setup() -> void:
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	queue_box.custom_minimum_size.x = 470
-	# 右上角：时令与在线礼
-	side = UI.col(self, 10)
-	side.anchor_left = 1.0
-	side.anchor_right = 1.0
-	side.offset_left = -172
-	side.offset_right = -22
-	side.offset_top = main.insets().x + 24
-	season_gate = UI.act("daily", "活动", func(): main.panels.fest.open())
-	gift = UI.act("hour", "在线奖励", func(): main.panels.haste.gifts())
-	for k in [season_gate, gift]:
-		k.custom_minimum_size = Vector2(150, 150)
-		side.add_child(k)
 	collect_all = UI.button("全部收取", func(): collect(), true)
 	collect_all.hide()
 	add_child(collect_all)
@@ -153,18 +138,17 @@ func setup() -> void:
 		bubble.mouse_filter = MOUSE_FILTER_STOP
 		bubble.gui_input.connect(_start_collect.bind(b.id))
 		add_child(bubble)
-		move_child(bubble, side.get_index())
+		move_child(bubble, collect_all.get_index())
 		var badge := UI.picture("", Vector2(50, 56))
 		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		badge.hide()
 		add_child(badge)
-		move_child(badge, side.get_index())
+		move_child(badge, collect_all.get_index())
 		bubbles[b.id] = {"resource": b.resource, "view": bubble, "badge": badge, "hero": "", "phase": randf() * TAU, "pop_until": 0.0}
 	var t := Timer.new()
 	t.wait_time = 1.0
 	t.autostart = true
 	add_child(t)
-	t.timeout.connect(_gift)
 	t.timeout.connect(_light)
 	gui_input.connect(_on_input)
 
@@ -359,9 +343,6 @@ func refresh() -> void:
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		main.panels.haste.line(p, j, main.panels.haste.title_of(j) + "  ")
 		queue_box.add_child(p)
-	season_gate.visible = G.keep() >= int(G.cfg.fest.unlock)
-	season_gate.modulate = Color(1.2, 1.12, 1.0) if main.panels.fest.ready() else Color.WHITE
-	_gift()
 	_look()
 	for id in bubbles:
 		var b: Dictionary = bubbles[id]
@@ -394,15 +375,3 @@ func refresh() -> void:
 			b.get_meta("pulse").kill()
 			b.remove_meta("pulse")
 			b.modulate = Color.WHITE
-
-## 在线礼：未到时辰显示余时，到时描金。
-func _gift() -> void:
-	var x: Dictionary = main.panels.haste.gift()
-	gift.visible = not x.is_empty() and G.player.quests.size() > 2
-	if x.is_empty():
-		return
-	var wait: float = main.panels.haste.gift_left()
-	var l: Label = gift.get_child(1)
-	l.text = "可领取" if wait <= 0 else UI.duration(wait)
-	for k in ["normal", "hover"]:
-		gift.add_theme_stylebox_override(k, UI.skin("red" if wait <= 0 else "slab", 8))
