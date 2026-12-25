@@ -12,8 +12,6 @@ static var _base := 0
 static var _rows := 0
 static var _cols := 0
 static var _box: Array[Rect2] = []
-static var _yards := {}
-static var _plots := {} ## 旧时各级田庄的画件号，改作散点资源后不再画
 static var _tone: Array[Color] = []
 static var _bridge: Rect2
 static var _bridges := []
@@ -29,9 +27,6 @@ static func _open() -> void:
 		_box.append(Rect2(b[0], b[1], b[2], b[3]))
 	for t in d.tone:
 		_tone.append(Color8(int(t[0]), int(t[1]), int(t[2])))
-	_yards = d.yards
-	for k in _yards:
-		_plots[int(_yards[k])] = true
 	var b: Array = d.bridge
 	_bridge = Rect2(b[0], b[1], b[2], b[3])
 	_bridges = d.bridges
@@ -69,8 +64,6 @@ static func paint(on: CanvasItem, cam: Vector2, zoom: float, view: Vector2, half
 					if not held.has(cell):
 						held[cell] = cell.x < 255 and taken.call(cell)
 					var show: bool = not held[cell]
-					if lod & 12 or _plots.has(int(_data[p + 4])):
-						show = false
 					if show:
 						var box := _box[_data[p + 4]]
 						var tone := _tone[_data[p + 6]]
@@ -79,20 +72,3 @@ static func paint(on: CanvasItem, cam: Vector2, zoom: float, view: Vector2, half
 						var s := Vector2(w, w * box.size.y / box.size.x) * zoom
 						on.draw_texture_rect_region(_sheet, Rect2(Vector2(x - OFF, _data.decode_u16(p + 2) - OFF) * zoom + from - Vector2(s.x / 2, s.y), s), box, tone)
 				p += SIZE
-
-## 某物产某级的小样，供面板陈列。
-static func sample(kind: String, level: int, size: float) -> TextureRect:
-	if _sheet == null:
-		_open()
-	var a := AtlasTexture.new()
-	a.atlas = _sheet
-	a.region = _box[int(_yards.get("%sL%d" % [kind, level], 0))]
-	var t := TextureRect.new()
-	t.texture = a
-	t.custom_minimum_size = Vector2(size, size)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
