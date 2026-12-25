@@ -115,21 +115,23 @@ func _load_test(f: Vector2i) -> void:
 			for i in 6:
 				fray(f + [Vector2i(0, 0), Vector2i(0, 4), Vector2i(-2, 2), Vector2i(3, -3), Vector2i(-3, -1), Vector2i(2, 2)][i], "city" if i > 9 else "hold" if i < 2 else "land", true, true, ["a0", "a2", "a4", "a6", "a8", "a10"][i])
 		await wait(2.0)
-		var draws := 0.0
-		var build := 0.0
-		var worst := 0.0
-		var cpu := 0.0
-		var gpu := 0.0
-		var from := Time.get_ticks_usec()
-		for i in 240:
-			w.cam.x += sin(i * 0.05) * 0.5
-			await get_tree().process_frame
-			draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
-			build += w.over.cost
-			worst = maxf(worst, w.over.cost)
-			cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
-			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
-		print("HOST %s 缩放%.2f 在画%d队 画件%d 绘制%d次 排布%.2fms(最长%.2f) 渲染CPU%.2f GPU%.2f 帧%.2fms" % [x[0], x[1], w.over.armies, w.over.count, draws / 240, build / 240, worst, cpu / 240, gpu / 240, (Time.get_ticks_usec() - from) / 240000.0])
+		for on in [false, true]:
+			w.over.visible = on
+			w.over.set_process(on)
+			await wait(0.3)
+			var sum := [0.0, 0.0, 0.0, 0.0, 0.0]
+			var worst := 0.0
+			for i in 180:
+				await get_tree().process_frame
+				var from := Time.get_ticks_usec()
+				await RenderingServer.frame_pre_draw
+				sum[0] += (Time.get_ticks_usec() - from) / 1000.0
+				sum[1] += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+				sum[2] += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+				sum[3] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+				sum[4] += w.over.cost
+				worst = maxf(worst, w.over.cost)
+			print("HOST %s 缩放%.2f %s 队%d 画件%d 绘制%d 脚本%.2f 渲染CPU%.2f GPU%.2f 单次排布%.2f(最长%.2f)ms" % [x[0], x[1], "开" if on else "关", w.over.armies, w.over.count, sum[1] / 180, sum[0] / 180, sum[2] / 180, sum[3] / 180, sum[4] / 180, worst])
 		await shot("同屏" + x[0], 0.1)
 
 ## 真实流程：先占一地看野战，再建盟（乙入盟），集结攻下中立城。
@@ -166,6 +168,7 @@ func _real() -> void:
 	UI.close_all()
 	var h: Vector2i = w.selected
 	w.zoom = 1.2
+	w.cam = w.pos(h.x, h.y)
 	var got = await G.req("march.start", {"teamId": "1", "q": h.x, "r": h.y, "action": "occupy"})
 	print("PATH ", got.march.path, " SIZE ", got.march.size, " ", got.march.troops)
 	w.marches[got.march.id] = got.march
@@ -179,18 +182,20 @@ func _real() -> void:
 	await shot("真占地收场", 3.6)
 	print("OWNER ", w.owners.get(h) == G.player.id, " CLASHES ", seen.size())
 	await wait(2.0)
-	await G.req("alliance.create", {"name": "长风渡"})
+	print("ALLIANCE ", await G.req("alliance.create", {"name": "长风渡"}) != null)
 	await G.req("dev.land", {"q": int(city.q) + 1, "r": int(city.r)})
-	for i in 100:
+	for i in 200:
 		var d = await G.req("alliance.info", {}, true)
 		if d != null and d.alliance.applications.size():
 			await G.req("alliance.approve", {"playerId": d.alliance.applications[0]})
 			break
 		await wait(0.4)
+	await main.panels.guild._load()
 	UI.close_all()
 	var rally = await G.req("rally.create", {"q": city.q, "r": city.r, "teamId": "1", "wait": 600})
 	print("RALLY ", rally != null)
 	UI.close_all()
+	w._center(G.player.home)
 	w._last_center.x = -999
 	await shot("真集结扎营", 5.0)
 	w._center(city)

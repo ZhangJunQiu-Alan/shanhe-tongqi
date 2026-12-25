@@ -178,7 +178,7 @@ func _shift(d: float) -> void:
 	var now := [cam, zoom, size]
 	if now == _seen:
 		_still += d
-		if _still > 0.12 and zoom != _drawn.z:
+		if _still > 0.12 and not is_equal_approx(zoom, _drawn.z): # Vector3 只存单精度，直接比永不相等
 			land.queue_redraw()
 		return
 	_still = 0.0
@@ -206,6 +206,8 @@ func _load(c: Vector2i) -> void:
 		return
 	for t in d.tiles:
 		var k := Vector2i(int(t.q), int(t.r))
+		if over.at_war(k): # 胜负未分，先不露底
+			continue
 		owners[k] = t.owner
 		homes[k] = t.home
 		names[k] = t.get("ownerName")
@@ -221,7 +223,8 @@ func _load(c: Vector2i) -> void:
 	for x in d.get("holds", []):
 		holds[Vector2i(int(x.q), int(x.r))] = x
 	for x in d.cities:
-		cities[Vector2i(int(x.q), int(x.r))] = x
+		if not over.at_war(Vector2i(int(x.q), int(x.r))):
+			cities[Vector2i(int(x.q), int(x.r))] = x
 	marches.clear()
 	for m in d.marches:
 		marches[m.id] = m
@@ -512,6 +515,8 @@ func _paint() -> void:
 		land.draw_polyline(s, Color(0.1, 0.06, 0.03, 0.6), 9, true)
 		land.draw_polyline(s, Color("ffe6a6"), 5, true)
 	for x in _tags:
+		if over.fights.any(func(f): return not f.kind in ["land", "camp"] and x[0].distance_to(_screen(f.o + Vector2(0, 62))) < 14 * zoom):
+			continue # 正被围攻的，名牌改由兵马层压在最上
 		_plaque(x[0], x[1], x[2])
 
 func _rel(h: Vector2i) -> String:

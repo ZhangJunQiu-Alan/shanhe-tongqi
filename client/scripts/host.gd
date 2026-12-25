@@ -21,6 +21,7 @@ var armies := 0
 var cost := 0.0 ## 上次排布耗时（毫秒）
 var _runs := {}
 var _table := {}
+var _men := {} ## 兵种 → 十二格：行军、厮杀各三向两步
 var _mesh: MultiMesh
 var _sheet: Texture2D
 var _buf := PackedFloat32Array()
@@ -33,6 +34,7 @@ var _busy := true
 var _seen := []
 var _pen: Control
 var _said := 0.0
+var _foot := FOOT
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -47,6 +49,11 @@ func _ready() -> void:
 			var x: Array = d[k]
 			# 方位四数、落脚点占比、宽高比
 			_table[k] = PackedFloat32Array([x[0] / wide, x[1] / high, x[2] / wide, x[3] / high, x[4] / x[2], x[5] / x[3], x[2] / x[3], x[3]])
+	for t in ["spear", "shield", "bow", "horse"]:
+		_men[t] = []
+		for k in ["we", "ws", "wn", "fe", "fs", "fn"]:
+			for i in 2:
+				_men[t].append(_table["%s_%s%d" % [t, k, i]])
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
@@ -74,10 +81,10 @@ func _process(_d: float) -> void:
 	var moved := look != _seen
 	_seen = look
 	if now >= _next or not live:
-		_next = now + 30
 		var from := Time.get_ticks_usec()
 		_build()
 		cost = (Time.get_ticks_usec() - from) / 1000.0
+		_next = now + maxi(30, int(cost * 6)) # 慢机上排得稀些，免得拖住整帧
 		moved = true
 	if moved:
 		queue_redraw()
@@ -93,20 +100,28 @@ func _paint() -> void:
 ## 旗号与军令牌：画在兵马之上，字号随缩放取整，免得发虚。
 func _write() -> void:
 	var z: float = world.zoom
+	var fs := int(23 * z)
+	# 先描边后填字，同色同页才并得成一批
+	for pass_ in 2:
+		for x in _text:
+			if x.size() > 3:
+				continue
+			var o: Vector2 = (x[0] - world.cam) * z + size / 2
+			if pass_ == 0:
+				_pen.draw_string_outline(UI.title_font, o, x[1], HORIZONTAL_ALIGNMENT_CENTER, 30 * z, fs, maxi(2, int(5 * z)), Color(0.08, 0.05, 0.03, 0.8))
+			else:
+				_pen.draw_string(UI.title_font, o, x[1], HORIZONTAL_ALIGNMENT_CENTER, 30 * z, fs, Color("fff1cf"))
 	for x in _text:
-		var o: Vector2 = (x[0] - world.cam) * z + size / 2
 		if x.size() > 3:
-			world._plaque(o, x[1], x[2], _pen)
-			continue
-		var fs := int(23 * z)
-		_pen.draw_string_outline(UI.title_font, o, x[1], HORIZONTAL_ALIGNMENT_CENTER, 30 * z, fs, maxi(2, int(5 * z)), Color(0.08, 0.05, 0.03, 0.8))
-		_pen.draw_string(UI.title_font, o, x[1], HORIZONTAL_ALIGNMENT_CENTER, 30 * z, fs, Color("fff1cf"))
+			world._plaque((x[0] - world.cam) * z + size / 2, x[1], x[2], _pen)
 
 # ── 排布 ──
 
 ## 落一个画件：o 为落脚处，high 为高（按图中原高折算），z 为远近次序。
 func _put(id: String, o: Vector2, high: float, tint: Color, flip := false, z := INF, mode := 0) -> void:
-	var p: PackedFloat32Array = _table[id]
+	_lay(_table[id], o, high, tint, flip, z, mode)
+
+func _lay(p: PackedFloat32Array, o: Vector2, high: float, tint: Color, flip: bool, z: float, mode: int) -> void:
 	var w := high * p[6]
 	var x := o.x + (w * p[4] if flip else -w * p[4])
 	var c := p[0]
@@ -132,6 +147,7 @@ func _build() -> void:
 	_buf.clear()
 	_keys.clear()
 	_text.clear()
+	_foot = FOOT * (1.4 if world.zoom < 0.74 else 1.0) # 远看人少，画大些
 	_t = Time.get_ticks_msec() / 1000.0
 	_view = Rect2(world.cam - size / 2 / world.zoom, size / world.zoom).grow(S * 2.4)
 	var hidden := {}
@@ -143,6 +159,7 @@ func _build() -> void:
 			f.then.clear()
 		if age > 1.35:
 			fights.erase(f)
+			world.land.queue_redraw()
 			for id in f.ids:
 				if _runs.has(id):
 					_runs[id].shown = G.now() if world.marches.get(id, {}).get("status", "") == "returning" else 0.0
@@ -205,15 +222,14 @@ func _build() -> void:
 static func _roll(i: int, k := 0) -> float:
 	return fposmod(sin(i * 127.1 + k * 311.7) * 43758.5453, 1.0)
 
-## 朝向 → 画件名的一截：右、右下、右上；向左者翻面。
-static func _way(d: Vector2) -> String:
-	return "s" if d.y > absf(d.x) * 0.42 else "n" if d.y < -absf(d.x) * 0.42 else "e"
+## 朝向 → 右、右下、右上；向左者翻面。
+static func _way(d: Vector2) -> int:
+	return 1 if d.y > absf(d.x) * 0.42 else 2 if d.y < -absf(d.x) * 0.42 else 0
 
 func _man(troop: String, kind: String, d: Vector2, frame: int, o: Vector2, tint: Color, lift := 0.0) -> void:
-	var id := troop + "_" + kind + _way(d) + str(frame)
-	var p: PackedFloat32Array = _table[id]
+	var p: PackedFloat32Array = _men[troop][(6 if kind == "f" else 0) + _way(d) * 2 + frame]
 	# 画件高矮不一，按同一比例折算，人马才一般大
-	_put(id, o - Vector2(0, lift), FOOT * p[7] / 108.0, tint, d.x < 0, o.y)
+	_lay(p, o - Vector2(0, lift), _foot * p[7] / 108.0, tint, d.x < 0, o.y, 0)
 
 func _flag(o: Vector2, tone: Color, mark: String, left := false, high := 124.0, z := INF) -> void:
 	_put("banner", o, high, tone.lightened(0.08), left, z, WAVE)
@@ -383,7 +399,7 @@ func _puff(o: Vector2, i: int, d: Vector2, k: float) -> void:
 	for j in 2:
 		var life := fposmod(_t * 0.8 + j * 0.5 + i * 0.37, 1.0)
 		var s := (26 + life * 50) * k
-		_put("puff", o - d * (10 + life * 34) + Vector2(sin(i * 9.1 + j) * 12, 4 - life * 12), s, Color(0.98, 0.9, 0.74, 1.7 * (1 - life) * minf(1, life * 6)), j == 1, o.y + (6 if j else -9), PLAIN)
+		_spin("puff", o - d * (10 + life * 34) + Vector2(sin(i * 9.1 + j) * 12, 4 - life * 12), s, s * 0.8, i * 2.1 + j + life * 0.5, Color(0.88, 0.78, 0.6, 1.15 * (1 - life) * minf(1, life * 6)), o.y + (6 if j else -9))
 
 # ── 扎营、驻守、屯田、练兵 ──
 
@@ -473,7 +489,8 @@ func _smoke(o: Vector2, n: int, k: float, seed_: int) -> void:
 	for i in n:
 		var life := fposmod(_t * 0.16 + float(i) / n + _roll(seed_), 1.0)
 		var s := (44 + life * 96) * (0.6 + k * 0.5)
-		_put("puff", o + Vector2(life * 34 + sin(_t + i * 2.0) * 5, -life * 150 + s * 0.3), s, Color(0.17, 0.15, 0.14, 1.7 * k * minf(1, life * 5) * (1 - life)), i % 2 == 0, o.y + 70 + i, PLAIN)
+		var grey := 0.16 + life * 0.22
+		_spin("puff", o + Vector2(life * 40 + sin(_t + i * 2.0) * 5, -life * 160 + 8), s, s, i * 1.9 + seed_ + life * 0.8, Color(grey, grey * 0.95, grey * 0.9, 1.35 * k * minf(1, life * 5) * (1 - life)), o.y + 70 + i)
 
 ## 一支箭：自 a 抛向 b，k 为行程。
 func _dart(a: Vector2, b: Vector2, k: float, arc: float, fiery: bool) -> void:
@@ -501,13 +518,22 @@ func clash(d: Dictionary) -> void:
 		from = pts[maxi(0, pts.size() - 18)]
 	for f in fights:
 		if f.h == h and _t - f.at < f.last * 0.3:
-			f.ids.append(d.marchId)
-			f.size += float(m.get("size", 2400))
+			if not d.marchId in f.ids:
+				f.ids.append(d.marchId)
+				f.size += float(m.get("size", 2400))
 			f.win = f.win or d.win
 			f.fell = f.fell or d.fell
 			f.bouts += int(d.bouts)
 			return
 	_t = Time.get_ticks_msec() / 1000.0
+	# 同来集结的各路一并算上：前队已破城，后队便不另有战报
+	var ids := [d.marchId]
+	var strong := float(m.get("size", 2400))
+	if m.get("rallyId") != null:
+		for x in world.marches.values():
+			if x.get("rallyId") == m.rallyId and x.id != d.marchId:
+				ids.append(x.id)
+				strong += float(x.get("size", 2400))
 	var foe: Color = NEUTRAL
 	var owner_ = world.homes.get(h) if world.homes.get(h) != null else world.owners.get(h)
 	if owner_ != null:
@@ -519,8 +545,12 @@ func clash(d: Dictionary) -> void:
 	if absf(dir.x) < 0.3: # 迎面对阵太窄，略斜些才看得清
 		dir = Vector2(0.45 * (1 if dir.x >= 0 else -1), dir.y).normalized()
 	fights.append({"h": h, "o": o, "at": _t, "last": LAST[d.kind] + minf(int(d.bouts), 6) * 0.35, "kind": d.kind, "win": d.win, "fell": d.fell, "bouts": int(d.bouts),
-		"troops": d.troops if d.troops.size() else ["spear", "shield", "bow"], "foe": d.foe, "size": float(m.get("size", 2400)), "tone": _tone(mine), "other": foe if foe != _tone(mine) else NEUTRAL, "dir": dir,
-		"ids": [d.marchId], "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
+		"troops": d.troops if d.troops.size() else ["spear", "shield", "bow"], "foe": d.foe, "size": strong, "tone": _tone(mine), "other": foe if foe != _tone(mine) else NEUTRAL, "dir": dir,
+		"ids": ids, "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
+	world.land.queue_redraw()
+
+func at_war(h: Vector2i) -> bool:
+	return fights.any(func(f): return f.h == h and f.then.size() + int((_t - f.at) / f.last < 0.86) > 0)
 
 ## 此格正在交锋，则待分出胜负再办；否则即刻就办。
 func after(h: Vector2i, act: Callable) -> void:
@@ -625,7 +655,8 @@ func _field(f: Dictionary, age: float) -> void:
 		for i in 10:
 			var life := fposmod(_t * 0.5 + i / 10.0, 1.0)
 			var s := 46 + life * 70
-			_put("puff", o + Vector2((_roll(i, 8) - 0.5) * 190, (_roll(i, 9) - 0.5) * 110 + s * 0.4 - life * 22), s, Color(0.98, 0.89, 0.72, 1.8 * (1 - life) * minf(1, life * 5) * clampf((1.1 - age) * 4, 0, 1)), false, o.y + (_roll(i, 9) - 0.5) * 110, PLAIN)
+			var y := (_roll(i, 9) - 0.5) * 110
+			_spin("puff", o + Vector2((_roll(i, 8) - 0.5) * 190, y - life * 22), s, s * 0.8, i * 2.3 + life * 0.5, Color(0.88, 0.78, 0.6, 1.2 * (1 - life) * minf(1, life * 5) * clampf((1.1 - age) * 4, 0, 1)), o.y + y)
 	if age > 0.84:
 		_cue(f, 2, ("cheer" if f.win else "rout") if f.mine else "stamp", -5.0)
 		if f.win:

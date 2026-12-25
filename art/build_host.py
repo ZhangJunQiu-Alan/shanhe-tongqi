@@ -57,13 +57,14 @@ for n,s in (('boom',230),('dustring',230)): add(n,fit(Image.open(C/f'fx/{n}.png'
 def soft(n,f,rgb=255):
     y,x=np.mgrid[-1:1:n*1j,-1:1:n*1j]; a=np.clip(f(x,y),0,1); c=np.broadcast_to(np.array(rgb),(n,n,3)); return Image.fromarray(np.dstack([c,a*255]).astype('uint8'),'RGBA')
 def cloudy(x,y):
-    n=np.asarray(Image.fromarray((rng.random((7,7))*255).astype('uint8')).resize(x.shape[::-1],Image.BICUBIC),float)/255
-    return np.clip((1-np.hypot(x,y))*2.1,0,1)*(.3+1.15*n)
-add('puff',soft(72,cloudy)); add('glow',soft(72,lambda x,y:np.clip(1-np.hypot(x,y),0,1)**2.2)); add('dark',soft(96,lambda x,y:np.clip(1.1-np.hypot(x,y),0,1)**1.2,(16,11,8)))
+    """一团尘烟：几层粗细不同的噪声把圆边咬成絮状。"""
+    n=sum(np.asarray(Image.fromarray((rng.random((k,k))*255).astype('uint8')).resize(x.shape[::-1],Image.BICUBIC),float)/255*w for k,w in((4,.45),(9,.33),(19,.22)))
+    return np.clip((1-np.hypot(x,y))*1.5+(n-.5)*1.5-.12,0,1)*np.clip((1-np.hypot(x,y))*3.5,0,1)*.85
+add('puff',soft(112,cloudy)); add('glow',soft(72,lambda x,y:np.clip(1-np.hypot(x,y),0,1)**2.2)); add('dark',soft(96,lambda x,y:np.clip(1.1-np.hypot(x,y),0,1)**1.2,(16,11,8)))
 add('ring',soft(160,lambda x,y:np.clip(1-np.abs(np.hypot(x,y)-.86)/.06,0,1)*.95+(np.hypot(x,y)<.86)*(.1+.22*np.hypot(x,y)**3)))
 add('chev',soft(40,lambda x,y:np.clip((.2-np.abs(x+np.abs(y)*.8-.35))/.08,0,1)*(np.abs(y)<.8)))
 add('dart',Image.fromarray(np.dstack([np.full((8,64,3),(58,40,24)),np.zeros((8,64))]).astype('uint8'),'RGBA'))
-d=np.asarray(parts['dart'][0]).copy(); d[3:5,2:62]=(74,52,30,255); d[2:6,56:62]=(200,200,205,255); d[1:7,2:9]=(170,40,30,255); parts['dart']=(Image.fromarray(d,'RGBA'),(32,4))
+d=np.asarray(parts['dart'][0]).copy(); d[3:5,2:62]=(74,52,30,255); d[2:6,56:62]=(200,200,205,255); d[1:7,2:9]=(214,204,186,255); parts['dart']=(Image.fromarray(d,'RGBA'),(32,4))
 add('spark',soft(48,lambda x,y:np.clip(1-np.abs(y)*9-np.abs(x)**2*.9,0,1)+np.clip(1-np.hypot(x,y)*3,0,1)))
 # 由高到矮逐行排放，四周留空，缩小时不串色
 x=y=line=0; at={}; G=6
