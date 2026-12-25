@@ -35,7 +35,9 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
 | map.enter | - | 出生点, player |
 | map.view | q, r, radius(<=18) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻）, cities[]（hp、守军、城郊、holder）, holds[], builds[], camps, marches[]（视野内的与自己的全部） |
-| march.plan | q, r, teamId? | seconds（无路则 null）, hunger, cost 体力 |
+| march.plan | q, r, teamId? | seconds（无路则 null）, hunger, cost 体力, ground 战场（见 grounds.json） |
+| pave.plan | q, r, teamId? | cells[]{q,r,level}, room 领地余额；带 teamId 另有 odds[] 各格拿下的把握, left 余兵比例, cost, have 体力, seconds, stop{at,text}（止步于第几格之后，无则 null） |
+| pave.start | teamId, cells[]{q,r}（照预览原样送回）, stay? | march（自己的行军带 pave{cells,leg,won,force}，他人看不到）, player |
 | march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout/raid/raze/farm/drill/relieve), stay?（true 为战后驻留）, times?（作业轮数 1-5）, arrive?（约定抵达时刻，毫秒整数） | march |
 | march.recall | marchId | march |
 | map.abandon | q, r | player |
@@ -43,9 +45,9 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | map.move / map.wander | q, r / - | player |
 | hold.raise / hold.upgrade / hold.remove | kind(branch/stockade), q, r, name / q, r | … |
 | city.brace / vassal.ransom / valor.claim | - | player |
-| troop.muster | teamIds[]（候补队伍） | player |
+| troop.muster | teamIds[]（候补队伍）, cityId?（给出则这几队专候此城，空数组为撤约） | player（muster, aims{队:城}）, joined 是否当即入列 |
 | trend.list / trend.claim | - / id | … |
-| lab.run / lab.meta | a, b / - | 胜率、战损、战报 / 武将与阵容统计 |
+| lab.run / lab.meta | a, b, ground?（缺省 plain） / - | 胜率、战损、战报 / 武将与阵容统计 |
 | friend.add/remove/list、player.find | playerId / name | … |
 | route.draw / route.erase | points[], text, color / routeId | alliance |
 | report.shared | id | report（分享后留存 7 天） |
@@ -71,7 +73,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 `GET /alerts?since=毫秒`，请求头 `Authorization: Bearer 登录令牌`，返回 `{now, alerts:[{at, zh, en}]}`，供手机离线查问战事。
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
-战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses}`。
+战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。
 坐标：轴向六边形 (q,r)，地图存储为 odd-r 偏移，换算写在 shared/hex 说明中。

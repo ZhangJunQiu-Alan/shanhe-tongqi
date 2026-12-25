@@ -5,4 +5,4 @@
 - 读取索引为 `r * 100 + q + Math.floor(r / 2)`，先检查列 `q + Math.floor(r / 2)` 和行 r 均在 0 至 99。
 - 第 x 列第 y 行对应 `q = x - Math.floor(y / 2), r = y`。
 - 六个方向为 (1,0)、(0,1)、(-1,1)、(-1,0)、(0,-1)、(1,-1)。
-- 直线距离为 `max(abs(dq), abs(dr), abs(dq + dr))`。行军按绕开山岭后的最少步数计时。
+- 直线距离为 `max(abs(dq), abs(dr), abs(dq + dr))`。行军绕开山岭，取用时最短的路：每格一步，森林 1.3 步，河流 1.6 步（grounds.json 的 step）。

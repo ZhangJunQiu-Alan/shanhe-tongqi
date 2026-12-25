@@ -145,7 +145,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "perf"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "perf", "pave"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -471,8 +471,8 @@ func goto_quest(q: Dictionary) -> void:
 
 func _on_push(kind: String, data) -> void:
 	if kind == "mail.new":
-		UI.toast("新邮件：%s" % data.title)
-	elif kind == "report.new" and current != "campaign":
+		UI.toast(data.text if data.title.begins_with("铺路") else "新邮件：%s" % data.title)
+	elif kind == "report.new" and current != "campaign" and not (current == "world" and screen.paving()):
 		UI.toast("%s：见战报" % data.title)
 	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:
 		if data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
