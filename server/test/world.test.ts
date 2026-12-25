@@ -207,7 +207,7 @@ test('图上行军与交锋：带途经折点，同一次行军只发一条 clas
  const pos=neighbors(home).find(n=>cfg.map.tiles[index(n)].level===1&&!w.homes[key(n)])!
  const m=a.call('march.start',{teamId:'1',action:'occupy',...pos}).march
  assert.deepEqual(m.path,[[home.q,home.r],[pos.q,pos.r]]);assert.equal(m.size,3450);assert.equal(m.troops.length,3)
- sent.length=0;advance(15000)
+ sent.length=0;advance(m.end-now()) // 邻格或为林地，用时不一
  const seen=sent.filter(e=>e.push==='clash');assert.equal(seen.length,1)
  const {to,data:x}=seen[0]
  assert.deepEqual([x.q,x.r,x.kind,x.playerId,x.marchId,x.win,x.fell],[pos.q,pos.r,'land',a.id,m.id,true,false])
@@ -215,7 +215,7 @@ test('图上行军与交锋：带途经折点，同一次行军只发一条 clas
  assert.ok(to.includes(a.id)&&to.includes(b.id)&&!to.includes(c.id))
  assert.deepEqual(sent.map(e=>e.push),['clash','map.update','march.update'])
  const back=sent[2].data;assert.deepEqual(back.path,[[pos.q,pos.r],[home.q,home.r]])
- advance(15000)
+ advance(back.end-now())
  // 远行：折点首尾相接，相邻两点同在一线；半途召回，自折返处起
  const goal=cfg.map.tiles.find(n=>distance(n,home)===9&&steps(home,n)>=9)!
  const s=a.call('march.start',{teamId:'1',action:'scout',q:goal.q,r:goal.r}).march
