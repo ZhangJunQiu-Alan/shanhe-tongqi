@@ -97,7 +97,9 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 
-城内资源：`player.pending{建筑编号:存量}` 可含小数，收取只入库整数；`player.stations{建筑编号:武将编号}` 缺键表示空置。`player.city` 含 `rates{建筑编号:每游戏小时产量}`、`rateUntil`（下一处可能改变产速的时刻，0 为无）、`candidates{武将编号:{output,city}}`（未编队武将的两项百分比，客户端从中排除其他建筑已驻守的武将）、`bonuses{build,train,clinic,wall,forge}`（建造、征兵、疗伤的合计速度加成，以及驻守的城防上限与锻造减免百分比）、`wallMax`。气泡从 `player.updatedAt` 快照估算，最多推算到 `rateUntil`，实际收取以回复为准。`team.save` 拒绝尚未撤下驻守的武将。配置见 `rules.station`。
+城内资源：`player.pending{建筑编号:存量}` 可含小数，收取只入库整数；`player.stations{建筑编号:武将编号}` 缺键表示空置。`player.city` 含 `rates{建筑编号:每游戏小时产量}`、`rateUntil`（下一处可能改变产速的时刻，0 为无）、`candidates{建筑编号:{武将编号:{output,civic,city}}}`、`bonuses{build,train,clinic,wall,forge}`（建造、征兵、疗伤的合计速度加成，以及驻守的城防上限与锻造减免百分比）、`wallMax`。候选名单列出未编队武将，客户端排除其他建筑已驻守的武将。`output` 为该建筑的基础和特长产量加成之和，`civic` 为其中的特长贡献，无特长或不对口为 0，`city` 为按基础产量加成计算的全城加成，三项均用百分数。气泡从 `player.updatedAt` 快照估算，最多推算到 `rateUntil`，实际收取以回复为准。`team.save` 拒绝尚未撤下驻守的武将。
+
+`/config` 的 `heroes[].civic` 可省略，有特长时为 `food/wood/stone/iron/coin/all`，按武将形态配置。`rules.station.civic` 含特长名称 `names`、按良至神排列的 `single` 和 `all` 基础加成及每星加成 `starStep`。服务器由配置和武将现有星级生成候选分数，旧档无需保存特长字段。
 
 聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
 

@@ -45,7 +45,7 @@ test('城内产出叠加驻守、科技、增产与臣服，按到期点分段',
  p.vassal={by:'other',allianceId:null,name:'other',until:e.now()+2*HOUR}
  e.db.put('player:'+a.id,p)
  const state=a.call('city.station',{building:'farm',heroId:id}).player
- const base=420*(1+state.city.candidates[id].output/100)
+ const base=420*(1+state.city.candidates.farm[id].output/100)
  const tech=byId(cfg.techs,p.techs[0]).bonus,levy=1-cfg.war.home.levy/100
  const boosted=Math.floor(base*levy*(1+(tech+byId(cfg.items,'yield').percent!)/100))
  const taxed=Math.floor(base*levy*(1+tech/100)),plain=Math.floor(base*(1+tech/100))
@@ -76,7 +76,66 @@ test('驻守校验归属、编队与建筑，同一时刻撤下后可编队',t=>
  assert.throws(()=>a.call('city.station',{building:'farm',heroId:id}),/移出编队/)
  const fresh=a.state()
  assert.deepEqual(fresh.stations,{})
- assert.equal(fresh.city!.candidates[id],undefined)
+ assert.equal(fresh.city!.candidates.farm[id],undefined)
+})
+
+test('内政特长按建筑增产，升星生效，更换和撤下分段结算',t=>{
+ const e=setup(t,true),a=e.join('civic')
+ const p=a.state(),farmer=cfg.heroes.find(h=>h.name==='荀彧')!.id,replacement=team.heroIds[0]
+ p.items.shards=cfg.rules.starShards
+ p.stations={farm:farmer}
+ Reflect.deleteProperty(p,'city')
+ e.db.put('player:'+a.id,p)
+ const old=a.state(),scores=old.city!.candidates
+ assert.equal(old.stations.farm,farmer)
+ assert.deepEqual(scores.farm[farmer],{output:20,civic:15,city:2})
+ assert.deepEqual(scores.forest[farmer],{output:5,civic:0,city:2})
+ assert.deepEqual(scores.farm[replacement],{output:5,civic:0,city:2})
+ assert.equal(old.city!.rates.farm,504)
+ assert.equal(old.city!.rates.forest,420)
+ e.advance(HOUR)
+ const raised=a.call('hero.starup',{heroId:farmer}).player as typeof old
+ assert.deepEqual(raised.city!.candidates.farm[farmer],{output:23,civic:16,city:2})
+ assert.equal(raised.pending.farm,504)
+ assert.equal(raised.city!.rates.farm,516)
+ e.advance(HOUR)
+ const swapped=a.call('city.station',{building:'farm',heroId:replacement}).player as typeof old
+ assert.equal(swapped.pending.farm,504+516)
+ assert.equal(swapped.city!.rates.farm,441)
+ assert.deepEqual(swapped.power,raised.power)
+ e.advance(HOUR)
+ const vacant=a.call('city.station',{building:'farm',heroId:null}).player as typeof old
+ assert.equal(vacant.pending.farm,504+516+441)
+ assert.equal(vacant.city!.rates.farm,420)
+ e.advance(HOUR)
+ assert.equal(a.state().pending.farm,504+516+441+420)
+})
+
+test('治政适用五座建筑，特长可超出基础产量上限',t=>{
+ const e=setup(t,true),a=e.join('administration'),p=a.state()
+ const governor=cfg.heroes.find(h=>h.name==='诸葛亮')!.id
+ const farmer=cfg.heroes.find(h=>h.name==='曹操')!.id
+ for(const id of [governor,farmer])p.heroes[id]={...newHero(),level:60,stars:5}
+ e.db.put('player:'+a.id,p)
+ const scores=a.state().city!.candidates
+ for(const b of cfg.rules.station.buildings)assert.deepEqual(scores[b.id][governor],{output:58,civic:18,city:10})
+ assert.deepEqual(scores.farm[farmer],{output:70,civic:30,city:10})
+ assert.deepEqual(scores.forest[farmer],{output:40,civic:0,city:10})
+ const stationed=a.call('city.station',{building:'farm',heroId:governor}).player
+ assert.equal(stationed.city.rates.farm,663)
+ assert.equal(stationed.city.rates.forest,420)
+ assert.equal(stationed.city.bonuses.train,10)
+ const wrong=a.call('city.station',{building:'forest',heroId:farmer}).player
+ assert.equal(wrong.city.rates.forest,588)
+})
+
+test('每种资源至少有五名单项特长武将，其中至少三名为良或优',()=>{
+ assert.ok(cfg.heroes.filter(h=>h.civic).length>=35&&cfg.heroes.filter(h=>h.civic).length<=45)
+ for(const {resource} of cfg.rules.station.buildings){
+  const matches=cfg.heroes.filter(h=>h.civic===resource)
+  assert.ok(matches.length>=5,resource)
+  assert.ok(matches.filter(h=>['良','优'].includes(h.quality)).length>=3,resource)
+ }
 })
 
 test('五种驻守加成用于服务器队列、城防和锻造，并对旧存档和赛季生效',t=>{
@@ -99,9 +158,9 @@ test('五种驻守加成用于服务器队列、城防和锻造，并对旧存�
  const buildings=cfg.rules.station.buildings
  for(const [i,b] of buildings.entries())a.call('city.station',{building:b.id,heroId:ids[i]})
  const active=a.state(),s=active.city!
- const pct=(building:string)=>s.candidates[active.stations[building]].city
+ const pct=(building:string)=>s.candidates[building][active.stations[building]].city
  const duration=(seconds:number,percent:number)=>Math.ceil(seconds*100/(100+percent))*1000
- assert.ok(Object.values(s.candidates).some(x=>x.output===40&&x.city===10))
+ assert.ok(Object.values(s.candidates.farm).some(x=>x.output===40&&x.city===10))
  assert.equal(a.call('city.upgrade',{building:'keep'}).player.queues[0].end-e.now(),duration(byId(cfg.buildings,'keep').levels[p.buildings.keep].seconds,pct('forest')))
  assert.equal(a.call('troop.train',{troop:'shield',count:100}).player.queues[1].end-e.now(),duration(Math.ceil(100/effect(p,'barracks').trainRate),pct('farm')))
  assert.equal(a.call('troop.heal').player.queues[2].end-e.now(),duration(Math.ceil(500/effect(p,'clinic').healRate),pct('houses')))

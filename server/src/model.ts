@@ -15,7 +15,7 @@ export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolea
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,pending:Amounts,stations:Record<string,string>,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
- city?:{rates:Amounts,rateUntil:number,candidates:Record<string,{output:number,city:number}>,bonuses:Amounts,wallMax:number},
+ city?:{rates:Amounts,rateUntil:number,candidates:Record<string,Record<string,{output:number,civic:number,city:number}>>,bonuses:Amounts,wallMax:number},
  troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,poolPity:Record<string,Amounts>,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
