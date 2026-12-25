@@ -1202,7 +1202,7 @@ func _brief(h: Vector2i) -> Dictionary:
 		var mine: bool = homes[h] == G.player.id
 		var clan = x.get("alliance")
 		var force = G.player.power.total if mine else x.get("power")
-		return {"title": G.player.name if mine else str(names.get(h, "主城")), "line": "主城 %d 级%s%s" % [G.keep() if mine else int(x.get("keep", 1)), "" if force == null else " · 战力 %s" % UI.num(force), "" if clan == null or str(clan) == "" else " · %s" % clan]}
+		return {"title": G.player.name if mine else str(names.get(h, "主城")), "line": "主城等级 %d%s%s" % [G.keep() if mine else int(x.get("keep", 1)), "" if force == null else " · 战力 %s" % UI.num(force), "" if clan == null or str(clan) == "" else " · %s" % clan]}
 	if nodes.has(h):
 		var x: Dictionary = nodes[h]
 		return {"title": "%d 级%s" % [int(x.level), SITES[x.kind]], "line": "剩余 %s" % UI.num(x.left) + ("" if x.get("playerId") == null else " · %s采集中" % x.get("name", ""))}
