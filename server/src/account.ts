@@ -1,46 +1,84 @@
-// 账号：换机迁移与注销。登录凭据只存散列。
-import {createHash,randomBytes,randomInt} from 'node:crypto'
+// 登录凭据只存散列。
+import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import type {Storage} from './storage.ts'
-import {check,str,values} from './config.ts'
+import {check,values} from './config.ts'
 import type {Context} from './context.ts'
 import type {Player} from './model.ts'
 import {key} from './hex.ts'
 import {leave,wipeLetters} from './social.ts'
 import {returnHome} from './world.ts'
 
-export type Account={id:string,realmId:string,secretHash:string,tokenHash:string}
+export type Account={id:string,username?:string,password?:string,device?:string,secretHash?:string,tokenHash?:string,roles:Record<string,string>,last:string}
+type Device={id:string,realmId:string,secretHash:string,tokenHash:string}
 export const hash=(key:string)=>createHash('sha256').update(key).digest('hex')
 export const random=()=>randomBytes(32).toString('base64url')
-const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LIFE=15*60000
-type Code={device:string,until:number}
+export const credentialsError='用户名或密码错误'
 
-// 迁移码：十二位，十五分钟内有效，只能用一次；再要一枚则旧码作废
-export function issue(db:Storage,id:string,now:number){
- const device=db.get<string>('owner:'+id)
- check(device,'请重新登录后再试')
- const old=db.get<string>('codeof:'+id)
- if(old)db.remove(old)
- const code=Array.from({length:12},()=>LETTERS[randomInt(LETTERS.length)]).join(''),k='code:'+hash(code)
- db.put(k,{device,until:now+LIFE} satisfies Code);db.put('codeof:'+id,k)
- return {code:code.replace(/(.{4})(?=.)/g,'$1-'),seconds:LIFE/1000}
+export function username(value:unknown){
+ check(typeof value==='string'&&value===value.trim()&&/^[a-z0-9_]{4,20}$/i.test(value),'用户名须为 4–20 位字母、数字或下划线')
+ return value
 }
-// 新设备凭码接管账号，旧设备的凭据随即失效
-export function redeem(db:Storage,code:string,device:string,now:number){
- const k='code:'+hash(code.toUpperCase().replace(/[^A-Z0-9]/g,'')),found=db.get<Code>(k)
- check(found&&found.until>now,'迁移码无效或已过期','AUTH')
- const account=db.get<Account>(found.device)
- check(account,'迁移码无效或已过期','AUTH')
- const to='device:'+hash(device)
- check(!db.get(to),'此设备已有账号，请重试','AUTH')
- db.remove(k);db.remove('codeof:'+account.id);db.remove(found.device);db.remove('token:'+account.tokenHash)
- return {account,to}
+export function password(value:unknown){
+ check(typeof value==='string'&&value.isWellFormed()&&[...value].length>=8&&[...value].length<=64,'密码须为 8–64 个字符')
+ return value
+}
+function derive(value:string,salt:string){
+ return new Promise<Buffer>((resolve,reject)=>scrypt(value,salt,32,(error,key)=>error?reject(error):resolve(key)))
+}
+export async function seal(value:string){
+ const salt=randomBytes(16).toString('hex')
+ return salt+':'+(await derive(value,salt)).toString('hex')
+}
+const dummy='0'.repeat(32)+':'+'0'.repeat(64)
+export async function verify(value:string,stored=dummy){
+ const [salt,key]=stored.split(':')
+ return timingSafeEqual(await derive(value,salt),Buffer.from(key,'hex'))&&stored!==dummy
+}
+export const load=(db:Storage,id:string)=>db.get<Account>('account:'+id)
+export const save=(db:Storage,a:Account)=>db.put('account:'+a.id,a)
+export function refitAccount(db:Storage,device:string){
+ const entry=db.get<string|Device>(device)
+ if(typeof entry==='string')return load(db,entry)
+ if(!entry)return
+ const a:Account={id:entry.id,device,secretHash:entry.secretHash,tokenHash:entry.tokenHash,roles:{[entry.realmId]:entry.id},last:entry.realmId}
+ save(db,a);db.put(device,a.id)
+ db.put('token:'+entry.tokenHash,a.id)
+ const code=db.get<string>('codeof:'+entry.id)
+ if(code)db.remove(code)
+ db.remove('codeof:'+entry.id);db.remove('owner:'+entry.id)
+ return a
+}
+export function byToken(db:Storage,tokenHash:string){
+ const entry=db.get<string|Pick<Device,'id'|'realmId'>>('token:'+tokenHash)
+ if(typeof entry==='string')return load(db,entry)
+ if(entry){
+  const device=db.get<string>('owner:'+entry.id)
+  if(device)return refitAccount(db,device)
+ }
+}
+export function rotate(db:Storage,a:Account){
+ if(a.tokenHash)db.remove('token:'+a.tokenHash)
+ const token=random()
+ a.tokenHash=hash(token);db.put('token:'+a.tokenHash,a.id);save(db,a)
+ return token
+}
+export function bind(db:Storage,a:Account,name:string,digest:string){
+ const k='username:'+name.toLowerCase()
+ check(!db.get(k),'用户名已被使用','TAKEN')
+ if(a.device)db.remove(a.device)
+ delete a.device;delete a.secretHash
+ a.username=name;a.password=digest;db.put(k,a.id)
+ return rotate(db,a)
+}
+export function removeAccount(db:Storage,a:Account){
+ for(const k of [a.device,a.username&&'username:'+a.username.toLowerCase(),a.tokenHash&&'token:'+a.tokenHash,'account:'+a.id])if(k)db.remove(k)
 }
 // 注销：让出盟主之位，归还土地，抹去角色与战报，不可恢复
-export function erase(c:Context,p:Player,name:unknown){
+export function erase(c:Context,p:Player){
  const w=c.w
- check(str(name,16)===p.name,'请输入当前名号以确认')
- for(const m of values(w.marches).filter(m=>m.playerId===p.id)){
-  check(m.status!=='waiting','请先召回全部队伍')
+ const marches=values(w.marches).filter(m=>m.playerId===p.id)
+ check(marches.every(m=>m.status!=='waiting'),'请先召回全部队伍')
+ for(const m of marches){
   delete w.marches[m.id]
   c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to])
  }
@@ -64,9 +102,6 @@ export function erase(c:Context,p:Player,name:unknown){
  for(const x of values(w.alliances))x.applications=x.applications.filter(id=>id!==p.id)
  w.arena=w.arena.filter(id=>id!==p.id)
  for(const list of values(w.chat))for(let i=list.length-1;i>=0;i--)if(list[i].playerId===p.id)list.splice(i,1)
- const device=c.db.get<string>('owner:'+p.id),account=device&&c.db.get<Account>(device)
- if(account)c.db.remove('token:'+account.tokenHash)
- const code=c.db.get<string>('codeof:'+p.id)
- for(const k of [device,code,'owner:'+p.id,'codeof:'+p.id,'player:'+p.id,...c.db.keys('report:'+p.id+':')])if(k)c.db.remove(k)
+ for(const k of ['player:'+p.id,...c.db.keys('report:'+p.id+':')])c.db.remove(k)
  c.players.delete(p.id);delete w.roster[p.id]
 }

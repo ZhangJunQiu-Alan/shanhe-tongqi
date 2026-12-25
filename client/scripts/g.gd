@@ -24,44 +24,78 @@ var host := ""
 var secure := false
 var offset := 0.0
 var online := false
+var dev := false
+var username := ""
+var realm_number := 0
+var login_notice := ""
+var manual_login := false
+var auto_used := false
+var fresh_used := false
 
 var _ws: WebSocketPeer
 var _pending := {}
 var _seq := 0
 var _dirty := false
 var _token := ""
-var _retry := 0.0
+var _retry_at := 0
+var _backoff := 2
+var _recovering := false
+var _retry_requested := false
+var _in_game := false
+var _ping_at := 0
 var _syncing := false
 
 func now() -> float:
 	return Time.get_unix_time_from_system() * 1000.0 + offset
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_dirty = false
 		player_changed.emit()
-	if _ws == null:
+	if _ws != null:
+		var peer := _ws
+		peer.poll()
+		while _ws == peer and peer.get_available_packet_count() > 0:
+			_receive(peer.get_packet().get_string_from_utf8())
+		if _ws == peer and peer.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+			if online:
+				_offline()
+			else:
+				_drop()
+	if not _in_game:
 		return
-	_ws.poll()
-	while _ws != null and _ws.get_available_packet_count() > 0:
-		_receive(_ws.get_packet().get_string_from_utf8())
-	if _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
-		if online:
-			online = false
-			connection_changed.emit(false)
-		for id in _pending.keys():
-			_resolve(id, {"ok": false, "error": {"code": "NET", "message": "连接已断开"}})
-		if _token != "":
-			_retry -= delta
-			if _retry <= 0.0:
-				_retry = 4.0
-				_reconnect()
+	var t := Time.get_ticks_msec()
+	if online and t >= _ping_at:
+		_ping_at = t + 10000
+		_heartbeat()
+	elif not online and not _recovering and t >= _retry_at:
+		_reconnect()
+
+func _offline() -> void:
+	online = false
+	_backoff = 2
+	_retry_at = Time.get_ticks_msec() + 2000
+	_drop()
+	connection_changed.emit(false)
+
+func _heartbeat() -> void:
+	var peer := _ws
+	var r := await _rpc("net.ping", {}, 5.0)
+	if peer != _ws or r.ok:
+		return
+	if r.error.code == "AUTH":
+		return_to_login("登录已过期，请重新登录")
+	elif r.error.code != "RATE":
+		_offline()
 
 func _receive(text: String) -> void:
 	var msg = JSON.parse_string(text)
 	if typeof(msg) != TYPE_DICTIONARY:
 		return
 	if msg.has("push"):
+		if msg.push == "kicked":
+			return_to_login(msg.data.message)
+			return
 		if msg.push == "player.update":
 			set_player(msg.data)
 		pushed.emit(msg.push, msg.data)
@@ -79,22 +113,37 @@ func set_player(p) -> void:
 		player = p
 		_dirty = true
 
-## 返回 data；失败返回 null，并弹出服务器给的原因。
-func req(type: String, data := {}, quiet := false):
+func _fail(code: String, message: String) -> Dictionary:
+	return {"ok": false, "error": {"code": code, "message": message}}
+
+func _drop() -> void:
+	var peer := _ws
+	_ws = null
+	if peer != null:
+		peer.close()
+	for id in _pending.keys():
+		_resolve(id, _fail("NET", "连接已断开"))
+
+func _rpc(type: String, data := {}, seconds := 12.0) -> Dictionary:
 	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
-		if not quiet:
-			UI.toast("尚未连接服务器")
-		return null
+		return _fail("NET", "尚未连接服务器")
 	_seq += 1
 	var id := _seq
 	var w := Waiter.new()
 	_pending[id] = w
-	_ws.send_text(JSON.stringify({"id": id, "type": type, "data": data}))
-	get_tree().create_timer(12.0).timeout.connect(func():
-		_resolve(id, {"ok": false, "error": {"code": "TIMEOUT", "message": "服务器没有回应"}}))
-	var msg = await w.done
+	if _ws.send_text(JSON.stringify({"id": id, "type": type, "data": data})) != OK:
+		_pending.erase(id)
+		return _fail("NET", "连接已断开")
+	get_tree().create_timer(seconds).timeout.connect(func():
+		_resolve(id, _fail("TIMEOUT", "服务器没有回应")))
+	return await w.done
+
+func req(type: String, data := {}, quiet := false):
+	var msg := await _rpc(type, data)
 	if not msg.ok:
-		if not quiet:
+		if msg.error.code == "AUTH" and _in_game and not type.begins_with("account."):
+			return_to_login("登录已过期，请重新登录")
+		elif not quiet and (online or not manual_login):
 			UI.toast(msg.error.message)
 		return null
 	if typeof(msg.data) == TYPE_DICTIONARY and msg.data.get("player") != null:
@@ -152,123 +201,261 @@ func _config():
 	return c
 
 func _open() -> bool:
-	_ws = WebSocketPeer.new()
-	_ws.inbound_buffer_size = 1 << 21
-	_ws.max_queued_packets = 4096
-	if _ws.connect_to_url(("wss://%s/ws" if secure else "ws://%s/ws") % host) != OK:
+	var peer := WebSocketPeer.new()
+	_ws = peer
+	peer.inbound_buffer_size = 1 << 21
+	peer.max_queued_packets = 4096
+	if peer.connect_to_url(("wss://%s/ws" if secure else "ws://%s/ws") % host) != OK:
 		return false
-	for i in 200:
-		await get_tree().process_frame
-		var s := _ws.get_ready_state()
+	var until := Time.get_ticks_msec() + 7500
+	while peer == _ws and Time.get_ticks_msec() < until:
+		var s := peer.get_ready_state()
 		if s == WebSocketPeer.STATE_OPEN:
 			return true
 		if s == WebSocketPeer.STATE_CLOSED:
 			return false
-		await get_tree().create_timer(0.03).timeout
+		await get_tree().process_frame
 	return false
 
-## 随包的默认地址；换了服的新包装上后，旧存的地址随之作废。
 func default_host() -> String:
 	return FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "127.0.0.1:8787"
 
-func saved_host() -> String:
+func saved_file() -> ConfigFile:
 	var f := ConfigFile.new()
 	f.load(SAVE)
+	return f
+
+func saved_host() -> String:
+	var f := saved_file()
 	return f.get_value("net", "host", "") if f.get_value("net", "default", "") == default_host() else ""
 
-## 连接并登录，返回错误文字；成功返回空串。
-func login(address: String, code := "") -> String:
-	host = address.strip_edges().trim_suffix("/")
-	secure = host.begins_with("https://") or host.begins_with("wss://")
-	for x in ["https://", "http://", "wss://", "ws://"]:
-		host = host.trim_prefix(x)
-	_token = ""
-	# 问安与取配置同时进行，省一趟往返
+func _section() -> String:
+	return "login:" + session().base
+
+func realm_label(number: int) -> String:
+	if Lang.en:
+		return "Server %d" % number
+	const NUMBERS := ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+	return (NUMBERS[number] if number > 0 and number < NUMBERS.size() else str(number)) + "区"
+
+func saved_username(address: String) -> String:
+	return saved_file().get_value("login:" + _base(address), "username", "")
+
+func remember_username(address: String) -> bool:
+	return saved_file().get_value("login:" + _base(address), "remember", true)
+
+func _base(address: String) -> String:
+	var value := address.strip_edges().trim_suffix("/")
+	return ("https://" if value.begins_with("https://") or value.begins_with("wss://") else "http://") + value.trim_prefix("https://").trim_prefix("http://").trim_prefix("wss://").trim_prefix("ws://")
+
+func _connect(address: String) -> String:
+	var base := _base(address)
+	if base == session().base and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		return ""
+	_drop()
+	secure = base.begins_with("https://")
+	host = base.trim_prefix("https://").trim_prefix("http://")
 	var got := []
 	var fetch := func(): got.append(await _config())
 	fetch.call()
 	var health = await _http("/health")
 	if health == null:
-		return "连不上服务器，请检查地址，并确认手机和电脑在同一个 Wi-Fi"
+		return "连不上服务器，请重试"
 	offset = float(health.now) - Time.get_unix_time_from_system() * 1000.0
+	dev = bool(health.get("dev", false))
 	var stale: String = await Watch.gate()
 	if stale != "":
 		return stale
 	while got.is_empty():
 		await get_tree().process_frame
-	var c = got[0]
-	if c == null:
+	if got[0] == null:
 		return "游戏数据下载失败，请重试"
-	_index(c)
+	_index(got[0])
 	if not await _open():
+		_drop()
 		return "登录通道没有打开，请重试"
-	var f := ConfigFile.new()
-	f.load(SAVE)
-	if OS.is_debug_build() and "--fresh" in OS.get_cmdline_user_args():
-		f.clear()
-	var device: String = f.get_value("account", "device", "")
-	if device == "" or code != "":
+	return ""
+
+func _guest_args(f: ConfigFile, automatic: bool) -> Dictionary:
+	var device: String = f.get_value(_section(), "device", "")
+	var secret: String = f.get_value(_section(), "secret", "")
+	if device == "" and (saved_host() == "" and _base(default_host()) == session().base or _base(saved_host()) == session().base):
+		device = f.get_value("account", "device", "")
+		secret = f.get_value("secret:" + host, "value", "")
+	if automatic and secret == "":
+		return {}
+	if device == "" or secret == "":
 		device = Crypto.new().generate_random_bytes(16).hex_encode()
 	var args := {"deviceId": device}
-	var section := "secret:" + host
-	var secret: String = f.get_value(section, "value", "")
-	var d = null
-	if code != "":
-		# 凭迁移码接管旧设备上的账号
-		args.code = code
-		d = await req("auth.redeem", args)
-		if d == null:
-			return "迁移码无效或已过期"
-	elif secret != "":
+	if secret != "":
 		args.secret = secret
-	if d == null:
-		d = await req("auth.guest", args, args.has("secret"))
-	if d == null and args.has("secret"):
-		# 服务器上已无此账号（例如测试服重置）时，按新玩家注册；账号仍在则会被服务器拒绝
-		args.erase("secret")
-		d = await req("auth.guest", args)
-	if d == null:
-		return "登录失败"
-	f.set_value("account", "device", device)
-	f.set_value(section, "value", d.secret)
+	return args
+
+func sign_in(address: String, method: String, data := {}, remember := true) -> Dictionary:
+	var f := saved_file()
+	var fresh := OS.is_debug_build() and "--fresh" in OS.get_cmdline_user_args() and not fresh_used
+	if method == "saved" and not fresh and f.get_value("login:" + _base(address), "token", "") == "":
+		var legacy: String = f.get_value("net", "host", default_host())
+		var plain := _base(address).trim_prefix("https://").trim_prefix("http://")
+		if _base(legacy) != _base(address) or not f.has_section_key("secret:" + plain, "value"):
+			return _fail("EMPTY", "")
+	if fresh:
+		fresh_used = true
+		f.clear()
+		f.save(SAVE)
+	var error := await _connect(address)
+	if error != "":
+		return _fail("NET", error)
+	var args := data
+	var type := method
+	if method == "saved" or method == "auto":
+		var saved: String = f.get_value(_section(), "token", "")
+		if saved != "" and (method != "auto" or f.get_value(_section(), "guest", false)):
+			type = "auth.resume"
+			args = {"token": saved}
+		else:
+			type = "auth.guest"
+			args = _guest_args(f, method == "saved")
+			if args.is_empty():
+				return _fail("EMPTY", "")
+	elif method == "auth.guest":
+		args = _guest_args(f, false)
+	var r := await _rpc(type, args)
+	if not r.ok and type == "auth.guest" and args.has("secret") and r.error.code == "AUTH" and method in ["auto", "auth.guest"]:
+		args = {"deviceId": Crypto.new().generate_random_bytes(16).hex_encode()}
+		r = await _rpc(type, args)
+	if not r.ok and method == "auto" and type == "auth.resume" and r.error.code == "AUTH":
+		type = "auth.guest"
+		args = _guest_args(f, false)
+		r = await _rpc(type, args)
+		if not r.ok and args.has("secret") and r.error.code == "AUTH":
+			args = {"deviceId": Crypto.new().generate_random_bytes(16).hex_encode()}
+			r = await _rpc(type, args)
+	if not r.ok:
+		if method == "saved" and r.error.code == "AUTH":
+			if f.has_section_key(_section(), "token"):
+				f.erase_section_key(_section(), "token")
+			f.save(SAVE)
+		return r
+	manual_login = false
+	_token = r.data.get("token", args.get("token", ""))
+	username = r.data.username
+	dev = r.data.dev
+	f.set_value(_section(), "token", _token)
+	f.set_value(_section(), "guest", username == "")
+	if type == "auth.guest":
+		f.set_value(_section(), "device", args.deviceId)
+		f.set_value(_section(), "secret", r.data.secret)
+		if f.has_section("secret:" + host):
+			f.erase_section("secret:" + host)
+	elif type in ["auth.register", "auth.login"]:
+		f.set_value(_section(), "username", username if remember else "")
+		f.set_value(_section(), "remember", remember)
 	f.set_value("net", "default", default_host())
-	f.set_value("net", "host", ("https://" if secure else "") + host)
+	f.set_value("net", "host", session().base)
 	f.save(SAVE)
-	_token = d.token
-	await _after_login()
-	return ""
+	return r
+
+func lobby(type: String, data := {}) -> Dictionary:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		_drop()
+		if not await _open():
+			return _fail("NET", "连不上服务器，请重试")
+		var resumed := await _rpc("auth.resume", {"token": _token})
+		if not resumed.ok:
+			return resumed
+	return await _rpc(type, data)
+
+func enter_game(d: Dictionary, number: int) -> void:
+	realm_number = number
+	set_player(d.player)
+	season = d.season
+	_in_game = true
+	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_connected()
+	else:
+		_offline()
 
 func session() -> Dictionary:
 	return {"base": ("https://" if secure else "http://") + host, "token": _token}
 
-func _after_login() -> void:
+func _connected() -> void:
 	online = true
-	var s = await req("season.info", {}, true)
-	if s != null:
-		season = s.season
+	_ping_at = Time.get_ticks_msec() + 10000
 	connection_changed.emit(true)
 
-## 注销后抹去本机凭据，回到登录画面。
-func forget() -> void:
+func update_account(d: Dictionary, binding: bool) -> void:
+	_token = d.token
+	username = d.username
+	var f := saved_file()
+	f.set_value(_section(), "token", _token)
+	if binding:
+		f.set_value(_section(), "guest", false)
+		f.set_value(_section(), "username", username)
+		f.set_value(_section(), "remember", true)
+		for k in ["device", "secret"]:
+			if f.has_section_key(_section(), k):
+				f.erase_section_key(_section(), k)
+	f.save(SAVE)
+	Herald.refresh()
+
+func switch_account() -> void:
+	if online or not _token.is_empty():
+		await _rpc("account.logout", {}, 2.0)
+	return_to_login()
+
+func return_to_login(message := "", erased := false) -> void:
+	if manual_login:
+		return
+	manual_login = true
+	login_notice = message
 	Herald.stop()
 	online = false
+	_in_game = false
 	_token = ""
-	_ws.close()
-	var f := ConfigFile.new()
-	f.load(SAVE)
-	f.erase_section("account")
-	if f.has_section("secret:" + host):
-		f.erase_section("secret:" + host)
+	var f := saved_file()
+	if f.has_section_key(_section(), "token"):
+		f.erase_section_key(_section(), "token")
+	if erased and f.has_section(_section()):
+		f.erase_section(_section())
 	f.save(SAVE)
+	_drop()
 	player = {}
-	get_tree().reload_current_scene()
+	_dirty = false
+	UI.close_all()
+	get_tree().reload_current_scene.call_deferred()
+
+func retry_now() -> void:
+	if not _in_game or online:
+		return
+	_retry_at = 0
+	if _recovering:
+		_retry_requested = true
+		_drop()
 
 func _reconnect() -> void:
+	_recovering = true
 	var token := _token
+	var d := _fail("NET", "连接已断开")
 	if await _open():
-		var d = await req("auth.resume", {"token": token}, true)
-		if d != null:
-			await _after_login()
+		d = await _rpc("auth.resume", {"token": token}, 8.0)
+	_recovering = false
+	var immediate := _retry_requested
+	_retry_requested = false
+	if not _in_game or token != _token:
+		return
+	if d.ok and d.data.get("player") != null:
+		set_player(d.data.player)
+		season = d.data.season
+		dev = d.data.dev
+		_connected()
+	elif d.ok or d.error.code == "AUTH":
+		return_to_login("登录已过期，请重新登录")
+	else:
+		_drop()
+		if not immediate:
+			_backoff = mini(_backoff * 2, 8)
+			_retry_at = Time.get_ticks_msec() + 1000 * _backoff
 
 func _index(c: Dictionary) -> void:
 	cfg = c

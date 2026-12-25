@@ -692,31 +692,47 @@ func alliance() -> void:
 
 const TERMS := "https://github.com/ZhangJunQiu-Alan/shanhe-tongqi/blob/main/docs/PRIVACY.md"
 
-func _transfer() -> void:
-	var d = await G.req("account.code")
-	if d == null:
-		return
-	UI.modal("换机迁移", func(b):
-		b.add_child(UI.label("在新设备的登录画面选「凭迁移码登录」，填入下面的迁移码。请勿告诉他人，得到它的人就能接管你的账号。", 28, UI.DIM, true))
-		b.add_child(UI.mid(UI.title(d.code, 64, UI.BRONZE)))
-		b.add_child(UI.label("%d 分钟内有效，只能使用一次" % int(d.seconds / 60), 28, UI.DIM))
-		b.add_child(UI.button("复制", func():
-			DisplayServer.clipboard_set(d.code)
-			UI.toast("已复制"), true)), 0.5)
+func _account_credentials(binding: bool) -> void:
+	var caption := "绑定账号" if binding else "修改密码"
+	var sheet := UI.modal(caption, func(b):
+		var first: LineEdit
+		var form := preload("res://scripts/login.gd")
+		if binding:
+			b.add_child(UI.label("绑定后可在其他设备登录，游戏进度会保留。", 30, UI.DIM, true))
+			first = UI.field("用户名", 20, 88, "", true)
+			b.add_child(first)
+		else:
+			first = form.password_field(b, "当前密码")
+		var secret := form.password_field(b, "密码" if binding else "新密码")
+		var busy := [false]
+		b.add_child(UI.button("确认", func():
+			if busy[0]:
+				return
+			busy[0] = true
+			var args := {"password": secret.text}
+			args["username" if binding else "current"] = first.text.strip_edges() if binding else first.text
+			var d = await G.req("account.bind" if binding else "account.password", args)
+			busy[0] = false
+			if d != null:
+				G.update_account(d, binding)
+				UI.close_all()
+				UI.toast("账号已绑定" if binding else "密码已修改"), true)), 0.5)
+	sheet.set_meta("static", true)
 
 func _erase() -> void:
-	UI.modal("注销账号", func(b):
-		b.add_child(UI.label("角色、武将、装备、领地与聊天记录会立即删除，无法恢复。请输入当前名号以确认。", 30, UI.TEXT, true))
+	var sheet := UI.modal("注销账号", func(b):
+		b.add_child(UI.label("注销会删除账号和所有区服的角色，无法恢复。请输入当前角色名以确认。", 30, UI.TEXT, true))
 		var who := UI.label(G.player.name, 34, UI.BRONZE)
 		b.add_child(who)
-		var e := UI.field("", 16, 88)
+		var e := UI.field("", 32, 88)
 		b.add_child(e)
 		b.add_child(UI.button("永久注销", func():
 			# 默认名号在英文界面显示为译名，照所见输入亦可
 			var typed := e.text.strip_edges()
 			if await G.req("account.erase", {"name": G.player.name if typed == Lang.say(G.player.name) else typed}) != null:
 				UI.close_all()
-				G.forget(), true)), 0.55)
+				G.return_to_login("", true), true)), 0.55)
+	sheet.set_meta("static", true)
 
 func more() -> void:
 	UI.modal("更多", func(b):
@@ -725,14 +741,16 @@ func more() -> void:
 		b.add_child(UI.label("赛季共 %d 天。结束后城池、领地、资源、兵力、科技与武将等级重置；武将、星级、修为、战法、装备、求贤令与保底进度全部保留。" % int(G.cfg.season.days), 28, UI.DIM, true))
 		b.add_child(UI.button("行囊", func(): bag.open(), true))
 		var r := UI.row(b)
-		var e := UI.field("", 16, 88, Lang.say(G.player.name), true)
+		var e := UI.field("", 8, 88, Lang.say(G.player.name), true)
 		r.add_child(e)
 		r.add_child(UI.button("改名", func():
 			var n := e.text.strip_edges()
 			e.release_focus()
 			if await G.req("player.rename", {"name": n}) != null:
 				UI.toast("名号已更改")))
-		b.add_child(UI.label("初次定名不费一物，其后每改一次用更名帖一份（现有 %d）。" % bag.has("rename"), 26, UI.DIM, true))
+		var name_: String = G.player.name
+		var old_name := name_.length() == 8 and name_.begins_with("城主") and name_.substr(2).is_valid_hex_number()
+		b.add_child(UI.label("首次改名免费。" if old_name else "改名消耗 1 张更名帖，现有 %d 张。" % bag.has("rename"), 26, UI.DIM, true))
 		b.add_child(UI.label("语言 / Language", 34))
 		var lr := UI.row(b)
 		for k in [["zh", "中文"], ["en", "English"]]:
@@ -779,9 +797,11 @@ func more() -> void:
 		b.add_child(UI.toggle(func(): return "协助改进（上报错误）：开" if Watch.on else "协助改进（上报错误）：关", func(): Watch.use(not Watch.on)))
 		b.add_child(UI.label("只在出错或闪退时上报版本、机型与系统、内存、所在界面与错误文本，不含名号、聊天与账号。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))
-		UI.share(b, [UI.button("换机迁移", _transfer), UI.button("隐私与条款", func(): OS.shell_open(TERMS)), UI.button("注销账号", _erase)])
-		if float(s.timeScale) > 1:
-			b.add_child(UI.title("试玩工具（仅测试服有效）", 36))
+		b.add_child(UI.label("%s  ·  %s" % [G.username if not G.username.is_empty() else Lang.say("游客"), G.realm_label(G.realm_number)], 28, UI.DIM))
+		UI.share(b, [UI.button("绑定账号", func(): _account_credentials(true)) if G.username.is_empty() else UI.button("修改密码", func(): _account_credentials(false)), UI.button("切换账号", G.switch_account)])
+		UI.share(b, [UI.button("隐私与条款", func(): OS.shell_open(TERMS)), UI.button("注销账号", _erase)])
+		if G.dev:
+			b.add_child(UI.title("试玩工具", 36))
 			b.add_child(UI.label("当前时间流速 %d 倍" % int(s.timeScale), 28, UI.DIM))
 			b.add_child(UI.button("补给一批物资", func():
 				if await G.req("dev.grant") != null:

@@ -110,7 +110,7 @@ func _enter_tree() -> void:
 	TranslationServer.add_translation(book)
 	var f := ConfigFile.new()
 	f.load(SAVE)
-	var want: String = f.get_value("ui", "lang", "zh" if OS.get_locale_language() == "zh" else "en")
+	var want: String = f.get_value("ui", "lang", "zh")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lang="):
 			want = a.trim_prefix("--lang=")

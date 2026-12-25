@@ -1,6 +1,6 @@
 import type {Storage} from './storage.ts'
 import {byId,cfg,check,integer,object,resources,str,type Data} from './config.ts'
-import {newRealm,newPlayer,refitRealm,seasonInfo,type Player,type Realm} from './model.ts'
+import {newRealm,newPlayer,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
 import {fest} from './fest.ts'
@@ -8,7 +8,7 @@ import {heroes} from './heroes.ts'
 import {arena,campaign,legend,tower} from './campaign.ts'
 import {alliance,block,coordinate,social} from './social.ts'
 import {world,arrivals} from './world.ts'
-import {item,rename} from './items.ts'
+import {item,rename,roleName} from './items.ts'
 import {strategy} from './war.ts'
 import {trends} from './trend.ts'
 import {lab} from './lab.ts'
@@ -16,11 +16,11 @@ import {power} from './power.ts'
 import {distance,key,type Point} from './hex.ts'
 import {phase} from './season.ts'
 import {mark,visit} from './stats.ts'
-import {erase,hash,issue,random,redeem,type Account} from './account.ts'
+import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,rotate,save,seal,username,verify,type Account} from './account.ts'
 
-export type Session={id:string,realmId:string}
+export type Session={id:string,realmId:string,accountId:string,tokenHash:string}
 const shapes:Record<string,string>={
- 'auth.guest':'deviceId secret','auth.resume':'token','auth.redeem':'code deviceId','account.code':'','account.erase':'name','player.rename':'name','state.get':'',
+ 'auth.guest':'deviceId secret','auth.resume':'token','auth.register':'username password','auth.login':'username password','account.bind':'username password','account.password':'current password','account.logout':'','net.ping':'','realm.list':'','realm.enter':'realmId name','account.erase':'name','player.rename':'name','state.get':'',
  'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'',
  'troop.train':'troop count','corps.promote':'troop branch','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
@@ -45,11 +45,8 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   {
    if(type==='player.find')return social(c,p,type,d)
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
-   rename(p,d.name);return {player:p}
+   rename(c.w,p,d.name);return {player:p}
   }
- case 'account':
-  if(type==='account.code')return issue(c.db,p.id,c.now)
-  erase(c,p,d.name);return {erased:true}
  case 'item':return item(c,p,type,d)
  case 'state':return {player:p}
  case 'hold':case 'vassal':return world(c,p,type,d)
@@ -99,6 +96,17 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  default:return social(c,p,type,d)
  }
 }
+function inputOf(type:string,d:unknown):Data{
+ object(d)
+ check(Object.hasOwn(shapes,type),'不支持的消息类型','UNKNOWN')
+ check(Object.keys(d).every(k=>k.length&&shapes[type].split(' ').includes(k)))
+ return typeof d.teamId==='number'?{...d,teamId:String(integer(d.teamId,1,6))}:d
+}
+const madeSession=(a:Account,realmId=a.last):Session=>({accountId:a.id,tokenHash:a.tokenHash!,realmId,id:a.roles[realmId]??''})
+type Result={session:Session,data:unknown}
+type Limit={until:number,used:number}
+const WINDOW=5*60000
+
 export class Game {
  db:Storage
  scale:number
@@ -120,7 +128,8 @@ export class Game {
  // 各区中每人正在看的地图范围
  // 手机在后台凭令牌来取的急报；中文原文与英文译文都带上
  alerts(token:string,since:number){
-  const s=this.db.get<Session>('token:'+hash(token)),p=s&&this.db.get<Player>('player:'+s.id)
+  const k=hash(token),a=this.db.transaction(()=>byToken(this.db,k))
+  const p=a?.tokenHash===k&&a.last&&this.db.get<Player>('player:'+a.roles[a.last])
   check(p,'请先登录','AUTH')
   const en=cfg.lang.en as Record<string,string>
   const fill=(text:string,args:(string|number)[],f=(x:string)=>x)=>f(text).replace(/\{(\d)\}/g,(_,i)=>f(String(args[+i])))
@@ -135,6 +144,10 @@ export class Game {
  // 掉线后不再为其计算视野
  forget(s:Session){this.watchers(s.realmId).delete(s.id)}
  tick(t=this.now()){
+  if(t>=this.nextLoginSweep){
+   this.nextLoginSweep=t+60000
+   for(const [k,v] of this.loginLimits)if(v.until<=t)this.loginLimits.delete(k)
+  }
   for(const key of this.db.due(t)){
    if(!key.startsWith('realm:')){this.db.remove(key);continue} // 到期的分享战报
    const events=this.db.transaction(()=>{
@@ -150,66 +163,160 @@ export class Game {
    for(const e of events)this.deliver(e,key.slice(6))
   }
  }
- request(session:Session|null,type:string,d:unknown={}):{session:Session,data:unknown}{
-  object(d)
-  check(Object.hasOwn(shapes,type),'不支持的消息类型','UNKNOWN')
-  check(Object.keys(d).every(k=>k.length&&shapes[type].split(' ').includes(k)))
-  if(typeof d.teamId==='number')d={...d,teamId:String(integer(d.teamId,1,6))}
-  const input=d as Data
-  const t=this.now()
+ private account(s:Session|null){
+  const a=s&&load(this.db,s.accountId)
+  check(a&&a.tokenHash===s!.tokenHash,'请先登录','AUTH')
+  return a
+ }
+ private loginLimits=new Map<string,Limit>()
+ private nextLoginSweep=0
+ async requestAccount(session:Session|null,type:string,d:unknown,source='',connected=()=>true):Promise<Result>{
+  const input=inputOf(type,d)
+  if(type==='auth.login'){
+   const name=typeof input.username==='string'&&/^[a-z0-9_]{4,20}$/i.test(input.username)?input.username.toLowerCase():''
+   const value=typeof input.password==='string'&&input.password.length<=128&&input.password.isWellFormed()?input.password:''
+   const at=this.now()
+   const limits=([['name:'+name,5],['source:'+source,12]] as const).map(([k,max])=>{
+    const old=this.loginLimits.get(k)
+    return {k,max,slot:old&&old.until>at?old:{until:at+WINDOW,used:0}}
+   })
+   for(const {max,slot} of limits)check(slot.used<max,'登录过于频繁','RATE')
+   for(const {k,slot} of limits){slot.used++;this.loginLimits.set(k,slot)}
+   const id=this.db.get<string>('username:'+name),a=id&&load(this.db,id)
+   const digest=a?a.password:undefined
+   const valid=await verify(value,digest)
+   return this.db.transaction(()=>{
+    const current=id&&load(this.db,id)
+    check(valid&&current&&current.password===digest,credentialsError,'AUTH')
+    for(const {slot} of limits)slot.used--
+    check(connected(),'连接已断开','NET')
+    return this.signed(current,rotate(this.db,current))
+   })
+  }
+  if(type==='account.password'){
+   const a=this.account(session)
+   check(a.password,'请先绑定账号','AUTH')
+   const next=password(input.password)
+   const current=typeof input.current==='string'&&input.current.length<=128&&input.current.isWellFormed()?input.current:''
+   check(await verify(current,a.password),'当前密码错误','AUTH')
+   const digest=await seal(next)
+   return this.db.transaction(()=>{
+    check(connected(),'连接已断开','NET')
+    const live=this.account(session)
+    live.password=digest
+    return this.signed(live,rotate(this.db,live),session!.realmId)
+   })
+  }
+  check(type==='auth.register'||type==='account.bind','不支持的消息类型','UNKNOWN')
+  const name=username(input.username),value=password(input.password)
+  if(type==='account.bind')check(!this.account(session).username,'账号已绑定')
+  check(!this.db.get('username:'+name.toLowerCase()),'用户名已被使用','TAKEN')
+  const digest=await seal(value)
+  return this.db.transaction(()=>{
+   check(connected(),'连接已断开','NET')
+   const a:Account=type==='account.bind'?this.account(session):{id:uid(),last:'',roles:{}}
+   check(!a.username,'账号已绑定')
+   return this.signed(a,bind(this.db,a,name,digest),type==='account.bind'?session!.realmId:a.last)
+  })
+ }
+ private signed(a:Account,token?:string,realmId=a.last,secret?:string):Result{
+  return {session:madeSession(a,realmId),data:{username:a.username??'',realmId,dev:this.dev,token,secret}}
+ }
+ private realms(t:number){
+  let order=this.db.get<string[]>('realmOrder')
+  if(!order){
+   const list=this.db.keys('realm:').map(k=>this.db.get<Realm>(k)!)
+   const first=(w:Realm)=>Math.min(...Object.keys(w.roster).map(id=>this.db.get<Player>('player:'+id)?.createdAt??Infinity),w.start)
+   order=list.map(w=>({id:w.id,at:first(w)})).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).map(w=>w.id)
+   this.db.put('realmOrder',order)
+  }
+  const worlds=order.map(id=>this.db.get<Realm>('realm:'+id)!)
+  if(worlds.every(w=>Object.keys(w.roster).length>=cfg.map.realmCap)){
+   const w=newRealm(t,this.scale)
+   this.db.put('realm:'+w.id,w,nextWake(w));this.db.put('realmOrder',[...order,w.id]);worlds.push(w)
+  }
+  return worlds
+ }
+ request(session:Session|null,type:string,d:unknown={}):Result{
+  const input=inputOf(type,d),t=this.now()
   this.tick(t)
-  const result=this.db.transaction(()=>{
-   let auth:Data={},p:Player|undefined,w:Realm|undefined
-   const enter=(k:string,secret:string,token:string)=>{
-    this.db.put(k,{...session!,secretHash:hash(secret),tokenHash:hash(token)} satisfies Account)
-    this.db.put('token:'+hash(token),session);this.db.put('owner:'+session!.id,k)
-    auth={secret,token}
-   }
+  const result=this.db.transaction<Result&{pushes?:Push[],events?:{realmId:string,pushes:Push[]}[]}>(()=>{
    if(type==='auth.guest'){
-    const device=str(input.deviceId,128)
-    const k='device:'+hash(device)
-    const account=this.db.get<Account>(k)
+    const device='device:'+hash(str(input.deviceId,128)),old=refitAccount(this.db,device)
     const secret=input.secret===undefined?random():str(input.secret,128,16)
-    if(account){
-     check(account.secretHash===hash(secret),'设备凭据无效','AUTH')
-     session={id:account.id,realmId:account.realmId}
-     this.db.remove('token:'+account.tokenHash)
-    }else{
-     check(input.secret===undefined,'首次登录请省略凭据','AUTH')
-     const realmId=this.db.get<string>('newcomers')
-     w=this.db.get<Realm>('realm:'+realmId)
-     if(!w||w.season!==1||w.phase!==0||w.scale!==this.scale||Object.keys(w.roster).length>=cfg.map.realmCap){
-      w=newRealm(t,this.scale);this.db.put('newcomers',w.id)
-     }
-     p=newPlayer(w,t);session={id:p.id,realmId:w.id}
-    }
-    const token=random()
-    enter(k,secret,token)
-   }else if(type==='auth.redeem'){
-    const {account,to}=redeem(this.db,str(input.code,24),str(input.deviceId,128),t)
-    session={id:account.id,realmId:account.realmId}
-    enter(to,random(),random())
-   }else if(type==='auth.resume'){
-    session=this.db.get<Session>('token:'+hash(str(input.token,128,16)))??null
+    check(old?old.secretHash===hash(secret):input.secret===undefined,'设备凭据无效','AUTH')
+    const a:Account=old??{id:uid(),device,secretHash:hash(secret),last:'',roles:{}}
+    this.db.put(device,a.id)
+    return this.signed(a,rotate(this.db,a),a.last,secret)
    }
-   check(session,'请先登录','AUTH')
-   w??=this.db.get<Realm>('realm:'+session.realmId)
-   check(w,'未找到所在赛区')
+   if(type==='auth.resume'){
+    check(typeof input.token==='string'&&/^[\w-]{16,128}$/.test(input.token),'请先登录','AUTH')
+    const digest=hash(input.token),a=byToken(this.db,digest)
+    check(a?.tokenHash===digest,'请先登录','AUTH')
+    const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
+    if(!s.id||!w)return this.signed(a)
+    const c=new Context(this.db,refitRealm(w),t),p=c.player(s.id)
+    c.flush()
+    return {session:s,data:{...this.signed(a).data as Data,player:p,season:seasonInfo(w,t)}}
+   }
+   const a=this.account(session)
+   if(type==='net.ping')return {session:session!,data:{now:t}}
+   if(type==='account.logout'){
+    this.db.remove('token:'+a.tokenHash);delete a.tokenHash;save(this.db,a)
+    return {session:session!,data:{loggedOut:true}}
+   }
+   if(type==='realm.list'){
+    const realms=this.realms(t).map((w,i)=>{
+     const count=Object.keys(w.roster).length,cap=cfg.map.realmCap,p=this.db.get<Player>('player:'+a.roles[w.id])
+     const season=seasonInfo(w,t)
+     return {id:w.id,number:i+1,count,cap,status:count>=cap?'full':count>=cap*.8?'busy':'open',season:season.number,day:season.day,role:p?{name:p.name,keep:p.buildings.keep}:null}
+    })
+    const selected=realms.find(r=>r.id===a.last)??realms.findLast(r=>r.status!=='full')
+    return {session:session!,data:{realms,selected:selected?.id}}
+   }
+   if(type==='account.erase'){
+    const p=this.db.get<Player>('player:'+session!.id)
+    check(p&&str(input.name,32)===p.name,'请输入当前名号以确认')
+    const events=[]
+    for(const [id,role] of Object.entries(a.roles)){
+     const w=this.db.get<Realm>('realm:'+id)!
+     const c=new Context(this.db,refitRealm(w),t),p=c.player(role)
+     erase(c,p);events.push({realmId:id,pushes:c.flush()})
+    }
+    removeAccount(this.db,a)
+    return {session:session!,data:{erased:true},events}
+   }
+   let fresh:Player|undefined,w:Realm|undefined
+   if(type==='realm.enter'){
+    const realmId=str(input.realmId),role=a.roles[realmId]
+    w=this.db.get<Realm>('realm:'+realmId)
+    check(w,'未找到所在赛区')
+    if(!role){
+     check(Object.keys(w.roster).length<cfg.map.realmCap,'该区已满，请选择其他区','FULL')
+     if(input.name===undefined)return {session:session!,data:{needsName:true}}
+     const name=roleName(w,input.name)
+     fresh=newPlayer(w,t);fresh.name=name;a.roles[realmId]=fresh.id
+    }
+    a.last=realmId;save(this.db,a);session=madeSession(a)
+   }else w=this.db.get<Realm>('realm:'+session!.realmId)
+   check(w&&session!.id,'请先选择区服','AUTH')
    refitRealm(w)
-   const c=new Context(this.db,w,t),born=!!p
-   if(p){
+   const c=new Context(this.db,w,t),p=fresh??c.player(session!.id)
+   if(fresh){
     c.players.set(p.id,p)
+    const weeks=Math.min(3,Math.floor((seasonInfo(w,t).day-1)/7))
     c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250,...cfg.war.parting})
-   }else p=c.player(session.id)
+    if(weeks)c.mail(p,'新手补给','领取物资和加速令，加快主城建设。',{wood:500*weeks,food:500*weeks,stone:500*weeks,iron:500*weeks,speedups:2*weeks})
+   }
    // 在线时长：两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
    if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
-   visit(this.db,p,t,born)
+   visit(this.db,p,t,!!fresh)
    p.seen=t
    const done=mark(p,cfg.quests)
-   const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
+   const data=type==='realm.enter'?{player:p,season:seasonInfo(w,t)}:route(c,p,type,input,this.dev)
    done(this.db,t)
-   return {session,data,pushes:c.flush()}
+   return {session:session!,data,pushes:c.flush()}
   })
   // 回应里已带本人最新数据，不再重复推送
   const own=result.data!==null&&typeof result.data==='object'&&'player' in result.data
@@ -219,7 +326,8 @@ export class Game {
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
   const mute=own||/^(map\.(view|home|powers)|(march|pave|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
-  for(const e of result.pushes)if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
+  for(const group of result.events??[])for(const e of group.pushes)this.deliver(e,group.realmId)
+  for(const e of result.pushes??[])if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }
 }

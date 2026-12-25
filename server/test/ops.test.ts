@@ -14,7 +14,7 @@ import {day,dayKey,KEEP} from '../src/stats.ts'
 import {DAY} from '../src/config.ts'
 import type {Player,Realm} from '../src/model.ts'
 import {Game} from '../src/game.ts'
-import {setup,team} from './support.ts'
+import {guest,setup,team} from './support.ts'
 
 const at=(f:string)=>fileURLToPath(new URL('../../'+f,import.meta.url))
 const entry=(x={})=>({kind:'script',version:'0.2.0',model:'Pixel 7',os:'Android 15',screen:'city',vram:120,mem:900,total:3800,text:'Invalid access to key 5',stack:'res://scripts/a.gd:12 f\nres://scripts/main.gd:3 go',n:3,...x})
@@ -116,12 +116,12 @@ test('旧存档：启用前建的城不混入新增与留存，照常启动；gm
  db.close();assert.match(gm('stats'),/尚无统计/);assert.match(gm('crashes'),/没有收到/)
  db=sqlite(file)
  const game=(now:number)=>new Game(db,{now:()=>now})
- const {session}=game(yesterday).request(null,'auth.guest',{deviceId:'old'})
+ const {session}=guest(game(yesterday),'old')
  for(const k of db.keys('stats'))db.remove(k) // 抹成升级前的样子
  const p=db.get<Player>('player:'+session.id)!;delete (p as Partial<Player>).seen;db.put('player:'+session.id,p)
  const w=db.get<Realm>('realm:'+session.realmId)!;db.put('realm:'+w.id,w,0)
  const g=game(Date.now());g.tick()
- g.request(session,'city.collect');g.request(null,'auth.guest',{deviceId:'new'})
+ g.request(session,'city.collect');guest(g,'new')
  assert.equal(day(db,yesterday),undefined)
  const d=day(db,Date.now())!
  assert.deepEqual([d.fresh,d.active,d.steps.collect],[1,2,undefined])

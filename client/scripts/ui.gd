@@ -1017,6 +1017,8 @@ func refresh_modal(force := false) -> void:
 	if _modals.is_empty():
 		return
 	var m: Control = _modals.back()
+	if m.get_meta("static", false):
+		return
 	var f := get_viewport().gui_get_focus_owner()
 	if not force and f is LineEdit:
 		return

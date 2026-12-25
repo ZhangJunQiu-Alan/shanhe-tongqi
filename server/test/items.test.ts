@@ -209,10 +209,10 @@ test('增益：增产中途到期分段计，征兵提速，烟幕挡斥候，�
  land(go(a,'scout',foe));assert.match(last(a).text,/烟幕/);assert.equal(c.state().alerts[0].text,'{0}的斥候为烟幕所阻，空手而回')
  use(c,'veil',{count:5});assert.throws(()=>use(c,'veil'),/至多积存/);assert.equal(c.state().buffs.veil!<=now()+cfg.war.buffCap*HOUR,true)
 })
-test('更名：初次免费，其后凭帖',t=>{
+test('更名：创建角色免费，之后凭帖',t=>{
  const e=setup(t,true),a=e.join('items-n')
  assert.throws(()=>a.call('item.use',{itemId:'rename',name:'青山'}),/行囊/)
- a.call('player.rename',{name:'青山'});assert.throws(()=>a.call('player.rename',{name:'白水'}),/行囊/)
+ assert.throws(()=>a.call('player.rename',{name:'白水'}),/行囊/)
  a.call('dev.grant',{items:{rename:2}});a.call('player.rename',{name:'白水'});assert.throws(()=>a.call('item.use',{itemId:'rename',name:'白水'}),/相同/);assert.throws(()=>a.call('item.use',{itemId:'rename'}))
  a.call('item.use',{itemId:'rename',name:'明月'});assert.equal(a.state().name,'明月');assert.equal(a.state().bag.rename,undefined)
  assert.ok(byId(cfg.items,'rename'))

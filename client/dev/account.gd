@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 换机迁移与注销，全程真连服务器。不打进安装包。
+## 游客绑定与注销，全程真连服务器。不打进安装包。
 
 func _ready() -> void:
 	delay = 0.5
@@ -13,11 +13,12 @@ func _ready() -> void:
 		await wait(0.2)
 	UI.close_all()
 	var id: String = G.player.id
-	await main.panels._transfer()
-	await shot("1-code")
-	var d = await G.req("account.code")
-	print("BAD ", await G.login(G.host, "AAAA-AAAA-AAAA"))
-	print("MOVED ", await G.login(G.host, d.code) == "", " SAME ", G.player.id == id)
+	main.panels._account_credentials(true)
+	await shot("1-bind")
+	var d = await G.req("account.bind", {"username": "tour_" + str(randi()), "password": Crypto.new().generate_random_bytes(16).hex_encode()})
+	if d != null:
+		G.update_account(d, true)
+	print("BOUND ", d != null, " SAME ", G.player.id == id)
 	UI.close_all()
 	main.panels._erase()
 	await shot("2-erase")

@@ -28,7 +28,8 @@ func _tap(text: String, seconds := 12.0) -> bool:
 
 func _ready() -> void:
 	await ready_up()
-	await G.req("player.rename", {"name": "甲" if me == "a" else "乙"})
+	await G.req("dev.grant", {"items": {"rename": 1}})
+	await G.req("player.rename", {"name": "甲方" if me == "a" else "乙方"})
 	await rich(7)
 	await enlist()
 	await main.go("world")

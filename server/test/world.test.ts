@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
 import {index,key,neighbors,distance} from '../src/hex.ts'
-import {setup,team} from './support.ts'
+import {guest,setup,team} from './support.ts'
 import {steps} from '../src/world.ts'
 
 function allies(t:Parameters<typeof setup>[0]){
@@ -88,7 +88,7 @@ test('rally requires permission and multiple members, conquers a city, persists 
  advance(DAY)
  assert.equal(values(a.realm().marches).length,0)
 })
-test('phase gates and season reset, keep list, newcomer isolation',t=>{
+test('phase gates and season reset, keep list, newcomers still join',t=>{
  const {join,a,b,advance,id,db}=allies(t)
  const p=a.state()
  p.heroes.h10.stars=4;p.heroes.h10.cultivation=22
@@ -119,7 +119,7 @@ test('phase gates and season reset, keep list, newcomer isolation',t=>{
  assert.equal(a.realm().cities[city.id].allianceId,null)
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)
- assert.notEqual(join('new').session.realmId,a.session.realmId)
+ assert.equal(join('new').session.realmId,a.session.realmId)
 })
 
 test('舆图：四角低中原高，相邻地块等级平滑，处处可达',()=>{
@@ -187,7 +187,7 @@ test('新城主先填满同一出生州，彼此为邻',t=>{
 test('a full realm seats every player, and the next newcomer opens a new realm',t=>{
  const {db,game}=setup(t,true),realms=new Set<string>()
  for(let i=0;i<=cfg.map.realmCap;i++){
-  const {session}=game.request(null,'auth.guest',{deviceId:'seat-'+i})
+  const {session}=guest(game,'seat-'+i)
   realms.add(session.realmId)
   game.request(session,'dev.skipChapter',{chapter:7})
   assert.ok((game.request(session,'map.enter').data as any).spawn)

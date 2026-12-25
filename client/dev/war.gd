@@ -13,6 +13,7 @@ func _ready() -> void:
 	numbered = true
 	delay = 0.6
 	await ready_up()
+	await G.req("dev.grant", {"items": {"rename": 1}})
 	await G.req("player.rename", {"name": "巡览%d" % (randi() % 999)})
 	await rich(7, 3)
 	await enlist()

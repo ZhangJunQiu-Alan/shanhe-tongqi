@@ -11,7 +11,7 @@ import {DAY,type Data} from '../src/config.ts'
 import type {Realm,Player} from '../src/model.ts'
 import {neighbors,index} from '../src/hex.ts'
 import {cfg} from '../src/config.ts'
-import {team} from './support.ts'
+import {guest,team} from './support.ts'
 
 test('SQLite reopen catches up overdue march, queue, phase and auth state',t=>{
  const dir=new URL('../data/',import.meta.url)
@@ -22,7 +22,7 @@ test('SQLite reopen catches up overdue march, queue, phase and auth state',t=>{
  const open=()=>new Game(sqlite(folder+'/test.db'),{scale:60,dev:true,now:()=>time})
  let game=open()
  try{
-  const {session,data}=game.request(null,'auth.guest',{deviceId:'persistent'})
+  const {session,data}=guest(game,'persistent')
   const {token}=data as {token:string}
   const call=(name:string,d:Data={})=>game.request(session,name,d).data as any
   call('dev.skipChapter',{chapter:4})
@@ -70,14 +70,17 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  const a=await client(app.port),b=await client(app.port)
  assert.equal((await b.request('state.get')).error.code,'AUTH')
  const login=await a.request('auth.guest',{deviceId:'alice'})
+ const realmId=(await a.request('realm.list')).data.selected
+ const alice=(await a.request('realm.enter',{realmId,name:'Alice'})).data.player
  assert.ok(login.ok)
  assert.equal((await b.request('auth.guest',{deviceId:'alice'})).error.code,'AUTH')
- const other=await b.request('auth.guest',{deviceId:'bob'})
- assert.notEqual(login.data.player.id,other.data.player.id)
+ await b.request('auth.guest',{deviceId:'bob'})
+ const other=await b.request('realm.enter',{realmId,name:'Bob'})
+ assert.notEqual(alice.id,other.data.player.id)
  assert.equal((await a.request('dev.grant')).error.code,'FORBIDDEN')
  assert.equal((await a.request('troop.train',{count:-2,troop:'bow'})).ok,false)
  assert.equal((await a.request('state.get',{admin:true})).ok,false)
- const mail=login.data.player.mail[0].id
+ const mail=alice.mail[0].id
  assert.equal((await b.request('mail.claim',{id:mail})).ok,false)
  assert.equal((await a.request('mail.claim',{id:mail})).ok,true)
  assert.equal((await a.request('mail.claim',{id:mail})).ok,false)
@@ -85,12 +88,36 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  const history=await b.request('chat.history',{channel:'world'})
  assert.equal(history.data.messages[0].text,'渡口见！')
  assert.ok(b.inbox.some(m=>m.push==='chat.message'))
- assert.ok(!b.inbox.some(m=>m.push==='player.update'&&m.data.id===login.data.player.id))
- assert.equal((await a.request('auth.resume',{token:login.data.token})).data.player.id,login.data.player.id)
+ assert.ok(!b.inbox.some(m=>m.push==='player.update'&&m.data.id===alice.id))
+ assert.equal((await a.request('auth.resume',{token:login.data.token})).data.player.id,alice.id)
  const again=await a.request('auth.guest',{deviceId:'alice',secret:login.data.secret})
- assert.equal(again.data.player.id,login.data.player.id)
+ assert.ok(again.ok)
+ assert.equal((await a.request('realm.enter',{realmId})).data.player.id,alice.id)
  assert.equal((await a.request('auth.resume',{token:login.data.token})).ok,false)
  const burst=await Promise.all(Array.from({length:65},()=>b.request('state.get')))
  assert.ok(burst.some(r=>r.error?.code==='RATE'))
  a.ws.close();b.ws.close()
+})
+
+test('新设备登录会向旧连接推送 kicked 并关闭连接',{timeout:8000},async t=>{
+ const app=await listen({host:'127.0.0.1',port:0,db:sqlite(':memory:')})
+ t.after(()=>app.close())
+ const a=await client(app.port),b=await client(app.port),c=await client(app.port)
+ const credentials={username:'phone_user',password:'phone password'}
+ assert.equal((await a.request('auth.register',credentials)).ok,true)
+ const {selected}= (await a.request('realm.list')).data
+ const role=(await a.request('realm.enter',{realmId:selected,name:'青山'})).data.player
+ const closed=once(a.ws,'close')
+ const logged=await b.request('auth.login',credentials)
+ assert.equal(logged.ok,true)
+ assert.equal((await closed)[0],4001)
+ assert.equal(a.inbox.find(m=>m.push==='kicked')?.data.message,'账号已在其他设备登录')
+ assert.equal((await b.request('realm.enter',{realmId:selected})).data.player.id,role.id)
+ const changed=await b.request('account.password',{current:credentials.password,password:'new phone password'})
+ assert.equal(changed.ok,true)
+ assert.equal((await c.request('auth.resume',{token:logged.data.token})).error.code,'AUTH')
+ const dropped=once(b.ws,'close')
+ assert.equal((await c.request('auth.resume',{token:changed.data.token})).data.player.id,role.id)
+ await dropped
+ assert.ok(b.inbox.some(m=>m.push==='kicked'))
 })

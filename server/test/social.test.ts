@@ -4,7 +4,7 @@ import {mask} from '../src/moderation.ts'
 import {Game} from '../src/game.ts'
 import {sqlite} from '../src/storage.ts'
 import type {Push} from '../src/context.ts'
-import {setup} from './support.ts'
+import {guest,setup} from './support.ts'
 import {neighbors} from '../src/hex.ts'
 import {passable} from '../src/world.ts'
 
@@ -54,7 +54,7 @@ test('map movement reaches those involved or watching, and nobody else',t=>{
  const db=sqlite(':memory:');t.after(()=>db.close())
  const sent:Push[]=[],game=new Game(db,{dev:true,now:()=>1800000000000,send:e=>sent.push(e)})
  const join=(deviceId:string)=>{
-  const s=game.request(null,'auth.guest',{deviceId}).session,call=(type:string,d={})=>game.request(s,type,d).data as any
+  const s=guest(game,deviceId).session,call=(type:string,d={})=>game.request(s,type,d).data as any
   call('dev.skipChapter',{chapter:7})
   call('team.save',{teamId:'1',heroIds:['h10','h21','h11'],troops:[100,100,100],formation:'wedge'})
   return {id:s.id,call,home:call('map.enter').spawn}
@@ -69,21 +69,6 @@ test('map movement reaches those involved or watching, and nobody else',t=>{
  assert.equal(sent.filter(e=>e.push==='player.update').length,0)
 })
 
-test('换机迁移：一次一码，过期作废，旧设备随即失效',t=>{
- const env=setup(t),a=env.join('old'),{code}=a.call('account.code')
- assert.match(code,/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
- const redeem=(code:string,deviceId:string)=>env.game.request(null,'auth.redeem',{code,deviceId})
- assert.throws(()=>redeem('AAAA-AAAA-AAAA','new'),/无效/)
- const moved=redeem(code.toLowerCase(),'new')
- assert.equal(moved.session.id,a.id)
- assert.throws(()=>redeem(code,'third'),/无效/)
- assert.throws(()=>env.game.request(null,'auth.resume',{token:a.auth.token}),/登录/)
- const secret=(moved.data as any).secret
- assert.equal(env.game.request(null,'auth.guest',{deviceId:'new',secret}).session.id,a.id)
- const late=a.call('account.code').code
- env.advance(16*60000)
- assert.throws(()=>redeem(late,'fourth'),/过期/)
-})
 test('注销：让出盟主与土地，角色与战报一并抹去',t=>{
  const env=setup(t,true),a=env.join('a'),b=env.join('b')
  a.high();b.high()
@@ -98,7 +83,7 @@ test('注销：让出盟主与土地，角色与战报一并抹去',t=>{
  assert.ok(!w.roster[a.id]&&!w.homes[home!.q+','+home!.r]&&!w.arena.includes(a.id))
  assert.ok(!Object.values(w.chat).flat().some(m=>m.playerId===a.id))
  assert.deepEqual(env.db.keys('report:'+a.id),[])
- assert.throws(()=>a.call('state.get'),/不存在/)
+ assert.throws(()=>a.call('state.get'),/请先登录/)
  assert.notEqual(env.join('a').id,a.id)
  b.call('rank.list',{kind:'player'});b.call('alliance.info')
 })

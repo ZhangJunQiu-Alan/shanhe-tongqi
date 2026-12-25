@@ -7,6 +7,13 @@ import type {Data} from '../src/config.ts'
 import type {TestContext} from 'node:test'
 
 export const team={teamId:'1',heroIds:['h10','h21','h11'],troops:[360,360,360],formation:'wedge'}
+let serial=0
+export function guest(game:Game,deviceId:string){
+ const signed=game.request(null,'auth.guest',{deviceId})
+ const {selected}=game.request(signed.session,'realm.list').data as {selected:string}
+ const entered=game.request(signed.session,'realm.enter',{realmId:selected,name:'P'+(++serial).toString(36)})
+ return {...entered,data:{...signed.data as {token:string,secret:string},...entered.data as {player:Player}}}
+}
 export function setup(t:TestContext,dev=false,scale=1){
  const db=sqlite(':memory:')
  t.after(()=>db.close())
@@ -14,7 +21,7 @@ export function setup(t:TestContext,dev=false,scale=1){
  let time=start
  const game=new Game(db,{dev,scale,now:()=>time})
  function join(deviceId:string){
-  const {session,data}=game.request(null,'auth.guest',{deviceId})
+  const {session,data}=guest(game,deviceId)
   const {id,realmId}=session
   const call=(type:string,d:Data={})=>game.request(session,type,d).data as any
   const state=()=>call('state.get').player as Player

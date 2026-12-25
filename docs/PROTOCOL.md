@@ -1,16 +1,21 @@
 # 通信协议 v1
 WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间戳。
 请求 `{id,type,data}`；响应 `{id,ok:true,data}` 或 `{id,ok:false,error:{code,message}}`（message 为中文，客户端按 lang.json 翻译）；推送 `{push,data}`。
-静态配置：`GET /config` 返回 shared/*.json 合并结果，客户端不得硬编码数值。`GET /health`。
+静态配置：`GET /config` 返回 shared/*.json 合并结果，客户端不得硬编码数值。`GET /health` 返回 `{ok,now,timeScale,dev}`，仅 `dev:true` 时显示试玩工具。
 
 | type | data | 返回 |
 |---|---|---|
-| auth.guest | deviceId, secret? | token, secret, player |
-| auth.resume | token | player |
-| auth.redeem | code, deviceId | token, secret, player；旧设备随即失效 |
-| account.code | - | code, seconds；一次性迁移码 |
-| account.erase | name（须与当前名号一致） | erased |
-| player.rename | name | player（初次定名免费，其后耗更名帖一份） |
+| auth.register / auth.login | username, password | token, username, realmId, dev |
+| auth.guest | deviceId, secret? | token, secret, username（空串）, realmId, dev；已登记的设备须提供原 secret，兼容旧档 |
+| auth.resume | token | username, realmId, dev；已有角色时另带 player、season |
+| account.bind | username, password | token, username, realmId, dev；游客绑定并撤销原设备凭据 |
+| account.password | current, password | token, username, realmId, dev；验证当前密码并撤销旧令牌 |
+| account.logout | - | loggedOut；撤销当前令牌 |
+| account.erase | name（须与当前角色名一致） | erased；删除账号和所有区的角色 |
+| realm.list | - | realms[]{id, number, count, cap, status(open/busy/full), season, day, role:null 或 {name,keep}}, selected（默认选中的区 ID） |
+| realm.enter | realmId, name? | player, season；该区尚无角色且未给 name 时返回 needsName:true，未创建角色 |
+| net.ping | - | now；不改变游戏进度 |
+| player.rename | name | player（已定名角色耗更名帖一张，旧档默认名首次修改免费） |
 | item.use | itemId, count?, q?, r?, marchId?, heroId?, teamId?, name? | player，另视道具带 march / home / wall / rewards |
 | item.plan | itemId（限迁城令）, q?, r? | {stuck, why, to}：此刻为何动不得身、此处为何落不得城（可行则皆为 null）、将落于何处（寻野为 null） |
 | state.get | - | player 全量 |
@@ -72,6 +77,10 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 | chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
 | player.block / player.unblock | playerId | player |
+
+认证响应中的 `realmId` 为上次所在区，尚未建角为空串。注册、密码登录、游客登录、绑定与改密都会签发新令牌，上一枚立即失效。认证成功后处理旧在线连接，推送 `{push:"kicked",data:{message}}` 后以 4001 关闭。错误码 `AUTH` 表示认证未通过，`RATE` 表示限流，`TAKEN` 表示用户名或区内角色名已使用，`FULL` 表示区已满。密码错误与用户名不存在共用一条提示。
+
+服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 

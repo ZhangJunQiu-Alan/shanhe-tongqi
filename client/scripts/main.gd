@@ -63,7 +63,7 @@ func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
 	Sfx.music("bgm_city", 2.5)
 	_wipe(1.0, 2.0, 0.9)
-	_login()
+	_start_login()
 
 func _wipe(from: float, to: float, time: float) -> Signal:
 	var t := create_tween()
@@ -150,68 +150,30 @@ func safe_top() -> float:
 		return 0.0
 	return DisplayServer.get_display_safe_area().position.y * size.y / win.y
 
-func _login() -> void:
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 90)
-	add_child(box)
-	var top := Control.new()
-	top.custom_minimum_size.y = 170
-	box.add_child(top)
-	box.add_child(UI.mid(UI.title("山河同契", 132)))
-	box.add_child(UI.mid(UI.label("一城初立，群英来会", 38, UI.DIM)))
-	UI.spacer(box)
-	var p := UI.card(box)
-	p.add_child(UI.label("服务器地址", 28, UI.DIM))
-	var edit := LineEdit.new()
-	edit.placeholder_text = "例如 192.168.1.8:8787"
-	edit.text = G.saved_host() if G.saved_host() != "" else G.default_host()
-	edit.custom_minimum_size.y = 88
-	p.add_child(edit)
-	var err := UI.label("", 28, Color("d2705c"), true)
-	p.add_child(err)
-	var start := func():
-		err.text = "正在连接……"
-		var r := await G.login(edit.text)
-		if r != "":
-			err.text = r
-			return
-		box.queue_free()
-		_build()
-	var b := UI.button("进入游戏", start, true)
-	b.custom_minimum_size.y = 108
-	p.add_child(b)
-	var foot := UI.row(p)
-	for x in [["凭迁移码登录", func(): _redeem(edit.text, box)], ["中文 / English", func():
-		Lang.use("zh" if Lang.en else "en")]]:
-		foot.add_child(UI.wide(UI.button(x[0], x[1])))
-	if "--auto" in OS.get_cmdline_user_args():
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("--host="):
-				edit.text = a.trim_prefix("--host=")
-			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
-				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag"]:
-					if "--" + x in OS.get_cmdline_user_args():
-						act = x
-				var d = load("res://dev/%s.gd" % act).new()
-				d.main = self
-				d.out = a.trim_prefix("--drive=")
-				add_child(d)
-		start.call_deferred()
-
-func _redeem(address: String, box: Control) -> void:
-	UI.modal("凭迁移码登录", func(b):
-		b.add_child(UI.label("在旧设备的「更多」里取得迁移码，填在这里。登录后旧设备会自动退出。", 28, UI.DIM, true))
-		var e := UI.field("XXXX-XXXX-XXXX", 14, 88)
-		b.add_child(e)
-		b.add_child(UI.button("登录", func():
-			var r := await G.login(address, e.text.strip_edges())
-			if r != "":
-				UI.toast(r)
-				return
-			UI.close_all()
-			box.queue_free()
-			_build(), true)), 0.5)
+func _start_login() -> void:
+	var login := preload("res://scripts/login.gd").new()
+	login.top_inset = safe_top()
+	login.address = G.saved_host() if G.saved_host() != "" else G.default_host()
+	var args := OS.get_cmdline_user_args()
+	login._auto = "--auto" in args and not G.auto_used
+	if "--auto" in args:
+		G.auto_used = true
+	for a in args:
+		if a.begins_with("--host="):
+			login.address = a.trim_prefix("--host=")
+		if "--auto" not in args:
+			continue
+		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
+			var act := "drive"
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag"]:
+				if "--" + x in OS.get_cmdline_user_args():
+					act = x
+			var d = load("res://dev/%s.gd" % act).new()
+			d.main = self
+			d.out = a.trim_prefix("--drive=")
+			add_child(d)
+	login.entered.connect(_build)
+	add_child(login)
 
 func _build() -> void:
 	content = Control.new()
@@ -301,6 +263,8 @@ func _build() -> void:
 		if G.online:
 			G.sync())
 	go("city")
+	if not G.online:
+		_on_net(false)
 	get_tree().create_timer(2.0).timeout.connect(_warm)
 	var guide = preload("res://scripts/guide.gd").new()
 	guide.main = self
@@ -438,7 +402,7 @@ func _celebrate(id: String, lv: int) -> void:
 		return
 	UI.banner("%s · %d级" % [c.name, lv], "    ".join(parts), "build" if id != "keep" else "level")
 
-## 短暂掉线只在顶栏提示；超过三秒才盖上“音信不通”，恢复后自动撤去。
+## 短暂掉线只在顶栏提示，超过三秒再显示操作。
 var _lost: Control
 
 func _on_net(on: bool) -> void:
@@ -447,7 +411,7 @@ func _on_net(on: bool) -> void:
 		if _lost != null:
 			_lost.queue_free()
 			_lost = null
-			UI.toast("音信已复")
+			UI.toast("连接已恢复")
 		return
 	await get_tree().create_timer(3.0).timeout
 	if net_label.text == "" or _lost != null:
@@ -462,9 +426,13 @@ func _on_net(on: bool) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 24)
 	_lost.add_child(v)
-	for t in [UI.title("驿路不通", 72, Color("f0ddb2")), UI.label("正在重新遣使。城中事务照常进行，不会丢失。", 32, UI.DIM)]:
+	for t in [UI.title("连接已断开", 72, Color("f0ddb2")), UI.label("正在重新连接，游戏进度已保存。", 32, UI.DIM)]:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(t)
+	var actions := UI.row(v)
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_child(UI.button("立即重试", G.retry_now, true))
+	actions.add_child(UI.button("返回登录", func(): G.return_to_login()))
 
 func _quest() -> void:
 	UI.clear(quest_box)

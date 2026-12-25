@@ -1,6 +1,6 @@
 // 行囊：道具的用法与预览。先逐条查验，再扣一份、生效；任何一条不合，整笔作罢。
 import {byId,cfg,check,integer,own,str,values,type Amounts,type Data} from './config.ts'
-import {ms,type Player} from './model.ts'
+import {ms,type Player,type Realm} from './model.ts'
 import {capacity,earn} from './economy.ts'
 import {vigor} from './heroes.ts'
 import {clean} from './moderation.ts'
@@ -19,9 +19,19 @@ function spend(p:Player,id:string,n=1){
  p.bag[id]-=n
  if(!p.bag[id])delete p.bag[id]
 }
-export function rename(p:Player,name:unknown,free=unnamed(p)){
- const to=clean(str(name,16))
- check(to!==p.name,'与原来的名号相同')
+export const nameKey=(name:string)=>name.normalize('NFKC').toLowerCase()
+export function roleName(w:Realm,name:unknown){
+ check(typeof name==='string','请输入 2–8 个汉字、字母或数字')
+ const to=name.normalize('NFKC').trim()
+ check([...to].length>=2&&[...to].length<=8,'请输入 2–8 个汉字、字母或数字')
+ clean(to)
+ check(/^[\p{L}\p{N}]+$/u.test(to),'请输入 2–8 个汉字、字母或数字')
+ check(!/^城主[0-9a-f]{6}$/i.test(to)&&!values(w.roster).some(p=>nameKey(p.name)===nameKey(to)),'该区已有同名角色','TAKEN')
+ return to
+}
+export function rename(w:Realm,p:Player,name:unknown,free=unnamed(p)){
+ check(typeof name!=='string'||nameKey(name.trim())!==nameKey(p.name),'与原来的名号相同')
+ const to=roleName(w,name)
  if(!free)spend(p,'rename')
  p.name=to
 }
@@ -86,7 +96,7 @@ export function item(c:Context,p:Player,type:string,d:Data){
   p.wall={hp:Math.min(max,hp+each*n),at:now};out.wall=p.wall;break
  }
  default:{
-  if(id==='rename'){p.bag.rename=(p.bag.rename??0)+1;rename(p,d.name,false);break}
+  if(id==='rename'){p.bag.rename=(p.bag.rename??0)+1;rename(w,p,d.name,false);break}
   const each=chest(p,x),rewards:Amounts={[x.resource!]:each*n}
   fits(capacity(p,w)-p.resources[x.resource!],each,n,'仓库已满，先用去一些再开')
   earn(p,w,rewards);out.rewards=rewards

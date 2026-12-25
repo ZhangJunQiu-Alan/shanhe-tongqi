@@ -66,7 +66,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
    else if(/\bgzip\b/.test(String(req.headers['accept-encoding'])))res.setHeader('Content-Encoding','gzip').end(packed)
    else res.end(config)
   }
-  else if(req.method==='GET'&&req.url==='/health')res.end(JSON.stringify({ok:true,now:now(),timeScale:scale}))
+  else if(req.method==='GET'&&req.url==='/health')res.end(JSON.stringify({ok:true,now:now(),timeScale:scale,dev}))
   else if(req.method==='GET'&&req.url==='/version')res.setHeader('Cache-Control','no-store').end(JSON.stringify(notice()))
   else if(req.method==='POST'&&req.url==='/crash')report(req,res)
   else if(req.method==='GET'&&req.url?.startsWith('/alerts')){
@@ -87,7 +87,8 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   ws.on('error',()=>ws.terminate())
   ws.on('close',()=>{const s=sockets.get(ws);if(s)game.forget(s);sockets.delete(ws);pending.delete(ws)})
   ws.on('pong',()=>pending.delete(ws))
-  ws.on('message',(bytes,binary)=>{
+  let checking=false
+  ws.on('message',async(bytes,binary)=>{
    let id:unknown=null
    try{
     const l=ip(source)
@@ -100,9 +101,26 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
     id=Number.isSafeInteger(msg.id)?msg.id:str(msg.id,64)
     check(allowed,'请求过于频繁','RATE')
     const type=str(msg.type)
-    if(type.startsWith('auth.')&&!trust)check(l.auth(),'登录过于频繁','RATE')
-    const result=game.request(sockets.get(ws)??null,type,msg.data)
-    sockets.set(ws,result.session)
+    check(!checking,'请求过于频繁','RATE')
+    if(/^(auth\.|account\.(bind|password)$)/.test(type)&&!trust)check(l.auth(),'登录过于频繁','RATE')
+    const old=sockets.get(ws)??null
+    let result
+    if(/^(auth\.(login|register)|account\.(bind|password))$/.test(type)){
+     checking=true
+     try{result=await game.requestAccount(old,type,msg.data===undefined?{}:msg.data,source,()=>ws.readyState===WebSocket.OPEN)}
+     finally{checking=false}
+    }else result=game.request(old,type,msg.data)
+    const s=result.session
+    if(type.startsWith('auth.')||type==='account.password'||type==='account.bind'){
+     for(const [other,prior] of sockets)if(other!==ws&&prior?.accountId===s.accountId){
+      game.forget(prior);sockets.set(other,null)
+      send(other,{push:'kicked',data:{message:type==='account.password'?'密码已修改，请重新登录':'账号已在其他设备登录'}})
+      other.close(4001)
+     }
+    }
+    const out=type==='account.erase'||type==='account.logout'
+    if(old&&(old.id!==s.id||out))game.forget(old)
+    sockets.set(ws,out?null:s)
     send(ws,{id,ok:true,data:result.data})
    }catch(e){
     if(!(e instanceof Failure))console.error(e)
@@ -122,7 +140,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
    else if(ws.readyState===WebSocket.OPEN){pending.add(ws);ws.ping()}
   }
   for(const [addr,l] of limits)if(Date.now()-l.at>120000)limits.delete(addr)
- },30000)
+ },10000)
  return {port:address.port,game,async close(){
   clearInterval(scheduler);clearInterval(heartbeat)
   for(const ws of sockets.keys())ws.terminate()
