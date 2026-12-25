@@ -16,7 +16,8 @@ export function foe(x:{heroIds:string[],formation:string},level:number,troops:nu
 export const strength=(p:Player,share:number)=>Math.min(cfg.rules.levelCap,Math.max(3,Math.round(p.buildings.keep*3.2*share)))
 export const force=(p:Player,share:number)=>effect(p,'keep').unitCap*F.press*share
 // 极境兵力随阶而长，与玩家等级无关
-const ladder=(level:number)=>(24+Math.min(level,72)*17+Math.max(0,level-72)*13)*F.trialPress
+export const ladder=(level:number)=>(24+Math.min(level,72)*17+Math.max(0,level-72)*13)*F.trialPress
+export const tales=(p:Player)=>pick(F.tale.list,p.fest.taleAt)
 export function fest(c:Context,p:Player,type:string,d:Data){
  need(p,F.unlock)
  const f=p.fest,w=c.w
@@ -57,7 +58,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   }
   return {player:p,report,rewards,hero}
  }
- const tale=pick(F.tale.list,f.taleAt)
+ const tale=tales(p)
  if(type==='fest.tale'){
   const i=integer(d.stage,1,tale.stages.length)-1,x=tale.stages[i]
   check(i===0||f.tale>=i,'请先通过上一关')
