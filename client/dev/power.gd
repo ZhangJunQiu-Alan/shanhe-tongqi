@@ -25,6 +25,17 @@ func _ready() -> void:
 		for i in 24:
 			await G.req("hero.levelup", {"heroId": h}, true)
 	await shot("武将", 3.0)
+	await main.go("recruit")
+	await wait(1.0)
+	main.screen._recruit(1, true)
+	await wait(2.5)
+	print("REVEAL held ", main.power._gain, " pop ", main.power._pop != null)
+	for c in main.get_children():
+		if c.get("results") != null:
+			c.queue_free()
+	await shot("揭晓之后", 1.2)
+	await main.go("heroes")
+	await wait(0.8)
 	main.screen.show_teams()
 	await shot("编队")
 	main.panels.team("1")

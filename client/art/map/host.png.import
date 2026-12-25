@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cd107npht4xc0"
-path="res://.godot/imported/horse_down_foe.png-52c9d1315b78c9a1fb01458a0adc6e5b.ctex"
+uid="uid://bp3pklsvyvanf"
+path="res://.godot/imported/host.png-d43c702f3abd6d98c51218bc96fd9598.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/battle/horse_down_foe.png"
-dest_files=["res://.godot/imported/horse_down_foe.png-52c9d1315b78c9a1fb01458a0adc6e5b.ctex"]
+source_file="res://art/map/host.png"
+dest_files=["res://.godot/imported/host.png-d43c702f3abd6d98c51218bc96fd9598.ctex"]
 
 [params]
 

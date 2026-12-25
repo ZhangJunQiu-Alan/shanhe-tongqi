@@ -81,6 +81,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 `POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
+march 在途时带 `path`（所经之路的转折点 [[q,r],…]，含起终点；半途召回则自折返处起）、`size`（出发时总兵力）、`troops`（三将兵种），外人可见；驻扎后无 path。
+`clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种]}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空。
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。

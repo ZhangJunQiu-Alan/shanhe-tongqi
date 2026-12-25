@@ -30,7 +30,9 @@ export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tal
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
-export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean,pave?:{cells:Point[],leg:number,won:number,force:number}}
+export type March={id:string,playerId:string,teamId:string,action:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,times?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],pave?:{cells:Point[],leg:number,won:number,force:number}}
+// 图上交锋：fell 为城寨工事就此失守
+export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[]}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}

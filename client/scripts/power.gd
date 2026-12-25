@@ -145,8 +145,8 @@ func _process(d: float) -> void:
 			_fly()
 	if _gain == 0:
 		return
-	# 战斗与剧情之中先记着，回来一并报
-	if is_instance_valid(main._over) and not main._over.is_queued_for_deletion():
+	# 战斗、剧情与招贤揭晓之中先记着，免得搅扰或泄了底，回来一并报
+	if main.get_children().any(func(c): return not c.is_queued_for_deletion() and (c is Story or c is Show or c.get("skipping") != null or c.get("results") != null)):
 		return
 	_due -= d
 	if _due <= 0:
@@ -169,6 +169,11 @@ func _raise() -> void:
 		ink.position = Vector2(w * 0.07, y)
 		ink.pivot_offset = ink.size / 2
 		_pop.add_child(ink)
+		# 叠一层反向的墨，亮底上字才压得住
+		var under := UI.image(ink.texture)
+		under.size = ink.size
+		under.flip_h = true
+		ink.add_child(under)
 		ink.create_tween().tween_property(ink, "scale:x", 1.0, 0.24).from(0.2).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
