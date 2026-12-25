@@ -85,8 +85,7 @@ export function stuck(c:Context,p:Player){
 export function landing(w:Realm,p:Player,pt:Point,footed=false):string|null{
  const L=W.relocate,t=cfg.map.tiles[index(pt)],k=key(pt),x=index(pt)%N,free=(q:Point)=>!w.homes[key(q)]
  return w.homes[k]||w.owners[k]||w.holds[k]||w.builds[k]||t.cityId?'此处已有归属':t.terrain!=='plain'||!t.level?'须落在平野之上':t.suburb?'城郊之地不可落城':
-  t.level>L.level?`${L.level}级以上的肥地有守军盘踞，不可落城`:x<L.edge||x>N-1-L.edge||pt.r<L.edge||pt.r>N-1-L.edge?'此处太近天边':!neighbors(pt).every(free)?'离别家主城太近':
-  byId(cfg.map.regions as {id:unknown,kind:string}[] as {id:string,kind:string}[],t.region as unknown as string).kind==='heart'?'王畿之地不可凭令落城':
+  cfg.map.regions.find(x=>x.id===t.region)!.kind==='heart'?'王畿之地不可凭令落城':t.level>L.level?`${L.level}级以上的肥地有守军盘踞，不可落城`:x<L.edge||x>N-1-L.edge||pt.r<L.edge||pt.r>N-1-L.edge?'此处太近天边':!neighbors(pt).every(free)?'离别家主城太近':
   footed||footing(w,p).has(t.region)?null:'须是自己或盟友已有立足之地的州'
 }
 function footing(w:Realm,p:Player){
