@@ -287,6 +287,9 @@ func rank(q: String) -> String:
 func get_cfg(kind: String, id) -> Dictionary:
 	return index[kind].get(id, {})
 
+func hero_base(id: String) -> String:
+	return get_cfg("heroes", id).get("base", id)
+
 func find(list: Array, id) -> Dictionary:
 	for x in list:
 		if x.id == id:

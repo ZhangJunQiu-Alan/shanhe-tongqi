@@ -53,19 +53,41 @@ func refresh() -> void:
 			var r := UI.row(list)
 			for k in [["战法图鉴", main.panels._learn], ["羁绊图鉴", main.panels.bonds]]:
 				r.add_child(UI.wide(UI.button(k[0], func(): k[1].call())))
-			_grid(ids, false)
+			var forms := {}
+			for id in ids:
+				var base := G.hero_base(id)
+				if not forms.has(base):
+					forms[base] = []
+				forms[base].append(id)
+			_grid(forms.keys(), false, forms)
 		"teams": _teams()
 
-func _grid(ids: Array, own: bool) -> void:
+func _grid(ids: Array, own: bool, forms := {}) -> void:
 	var g := GridContainer.new()
 	g.columns = 3 if own else 4
 	list.add_child(g)
 	for id in ids:
 		if own and g.get_child_count() == 1:
 			g.get_child(0).add_to_group("g_hero")
-		var b := hero_tile(id, func(): main.panels.hero(id), Vector2(326, 470) if own else Vector2(240, 346), true)
+		var group: Array = forms.get(id, [id])
+		var display: String = id
+		if not own:
+			for h in group:
+				if G.player.heroes.has(h):
+					display = h
+					break
+		var b := hero_tile(display, func(): _forms(id, group), Vector2(326, 470) if own else Vector2(240, 346), true)
 		g.add_child(b)
 		_tiles.append(b)
+
+func _forms(id: String, group: Array) -> void:
+	if group.size() == 1:
+		main.panels.hero(id)
+		return
+	UI.modal(G.get_cfg("heroes", id).name, func(b):
+		var r := UI.row(b)
+		for h in group:
+			r.add_child(hero_tile(h, func(): main.panels.hero(h), Vector2(320, 460))))
 
 static func hero_tile(id: String, action: Callable, size := Vector2(326, 470), later := false) -> Control:
 	var has: bool = G.player.heroes.has(id)

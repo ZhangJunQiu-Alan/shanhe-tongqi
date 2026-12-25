@@ -1,6 +1,6 @@
-// 一百位武将。列：中文名|英文名|阵营|品质|兵种|武力|谋略|统率|速度|战法|英文|类型|强度|目标数|附加效果
+// 武将名册。列：中文名|英文名|阵营|品质|兵种|武力|谋略|统率|速度|战法|英文|类型|强度|目标数|附加效果|原人物（可空）|形态（可空）
 // 阵营：wei shu wu qun（群雄） east（东瀛与朝鲜、大越） west（欧罗巴） orient（西域、埃及、草原与非洲）
-// 前三十六位的次序不可变动：玩家存档以序号为准。
+// 现有条目的次序不可变动：玩家存档以序号为准。
 export const roster=`曹操|Cao Cao|wei|神|horse|84|99|89|82|令行千军|One Order, Ten Thousand Blades|mind|110|2|force:a:15:2
 刘备|Liu Bei|shu|绝|shield|78|89|97|80|携民渡水|Shepherd Across the River|heal|95|2|guard:a:15:2
 孙权|Sun Quan|wu|优|bow|76|95|99|74|坐断江声|Master of the River|heal|0|0|shield:a:55 morale:a:10
@@ -100,7 +100,13 @@ export const roster=`曹操|Cao Cao|wei|神|horse|84|99|89|82|令行千军|One O
 陈兴道|Tran Hung Dao|east|优|spear|72|82|82|68|白藤暗桩|Stakes of Bach Dang|mind|90|2|bleed:t:22:2 speed:t:-10:2
 芝诺比娅|Zenobia|orient|良|bow|74|78|72|78|沙海女王|Queen of Palmyra|force|90|2|dodge:a:12:2
 乙支文德|Eulji Mundeok|east|良|bow|70|81|73|66|萨水放流|Flood at Salsu|mind|60|3|speed:t:-15:2
-恩津加|Queen Nzinga|orient|良|shield|76|75|73|68|不坐之席|The Seat Refused|mind|75|2|disarm:t:0:1`
+恩津加|Queen Nzinga|orient|良|shield|76|75|73|68|不坐之席|The Seat Refused|mind|75|2|disarm:t:0:1
+貂蝉·月下|Diaochan · Moonlight|qun|天|bow|58|99|76|93|月下调阵|Moonlit Maneuver|mind|76|2|guard:t:-10:2 morale:t:-8|貂蝉|月下
+蔡琰·胡笳|Cai Yan · Reed Pipe|qun|绝|bow|46|99|80|87|胡笳安军|Reed Pipe Reveille|heal|90|2|reduce:a:12:2 morale:a:6|蔡琰|胡笳
+孙尚香·红妆|Sun Shangxiang · Scarlet|wu|绝|bow|94|68|75|93|红羽双射|Scarlet Twin Shot|force|99|2|bleed:t:10:2 speed:s:8:2|孙尚香|红妆
+大乔|Da Qiao|wu|优|shield|52|87|84|73|护阵扇|Guarding Fan|heal|74|2|shield:a:30
+小乔|Xiao Qiao|wu|优|bow|51|88|69|90|双扇扰阵|Twin Fan Feint|mind|85|2|speed:t:-13:2
+甄姬|Lady Zhen|wei|绝|bow|49|93|79|88|凌波渡|River Crossing|mind|76|2|dodge:a:9:2 morale:t:-8`
 
 // 羁绊：名|英|人数|属性|加成|成员
 export const bondLines=`桃园旧誓|Oath in the Peach Garden|3|force|12|刘备 关羽 张飞

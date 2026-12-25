@@ -14,7 +14,7 @@ export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
  troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
- teams:Record<string,Team>,pity:Amounts,stamina:number,staminaAt:number,stages:Amounts,
+ teams:Record<string,Team>,pity:Amounts,poolPity:Record<string,Amounts>,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
  day:number,daily:Amounts,claimed:string[],signDays:number,lastSign:number,freeUsed:boolean,
  eventIndex:number,eventStats:Amounts,eventClaimed:number,
@@ -79,7 +79,7 @@ export function refit(p:Player,w:Realm){
   const rise=Math.min(h.copies??0,cfg.rules.starCap-h.stars)
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
- p.pity.神??=0;
+ p.pity??={};p.pity.神??=0;p.poolPity??={}
  // 兵种进阶之前的旧档：按主城等级一次补到应有的品阶，分支留待自选
  if(!p.corps){p.corps=freshCorps();for(const c of values(p.corps))c.rank=dueRank(p.buildings.keep)}
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
@@ -133,7 +133,7 @@ export function newPlayer(w:Realm,t:number):Player{
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),corps:freshCorps(),
- heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},
+ heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},poolPity:{},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},

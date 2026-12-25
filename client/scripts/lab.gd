@@ -90,8 +90,9 @@ func _run(b: Node) -> void:
 		b.add_child(UI.label("点选武将，拼出对手的阵容", 28, UI.BRONZE))
 		UI.tabs(b, [["全部", "全部"]] + G.cfg.troops.map(func(x): return [x.id, x.name]), s.find, func(k): s.find = k)
 		var g := UI.grid(b, 6, 8)
+		var bases: Array = s.ids.map(G.hero_base)
 		for h in G.cfg.heroes:
-			if h.id in s.ids or (s.find != "全部" and h.troop != s.find):
+			if G.hero_base(h.id) in bases or (s.find != "全部" and h.troop != s.find):
 				continue
 			var k := Button.new()
 			k.custom_minimum_size = Vector2(150, 206)

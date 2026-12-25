@@ -6,7 +6,7 @@
         "heroIds": [
           "h43",
           "h72",
-          "h1"
+          "h101"
         ],
         "formation": "wedge",
         "level": 9,
@@ -29,7 +29,7 @@
         "heroIds": [
           "h56",
           "h85",
-          "h14"
+          "h8"
         ],
         "formation": "square",
         "level": 11,
@@ -52,7 +52,7 @@
         "heroIds": [
           "h69",
           "h98",
-          "h27"
+          "h21"
         ],
         "formation": "wing",
         "level": 12,
@@ -74,8 +74,8 @@
       "enemy": {
         "heroIds": [
           "h82",
-          "h11",
-          "h40"
+          "h5",
+          "h34"
         ],
         "formation": "line",
         "level": 13,
@@ -97,8 +97,8 @@
       "enemy": {
         "heroIds": [
           "h95",
-          "h24",
-          "h53"
+          "h18",
+          "h47"
         ],
         "formation": "wedge",
         "level": 15,
@@ -119,9 +119,9 @@
       "floor": 6,
       "enemy": {
         "heroIds": [
-          "h8",
-          "h37",
-          "h66"
+          "h2",
+          "h31",
+          "h60"
         ],
         "formation": "square",
         "level": 16,
@@ -142,9 +142,9 @@
       "floor": 7,
       "enemy": {
         "heroIds": [
-          "h21",
-          "h50",
-          "h79"
+          "h15",
+          "h44",
+          "h73"
         ],
         "formation": "wing",
         "level": 17,
@@ -165,9 +165,9 @@
       "floor": 8,
       "enemy": {
         "heroIds": [
-          "h34",
-          "h63",
-          "h92"
+          "h28",
+          "h57",
+          "h86"
         ],
         "formation": "line",
         "level": 19,
@@ -188,9 +188,9 @@
       "floor": 9,
       "enemy": {
         "heroIds": [
-          "h47",
-          "h76",
-          "h5"
+          "h41",
+          "h70",
+          "h99"
         ],
         "formation": "wedge",
         "level": 20,
@@ -211,9 +211,9 @@
       "floor": 10,
       "enemy": {
         "heroIds": [
-          "h60",
-          "h89",
-          "h18"
+          "h54",
+          "h83",
+          "h6"
         ],
         "formation": "square",
         "level": 22,
@@ -235,9 +235,9 @@
       "floor": 11,
       "enemy": {
         "heroIds": [
-          "h73",
-          "h2",
-          "h31"
+          "h67",
+          "h96",
+          "h19"
         ],
         "formation": "wing",
         "level": 23,
@@ -258,9 +258,9 @@
       "floor": 12,
       "enemy": {
         "heroIds": [
-          "h86",
-          "h15",
-          "h44"
+          "h80",
+          "h3",
+          "h32"
         ],
         "formation": "line",
         "level": 24,
@@ -281,9 +281,9 @@
       "floor": 13,
       "enemy": {
         "heroIds": [
-          "h99",
-          "h28",
-          "h57"
+          "h93",
+          "h16",
+          "h45"
         ],
         "formation": "wedge",
         "level": 26,
@@ -304,9 +304,9 @@
       "floor": 14,
       "enemy": {
         "heroIds": [
-          "h12",
-          "h41",
-          "h70"
+          "h106",
+          "h29",
+          "h58"
         ],
         "formation": "square",
         "level": 27,
@@ -327,9 +327,9 @@
       "floor": 15,
       "enemy": {
         "heroIds": [
-          "h25",
-          "h54",
-          "h83"
+          "h13",
+          "h42",
+          "h71"
         ],
         "formation": "wing",
         "level": 28,
@@ -350,9 +350,9 @@
       "floor": 16,
       "enemy": {
         "heroIds": [
-          "h38",
-          "h67",
-          "h96"
+          "h26",
+          "h55",
+          "h84"
         ],
         "formation": "line",
         "level": 30,
@@ -373,9 +373,9 @@
       "floor": 17,
       "enemy": {
         "heroIds": [
-          "h51",
-          "h80",
-          "h9"
+          "h39",
+          "h68",
+          "h97"
         ],
         "formation": "wedge",
         "level": 31,
@@ -396,9 +396,9 @@
       "floor": 18,
       "enemy": {
         "heroIds": [
-          "h64",
-          "h93",
-          "h22"
+          "h52",
+          "h81",
+          "h4"
         ],
         "formation": "square",
         "level": 32,
@@ -419,9 +419,9 @@
       "floor": 19,
       "enemy": {
         "heroIds": [
-          "h77",
-          "h6",
-          "h35"
+          "h65",
+          "h94",
+          "h17"
         ],
         "formation": "wing",
         "level": 34,
@@ -442,9 +442,9 @@
       "floor": 20,
       "enemy": {
         "heroIds": [
-          "h90",
-          "h19",
-          "h48"
+          "h78",
+          "h1",
+          "h30"
         ],
         "formation": "line",
         "level": 35,
@@ -466,9 +466,9 @@
       "floor": 21,
       "enemy": {
         "heroIds": [
-          "h3",
-          "h32",
-          "h61"
+          "h91",
+          "h14",
+          "h43"
         ],
         "formation": "wedge",
         "level": 36,
@@ -489,9 +489,9 @@
       "floor": 22,
       "enemy": {
         "heroIds": [
-          "h16",
-          "h45",
-          "h74"
+          "h104",
+          "h27",
+          "h56"
         ],
         "formation": "square",
         "level": 38,
@@ -512,9 +512,9 @@
       "floor": 23,
       "enemy": {
         "heroIds": [
-          "h29",
-          "h58",
-          "h87"
+          "h11",
+          "h40",
+          "h69"
         ],
         "formation": "wing",
         "level": 39,
@@ -535,9 +535,9 @@
       "floor": 24,
       "enemy": {
         "heroIds": [
-          "h42",
-          "h71",
-          "h100"
+          "h24",
+          "h53",
+          "h82"
         ],
         "formation": "line",
         "level": 40,
@@ -569,9 +569,9 @@
       "floor": 25,
       "enemy": {
         "heroIds": [
-          "h55",
-          "h84",
-          "h13"
+          "h37",
+          "h66",
+          "h95"
         ],
         "formation": "wedge",
         "level": 42,
@@ -603,9 +603,9 @@
       "floor": 26,
       "enemy": {
         "heroIds": [
-          "h68",
-          "h97",
-          "h26"
+          "h50",
+          "h79",
+          "h2"
         ],
         "formation": "square",
         "level": 43,
@@ -637,9 +637,9 @@
       "floor": 27,
       "enemy": {
         "heroIds": [
-          "h81",
-          "h10",
-          "h39"
+          "h63",
+          "h92",
+          "h15"
         ],
         "formation": "wing",
         "level": 44,
@@ -671,9 +671,9 @@
       "floor": 28,
       "enemy": {
         "heroIds": [
-          "h94",
-          "h23",
-          "h52"
+          "h76",
+          "h105",
+          "h28"
         ],
         "formation": "line",
         "level": 46,
@@ -705,9 +705,9 @@
       "floor": 29,
       "enemy": {
         "heroIds": [
-          "h7",
-          "h36",
-          "h65"
+          "h89",
+          "h12",
+          "h41"
         ],
         "formation": "wedge",
         "level": 47,
@@ -739,9 +739,9 @@
       "floor": 30,
       "enemy": {
         "heroIds": [
-          "h20",
-          "h49",
-          "h78"
+          "h102",
+          "h25",
+          "h55"
         ],
         "formation": "square",
         "level": 49,
@@ -774,9 +774,9 @@
       "floor": 31,
       "enemy": {
         "heroIds": [
-          "h33",
-          "h62",
-          "h91"
+          "h9",
+          "h38",
+          "h67"
         ],
         "formation": "wing",
         "level": 50,
@@ -808,9 +808,9 @@
       "floor": 32,
       "enemy": {
         "heroIds": [
-          "h46",
-          "h75",
-          "h4"
+          "h22",
+          "h51",
+          "h80"
         ],
         "formation": "line",
         "level": 51,
@@ -842,9 +842,9 @@
       "floor": 33,
       "enemy": {
         "heroIds": [
-          "h59",
-          "h88",
-          "h17"
+          "h35",
+          "h64",
+          "h93"
         ],
         "formation": "wedge",
         "level": 53,
@@ -876,9 +876,9 @@
       "floor": 34,
       "enemy": {
         "heroIds": [
-          "h72",
-          "h1",
-          "h30"
+          "h48",
+          "h77",
+          "h106"
         ],
         "formation": "square",
         "level": 54,
@@ -910,9 +910,9 @@
       "floor": 35,
       "enemy": {
         "heroIds": [
-          "h85",
-          "h14",
-          "h43"
+          "h61",
+          "h90",
+          "h13"
         ],
         "formation": "wing",
         "level": 55,
@@ -944,9 +944,9 @@
       "floor": 36,
       "enemy": {
         "heroIds": [
-          "h98",
-          "h27",
-          "h56"
+          "h74",
+          "h103",
+          "h26"
         ],
         "formation": "line",
         "level": 57,
@@ -978,9 +978,9 @@
       "floor": 37,
       "enemy": {
         "heroIds": [
-          "h11",
-          "h40",
-          "h69"
+          "h87",
+          "h10",
+          "h39"
         ],
         "formation": "wedge",
         "level": 58,
@@ -1012,9 +1012,9 @@
       "floor": 38,
       "enemy": {
         "heroIds": [
-          "h24",
-          "h53",
-          "h82"
+          "h100",
+          "h23",
+          "h52"
         ],
         "formation": "square",
         "level": 59,
@@ -1046,9 +1046,9 @@
       "floor": 39,
       "enemy": {
         "heroIds": [
-          "h37",
-          "h66",
-          "h95"
+          "h7",
+          "h36",
+          "h65"
         ],
         "formation": "wing",
         "level": 61,
@@ -1080,9 +1080,9 @@
       "floor": 40,
       "enemy": {
         "heroIds": [
-          "h50",
-          "h79",
-          "h8"
+          "h20",
+          "h49",
+          "h78"
         ],
         "formation": "line",
         "level": 62,
@@ -1115,9 +1115,9 @@
       "floor": 41,
       "enemy": {
         "heroIds": [
-          "h63",
-          "h92",
-          "h21"
+          "h33",
+          "h62",
+          "h91"
         ],
         "formation": "wedge",
         "level": 63,
@@ -1149,9 +1149,9 @@
       "floor": 42,
       "enemy": {
         "heroIds": [
-          "h76",
-          "h5",
-          "h34"
+          "h46",
+          "h75",
+          "h104"
         ],
         "formation": "square",
         "level": 65,
@@ -1183,9 +1183,9 @@
       "floor": 43,
       "enemy": {
         "heroIds": [
-          "h89",
-          "h18",
-          "h47"
+          "h59",
+          "h88",
+          "h11"
         ],
         "formation": "wing",
         "level": 66,
@@ -1217,9 +1217,9 @@
       "floor": 44,
       "enemy": {
         "heroIds": [
-          "h2",
-          "h31",
-          "h60"
+          "h72",
+          "h101",
+          "h24"
         ],
         "formation": "line",
         "level": 67,
@@ -1251,9 +1251,9 @@
       "floor": 45,
       "enemy": {
         "heroIds": [
-          "h15",
-          "h44",
-          "h73"
+          "h85",
+          "h8",
+          "h37"
         ],
         "formation": "wedge",
         "level": 69,
@@ -1285,9 +1285,9 @@
       "floor": 46,
       "enemy": {
         "heroIds": [
-          "h28",
-          "h57",
-          "h86"
+          "h98",
+          "h21",
+          "h50"
         ],
         "formation": "square",
         "level": 70,
@@ -1319,9 +1319,9 @@
       "floor": 47,
       "enemy": {
         "heroIds": [
-          "h41",
-          "h70",
-          "h99"
+          "h5",
+          "h34",
+          "h63"
         ],
         "formation": "wing",
         "level": 71,
@@ -1353,9 +1353,9 @@
       "floor": 48,
       "enemy": {
         "heroIds": [
-          "h54",
-          "h83",
-          "h12"
+          "h18",
+          "h47",
+          "h76"
         ],
         "formation": "line",
         "level": 73,
@@ -1387,9 +1387,9 @@
       "floor": 49,
       "enemy": {
         "heroIds": [
-          "h67",
-          "h96",
-          "h25"
+          "h31",
+          "h60",
+          "h89"
         ],
         "formation": "wedge",
         "level": 74,
@@ -1421,9 +1421,9 @@
       "floor": 50,
       "enemy": {
         "heroIds": [
-          "h80",
-          "h9",
-          "h38"
+          "h44",
+          "h73",
+          "h102"
         ],
         "formation": "square",
         "level": 76,
@@ -1456,9 +1456,9 @@
       "floor": 51,
       "enemy": {
         "heroIds": [
-          "h93",
-          "h22",
-          "h51"
+          "h57",
+          "h86",
+          "h9"
         ],
         "formation": "wing",
         "level": 77,
@@ -1490,9 +1490,9 @@
       "floor": 52,
       "enemy": {
         "heroIds": [
-          "h6",
-          "h35",
-          "h64"
+          "h70",
+          "h99",
+          "h22"
         ],
         "formation": "line",
         "level": 78,
@@ -1524,9 +1524,9 @@
       "floor": 53,
       "enemy": {
         "heroIds": [
-          "h19",
-          "h48",
-          "h77"
+          "h83",
+          "h6",
+          "h35"
         ],
         "formation": "wedge",
         "level": 80,
@@ -1561,9 +1561,9 @@
       "floor": 54,
       "enemy": {
         "heroIds": [
-          "h32",
-          "h61",
-          "h90"
+          "h96",
+          "h19",
+          "h48"
         ],
         "formation": "square",
         "level": 81,
@@ -1598,9 +1598,9 @@
       "floor": 55,
       "enemy": {
         "heroIds": [
-          "h45",
-          "h74",
-          "h3"
+          "h3",
+          "h32",
+          "h61"
         ],
         "formation": "wing",
         "level": 82,
@@ -1635,9 +1635,9 @@
       "floor": 56,
       "enemy": {
         "heroIds": [
-          "h58",
-          "h87",
-          "h16"
+          "h16",
+          "h45",
+          "h74"
         ],
         "formation": "line",
         "level": 84,
@@ -1672,9 +1672,9 @@
       "floor": 57,
       "enemy": {
         "heroIds": [
-          "h71",
-          "h100",
-          "h29"
+          "h29",
+          "h58",
+          "h87"
         ],
         "formation": "wedge",
         "level": 85,
@@ -1709,9 +1709,9 @@
       "floor": 58,
       "enemy": {
         "heroIds": [
-          "h84",
-          "h13",
-          "h42"
+          "h42",
+          "h71",
+          "h100"
         ],
         "formation": "square",
         "level": 86,
@@ -1746,9 +1746,9 @@
       "floor": 59,
       "enemy": {
         "heroIds": [
-          "h97",
-          "h26",
-          "h55"
+          "h55",
+          "h84",
+          "h7"
         ],
         "formation": "wing",
         "level": 88,
@@ -1783,9 +1783,9 @@
       "floor": 60,
       "enemy": {
         "heroIds": [
-          "h10",
-          "h39",
-          "h68"
+          "h68",
+          "h97",
+          "h20"
         ],
         "formation": "line",
         "level": 89,
@@ -1821,9 +1821,9 @@
       "floor": 61,
       "enemy": {
         "heroIds": [
-          "h23",
-          "h52",
-          "h81"
+          "h81",
+          "h4",
+          "h33"
         ],
         "formation": "wedge",
         "level": 90,
@@ -1858,9 +1858,9 @@
       "floor": 62,
       "enemy": {
         "heroIds": [
-          "h36",
-          "h65",
-          "h94"
+          "h94",
+          "h17",
+          "h46"
         ],
         "formation": "square",
         "level": 92,
@@ -1895,9 +1895,9 @@
       "floor": 63,
       "enemy": {
         "heroIds": [
-          "h49",
-          "h78",
-          "h7"
+          "h1",
+          "h30",
+          "h59"
         ],
         "formation": "wing",
         "level": 93,
@@ -1932,9 +1932,9 @@
       "floor": 64,
       "enemy": {
         "heroIds": [
-          "h62",
-          "h91",
-          "h20"
+          "h14",
+          "h43",
+          "h72"
         ],
         "formation": "line",
         "level": 94,
@@ -1969,9 +1969,9 @@
       "floor": 65,
       "enemy": {
         "heroIds": [
-          "h75",
-          "h4",
-          "h33"
+          "h27",
+          "h56",
+          "h85"
         ],
         "formation": "wedge",
         "level": 96,
@@ -2006,9 +2006,9 @@
       "floor": 66,
       "enemy": {
         "heroIds": [
-          "h88",
-          "h17",
-          "h46"
+          "h40",
+          "h69",
+          "h98"
         ],
         "formation": "square",
         "level": 97,
@@ -2043,9 +2043,9 @@
       "floor": 67,
       "enemy": {
         "heroIds": [
-          "h1",
-          "h30",
-          "h59"
+          "h53",
+          "h82",
+          "h5"
         ],
         "formation": "wing",
         "level": 98,
@@ -2080,9 +2080,9 @@
       "floor": 68,
       "enemy": {
         "heroIds": [
-          "h14",
-          "h43",
-          "h72"
+          "h66",
+          "h95",
+          "h18"
         ],
         "formation": "line",
         "level": 100,
@@ -2117,9 +2117,9 @@
       "floor": 69,
       "enemy": {
         "heroIds": [
-          "h27",
-          "h56",
-          "h85"
+          "h79",
+          "h2",
+          "h31"
         ],
         "formation": "wedge",
         "level": 101,
@@ -2154,9 +2154,9 @@
       "floor": 70,
       "enemy": {
         "heroIds": [
-          "h40",
-          "h69",
-          "h98"
+          "h92",
+          "h15",
+          "h44"
         ],
         "formation": "square",
         "level": 103,
@@ -2192,9 +2192,9 @@
       "floor": 71,
       "enemy": {
         "heroIds": [
-          "h53",
-          "h82",
-          "h11"
+          "h105",
+          "h28",
+          "h57"
         ],
         "formation": "wing",
         "level": 104,
@@ -2229,9 +2229,9 @@
       "floor": 72,
       "enemy": {
         "heroIds": [
-          "h66",
-          "h95",
-          "h24"
+          "h12",
+          "h41",
+          "h70"
         ],
         "formation": "line",
         "level": 105,
@@ -2266,9 +2266,9 @@
       "floor": 73,
       "enemy": {
         "heroIds": [
-          "h79",
-          "h8",
-          "h37"
+          "h25",
+          "h54",
+          "h83"
         ],
         "formation": "wedge",
         "level": 107,
@@ -2303,9 +2303,9 @@
       "floor": 74,
       "enemy": {
         "heroIds": [
-          "h92",
-          "h21",
-          "h50"
+          "h38",
+          "h67",
+          "h96"
         ],
         "formation": "square",
         "level": 108,
@@ -2340,9 +2340,9 @@
       "floor": 75,
       "enemy": {
         "heroIds": [
-          "h5",
-          "h34",
-          "h63"
+          "h51",
+          "h80",
+          "h3"
         ],
         "formation": "wing",
         "level": 109,
@@ -2377,9 +2377,9 @@
       "floor": 76,
       "enemy": {
         "heroIds": [
-          "h18",
-          "h47",
-          "h76"
+          "h64",
+          "h93",
+          "h16"
         ],
         "formation": "line",
         "level": 111,
@@ -2414,9 +2414,9 @@
       "floor": 77,
       "enemy": {
         "heroIds": [
-          "h31",
-          "h60",
-          "h89"
+          "h77",
+          "h106",
+          "h29"
         ],
         "formation": "wedge",
         "level": 112,
@@ -2451,9 +2451,9 @@
       "floor": 78,
       "enemy": {
         "heroIds": [
-          "h44",
-          "h73",
-          "h2"
+          "h90",
+          "h13",
+          "h42"
         ],
         "formation": "square",
         "level": 113,
@@ -2488,9 +2488,9 @@
       "floor": 79,
       "enemy": {
         "heroIds": [
-          "h57",
-          "h86",
-          "h15"
+          "h103",
+          "h26",
+          "h55"
         ],
         "formation": "wing",
         "level": 115,
@@ -2525,9 +2525,9 @@
       "floor": 80,
       "enemy": {
         "heroIds": [
-          "h70",
-          "h99",
-          "h28"
+          "h10",
+          "h39",
+          "h68"
         ],
         "formation": "line",
         "level": 116,
@@ -2563,9 +2563,9 @@
       "floor": 81,
       "enemy": {
         "heroIds": [
-          "h83",
-          "h12",
-          "h41"
+          "h23",
+          "h52",
+          "h81"
         ],
         "formation": "wedge",
         "level": 117,
@@ -2600,9 +2600,9 @@
       "floor": 82,
       "enemy": {
         "heroIds": [
-          "h96",
-          "h25",
-          "h54"
+          "h36",
+          "h65",
+          "h94"
         ],
         "formation": "square",
         "level": 119,
@@ -2637,9 +2637,9 @@
       "floor": 83,
       "enemy": {
         "heroIds": [
-          "h9",
-          "h38",
-          "h67"
+          "h49",
+          "h78",
+          "h1"
         ],
         "formation": "wing",
         "level": 120,
@@ -2674,9 +2674,9 @@
       "floor": 84,
       "enemy": {
         "heroIds": [
-          "h22",
-          "h51",
-          "h80"
+          "h62",
+          "h91",
+          "h14"
         ],
         "formation": "line",
         "level": 121,
@@ -2711,9 +2711,9 @@
       "floor": 85,
       "enemy": {
         "heroIds": [
-          "h35",
-          "h64",
-          "h93"
+          "h75",
+          "h104",
+          "h27"
         ],
         "formation": "wedge",
         "level": 123,
@@ -2748,9 +2748,9 @@
       "floor": 86,
       "enemy": {
         "heroIds": [
-          "h48",
-          "h77",
-          "h6"
+          "h88",
+          "h11",
+          "h40"
         ],
         "formation": "square",
         "level": 124,
@@ -2785,9 +2785,9 @@
       "floor": 87,
       "enemy": {
         "heroIds": [
-          "h61",
-          "h90",
-          "h19"
+          "h101",
+          "h24",
+          "h54"
         ],
         "formation": "wing",
         "level": 125,
@@ -2822,9 +2822,9 @@
       "floor": 88,
       "enemy": {
         "heroIds": [
-          "h74",
-          "h3",
-          "h32"
+          "h8",
+          "h37",
+          "h66"
         ],
         "formation": "line",
         "level": 127,
@@ -2859,9 +2859,9 @@
       "floor": 89,
       "enemy": {
         "heroIds": [
-          "h87",
-          "h16",
-          "h45"
+          "h21",
+          "h50",
+          "h79"
         ],
         "formation": "wedge",
         "level": 128,
@@ -2896,9 +2896,9 @@
       "floor": 90,
       "enemy": {
         "heroIds": [
-          "h100",
-          "h29",
-          "h58"
+          "h34",
+          "h63",
+          "h92"
         ],
         "formation": "square",
         "level": 130,
@@ -2934,9 +2934,9 @@
       "floor": 91,
       "enemy": {
         "heroIds": [
-          "h13",
-          "h42",
-          "h71"
+          "h47",
+          "h76",
+          "h105"
         ],
         "formation": "wing",
         "level": 131,
@@ -2971,9 +2971,9 @@
       "floor": 92,
       "enemy": {
         "heroIds": [
-          "h26",
-          "h55",
-          "h84"
+          "h60",
+          "h89",
+          "h12"
         ],
         "formation": "line",
         "level": 132,
@@ -3008,9 +3008,9 @@
       "floor": 93,
       "enemy": {
         "heroIds": [
-          "h39",
-          "h68",
-          "h97"
+          "h73",
+          "h102",
+          "h25"
         ],
         "formation": "wedge",
         "level": 134,
@@ -3045,9 +3045,9 @@
       "floor": 94,
       "enemy": {
         "heroIds": [
-          "h52",
-          "h81",
-          "h10"
+          "h86",
+          "h9",
+          "h38"
         ],
         "formation": "square",
         "level": 135,
@@ -3082,9 +3082,9 @@
       "floor": 95,
       "enemy": {
         "heroIds": [
-          "h65",
-          "h94",
-          "h23"
+          "h99",
+          "h22",
+          "h51"
         ],
         "formation": "wing",
         "level": 136,
@@ -3119,9 +3119,9 @@
       "floor": 96,
       "enemy": {
         "heroIds": [
-          "h78",
-          "h7",
-          "h36"
+          "h6",
+          "h35",
+          "h64"
         ],
         "formation": "line",
         "level": 138,
@@ -3156,9 +3156,9 @@
       "floor": 97,
       "enemy": {
         "heroIds": [
-          "h91",
-          "h20",
-          "h49"
+          "h19",
+          "h48",
+          "h77"
         ],
         "formation": "wedge",
         "level": 139,
@@ -3193,9 +3193,9 @@
       "floor": 98,
       "enemy": {
         "heroIds": [
-          "h4",
-          "h33",
-          "h62"
+          "h32",
+          "h61",
+          "h90"
         ],
         "formation": "square",
         "level": 140,
@@ -3230,9 +3230,9 @@
       "floor": 99,
       "enemy": {
         "heroIds": [
-          "h17",
-          "h46",
-          "h75"
+          "h45",
+          "h74",
+          "h103"
         ],
         "formation": "wing",
         "level": 142,
@@ -3267,9 +3267,9 @@
       "floor": 100,
       "enemy": {
         "heroIds": [
-          "h30",
-          "h59",
-          "h88"
+          "h58",
+          "h87",
+          "h10"
         ],
         "formation": "line",
         "level": 143,

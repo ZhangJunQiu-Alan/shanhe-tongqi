@@ -4,7 +4,7 @@ import {army,type Army,type Side} from './battle.ts'
 import {effect} from './economy.ts'
 import {enhanceCost,gearBonus,recipe} from './gear.ts'
 import {choose,freshCorps,promotion} from './corps.ts'
-import {refill} from './heroes.ts'
+import {checkForms,refill} from './heroes.ts'
 import {foe,force,ladder,strength,tales} from './fest.ts'
 import type {Player,Realm,Team} from './model.ts'
 
@@ -136,6 +136,7 @@ export function power(p:Player,w:Realm,type:string,d:Data){
  check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&new Set(d.heroIds).size===3)
  const team={teamId:str(d.teamId),heroIds:d.heroIds.map(x=>str(x)),formation:byId(cfg.formations,d.formation).id,troops:[0,0,0]}
  for(const id of team.heroIds)check(Object.hasOwn(p.heroes,id),'未拥有该项目')
+ checkForms(team.heroIds)
  const branches=choose(p,team.heroIds,d.branches,p.teams[team.teamId])
  const {ready,full}=teamPowers({...p,teams:Object.fromEntries(Object.entries(p.teams).filter(([k])=>k!==team.teamId))},w,{...team,branches})
  return {power:ready,full}

@@ -11,7 +11,8 @@ export type Army=Pick<Team,'heroIds'|'formation'|'troops'|'branches'>&{rank?:num
 // extra 为战场规则、断粮、器械等带来的百分比加成
 export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
  const formation=team.formation?byId(cfg.formations,team.formation):null // 单论一将时不列阵
- const bonds=cfg.bonds.filter(b=>team.heroIds.filter(id=>b.heroIds.includes(id)).length>=b.need)
+ const bases=new Set(team.heroIds.map(id=>byId(cfg.heroes,id).base))
+ const bonds=cfg.bonds.filter(b=>b.heroIds.filter(id=>bases.has(id)).length>=b.need)
  return team.heroIds.map((id,i)=>{
   const hero=byId(cfg.heroes,id),h=p?.heroes[id]
   const limits=w&&seasonInfo(w,w.start)

@@ -1585,3 +1585,18 @@ table(`{0} · {1}阶={0} · Rank {1}
 兵营达到{0}级后方可进阶=Raise the Barracks to level {0} first
 须先在书院通晓「{0}」=Study “{0}” at the Academy first
 请先选定一支=Choose a path first`)
+
+table(String.raw`招募一次=Recruit Once
+招募十次=Recruit Ten Times
+概率=Rates
+以下为基础概率。达到保底时，品质只会提高。=Base rates are shown below. A guarantee can only raise the quality.
+同品质重点武将：{0}%=Featured chance within this quality: {0}%
+保底进度 {0} / {1}=Guarantee progress {0} / {1}
+各池独立累计保底，跨赛季保留。=Each pool has its own guarantee progress, which carries over between seasons.
+该招募池暂未开放=This recruit pool is currently closed.
+{0} 张招贤令={0} Recruit Writs
+同一人物的不同形态不可同队=Different forms of the same hero cannot join the same squad.`)
+
+table(String.raw`月下=Moonlight
+胡笳=Reed Pipe
+红妆=Scarlet`)

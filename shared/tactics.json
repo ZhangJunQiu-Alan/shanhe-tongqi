@@ -5148,5 +5148,173 @@
     "growth": 7,
     "maxLevel": 10,
     "description": "我军每击溃一支敌军：自身造成伤害+75%，持续4回合；自身速度+40%，持续3回合；自身普攻可连击两次，持续2回合。"
+  },
+  {
+    "id": "skill208",
+    "name": "月下调阵",
+    "kind": "mind",
+    "power": 76,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "guard",
+        "who": "target",
+        "value": -10,
+        "rounds": 2
+      },
+      {
+        "type": "morale",
+        "who": "target",
+        "value": -8,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "绝",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "以谋略打击2支敌军，强度76%；目标统率-10%，持续2回合；目标战意-8。"
+  },
+  {
+    "id": "skill209",
+    "name": "胡笳安军",
+    "kind": "heal",
+    "power": 90,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "reduce",
+        "who": "allies",
+        "value": 12,
+        "rounds": 2
+      },
+      {
+        "type": "morale",
+        "who": "allies",
+        "value": 6,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "绝",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "为兵力最少的2支友军恢复兵力，强度90%；全体友军受到伤害-12%，持续2回合；全体友军战意+6。"
+  },
+  {
+    "id": "skill210",
+    "name": "红羽双射",
+    "kind": "force",
+    "power": 99,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "bleed",
+        "who": "target",
+        "value": 10,
+        "rounds": 2
+      },
+      {
+        "type": "speed",
+        "who": "self",
+        "value": 8,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "绝",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "以武力打击2支敌军，强度99%；目标流血2回合，每回合强度10%，无视统率；自身速度+8%，持续2回合。"
+  },
+  {
+    "id": "skill211",
+    "name": "护阵扇",
+    "kind": "heal",
+    "power": 74,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "shield",
+        "who": "allies",
+        "value": 30,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "优",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "为兵力最少的2支友军恢复兵力，强度74%；全体友军获得护盾，强度30%。"
+  },
+  {
+    "id": "skill212",
+    "name": "双扇扰阵",
+    "kind": "mind",
+    "power": 85,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "speed",
+        "who": "target",
+        "value": -13,
+        "rounds": 2
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "优",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "以谋略打击2支敌军，强度85%；目标速度-13%，持续2回合。"
+  },
+  {
+    "id": "skill213",
+    "name": "凌波渡",
+    "kind": "mind",
+    "power": 76,
+    "targets": 2,
+    "fx": [
+      {
+        "type": "dodge",
+        "who": "allies",
+        "value": 9,
+        "rounds": 2
+      },
+      {
+        "type": "morale",
+        "who": "target",
+        "value": -8,
+        "rounds": 0
+      }
+    ],
+    "cond": null,
+    "mode": "active",
+    "every": 0,
+    "exclusive": true,
+    "grade": "绝",
+    "source": "",
+    "growth": 7,
+    "maxLevel": 10,
+    "description": "以谋略打击2支敌军，强度76%；全体友军有9%机会避开攻击，持续2回合；目标战意-8。"
   }
 ]

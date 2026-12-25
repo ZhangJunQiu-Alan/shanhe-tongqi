@@ -141,7 +141,7 @@ func hero(id: String) -> void:
 			r.add_child(UI.wide(UI.mid(UI.label("%s\n%d" % [UI.nm(k), int(c[k]) + grow], 30))))
 		_skill(b, c.tacticId, "专属战法", own)
 		for x in G.cfg.bonds:
-			if id in x.heroIds:
+			if G.hero_base(id) in x.heroIds:
 				b.add_child(UI.label("羁绊「%s」：%s 中任意 %d 人同队，%s +%d%%" % [x.name, "、".join(x.heroIds.map(func(i): return G.get_cfg("heroes", i).name)), int(x.need), UI.nm(x.stat), int(x.bonus)], 26, UI.DIM, true))
 		var tale := UI.card(b)
 		tale.add_child(UI.label("“%s”" % c.line, 32, UI.BRONZE, true))
@@ -315,16 +315,21 @@ func _source(x: String) -> String:
 
 func bonds() -> void:
 	UI.modal("羁绊图鉴", func(b):
+		var owned := {}
+		for id in G.player.heroes:
+			var base := G.hero_base(id)
+			if base == id or not owned.has(base):
+				owned[base] = id
 		for x in G.cfg.bonds:
-			var have: int = x.heroIds.filter(func(i): return G.player.heroes.has(i)).size()
+			var have: int = x.heroIds.filter(func(i): return owned.has(i)).size()
 			var v := UI.card(b, UI.BRONZE if have >= int(x.need) else UI.EDGE)
 			v.add_child(UI.label("%s   任意 %d 人同队，%s +%d%%" % [x.name, int(x.need), UI.nm(x.stat), int(x.bonus)], 30, UI.BRONZE if have >= int(x.need) else UI.TEXT, true))
 			var f := HFlowContainer.new()
 			f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			v.add_child(f)
 			for i in x.heroIds:
-				var c := UI.face(i, Vector2(96, 108))
-				c.modulate = Color.WHITE if G.player.heroes.has(i) else Color(0.4, 0.38, 0.36)
+				var c := UI.face(owned.get(i, i), Vector2(96, 108))
+				c.modulate = Color.WHITE if owned.has(i) else Color(0.4, 0.38, 0.36)
 				f.add_child(c), 0.88)
 
 # ---- 编队 ----
@@ -360,7 +365,7 @@ func team(id: String) -> void:
 			force.add_child(UI.label("战力", 30, UI.BRONZE))
 			_gauge(force, id, s)
 		for x in G.cfg.bonds:
-			if s.ids.filter(func(i): return i in x.heroIds).size() >= int(x.need):
+			if s.ids.filter(func(i): return G.hero_base(i) in x.heroIds).size() >= int(x.need):
 				b.add_child(UI.label("羁绊「%s」已成：全队%s +%d%%" % [x.name, UI.nm(x.stat), int(x.bonus)], 28, UI.GREEN))
 		var fr := UI.row(b, 8)
 		for f in G.cfg.formations:
@@ -383,9 +388,10 @@ func team(id: String) -> void:
 		var g := GridContainer.new()
 		g.columns = 3
 		b.add_child(g)
+		var bases: Array = s.ids.map(G.hero_base)
 		for hid in G.sorted_heroes():
 			var other := G.hero_team(hid)
-			if hid in s.ids or (other != "" and other != id):
+			if G.hero_base(hid) in bases or (other != "" and other != id):
 				continue
 			var tile = preload("res://scripts/heroes.gd").hero_tile(hid, func():
 				if s.ids.size() < 3:
@@ -433,11 +439,14 @@ func _gauge(r: Node, id: String, s: Dictionary) -> void:
 
 func _best(id: String, limit: int) -> Array:
 	var pool := G.sorted_heroes().filter(func(h): return G.hero_team(h) in ["", id])
+	var bases := pool.map(G.hero_base)
 	var best := []
 	var score := -1
 	for i in pool.size():
 		for j in range(i + 1, pool.size()):
 			for k in range(j + 1, pool.size()):
+				if bases[i] == bases[j] or bases[i] == bases[k] or bases[j] == bases[k]:
+					continue
 				var x := [pool[i], pool[j], pool[k]]
 				var cost := 0
 				var v := 0

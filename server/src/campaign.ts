@@ -1,3 +1,4 @@
+import {pickHeroes} from './lineup.ts'
 // 单人征途：战役、名战、百战台，以及擂台切磋。
 import {cfg,byId,check,integer,own,sum,values,type Data,type Amounts} from './config.ts'
 import {need,earn,effect,enlighten,record} from './economy.ts'
@@ -99,7 +100,7 @@ function ladder(w:Realm){
  return w.arena
 }
 function guard(id:string){
- const i=Number(id.slice(5)),strength=Math.max(4,46-Math.floor(i*.7)),pick=[0,1,2].map(j=>cfg.heroes[(i*31+j*37)%cfg.heroes.length].id)
+ const i=Number(id.slice(5)),strength=Math.max(4,46-Math.floor(i*.7)),pick=pickHeroes(cfg.heroes,[0,1,2].map(j=>i*31+j*37))
  const n=Math.min(1700,200+strength*30)
  return {heroIds:pick,formation:cfg.formations[i%4].id,level:strength,rank:foeRank(n),troops:[n,n,n]}
 }

@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { N, index, point } from '../src/hex.ts'
 import { chart, birth } from './terrain.ts'
 import { en, pair, t } from './lang.ts'
@@ -10,6 +10,8 @@ import { achievements, arena, events, grounds, labels, pass, shops, tower, trend
 import { corps, floorRank, guardRank } from './corps.ts'
 import { fest, online } from './fest.ts'
 import { items } from './items.ts'
+import {gacha,pools as recruitPools} from './pools.ts'
+import {pickHeroes} from '../src/lineup.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -268,11 +270,6 @@ const daily={
   chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4,chest_food:1},{tokens:1,speedups:3},{speedups:5,elixir:8,vigor:1},{tokens:1,writ1:1,haste:1},{tokens:2,writ1:1,elixir:12,stamina:1}][i-1] as Record<string,number>})),
   sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10,chest_stone:1},{tokens:2,writ1:1,yield:1},{manual:12,ore:8,drill:1},{writ1:2,elixir:15,mortar:1},{shards:30,steel:3,recall:1},{tokens:5,writ8:1,truce8:1}][i-1] as Record<string,number>}))
 }
-// 五品：良才、优才、绝世、天命（按周轮值）、神话。概率以百分计，精确到千分之一
-const gacha={rates:{良:72,优:22,绝:4,天:1.2,神:.8},pity:{优:10,绝:40,神:200},dailyFree:1,single:1,ten:10,
-  ranks:names('良才=Worthy|优才=Elite|绝世=Peerless|天命=Fated|神话=Mythic').map((name,i)=>({id:'良优绝天神'[i],name})),
-  fated:['赵云 拿破仑','周瑜 织田信长','司马懿 凯撒','成吉思汗 汉尼拔'].map(named),
-  overflow:{良:10,优:20,绝:60,天:90,神:120} as Record<string,number>}
 const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
   starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:names('仓廪有余=Full Granaries|连营互保=Linked Camps|合刃齐攻=Blades Together|轻车熟路=Well-Known Roads|百工攻城=Siegecraft').map((name,i)=>({id:words('harvest guard force march siege')[i],name,bonus:4,maxLevel:10})),cityBonus:3,
   places:[[1,60],[2,45],[3,35],[10,20],[1000,8]].map(([rank,tokens])=>({rank,tokens}))}
@@ -311,12 +308,12 @@ const landFoe=(level:number,k:number)=>{
 const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
   guards:range(8,i=>({level:i,enemy:landFoe(i,0),foes:range(6,k=>landFoe(i,k)),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
-const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),rank:floorRank(i)},
+const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,pickHeroes(heroes,range(3,j=>i*13+j*29))),rank:floorRank(i)},
   rewards:(i%10===0?{tokens:3,steel:4,shards:25,writ1:1}:i%5===0?{shards:12,whet:3,speedups:3}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
-  gacha,map,season,war,items,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
+  gacha,pools:recruitPools,map,season,war,items,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
   rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
@@ -325,4 +322,13 @@ t('山河同契','The Covenant')
 if(import.meta.main) writeFileSync(new URL('../../client/lang.json',import.meta.url),JSON.stringify({en}))
 if(import.meta.main) for(const [id,value] of Object.entries(catalog)){
   writeFileSync(new URL('../../shared/'+id+'.json',import.meta.url),JSON.stringify(value,null,id==='map'||id==='lang'?0:2)+'\n')
+}
+
+// 新战法暂借相近战法的系数。待重新拟合；已拟合的数值不覆盖。
+if(import.meta.main){
+  const file=new URL('../../shared/power.json',import.meta.url)
+  const model=JSON.parse(readFileSync(file,'utf8'))
+  const estimates={skill208:'skill69',skill209:'skill71',skill210:'skill13',skill211:'skill77',skill212:'skill115',skill213:'skill99'}
+  for(const [key,near] of Object.entries(estimates))model.tactics[key]??=model.tactics[near]
+  writeFileSync(file,JSON.stringify(model,null,1)+'\n')
 }

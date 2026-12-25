@@ -1,6 +1,7 @@
 // 沙盘：阵容推演与全区对战统计。
 import {byId,cfg,check,integer,object,own,str,type Data} from './config.ts'
 import {army,battle,terrain,type Army,type Ground,type Report} from './battle.ts'
+import {checkForms} from './heroes.ts'
 import {foeRank} from './corps.ts'
 import {effect,need} from './economy.ts'
 import type {Player,Team} from './model.ts'
@@ -34,6 +35,7 @@ function side(c:Context,p:Player,x:unknown){
  check(Array.isArray(x.heroIds)&&x.heroIds.length===3,'请选满三名武将')
  const heroIds=x.heroIds.map(h=>byId(cfg.heroes,str(h)).id),formation=byId(cfg.formations,x.formation??'wedge').id
  check(new Set(heroIds).size===3,'武将不可重复上阵')
+ checkForms(heroIds)
  // mine 为真则用自己养成的武将，否则按给定等级的白板推演
  if(x.mine===true){for(const id of heroIds)own(p.heroes,id);return army({heroIds,formation,troops:[n,n,n],teamId:''} as Team,c.w,p)}
  return army({heroIds,formation,troops:[n,n,n],rank:foeRank(n),level:integer(x.level??30,1,cfg.rules.levelCap)} as Army)
