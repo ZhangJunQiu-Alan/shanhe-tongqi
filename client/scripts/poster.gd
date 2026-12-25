@@ -53,7 +53,7 @@ func _process(d: float) -> void:
 	_clock += d
 	_mat.set_shader_parameter("clock", _clock)
 	# 随手机倾侧，人与景错开
-	var g := Input.get_gravity()
+	var g := Input.get_accelerometer()
 	var to := Vector2(clampf(g.x / 5.0, -1, 1), clampf((g.y + 6.0) / 6.0, -1, 1)) if g != Vector3.ZERO else Vector2(sin(_clock * 0.6), cos(_clock * 0.45)) * 0.5
 	_tilt = _tilt.lerp(to, minf(d * 4, 1))
 	_mat.set_shader_parameter("tilt", _tilt)
