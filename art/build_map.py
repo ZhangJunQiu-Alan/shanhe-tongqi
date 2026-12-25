@@ -47,7 +47,11 @@ def sm(p):
     return p
 def pick(img,X,Y): return sample(img,[(np.asarray(Y)+PAD)/STEP-.5,(np.asarray(X)+PAD)/STEP-.5],order=1,mode='nearest')
 wood=blur(mask(lambda t:t['terrain']=='forest'),2.2)
-rock=blur(mask(lambda t:t['terrain']=='mountain',1.),2.6)
+def lone(t):
+    """孤山脚下仍是草地，只有连绵的大山才露岩。"""
+    c,r=t['q']+t['r']//2,t['r']; return sum(1 for a,b in near(c,r) if not(0<=a<N and 0<=b<N) or T[b*N+a]['terrain']=='mountain')<2
+near=lambda c,r:[(c+a,r+b) for a,b in ((1,0),(-1,0),(0,1),(0,-1),(1 if r&1 else -1,1),(1 if r&1 else -1,-1))]
+rock=blur(mask(lambda t:0 if t['terrain']!='mountain' else .42 if lone(t) else 1.,1.),2.6)
 river=blur(mask(lambda t:t['terrain']=='river'),4.6)*1.12
 bendx,bendy=blur(fbm(420),2),blur(fbm(420),2)
 roads,bridges=[],[]
@@ -61,7 +65,7 @@ for line in M['roads']:
         if wet[k]:
             e=k
             while e+1<len(p) and wet[e+1]: e+=1
-            a,b=max(0,k-5),min(len(p)-1,e+5); u=np.linspace(0,1,b-a+1)[:,None]; p[a:b+1]=p[a]*(1-u)+p[b]*u
+            a,b=max(0,k-3),min(len(p)-1,e+3); u=np.linspace(0,1,b-a+1)[:,None]; p[a:b+1]=p[a]*(1-u)+p[b]*u
             if e-k>3: bridges.append([*((p[a]+p[b])/2),math.atan2(*(p[b]-p[a])[::-1]),float(np.hypot(*(p[b]-p[a])))])
             k=e+1
         else: k+=1
@@ -71,13 +75,14 @@ dist=way.query(np.stack([x.ravel()+STEP/2,y.ravel()+STEP/2],1),distance_upper_bo
 
 # ── 物产与地貌的分布 ──
 def plain(k,lo,hi,base): return lambda t:base+(1-base)*np.clip((t['level']-lo)/(hi-lo),0,1) if t['terrain']=='plain' and t['resource']==k else 0
-rough=.62+.76*fbm(230)
+rough=.42+1.16*fbm(210)
 field=blur(mask(lambda t:1. if t.get('suburb') else plain('food',1,4,.42)(t)),1.9)*rough
 stone=blur(mask(plain('stone',1,6,.4)),2.1)*rough
 iron=blur(mask(plain('iron',1,6,.45)),2.1)*rough
 # 伐木之地：林下土色隐约可见
 wood=np.maximum(wood,blur(mask(plain('wood',1,6,.3)),2.4)*.46*rough)
-snow=np.clip(blur(mask(lambda t:t['region']==3),20)*1.12+(fbm(520)-.5)*.75-.03,0,1)
+north=blur(mask(lambda t:t['region']==3),20); ragged=np.clip(wood+(fbm(170)-.5)*.95*np.clip(1-abs(wood-.5)*2,0,1),0,1); wood=np.where(wood<.02,wood,ragged) # 林缘犬牙
+snow=np.clip(north*(1.0+(fbm(330)-.5)*1.7),0,1)
 # 干湿随州而变
 dry={1:.1,2:.42,3:.62,4:.12,5:.62,6:.3,7:1.0,8:.28,9:.0}
 steppe=np.clip(blur(mask(lambda t:dry[t['region']],.4),22)+(fbm(900)-.5)*.8,0,1)
@@ -108,13 +113,12 @@ BIO={1:(['deco2','deco8','young'],['shrubs','young'],['greenrange','peak5','peak
  4:(['deco4','forest3','deco2'],['shrubs','young'],['peak6','greenrange','peak4'],['peak9','peak3','knoll'],['deco9','deco11','deco10']),
  5:(['goldwood','goldwood','forest1'],['scrub','young'],['autumnrange','autumnrange','peak4'],['knoll','mountain2'],['deco12','deco14','deco10']),
  6:(['deco2','forest1','deco6'],['shrubs','deco12'],['greenrange','peak2','peak5'],['peak9','peak3'],['deco11','deco12','deco16']),
- 7:(['deco6','forest2','deco6'],['scrub','scrub'],['mesa','mesa','loess'],['loess'],['scrub','deco10','deco14']),
+ 7:(['deco6','forest2','forest1'],['scrub','young'],['mesa','mesa','loess'],['loess'],['scrub','deco10','deco14']),
  8:(['deco8','deco2','forest1'],['shrubs','young'],['peak5','pineridge','greenrange'],['peak3','peak9','knoll'],['deco11','deco9','deco13']),
  9:(['southwood','southwood','deco4'],['shrubs','young'],['karst','karst','peak7'],['peak9','knoll'],['deco9','deco11','deco10'])}
 LOW={'food':['crops','millet'],'wood':['stumps','saplings'],'stone':['pebbles','slab'],'iron':['redstones','redledge']}
 # 色调表：各州草木与山色各偏一分；0 为本色
 TONE=[(255,255,255),(238,250,232),(222,232,230),(232,240,252),(236,250,240),(252,240,222),(242,250,240),(252,232,208),(240,244,236),(226,246,226),(206,214,226),(188,198,214)]
-near=lambda c,r:[(c+a,r+b) for a,b in ((1,0),(-1,0),(0,1),(0,-1),(1 if r&1 else -1,1),(1 if r&1 else -1,-1))]
 def T_(c,r): return T[r*N+c] if 0<=c<N and 0<=r<N else None
 def mid(c,r): return K3*(c+(r&1)/2),S*1.5*r
 stand=[fbm(620),fbm(300)]; pieces=[]; DETAIL,FAR=1,2
@@ -138,22 +142,22 @@ for r in range(-EXT,N+EXT):
         g=np.random.default_rng((r+99)*1009+c+99); X,Y=mid(c,r); t=T_(c,r); a,b=g.random(),g.random(); jx,jy=(a-.5),(b-.5)
         if t is None:
             e=T[min(max(r,0),N-1)*N+min(max(c,0),N-1)]['region']; deep=max(-c,c-N+1,-r,r-N+1)
-            if g.random()<.62: put(BIO[e][2][int(g.random()*3)],X+jx*50,Y+40+jy*40,S*(2.7+g.random()*1.1),255,255,10 if deep<3 else 11)
+            if g.random()<.62: put(BIO[e][2][int(g.random()*3)],X+jx*50,Y+40+jy*40,S*(3.1+g.random()*1.1),255,255,10 if deep<3 else 11)
             continue
         if t['cityId']: continue
         reg=t['region']; B=BIO[reg]; nb=[T_(*n) for n in near(c,r)]; L=t['level']
         if t['terrain']=='mountain':
             chain=sum(1 for n in nb if n is None or n['terrain']=='mountain')
             if chain>=2:
-                put(B[2][int(g.random()*len(B[2]))],X+jx*34,Y+40+jy*26,S*(2.55+g.random()*.75),c,r,reg)
+                put(B[2][int(g.random()*len(B[2]))],X+jx*34,Y+40+jy*26,S*(3.0+g.random()*.9),c,r,reg)
                 if g.random()<.4: put(B[3][int(g.random()*len(B[3]))],X+(b-.5)*110,Y+62,S*(1.25+g.random()*.4),c,r,reg,DETAIL)
             else: put(B[3 if g.random()<.62 else 2][int(g.random()*len(B[3]))%2 if len(B[3])>1 else 0],X+jx*24,Y+38,S*(2.0+g.random()*.5),c,r,reg)
         elif t['terrain']=='forest':
             wildn=[n for n,q in zip(near(c,r),nb) if q and q['terrain'] not in('forest','mountain')]
             u=pick(stand[0],[X],[Y])[0]+(g.random()-.5)*.16; sp=B[0][0 if u<.47 else 1 if u<.56 else 2]
             if not wildn:
-                put(sp,X-30+jx*26,Y+6+jy*22,S*(1.3+g.random()*.4),c,r,reg,0,24)
-                put(B[0][int(g.random()*3)] if g.random()<.22 else sp,X+32+jy*26,Y+46+jx*20,S*(1.15+g.random()*.5),c,r,reg,0,24)
+                put(sp,X-28+jx*52,Y+6+jy*40,S*(1.15+g.random()*.6),c,r,reg,0,24)
+                put(B[0][int(g.random()*3)] if g.random()<.22 else sp,X+30+jy*48,Y+46+(g.random()-.5)*38,S*(.95+g.random()*.75),c,r,reg,0,24)
             else:
                 ox,oy=np.mean([mid(*n) for n in wildn],0)-(X,Y); l=math.hypot(ox,oy) or 1; ox,oy=ox/l,oy/l
                 put(sp,X-ox*24+jx*30,Y+26-oy*22+jy*20,S*(1.1+g.random()*.45),c,r,reg,0,24)
@@ -169,13 +173,13 @@ for r in range(-EXT,N+EXT):
             head=all(me>v for v in kin) or (L>=5 and sum(v>me for v in kin)==1 and a<.4)
             tier=(L+1)//2; low=LOW[k]; lo=lambda:low[int(g.random()*2)]
             if tier==1:
-                n=1+(g.random()<.25) if g.random()<(.62 if L==1 else .8) else 0
-                for _ in range(n): put(lo(),X+(g.random()-.5)*78,Y+16+(g.random()-.5)*62,S*(.62+g.random()*.38),c,r,0,DETAIL,20)
-            elif head: put(f'{k}{tier}',X+jx*26,Y+34+jy*16,S*{2:1.32,3:1.72,4:2.1}[tier],c,r,0,0,34)
+                n=1+int(g.random()*2.6) if g.random()<(.16 if k=='food' else .34 if L==1 else .46) else 0; cx,cy=(g.random()-.5)*70,(g.random()-.5)*56
+                for _ in range(n): put(lo(),X+cx+(g.random()-.5)*84,Y+16+cy+(g.random()-.5)*48,S*(.42+g.random()**2*.75),c,r,0,DETAIL,18)
+            elif head: put(f'{k}{tier}',X+jx*58,Y+34+jy*44,S*{2:1.32,3:1.72,4:2.1}[tier],c,r,0,0,34)
             else:
-                if tier>2 and g.random()<.3: put(f'{k}{tier-1}',X+jx*40,Y+28+jy*26,S*(1.0+.12*tier),c,r,0,0,30)
+                if tier>2 and g.random()<.3: put(f'{k}{tier-1}',X+jx*70,Y+28+jy*50,S*(1.0+.12*tier),c,r,0,0,30)
                 else:
-                    for i in range(1+(g.random()<.45)): put(f'{k}1' if k!='food' and g.random()<.3 else lo(),X+(g.random()-.5)*70,Y+20+(g.random()-.5)*54,S*(.74+g.random()*.36),c,r,0,DETAIL if i or tier<3 else 0,24)
+                    for i in range(int(g.random()*(1.5 if k=='food' else 2.9))): put(f'{k}1' if k!='food' and g.random()<.35 else lo(),X+(g.random()-.5)*104,Y+20+(g.random()-.5)*78,S*(.5+g.random()*.6),c,r,0,DETAIL if i or tier<3 else 0,24)
             # 野景：零星散树、乱石、水草；近林处多几株散木
             wild=sum(1 for n in nb if n and n['terrain']=='forest')
             if L<5 and g.random()<.07+.07*wild:
@@ -184,18 +188,18 @@ for r in range(-EXT,N+EXT):
 # ── 光影：丘陵明暗、群山与林木投下的影子，外加各州的底色 ──
 def cast(sel,sig,dx,dy):
     o=np.zeros((h,w))
-    for Y,X,i,wide,*_ in pieces:
+    for Y,X,i,wide,tone,lod,*_ in pieces:
         if sel(order[i],wide):
             j,k=int((Y-wide*.1+wide*dy+PAD)/STEP),int((X+wide*dx+PAD)/STEP)
-            if 0<=j<h and 0<=k<w: o[j,k]+=(wide/STEP)**2
+            if 0<=j<h and 0<=k<w: o[j,k]+=(wide/STEP)**2*(.4 if lod==DETAIL else 1)
     return np.clip(blur(o,sig)*.62,0,1)
 HILLS={n for b in BIO.values() for n in b[2]+b[3]}
-shade=1-(1-.52*cast(lambda n,v:n in HILLS and v>120,5,.3,-.04))*(1-.4*cast(lambda n,v:n not in HILLS and v>60,2.1,.16,-.02))
-roll=fbm(640)*1.5+fbm(250)*.42+rock*.8-river*.3; roll=blur(roll,1.6); gy,gx=np.gradient(roll)
-light=.5+.15*np.tanh(-(gx+gy*.8)*5.2)+.05*(fbm(1900)-.5)
+shade=1-(1-.42*cast(lambda n,v:n in HILLS and v>120,5,.3,-.04))*(1-.4*cast(lambda n,v:n not in HILLS and v>60,2.1,.16,-.02))
+ridge=1-abs(fbm(700)*2-1)*2.2; roll=fbm(640)*1.3+fbm(230)*.34+blur(ridge,2)*.62+rock*.8-river*.3; roll=blur(roll,1.6); gy,gx=np.gradient(roll)
+light=.52+.19*np.tanh(-(gx+gy*.8)*5.0)+.05*(fbm(1900)-.5)
 light=light*(1-shade)
 #      霁原 春青   苍陂 松碧     云岫 雪白      临川 竹翠    星野 秋金      鹤浦 水绿    青崖 赭土       镜泽 湖绿    南陵 浓绿
-tint={1:(.99,1.06,.90),2:(.92,.98,.98),3:(1.0,1.02,1.06),4:(.90,1.04,.92),5:(1.12,1.0,.80),6:(.98,1.04,1.0),7:(1.16,.92,.74),8:(.94,1.02,.95),9:(.84,1.0,.84)}
+tint={1:(.99,1.06,.90),2:(.92,.98,.98),3:(1.0,1.02,1.06),4:(.90,1.04,.92),5:(1.12,1.0,.80),6:(.98,1.04,1.0),7:(1.08,.98,.86),8:(.94,1.02,.95),9:(.84,1.0,.84)}
 hue=np.dstack([blur(mask(lambda t:tint[t['region']][k],1.),24) for k in range(3)])
 rgb=light[...,None]*hue
 def img(ch,name,mode): Image.fromarray((np.dstack(ch).clip(0,1)*255).round().astype('uint8'),mode).save(C/name,optimize=True)
@@ -205,7 +209,7 @@ f=np.fft.fftfreq(128)*128; fy,fx=np.meshgrid(f,f); amp=1/np.maximum(np.hypot(fx,
 c=np.fft.ifft2(np.fft.fft2(np.random.default_rng(4).standard_normal((128,128)))*amp).real; c=(c-c.min())/(c.max()-c.min()); Image.fromarray((c*255).astype('uint8'),'L').save(C/'cloud.png')
 
 # ── 合图与清单 ──
-def deck(L=256,B=72):
+def deck(L=192,B=72):
     """木桥俯视：横板、立栏与两侧的影。"""
     g=np.random.default_rng(9); o=np.zeros((B,L,4)); yy,xx=np.mgrid[0:B,0:L]; plank=(xx//8).astype(int); tone=(.78+.34*g.random(L//8+1))[plank]*(1-.45*((xx%8)==0))
     grain=.92+.16*blur(g.random((B,L)),(3,.6)); col=np.array((150,112,72.))*(tone*grain)[...,None]; o[...,:3]=col; o[...,3]=255*((yy>=9)&(yy<B-13))
@@ -213,9 +217,18 @@ def deck(L=256,B=72):
         o[y0:y0+7,:,:3]=np.array((104,70,42.))*(np.array([1.5,1.3,1.1,1,.9,.7,.5])[:,None,None]); o[y0:y0+7,:,3]=255
         for k in range(4,L-8,42): o[max(0,y0-4):y0+9,k:k+8,:3]=(132,92,56); o[max(0,y0-4),k:k+8,:3]=(196,152,100); o[max(0,y0-4):y0+9,k:k+8,3]=255; o[y0+8,k:k+8,:3]=(60,40,26)
     o[B-11:B-2,:,3]=np.linspace(120,0,9)[:,None]; o[B-11:B-2,:,:3]=(16,18,20); return Image.fromarray(o.clip(0,255).astype('uint8'),'RGBA')
+SAT={'greenrange':.55,'pineridge':.7,'redstones':.62,'redledge':.6,'iron1':.7,'goldwood':.95,'forest3':.85,'millet':.75,'deco3':.7,'karst':.75,'mesa':.8}; WARM={'goldwood':(1.02,1.0,.66),'greenrange':(1.12,1.02,.8),'redledge':(.86,.86,.78),'redstones':(.88,.88,.8)}
+SOFT=HILLS|{'crops','millet','stumps','saplings','pebbles','slab','redstones','redledge','shrubs','scrub','snowshrub','young','lonepine','deco9','deco10','deco11','deco12','deco14','deco16'}|{k+str(i) for k in LOW for i in(1,2,3,4)}
+def settle(n,im):
+    """统一调色；底缘羽化，叫它长在地里而不是摆在地上。"""
+    v=np.asarray(im).astype(float); g=(v[...,:3]@(.33,.45,.22))[...,None]; v[...,:3]=(g+(v[...,:3]-g)*SAT.get(n,.86))*WARM.get(n,(1,.985,.95))
+    if n in SOFT:
+        w_=im.width; a=np.pad(v[...,3]/255,w_//8); inner=np.clip(blur(a,w_*.035)*2-1,0,1)**.8; inner=inner[w_//8:-(w_//8),w_//8:-(w_//8)]
+        low=np.clip((np.linspace(0,1,im.height)-.42)/.3,0,1)[:,None]; v[...,3]*=1-low*(1-inner)
+    return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 used={n:max(p[3] for p in pieces if p[2]==i) for i,n in enumerate(order)}; pics={}
 for n in order:
-    im=art[n]; W_=min(im.width,int(used[n]*1.32)); pics[n]=im.resize((W_,max(1,round(im.height*W_/im.width))),Image.LANCZOS)
+    im=settle(n,art[n]); W_=min(im.width,int(used[n]*1.32)); pics[n]=im.resize((W_,max(1,round(im.height*W_/im.width))),Image.LANCZOS)
 pics['bridge']=deck(); GAP=8; x0=y0=GAP; row=0; box={}
 for n in sorted(pics,key=lambda n:-pics[n].height):
     im=pics[n]
@@ -223,7 +236,11 @@ for n in sorted(pics,key=lambda n:-pics[n].height):
     box[n]=[x0,y0,im.width,im.height]; x0+=im.width+GAP; row=max(row,im.height)
 sheet=Image.new('RGBA',(2048,(y0+row+GAP+3)//4*4))
 for n,(a,b,*_) in box.items(): sheet.paste(pics[n],(a,b))
-sheet.save(C/'land.png',optimize=True)
+# 透明处填上邻近的颜色，缩小显示时边上不发黑
+v=np.asarray(sheet).astype(float); al=v[...,3:]/255; fill=np.zeros_like(v[...,:3]); seen=al[...,0]>.5
+for sig in (12,4,1.5):
+    m=blur(seen.astype(float),sig); near_=np.dstack([blur(v[...,k]*seen,sig) for k in range(3)])/np.maximum(m,1e-6)[...,None]; fill=np.where((m>1e-4)[...,None],near_,fill)
+Image.fromarray(np.dstack([np.where(seen[...,None],v[...,:3],fill),v[...,3]]).clip(0,255).astype('uint8'),'RGBA').save(C/'land.png',optimize=True)
 # 分条分段：每条高 37，每段宽 1200；条内自远而近，段间次序无碍
 OFF,ROW,COL=3200.0,37.0,1200.0
 nr,nc=int((H-2*PAD+2*OFF)/ROW)+1,int((W-2*PAD+2*OFF)/COL)+1; bins=[[] for _ in range(nr*nc)]

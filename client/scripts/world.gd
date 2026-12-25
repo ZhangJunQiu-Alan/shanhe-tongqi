@@ -18,8 +18,6 @@ var holds := {}
 var wide: int = int(G.cfg.map.width)
 var estate
 var _plans := {}
-var roads := []
-var _spans := [] ## 各条路的外框
 var place: Label
 var cities := {}
 var marches := {}
@@ -41,6 +39,7 @@ var _last_center := Vector2i(-999, 0)
 var _touches := {}
 var _pinch := 0.0
 var ground: ColorRect
+var sky: ColorRect ## 云影与远近，盖在地貌之上、部队之下
 var _hex := PackedVector2Array()
 var _near_mine := {}
 var _stale := true ## 自家近旁待重算
@@ -57,7 +56,7 @@ func setup() -> void:
 	ground.material = UI.shader("ground")
 	for k in ["meadow", "steppe", "wood", "rock", "sand", "water", "field"]:
 		ground.material.set_shader_parameter(k, UI.tex("res://art/terrain/%s.jpg" % k))
-	for k in ["splat", "relief"]:
+	for k in ["splat", "relief", "trace"]:
 		ground.material.set_shader_parameter(k, UI.tex("res://art/terrain/%s.png" % k))
 	canvas = Control.new()
 	canvas.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -79,6 +78,12 @@ func setup() -> void:
 	over.draw.connect(_paint_over)
 	add_child(over)
 	move_child(over, 2)
+	sky = ColorRect.new()
+	UI.cover(sky)
+	sky.material = UI.shader("sky")
+	sky.material.set_shader_parameter("cloud", UI.tex("res://art/terrain/cloud.png"))
+	add_child(sky)
+	move_child(sky, 2)
 	var top := UI.row(body)
 	info = UI.label("", 26, UI.TEXT)
 	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
@@ -94,15 +99,6 @@ func setup() -> void:
 	var where := UI.row(body, 8)
 	where.add_child(info)
 	where.add_child(place)
-	for line in G.cfg.map.get("roads", []):
-		var pts := PackedVector2Array()
-		for p in line:
-			pts.append(pos(p[0], p[1]))
-		roads.append(_smooth(pts))
-		var span := Rect2(pts[0], Vector2.ZERO)
-		for p in pts:
-			span = span.expand(p)
-		_spans.append(span)
 	march_box = UI.col(body, 6)
 	march_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	march_box.custom_minimum_size.x = 480
@@ -195,6 +191,7 @@ func _shift(d: float) -> void:
 	_seen = now
 	for k in [[&"cam", cam], [&"zoom", zoom], [&"view", size]]:
 		ground.material.set_shader_parameter(k[0], k[1])
+		sky.material.set_shader_parameter(k[0], k[1])
 	var from := Vector2(_drawn.x, _drawn.y)
 	var k := zoom / _drawn.z
 	land.scale = Vector2.ONE * k
@@ -407,31 +404,11 @@ func _paint() -> void:
 	var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
 	var c1 := ceili((cam.x + half.x) / (S * sqrt(3.0))) + 1
 	var cells := []
-	var rim := []
 	for r in range(r0, r1 + 1):
 		for c in range(c0, c1 + 1):
 			var h := Vector2i(c - floori(r / 2.0), r)
-			if r < 0 or r >= wide or c < 0 or c >= wide:
-				rim.append([h, _screen(pos(h.x, h.y))]) # 天下尽头，群山环抱
-			else:
+			if r >= 0 and r < wide and c >= 0 and c < wide:
 				cells.append([h, tile(h), _screen(pos(h.x, h.y))])
-	for x in rim:
-		if (x[0].x * 7 + x[0].y * 13) % 3 != 0:
-			_peak(x[1], x[0])
-	# 官道连通各城与关隘
-	var view := Rect2(cam - half, half * 2).grow(S * 3)
-	for i in roads.size():
-		if not view.intersects(_spans[i]):
-			continue
-		var line: PackedVector2Array = roads[i]
-		var run := PackedVector2Array()
-		for p in line:
-			if view.has_point(p):
-				run.append(_screen(p))
-			else:
-				_road(run)
-				run = PackedVector2Array()
-		_road(run)
 	# 领地：连片染色，只描外缘
 	for x in cells:
 		var h: Vector2i = x[0]
@@ -461,6 +438,7 @@ func _paint() -> void:
 	for x in cells:
 		(wild if x[1].cityId == null and homes.get(x[0]) == null else towns).append(x)
 	_tags.clear()
+	Terrain.paint(land, cam, zoom, size, half, _taken)
 	for n in cells.size():
 		if n == wild.size():
 			_stamp()
@@ -468,8 +446,6 @@ func _paint() -> void:
 		var h: Vector2i = x[0]
 		var t: Dictionary = x[1]
 		var o: Vector2 = x[2]
-		var dice := absi(h.x * 73 + h.y * 151 + h.x * h.y * 7)
-		var jitter := Vector2(dice % 41 - 20, dice / 41 % 29 - 14) * zoom
 		if homes.get(h) != null:
 			var mine: bool = homes[h] == G.player.id
 			_ring(o, 1.25 if mine else 1.0, REL[_rel(h)])
@@ -488,17 +464,7 @@ func _paint() -> void:
 			_tags.append([o + Vector2(0, 66) * zoom, info_.name + (" · 我盟" if ours else " · " + ct.holder if ct.get("holder") != null else ""), tone])
 			if ct.get("allianceId") != null or float(ct.get("hp", info_.hp)) < float(info_.hp):
 				_gauge(o + Vector2(0, 74) * zoom, float(ct.get("hp", info_.hp)) / float(info_.hp), tone)
-		elif t.terrain == "mountain":
-			_peak(o + jitter, h)
-		else:
-			var bare: bool = not builds.has(h) and not holds.has(h) and not camps.has(h)
-			if t.terrain == "forest":
-				_grove(o + jitter, h)
-			elif t.terrain == "plain" and bare:
-				if t.get("suburb") != null:
-					_sprite(_any("home1", "city1"), o + jitter * 0.6, S * 1.15, Color(0.94, 0.92, 0.88))
-				else:
-					_estate(o + jitter, h, t)
+		elif t.terrain != "mountain":
 			if camps.has(h):
 				_sprite("c_" + camps[h].kind, o + Vector2(0, 6) * zoom, S * 1.35)
 			if builds.has(h):
@@ -507,7 +473,7 @@ func _paint() -> void:
 				_hold(h, o)
 			if truces.get(h, 0.0) > G.now() and owners.get(h) != null:
 				_sprite("flag", o + Vector2(-30, 16) * zoom, S * 0.85)
-			if int(t.level) > 0 and zoom > 0.7:
+			if int(t.level) > 0:
 				_level(o + Vector2(0, 52) * zoom, h, t)
 	_stamp()
 	if selected.x != -999:
@@ -573,28 +539,32 @@ func focus(h: Vector2i) -> void:
 const SEAL := {"food": Color("d9a93c"), "wood": Color("7d9a4f"), "stone": Color("b9b2a4"), "iron": Color("c0694a"), "coin": Color("e0c060")}
 const CN := ["", "一", "二", "三", "四", "五", "六", "七", "八"]
 
-## 地级：一枚小木牌，色分物产。一二级荒地只在自家近旁才标，免得满图是字。
+## 地级：小字衬一抹淡墨，色分物产。自家近旁与选中的加圈；别处只淡淡标出，荒地不标，拉远即隐。
 func _level(o: Vector2, h: Vector2i, t: Dictionary) -> void:
 	var lv := int(t.level)
-	if (lv < 3 or t.terrain == "river") and h != selected and owners.get(h) == null and not _near_mine.has(h):
+	var mine: bool = h == selected or owners.get(h) != null or _near_mine.has(h)
+	if not mine and (lv < 3 or t.terrain == "river"):
 		return
-	_seals.append([o, lv, SEAL.get(t.resource, REL["mine"])])
+	var show := 1.0 if h == selected else clampf((zoom - 0.68) / 0.12, 0, 1) if mine else clampf((zoom - 0.8) / 0.12, 0, 1) * (0.75 if lv >= 6 else 0.36)
+	if show > 0:
+		_seals.append([o, lv, SEAL.get(t.resource, REL["mine"]), show, mine])
 
-## 木牌同图同批画完：先底，再圈，后字，省下大半绘制次数。
+## 同图同批画完：先底，再圈，后字，省下大半绘制次数。
 var _seals := []
 func _stamp() -> void:
 	if _disc == null:
-		_disc = _bake(func(d): return Color(Color("2a1c12"), 1.0) if d < 17.0 else Color(0.05, 0.035, 0.025, 0.55 * clampf(20.0 - d, 0, 1)))
-		_rim = _bake(func(d): return Color(1, 1, 1, clampf(2.25 - absf(d - 16.0), 0, 1)))
+		_disc = _bake(func(d): return Color(0.06, 0.04, 0.03, 0.5 * smoothstep(21.0, 6.0, d)))
+		_rim = _bake(func(d): return Color(1, 1, 1, clampf(1.7 - absf(d - 15.5), 0, 1)))
 	for t in [_disc, _rim]:
 		for x in _seals:
-			var half := (22.0 if x[1] < 6 else 26.0) * zoom
-			land.draw_texture_rect(t, Rect2(x[0] - Vector2(half, half), Vector2(half, half) * 2), false, Color.WHITE if t == _disc else x[2])
+			if t == _disc or x[4]:
+				var half := 19.0 * zoom
+				land.draw_texture_rect(t, Rect2(x[0] - Vector2(half, half), Vector2(half, half) * 2), false, Color(Color.WHITE if t == _disc else x[2], x[3]))
 	for x in _seals:
 		var text: String = str(x[1]) if Lang.en else CN[x[1]]
-		var fs := int((20 if x[1] < 6 else 24) * zoom)
+		var fs := int((24 if x[4] else 22) * zoom)
 		var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		land.draw_string(UI.title_font, x[0] + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3e4c4") if x[1] < 6 else Color("ffd27a"))
+		land.draw_string(UI.title_font, x[0] + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(x[2].lightened(0.55), x[3]))
 	_seals.clear()
 
 static var _disc: Texture2D
@@ -607,6 +577,11 @@ static func _bake(tone: Callable) -> Texture2D:
 			im.set_pixel(x, y, tone.call(Vector2(x - 43.5, y - 43.5).length() / 2.0))
 	im.generate_mipmaps()
 	return ImageTexture.create_from_image(im)
+
+## 此格有主城、工事、营寨或野营，草木田舍让位。
+func _taken(c: Vector2i) -> bool:
+	var h := Vector2i(c.x - floori(c.y / 2.0), c.y)
+	return homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h)
 
 func _any(id: String, spare: String) -> String:
 	return id if _pic(id) != null else spare
@@ -623,21 +598,6 @@ func _ring(o: Vector2, r: float, tone: Color) -> void:
 	land.draw_arc(Vector2.ZERO, S * r * zoom, 0, TAU, 48, tone.lightened(0.2), 5 * zoom, true)
 	land.draw_set_transform(Vector2.ZERO)
 
-## 田舍矿场：两级一变样，越肥越大。荒地偶有草木乱石。
-func _estate(o: Vector2, h: Vector2i, t: Dictionary) -> void:
-	var lv := int(t.level)
-	var n := absi(h.x * 31 + h.y * 17) % 12
-	# 拉远时只留已占之地与三成野地，其余渐隐，免得满屏成行
-	var near := clampf((zoom - 0.62) / 0.16, 0, 1)
-	var tone := Color.WHITE
-	if owners.get(h) == null and n % 3 != 0:
-		tone.a = near
-	if tone.a <= 0:
-		return
-	if n < 3 and owners.get(h) == null and lv < 3:
-		_sprite(_any("deco%d" % (9 + (absi(h.x + h.y * 5) % 8)), ""), o + Vector2(38 - n * 30, -30) * zoom, S * 0.75)
-	_sprite(_any("%s%d" % [t.resource, ceili(lv / 2.0)], t.resource), o, S * (0.62 + 0.13 * lv), tone)
-
 func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = land) -> void:
 	text = Lang.say(text)
 	var fs := int(28 * zoom)
@@ -646,18 +606,6 @@ func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = land) -> v
 	on.draw_rect(r, Color(0.09, 0.06, 0.045, 0.92))
 	on.draw_rect(Rect2(r.position, Vector2(r.size.x, 3 * zoom)), color)
 	on.draw_string(UI.title_font, o + Vector2(-w / 2, 2 * zoom), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.45))
-
-## 群山：形态、大小随格而异，层层相叠。
-func _peak(o: Vector2, h: Vector2i) -> void:
-	var n := absi(h.x * 31 + h.y * 57 + h.x * h.y)
-	var id := _any("peak%d" % (n % 9 + 1), "mountain%d" % (n & 3))
-	_sprite(id, o + Vector2(0, 10) * zoom, S * (2.35 + 0.18 * (n % 5)))
-
-func _grove(o: Vector2, h: Vector2i) -> void:
-	var n := absi(h.x * 13 + h.y * 29)
-	for i in 2:
-		var k := (n / (i + 1) + i * 3) % 8
-		_sprite(_any("deco%d" % (k + 1), "forest%d" % (k & 3)), o + Vector2(-26 + 54 * i, -20 + 26 * i + n % 9) * zoom, S * (1.2 + 0.1 * (n % 4)))
 
 ## 交锋：金铁声、烟尘与火星，数秒后散去。
 func _burst(h: Vector2i, big: bool, mine: bool) -> void:
@@ -1165,24 +1113,6 @@ func _region(id: int) -> Dictionary:
 		if int(x.id) == id:
 			return x
 	return {"name": ""}
-
-func _smooth(p: PackedVector2Array) -> PackedVector2Array:
-	# 折线去棱角：先取中点，再细分两遍
-	for turn in 3:
-		var out := PackedVector2Array([p[0]])
-		for i in p.size() - 1:
-			out.append(p[i].lerp(p[i + 1], 0.25))
-			out.append(p[i].lerp(p[i + 1], 0.75))
-		out.append(p[p.size() - 1])
-		p = out
-	return p
-
-func _road(run: PackedVector2Array) -> void:
-	if run.size() < 2:
-		return
-	land.draw_polyline(run, Color(0.13, 0.09, 0.05, 0.4), 25 * zoom, true)
-	land.draw_polyline(run, Color(0.5, 0.39, 0.24, 0.75), 17 * zoom, true)
-	land.draw_polyline(run, Color(0.64, 0.52, 0.34, 0.45), 6 * zoom, true)
 
 ## 天下舆图：州界、江河、势力与路线，点按即达。
 func _atlas() -> void:

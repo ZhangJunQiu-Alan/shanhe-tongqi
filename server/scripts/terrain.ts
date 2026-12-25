@@ -79,7 +79,7 @@ export function chart(seed:number,cities:{id:string,q:number,r:number,tier:numbe
   // 先按疏密不一的中心分片，再逐步降温磨合边缘
   let dice=20877
   const roll=()=>(dice=(Math.imul(dice,1664525)+1013904223)>>>0)/4294967296
-  const seeds=all.filter(i=>roll()<.045).map(i=>({...cell(i),kind:Math.floor(roll()*4)}))
+  const seeds=all.filter(()=>roll()<.045).map(i=>({...cell(i),kind:Math.floor(roll()*4)}))
   const patch=all.map(i=>{const {x,y}=cell(i);return seeds.reduce((a,b)=>Math.hypot(a.x-x,a.y-y)<=Math.hypot(b.x-x,b.y-y)?a:b).kind})
   const pull=(i:number,k:number,not:number)=>near[i].reduce((n,j)=>n+(j!==not&&what[j]===k?1:0),0)+lure[i][k]+(patch[i]===k?1.6:0)
   const rounds=140
