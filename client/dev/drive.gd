@@ -120,7 +120,7 @@ func _ready() -> void:
 	await main.go("world")
 	await wait(2.5)
 	await shot("天下")
-	main.screen._find_land()
+	await main.screen._find_land()
 	await shot("地块")
 	UI.close_all()
 	print("REFILL ", await G.refill("1"))
