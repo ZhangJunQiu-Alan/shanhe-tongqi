@@ -3,6 +3,8 @@ extends "res://dev/tour.gd"
 
 func _ready() -> void:
 	await ready_up(2.5)
+	await rich(10, 0)
+	await enlist()
 	main.go("city")
 	await wait(1.5)
 	var real: Dictionary = G.player.buildings.duplicate()
@@ -41,8 +43,8 @@ func _ready() -> void:
 	mk.call("c2", "siege", "waiting", Vector2i(-2, 1), Vector2i(0, 0), 0.0)
 	await wait(0.4)
 	snap("3-march")
-	w._burst(h + Vector2i(1, 3), true, false)
-	w._burst(h + Vector2i(3, -4), false, false)
+	w.over.clash({"q": h.x + 1, "r": h.y + 3, "kind": "hold", "marchId": "a2", "playerId": G.player.id, "win": true, "fell": true, "bouts": 2, "troops": [], "foe": []})
+	w.over.clash({"q": h.x + 4, "r": h.y - 4, "kind": "land", "marchId": "a1", "playerId": G.player.id, "win": true, "fell": false, "bouts": 1, "troops": [], "foe": ["spear"]})
 	await wait(0.5)
 	snap("4-burst")
 	await wait(1.5)

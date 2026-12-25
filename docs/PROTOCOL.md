@@ -78,6 +78,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 `POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
 
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
+march 在途时带 `path`（所经之路的转折点 [[q,r],…]，含起终点；半途召回则自折返处起）、`size`（出发时总兵力）、`troops`（三将兵种），外人可见；驻扎后无 path。
+`clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种]}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空。
 兵种品阶：数据见 shared/corps.json。战报 sides[s][i] 带 rank 与 branch?（五阶起）；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield5a"；march 带 rank（全队最高阶）；守军 enemy.rank 为其品阶，分支由武将编号定，奇为 b、偶为 a。同盟 requests 带 kind(build/corps) 与 target。旧战报没有这些字段。
 
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。

@@ -1,6 +1,6 @@
 import type {Storage} from './storage.ts'
 import {cfg,values,check,type Amounts} from './config.ts'
-import {uid,ms,refit,type Realm,type Player,type Mail} from './model.ts'
+import {uid,ms,refit,type Realm,type Player,type Mail,type Clash} from './model.ts'
 import {landCap,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
 import {code} from './corps.ts'
@@ -28,6 +28,7 @@ export class Context {
  players=new Map<string,Player>()
  pushes:Push[]=[]
  battles=0
+ clashes=new Map<string,Clash>()
  constructor(db:Storage,w:Realm,t:number){this.db=db;this.w=w;this.now=t}
  player(id:string){
   let p=this.players.get(id)
