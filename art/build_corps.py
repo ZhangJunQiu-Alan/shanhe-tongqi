@@ -51,6 +51,12 @@ def piece(n,t,box,outline,pole):
     o.alpha_composite(Image.fromarray(np.dstack([v.clip(0,255),a*255]).astype('uint8'),'RGBA')); bright(o.crop(o.getbbox())).save(B/f'{n}.png')
 piece('back_a','bow',(540,505,620,740),[(0,30),(66,0),(79,0),(79,186),(66,186),(30,205),(0,205)],((75,170),(75,300)))
 piece('back_b','horse',(500,505,672,680),[(0,40),(140,0),(168,0),(168,128),(100,130),(40,175),(0,175)],((160,112),(174,240)))
+def put(name,o):
+    k=min(TALL/o.height,WIDE/o.width,1); o=bright(o.resize((round(o.width*k),round(o.height*k)),Image.LANCZOS)); o.save(O/f'{name}.png',optimize=True); print(name,o.size)
+# 弩兵、骑射手与三种战车：units.jpg、engines_*.jpg 皆绿底一行三格；战车初样取自大地图
+for f,ns in (('units',('crossbow_1','horsebow_1','horsebow_4')),('engines_mid',('cart_4','ram_4','catapult_4')),('engines_top',('cart_8','ram_8','catapult_8'))):
+    for n,o in zip(ns,cells(Image.open(S/f'{f}.jpg'),3,1)): put(n,o)
+for n in ('cart','ram','catapult'): put(f'{n}_1',Image.open(O.parent/f'map/{n}.png').convert('RGBA'))
 total=0
 for t in ('shield','spear','bow','horse'):
     if not (S/f'{t}.png').exists(): print('缺',t); continue

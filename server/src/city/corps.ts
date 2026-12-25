@@ -1,69 +1,127 @@
-// 兵种进阶：四系各八阶，五阶起分两支。一系一阶，全系现有士卒一并生效。
-import {byId,cfg,check,values,type Amounts} from '../core/config.ts'
-import type {Player,Team} from '../core/model.ts'
+// 兵种：四营九种，各十级。士卒按「兵种+级」入册（如 shield5），一支兵可混编数级。
+import {byId,cfg,check,sum,values,type Amounts} from '../core/config.ts'
+import type {Player,Realm,Team} from '../core/model.ts'
 
-export type Corps={rank:number,branch?:string,both?:boolean} // branch 为先开的一支，未另选时即带它；both 为两支俱开
-export const freshCorps=():Record<string,Corps>=>Object.fromEntries(cfg.troops.map(t=>[t.id,{rank:1}]))
-export const lineOf=(troop:string)=>byId(cfg.corps.lines,troop)
-const troopOf=(heroId:string)=>byId(cfg.heroes,heroId).troop
-// 某将实际所带：所选之支未开则用本系先开的一支
-export function fielded(p:Player,heroId:string,want?:string|null){
- const {rank,branch,both}=p.corps[troopOf(heroId)]
- return {rank,branch:rank<cfg.corps.split?undefined:both&&want?want:branch}
+export const TIERS=cfg.troops[0].tiers.length
+const troops=new Map(cfg.troops.map(t=>[t.id,t])),heroes=new Map(cfg.heroes.map(h=>[h.id,h]))
+export const troopOf=(id:unknown)=>{const t=troops.get(String(id));check(t,'未找到指定项目');return t}
+export const campOf=(troop:string)=>byId(cfg.camps,troopOf(troop).camp)
+export const key=(troop:string,tier:number)=>troop+tier
+export function parse(id:unknown){
+ const m=/^([a-z]+)(\d+)$/.exec(String(id)),tier=Number(m?.[2])
+ check(m&&troops.has(m[1])&&tier>=1&&tier<=TIERS,'未找到指定项目')
+ return {troop:m[1],tier}
 }
-// 守军：两支由武将编号而定，同一处守军次次相同
-export const garrisoned=(heroId:string,rank=1)=>({rank,branch:rank<cfg.corps.split?undefined:'ab'[Number(heroId.slice(1))%2]})
-// 主城几级便应有几阶
-export const dueRank=(keep:number)=>lineOf('shield').steps.filter(s=>s.keep<=keep).length
-// 时令、擂台等临时敌军随带兵多寡配阶，与同等带兵上限的城主相当
-export const foeRank=(n:number)=>Math.max(1,dueRank(byId(cfg.buildings,'keep').levels.filter(l=>l.effect.unitCap!<=n).length))
-export const lift=(rank:number)=>1+cfg.corps.step*(rank-1)/100
-export const traits=(troop:string,branch?:string)=>branch?byId(lineOf(troop).branches,branch):undefined
-// 一军在图上的样子：以品阶最高的一部为准，旁人只见得到这些
-export const lead=(units:{rank:number,branch?:string}[])=>{const {rank,branch}=units.reduce((a,b)=>b.rank>a.rank?b:a);return {rank,branch}}
-export const banner=(p:Player,team:Team)=>lead(team.heroIds.map((h,i)=>fielded(p,h,team.branches?.[i])))
-// 轻骑带得全队行军更快
-export const swift=(p:Player,team?:Team)=>(team?.heroIds??[]).reduce((n,h,i)=>n+(traits(troopOf(h),fielded(p,h,team!.branches?.[i]).branch)?.march??0),0)
-export const code=(u:{troop:string,rank:number,branch?:string})=>u.troop+u.rank+(u.branch??'')
-// 编队所选分支：须已开；未提及则沿用该将原先所选
-export function choose(p:Player,heroIds:string[],picks:unknown,old?:Team){
+export const spec=(id:string)=>{const {troop,tier}=parse(id);return troopOf(troop).tiers[tier-1]}
+export const count=(p:Amounts,troop:string)=>{let n=0;for(let i=1;i<=TIERS;i++)n+=p[troop+i]??0;return n}
+export const fresh=(n:number):Amounts=>Object.fromEntries(['shield','spear','bow','horse'].map(t=>[key(t,1),n]))
+export function add(d:Amounts,id:string,n:number){const x=(d[id]??0)+n;if(x>0)d[id]=x;else delete d[id]}
+// 兵营开到几级兵；未到者说明所差
+export const barred=(p:Player,camp:string,tier:number)=>{
+ const c=byId(cfg.camps,camp),g=c.gates[tier-1],lack=c.gates.slice(0,tier).find(x=>x.tech&&!p.techs.includes(x.tech))
+ return p.buildings.keep<byId(cfg.buildings,camp).unlock?`${c.name}尚未开放`:p.buildings[camp]<g.level?`${c.name}须达到${g.level}级`:lack?`需先在太史院研究「${byId(cfg.techs,lack.tech).name}」`:''
+}
+export function best(p:Player,troop:string){
+ const c=campOf(troop)
+ let n=1
+ while(n<TIERS&&p.buildings[c.id]>=c.gates[n].level&&(!c.gates[n].tech||p.techs.includes(c.gates[n].tech!)))n++
+ return n
+}
+// 各营随主城同步升级时，该有几级兵
+export const dueRank=(keep:number)=>cfg.camps[0].gates.filter(g=>g.level<=keep).length
+// 临时敌军按带兵多寡配级，与同等带兵上限的城主相当
+export const foeRank=(n:number)=>Math.max(1,dueRank(byId(cfg.buildings,'keep').levels.filter(l=>l.effect.unitCap!<=n).length-2))
+export const mean=(p:Player)=>Math.round(sum(cfg.camps.slice(0,3).map(c=>best(p,c.troops[0])))/3)
+
+// ---- 武将带兵 ----
+// 不指明时带本职兵种；守军的弓骑两系各分两种，由编号而定
+export const native=(heroId:string)=>heroes.get(heroId)!.troop
+export const garrisoned=(heroId:string)=>{const t=native(heroId),odd=Number(heroId.slice(1))%2;return odd&&t==='bow'?'crossbow':odd&&t==='horse'?'horsebow':t}
+export const armOf=(team:{heroIds:string[],arms?:string[]},i:number)=>team.arms?.[i]??native(team.heroIds[i])
+const engineers=new Set((cfg.rules.engineers as unknown as string[]).flat())
+// 本将所带为擅长兵种时，攻击与生命的加成 %
+export function affinity(heroId:string,troop:string,stars=0){
+ const h=heroes.get(heroId)!,camp=troopOf(troop).camp
+ return camp===campOf(h.troop).id||camp==='workshop'&&engineers.has(heroId)?cfg.rules.affinity.quality[h.quality]+stars*cfg.rules.affinity.star:0
+}
+// 一支兵合成一份属性：各级按人数加权
+const base=cfg.troops.find(t=>t.id==='spear')!.tiers[0]
+const REF={atk:base.atk,def:base.def,hp:base.hp}
+export const skillAt=(rank:number)=>rank>=10?3:rank>=7?2:rank>=4?1:0
+export function blend(troop:string,mix:Amounts){
+ const t=troopOf(troop),rows=Object.entries(mix).filter(([,n])=>n>0),n=sum(rows.map(x=>x[1]))||1
+ const avg=(k:'atk'|'def'|'hp'|'load'|'tier')=>sum(rows.map(([tier,x])=>t.tiers[+tier-1][k]*x))/n
+ const rank=rows.length?Math.max(1,Math.round(avg('tier'))):1
+ return rows.length?{atk:avg('atk')/REF.atk,def:avg('def')/REF.def,hp:avg('hp')/REF.hp,load:avg('load'),rank}:{atk:t.tiers[0].atk/REF.atk,def:t.tiers[0].def/REF.def,hp:t.tiers[0].hp/REF.hp,load:t.tiers[0].load,rank}
+}
+export const traits=(troop:string,rank:number,guard=false)=>{
+ const s=troopOf(troop).skill,at=skillAt(rank),out:Amounts={}
+ for(const list of guard?[s.mods,s.guard]:[s.mods])for(const [k,v] of Object.entries(list))out[k]=(out[k]??0)+v[at]
+ return out
+}
+// 一队三支兵，战车至多一支
+export function choose(heroIds:string[],picks:unknown,old?:Team){
  check(picks===undefined||Array.isArray(picks)&&picks.length===3)
- const list=heroIds.map((h,i)=>{
-  if(picks===undefined)return old?.branches?.[old.heroIds.indexOf(h)]??null
-  const x=(picks as unknown[])[i]??null,c=p.corps[troopOf(h)]
-  check(x===null||typeof x==='string'&&(c.both?lineOf(troopOf(h)).branches.some(b=>b.id===x):x===c.branch),'该分支尚未解锁')
-  return x as string|null
- })
- return list.some(Boolean)?list:undefined
-}
-// 进一阶，或在分支之后另开一支；返回目标品阶、花费与工期
-export function promotion(p:Player,troop:unknown,want:unknown){
- const {split,second}=cfg.corps,line=byId(cfg.corps.lines,troop),c=p.corps[line.id]
- const pick=want===undefined||want===null?undefined:byId(line.branches,want).id
- if(pick&&c.rank>=split){
-  check(!c.both&&pick!==c.branch,'该分支已解锁')
-  const step=line.steps[split-1]
-  return {troop:line.id,rank:c.rank,branch:pick,seconds:step.seconds*second,cost:Object.fromEntries(Object.entries(step.cost).map(([k,n])=>[k,Math.ceil(n*second)])) as Amounts}
+ const arms=picks===undefined?heroIds.map(h=>{const i=old?.heroIds.indexOf(h)??-1;return i<0?native(h):armOf(old!,i)}):(picks as unknown[]).map(x=>troopOf(x).id)
+ if(arms.filter(a=>troopOf(a).camp==='workshop').length>1){
+  check(picks===undefined,'每队至多编入一种战车')
+  let seen=false
+  return arms.map((a,i)=>{const cart=troopOf(a).camp==='workshop';if(cart&&seen)return native(heroIds[i]);seen||=cart;return a})
  }
- const step=line.steps[c.rank]
- check(c.rank<split||c.branch,'请先选择分支')
- check(step,'该兵种已满阶')
- check(p.buildings.keep>=step.keep,`主城达到${step.keep}级后可进阶`)
- check(p.buildings.barracks>=step.barracks,`兵营达到${step.barracks}级后可进阶`)
- check(!step.tech||p.techs.includes(step.tech),step.tech?`需先在书院研究「${byId(cfg.techs,step.tech).name}」`:'')
- check((step.rank===split)===!!pick,'请先选择分支')
- return {troop:line.id,rank:step.rank,branch:pick,seconds:step.seconds,cost:step.cost as Amounts}
+ return arms
 }
-// 旧档补来的五阶以上尚未择支：选定即成，不费分文
-export function settled(p:Player,troop:unknown,want:unknown){
- const c=p.corps[byId(cfg.corps.lines,troop).id]
- if(c.rank<cfg.corps.split||c.branch||want==null)return false
- c.branch=byId(lineOf(String(troop)).branches,want).id
- return true
+// 配兵：先取高级，同种兵的几支平分；limits 为各支人数上限
+export function draft(free:Amounts,arms:string[],limits:number[]):Amounts[]{
+ const out:Amounts[]=arms.map(()=>({})),room=[...limits]
+ for(const troop of new Set(arms)){
+  const slots=arms.flatMap((a,i)=>a===troop?[i]:[])
+  for(let tier=TIERS;tier;tier--){
+   let left=free[key(troop,tier)]??0
+   for(;left>0;){
+    const open=slots.filter(i=>room[i]>0)
+    if(!open.length)break
+    const each=Math.max(1,Math.floor(left/open.length))
+    for(const i of open){const n=Math.min(each,room[i],left);if(n){out[i][tier]=(out[i][tier]??0)+n;room[i]-=n;left-=n}}
+   }
+  }
+ }
+ return out
 }
-export function promoted(p:Player,troop:string,rank:number,branch?:string){
- const c=p.corps[troop]
- if(rank>c.rank){c.rank=rank;if(branch)c.branch=branch}
- else c.both=true
+export function put(team:Team,mix:Amounts[]){team.mix=mix;team.troops=mix.map(m=>sum(values(m)))}
+// 除却某些队伍所带，册上还剩多少
+export function spare(p:Player,teams:Team[]):Amounts{
+ const free={...p.troops}
+ for(const t of teams)t.mix.forEach((m,i)=>{for(const [tier,n] of Object.entries(m))free[key(armOf(t,i),+tier)]=(free[key(armOf(t,i),+tier)]??0)-n})
+ return free
 }
-export const mean=(p:Player)=>Math.round(values(p.corps).reduce((n,c)=>n+c.rank,0)/values(p.corps).length)
+// 某级兵在册少了：从在家的队伍里抽出，不致册外有兵
+export function trim(p:Player,w:Realm){
+ const away=new Set(values(w.marches).filter(m=>m.playerId===p.id).map(m=>m.teamId)),free=spare(p,values(p.teams))
+ for(const [id,n] of Object.entries(free))if(n<0){
+  let lack=-n
+  const {troop,tier}=parse(id)
+  for(const t of values(p.teams))if(!away.has(t.teamId))t.mix.forEach((m,i)=>{
+   const x=armOf(t,i)===troop?Math.min(lack,m[tier]??0):0
+   if(x){add(m,String(tier),-x);t.troops[i]-=x;lack-=x}
+  })
+ }
+}
+// 战损：自低级起按比例摊派，零头归低级
+export function lose(mix:Amounts,lost:number){
+ const all=sum(values(mix)),tiers=Object.keys(mix).map(Number).sort((a,b)=>a-b),out:Amounts={}
+ let left=Math.min(lost,all)
+ for(const [i,t] of tiers.entries()){
+  const n=i===tiers.length-1?left:Math.min(left,mix[t],Math.ceil(lost*mix[t]/all))
+  out[t]=n;left-=n
+ }
+ // 末级不够摊的，由其余各级补上
+ for(const t of tiers)if(out[t]>mix[t]){let over=out[t]-mix[t];out[t]=mix[t];for(const k of tiers){const n=Math.min(over,mix[k]-out[k]);out[k]+=n;over-=n}}
+ return out
+}
+export const speedOf=(team?:Team)=>team?Math.min(...team.heroIds.map((_,i)=>troopOf(armOf(team,i)).tiers[0].speed)):100
+export const loadOf=(team:Team)=>sum(team.heroIds.map((_,i)=>blend(armOf(team,i),team.mix[i]).load*team.troops[i]))/100
+export const lootOf=(team:Team)=>Math.max(0,...team.heroIds.map((_,i)=>team.troops[i]>0?traits(armOf(team,i),blend(armOf(team,i),team.mix[i]).rank).loot??0:0))
+// 一军在图上的样子：以级数最高的一部为准
+export const lead=(units:{rank:number}[])=>({rank:Math.max(...units.map(u=>u.rank))})
+export const banner=(team:Team)=>lead(team.heroIds.map((_,i)=>blend(armOf(team,i),team.mix[i])))
+export const code=(u:{troop:string,rank:number})=>u.troop+u.rank

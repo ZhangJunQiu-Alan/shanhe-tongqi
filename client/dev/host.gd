@@ -68,19 +68,19 @@ func _ready() -> void:
 		w.zoom = 0.6
 		await shot("行军远", 0.5)
 	if only in ["", "rank"]:
-		# 同一支军三档六样，自上而下：素甲、五阶两支、八阶两支
+		# 同一支军三档六样，自上而下：素甲、中级、高级
 		clear()
 		look(f, 1.25)
 		for i in 5:
-			mk("a%d" % i, "occupy", "outbound", f + Vector2i(-6 - i + 2, i * 2 - 4), f + Vector2i(4 - i + 2, i * 2 - 4), 0.62, {"size": 6000, "rank": [1, 5, 5, 8, 8][i], "branch": ["", "a", "b", "a", "b"][i]})
+			mk("a%d" % i, "occupy", "outbound", f + Vector2i(-6 - i + 2, i * 2 - 4), f + Vector2i(4 - i + 2, i * 2 - 4), 0.62, {"size": 6000, "rank": [1, 5, 5, 9, 9][i], "troops": [["horse", "spear", "bow"], ["horsebow", "shield", "cart"], ["horse", "crossbow", "ram"], ["horsebow", "bow", "catapult"], ["shield", "spear", "horse"]][i]})
 		await shot("品阶", 1.0)
 		w.zoom = 0.9
 		await shot("品阶远", 0.5)
 		clear()
 		look(f, 1.35)
-		mk("b1", "occupy", "outbound", f + Vector2i(-4, 1), f, 1.0, {"size": 5200, "rank": 8, "branch": "a"})
+		mk("b1", "occupy", "outbound", f + Vector2i(-4, 1), f, 1.0, {"size": 5200, "rank": 9})
 		await wait(0.4)
-		w._on_push("clash", {"q": f.x, "r": f.y, "kind": "land", "marchId": "b1", "playerId": "other", "win": true, "fell": false, "bouts": 2, "troops": ["horse", "spear", "bow"], "foe": ["shield", "spear", "bow"], "foeRank": 6, "foeBranch": "b"})
+		w._on_push("clash", {"q": f.x, "r": f.y, "kind": "land", "marchId": "b1", "playerId": "other", "win": true, "fell": false, "bouts": 2, "troops": ["horse", "catapult", "bow"], "foe": ["shield", "spear", "bow"], "foeRank": 6})
 		await shot("品阶混战", 2.4)
 	if only in ["", "camp"]:
 		clear()
@@ -130,7 +130,7 @@ func _load_test(f: Vector2i) -> void:
 		for i in x[2]:
 			var at := f + Vector2i(i % 5 - 2 - (i / 5 - 4) / 2, i / 5 - 4)
 			var to: Vector2i = at + [Vector2i(6, 0), Vector2i(-6, 0), Vector2i(0, 6), Vector2i(0, -6), Vector2i(6, -6)][i % 5]
-			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "rank": int(arg("rank", "1")), "branch": "b", "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
+			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "rank": int(arg("rank", "1")), "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
 		if x[3]:
 			for i in 6:
 				fray(f + [Vector2i(0, 0), Vector2i(0, 4), Vector2i(-2, 2), Vector2i(3, -3), Vector2i(-3, -1), Vector2i(2, 2)][i], "city" if i > 9 else "hold" if i < 2 else "land", true, true, ["a0", "a2", "a4", "a6", "a8", "a10"][i])
@@ -174,11 +174,11 @@ func _ranks() -> void:
 			aims.append(h)
 	aims.sort_custom(func(a, b): return w.pos(a.x, a.y).distance_to(w.pos(home.x, home.y)) < w.pos(b.x, b.y).distance_to(w.pos(home.x, home.y)))
 	var k := 0
-	for x in [[int(arg("ranked")), arg("ranked").right(1)]]:
-		await G.req("dev.corps", {"rank": x[0], "branch": x[1]})
+	for x in [int(arg("ranked"))]:
+		await G.req("dev.troops", {"tier": x, "count": 9000})
 		await G.req("dev.grant")
 		await G.sync()
-		await G.save_team("1", G.player.teams["1"].heroIds, "wedge", [x[1], x[1], x[1]])
+		await G.save_team("1", G.player.teams["1"].heroIds, "wedge", ["horse", "crossbow", "catapult"])
 		# 有的地被山水隔着去不了，便换一块
 		var h: Vector2i
 		var got = null
@@ -194,7 +194,7 @@ func _ranks() -> void:
 			print("STUCK")
 			continue
 		var m: Dictionary = got.march
-		print("MARCH ", m.rank, " ", m.get("branch"), " ", (m.end - m.start) / 1000.0, "s")
+		print("MARCH ", m.rank, " ", (m.end - m.start) / 1000.0, "s")
 		w.marches[m.id] = m
 		w._last_center = home
 		w.zoom = 1.6

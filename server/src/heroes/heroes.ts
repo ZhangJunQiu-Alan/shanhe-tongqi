@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto'
 import {byId,cfg,check,integer,own,str,sum,values,type Data,type Amounts} from '../core/config.ts'
 import {ms,newHero,type Realm,type Player,type Team} from '../core/model.ts'
 import {need,effect,pay,record,teamCap} from '../city/economy.ts'
-import {choose} from '../city/corps.ts'
+import {armOf,choose,draft,put,spare} from '../city/corps.ts'
 import {gear,talent,wear} from './gear.ts'
 import {key} from '../core/hex.ts'
 
@@ -72,11 +72,10 @@ export function ready(p:Player,w:Realm,id:unknown){
  check(!busy(p,w,team.teamId)&&team.troops.every(n=>n>0),'队伍在外或需要补兵')
  return team
 }
-// 从预备兵中补满一队，不动别队的人马；与客户端 fill_troops 同法
-export function refill(p:Player,team:Team){
- const troop=(h:string)=>byId(cfg.heroes,h).troop,free={...p.troops},cap=effect(p,'keep').unitCap
- for(const t of values(p.teams))if(t!==team)t.heroIds.forEach((h,i)=>{free[troop(h)]-=t.troops[i]})
- team.troops=team.heroIds.map((h,i)=>Math.max(team.troops[i],Math.min(cap,Math.floor(free[troop(h)]/team.heroIds.filter(x=>troop(x)===troop(h)).length))))
+// 从预备兵中补满一队，不动别队的人马；先带高级
+export function refill(p:Player,team:Team,cap=effect(p,'keep').unitCap){
+ const arms=team.heroIds.map((_,i)=>armOf(team,i))
+ put(team,draft(spare(p,values(p.teams).filter(t=>t.teamId!==team.teamId)),arms,arms.map(()=>cap)))
 }
 export const heroBase=(id:string)=>byId(cfg.heroes,id).base
 export function checkForms(ids:string[]){
@@ -88,7 +87,7 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  const drill=effect(p,'drill')
  const others=values(p.teams).filter(team=>team.teamId!==teamId)
  check(others.length<teamCap(p,w),'请先扩建校场')
- check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&Array.isArray(d.troops)&&d.troops.length===3)
+ check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&(d.troops===undefined||Array.isArray(d.troops)&&d.troops.length===3))
  const heroIds=d.heroIds.map(x=>str(x)),formation=byId(cfg.formations,d.formation).id
  check(new Set(heroIds).size===3&&!others.some(t=>t.heroIds.some(h=>heroIds.includes(h))),'武将不可重复上阵')
  check(!busy(p,w,teamId)||heroIds.join()===p.teams[teamId].heroIds.join(),'在外的队伍不可更换武将')
@@ -96,14 +95,10 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  const heroes=heroIds.map(id=>{own(p.heroes,id);return byId(cfg.heroes,id)})
  check(!values(p.stations).some(id=>heroIds.includes(id)),'请先在城内撤下驻守武将')
  check(sum(heroes.map(h=>h.command))<=drill.command,'超出统御上限')
- const troops=d.troops.map(n=>integer(n,1,effect(p,'keep').unitCap))
- const branches=choose(p,heroIds,d.branches,p.teams[teamId]),team:Team={teamId,heroIds,formation,troops,...(branches?{branches}:{})}
- const reserve={...p.troops}
- for(const t of [...others,team])t.heroIds.forEach((h,i)=>{
-  const troop=byId(cfg.heroes,h).troop
-  reserve[troop]-=t.troops[i]
-  check(reserve[troop]>=0,'可用兵力不足')
- })
+ const cap=effect(p,'keep').unitCap,want=(d.troops as unknown[]|undefined)?.map(n=>integer(n,1,cap)),arms=choose(heroIds,d.arms,p.teams[teamId])
+ const team:Team={teamId,heroIds,formation,arms,mix:[],troops:[]}
+ put(team,draft(spare(p,others),arms,want??[cap,cap,cap]))
+ check(team.troops.every((n,i)=>want?n===want[i]:n>0),'可用兵力不足')
  p.teams[teamId]=team
  record(p,'team')
 }

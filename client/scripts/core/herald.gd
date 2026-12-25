@@ -82,11 +82,11 @@ func notices() -> Array:
 			"build":
 				_add(out, j.end, "%s扩建完工" % G.get_cfg("buildings", j.target).get("name", ""))
 			"train":
-				_add(out, j.end, "征兵完成")
+				_add(out, j.end, "%s训练完成" % Corps.unit_name(j.target))
 			"heal":
 				_add(out, j.end, "伤兵已痊愈")
 			"corps":
-				_add(out, j.end, "%s进阶完成" % G.get_cfg("troops", j.target).get("name", ""))
+				_add(out, j.end, "%s晋升完成" % Corps.unit_name(j.target))
 			"research":
 				_add(out, j.end, "%s研究完成" % G.get_cfg("techs", j.target).get("name", ""))
 	for m in _marches.values():

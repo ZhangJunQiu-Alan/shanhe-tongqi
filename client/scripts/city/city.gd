@@ -7,7 +7,8 @@ const SPOTS := {
 	"academy": Vector2(0.31, 0.262), "store": Vector2(0.77, 0.288), "barracks": Vector2(0.29, 0.375),
 	"hall": Vector2(0.7, 0.366), "drill": Vector2(0.24, 0.432), "forge": Vector2(0.84, 0.44),
 	"houses": Vector2(0.2, 0.545), "clinic": Vector2(0.73, 0.52), "embassy": Vector2(0.78, 0.605),
-	"wall": Vector2(0.42, 0.7), "forest": Vector2(0.14, 0.775), "farm": Vector2(0.68, 0.79)}
+	"wall": Vector2(0.42, 0.7), "forest": Vector2(0.14, 0.775), "farm": Vector2(0.68, 0.79),
+	"stable": Vector2(0.07, 0.42), "range": Vector2(0.16, 0.478), "levy": Vector2(0.4, 0.42), "workshop": Vector2(0.64, 0.47)}
 var mat: ShaderMaterial
 var tiers := {}
 var works := {} ## 正在施工的建筑：id → 队列
@@ -147,9 +148,9 @@ func _petals() -> CPUParticles2D:
 	return c
 
 ## 建筑上的铜圈图标：圈内是用途，下缘是名称，右下菱牌是等级。
-const PINS := {"keep": "nav/city", "academy": "icons/book", "store": "icons/box", "barracks": "nav/drill", "hall": "nav/recruit", "drill": "icons/war", "forge": "icons/whet", "houses": "icons/coin", "clinic": "icons/elixir", "embassy": "nav/alliance", "wall": "icons/shield", "forest": "icons/wood", "farm": "icons/food", "quarry": "icons/stone", "mine": "icons/iron"}
+const PINS := {"keep": "nav/city", "academy": "icons/book", "store": "icons/box", "barracks": "nav/drill", "hall": "nav/recruit", "drill": "icons/war", "forge": "icons/whet", "houses": "icons/coin", "clinic": "icons/elixir", "embassy": "nav/alliance", "wall": "icons/shield", "forest": "icons/wood", "farm": "icons/food", "quarry": "icons/stone", "mine": "icons/iron", "stable": "icons/horse", "range": "icons/bow", "levy": "nav/heroes", "workshop": "map/catapult"}
 func _pin(id: String) -> Button:
-	var b := Hud.medal(id, G.get_cfg("buildings", id).name, func(): main.panels.building(id), UI.tex("res://art/%s.png" % PINS[id]))
+	var b := Hud.medal(id, G.get_cfg("buildings", id).name, func(): _tap(id), UI.tex("res://art/%s.png" % PINS[id]))
 	b.size = b.custom_minimum_size
 	b.pivot_offset = b.size / 2
 	b.draw.connect(func():
@@ -190,6 +191,40 @@ func _pin(id: String) -> Button:
 	h.hide()
 	b.add_child(h)
 	return b
+
+## 点四座兵营先出三枚圆牌：详情、升级、训练；其余建筑直接开面板。
+var _ring: Control
+func _tap(id: String) -> void:
+	var camp: bool = G.find(G.cfg.camps, id).size() > 0
+	if not camp or G.keep() < int(G.get_cfg("buildings", id).unlock):
+		_unring()
+		main.panels.building(id)
+		return
+	var again: bool = is_instance_valid(_ring) and _ring.get_meta("id") == id
+	_unring()
+	if again:
+		return
+	_ring = Control.new()
+	_ring.set_meta("id", id)
+	_ring.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_ring)
+	var i := 0
+	for x in [["详情", "icons/book", func(): main.panels.corps.about(id)], ["升级", "map/scaffold", func(): main.panels.building(id)], ["训练", "nav/drill", func(): main.panels.barracks(id)]]:
+		var b := Hud.medal(id + str(i), x[0], func():
+			_unring()
+			x[2].call(), UI.tex("res://art/%s.png" % x[1]), true)
+		b.size = b.custom_minimum_size
+		b.pivot_offset = b.size / 2
+		b.position = Vector2(-61 + (i - 1) * 136, 74)
+		_ring.add_child(b)
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.22).from(Vector2.ONE * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		i += 1
+
+func _unring() -> void:
+	if is_instance_valid(_ring):
+		_ring.queue_free()
+	_ring = null
+
 
 ## 一起一落的小锤，画在圆牌左上。
 class Hammer extends Control:
@@ -293,6 +328,7 @@ func _on_input(e: InputEvent) -> void:
 		_drag = e.pressed
 		if e.pressed:
 			_speed = 0
+			_unring()
 	elif e is InputEventMouseMotion and _drag:
 		_goal -= e.relative.x
 		_speed = -e.velocity.x * 0.5
@@ -460,9 +496,12 @@ func step(delta: float) -> void:
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
 		# 出画的木牌渐隐，不在屏边留半截字
 		var out: float = maxf(-b.position.x, b.position.x + b.size.x - size.x)
-		b.modulate.a = (1.0 if b.get_meta("open", true) else 0.6) * (1.0 - clampf(out / 70.0, 0, 1))
+		b.modulate.a = (0.3 if is_instance_valid(_ring) else 1.0 if b.get_meta("open", true) else 0.6) * (1.0 - clampf(out / 70.0, 0, 1))
 		if Lang.en and spot.x > 0 and spot.x < size.x:
 			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
+	if is_instance_valid(_ring):
+		var o: Vector2 = SPOTS[_ring.get_meta("id")] * main.bg.size - Vector2(pan, 0) - global_position
+		_ring.position = Vector2(clampf(o.x, 206, size.x - 206), o.y)
 	_float_bubbles(delta)
 
 func _guide() -> String:

@@ -1,4 +1,5 @@
-import {byId,cfg,sum,values,type Amounts} from '../core/config.ts'
+import {armOf,garrisoned} from '../city/corps.ts'
+import {cfg,sum,values,type Amounts} from '../core/config.ts'
 import {army,type Army} from '../battle/battle.ts'
 import {forces,merit,sidePower,teamPowers} from '../heroes/power.ts'
 import type {Context} from '../core/context.ts'
@@ -6,7 +7,7 @@ import type {Point} from '../core/hex.ts'
 import type {Gear,Player} from '../core/model.ts'
 
 export type Defending={team:Army,owner?:Player,wall?:number}
-type Unit={heroId:string,troop:string,troops:number,level?:number,stars?:number,rank?:number,branch?:string,skills?:{id:string,level:number}[],gear?:(Pick<Gear,'recipeId'|'level'|'affixes'>|null)[]}
+type Unit={heroId:string,troop:string,troops:number,level?:number,stars?:number,rank?:number,mix?:Amounts,skills?:{id:string,level:number}[],gear?:(Pick<Gear,'recipeId'|'level'|'affixes'>|null)[]}
 export type ScoutReport=Point&{
  at:number,by:string,target:string,owner:string|null,kind:'home'|'hold'|'city'|'gate'|'camp'|'empty',tier:number,
  blocked?:'veil'|'shield',strength?:number|[number,number],reinforced?:boolean,teamCount?:number,composition?:Amounts,
@@ -32,7 +33,7 @@ function show({team,owner,wall}:Defending,c:Context,tier:number,reinforcement=fa
  const units=army(team,c.w,owner,wall).map(u=>{
   const h=owner?.heroes[u.heroId]
   return {heroId:u.heroId,troop:u.troop,troops:u.troops,
-   ...(tier>=4?{level:h?.level??team.level??1,stars:h?.stars??0,rank:u.rank,...(u.branch?{branch:u.branch}:{})}:{}),
+   ...(tier>=4?{level:h?.level??team.level??1,stars:h?.stars??0,rank:u.rank,mix:u.mix}:{}),
    ...(tier>=5?{skills:u.skills,gear:(h?.equipment??[]).map(id=>{
     const g=owner?.equipment.find(x=>x.id===id)
     return g?{recipeId:g.recipeId,level:g.level,affixes:g.affixes}:null
@@ -43,7 +44,7 @@ function show({team,owner,wall}:Defending,c:Context,tier:number,reinforcement=fa
 const reference=army({heroIds:cfg.rules.starters.slice(0,3),formation:'',troops:[1,1,1]}).map(merit)
 export function scout(c:Context,p:Player,report:ScoutReport,lines:Defending[],open:Defending[],ownerId?:string,loot?:Amounts){
  const tier=report.tier
- const units=lines.flatMap(({team})=>team.heroIds.map((id,i)=>({troop:byId(cfg.heroes,id).troop,troops:team.troops[i]})))
+ const units=lines.flatMap(({team,owner})=>team.heroIds.map((id,i)=>({troop:owner?armOf(team,i):garrisoned(id),troops:team.troops[i]})))
  const total=sum(units.map(u=>u.troops)),range=tier>0&&tier<3?interval(total,S.error[tier-1]):null
  if(tier)Object.assign(report,{strength:range??total,reinforced:lines.some(x=>!!x.owner&&x.owner.id!==ownerId)})
  if(tier>=2)Object.assign(report,{teamCount:lines.length,composition:composition(units,total)})

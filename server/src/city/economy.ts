@@ -1,6 +1,6 @@
 import {type Amounts,type Data,byId,cfg,check,integer,object,own,resources,str,sum,values} from '../core/config.ts'
 import {type Job,type Player,type Realm,dayOf,ms,uid,weekOf} from '../core/model.ts'
-import {promoted,promotion,settled} from './corps.ts'
+import {add,affinity,barred,campOf,parse,spare,spec,trim} from './corps.ts'
 
 export function need(p:Player,n:number){
  check(p.buildings.keep>=n,`主城达到${n}级后开放`,'LOCKED')
@@ -11,6 +11,20 @@ const stationByStat=new Map(S.buildings.map(b=>[b.stat,b.id]))
 const qualities=new Map(cfg.gacha.ranks.map((r,i)=>[r.id,i]))
 const heroQuality=new Map(cfg.heroes.map(h=>[h.id,qualities.get(h.quality)??0]))
 const heroCivic=new Map(cfg.heroes.map(h=>[h.id,h.civic]))
+// 委任到兵营：训练提速与单次加量，本职相符者更多。训练开始时即锁定
+export function postScore(p:Player,camp:string,id:string){
+ const speed=stationScore(p,id).output+(affinity(id,byId(cfg.camps,camp).troops[0])?S.camp.match:0)
+ return {speed,batch:Math.round(speed*S.camp.batch)}
+}
+// 某营眼下的单次上限、提速、减耗；elite 只及高级兵
+export function training(p:Player,w:Realm,camp:string){
+ const hero=p.stations[camp],post=hero?postScore(p,camp,hero):{speed:0,batch:0},muster=bonus(p,w,'muster'),levy=effect(p,'levy')
+ return {batch:Math.floor((cfg.rules.training.batch+levy.batch+effect(p,camp).batch)*(100+bonus(p,w,'batch')+muster+post.batch)/100),
+  haste:bonus(p,w,'train')+muster+levy.haste+post.speed+boost(p,'drill',p.updatedAt),elite:bonus(p,w,'elite'),thrift:bonus(p,w,'thrift')}
+}
+// 营中人马总数：在册、伤兵与在练在治的
+export const garrisonSize=(p:Player)=>sum(values(p.troops))+sum(values(p.wounded))+sum(p.queues.filter(j=>['train','heal','corps'].includes(j.kind)).map(j=>j.count))
+const wound=(id:string)=>1+(parse(id).tier-1)*cfg.rules.training.tierHeal
 function stationScore(p:Player,id:string,resource?:string){
  const h=p.heroes[id],o=S.output,c=S.city
  const quality=heroQuality.get(id)??0
@@ -100,8 +114,10 @@ export function cityView(p:Player,w:Realm){
  const eligible=Object.keys(p.heroes).filter(id=>!used.has(id))
  const until=rateUntil(p)
  return {rates:production(p,w).pending,rateUntil:Number.isFinite(until)?until:0,
-  candidates:Object.fromEntries(S.buildings.map(b=>[b.id,Object.fromEntries(eligible.map(id=>[id,stationScore(p,id,b.resource)]))])),
-  bonuses:{build:bonus(p,w,'build'),train:bonus(p,w,'train')+boost(p,'drill',p.updatedAt),clinic:bonus(p,w,'clinic'),wall:stationBonus(p,'wall'),forge:stationBonus(p,'forge')},
+  camps:Object.fromEntries(S.camps.map(id=>[id,training(p,w,id)])),
+  candidates:Object.fromEntries([...S.buildings.map(b=>[b.id,Object.fromEntries(eligible.map(id=>[id,stationScore(p,id,b.resource)]))]),
+   ...S.camps.map(camp=>[camp,Object.fromEntries(eligible.map(id=>[id,postScore(p,camp,id)]))])]),
+  bonuses:{train:bonus(p,w,'train'),build:bonus(p,w,'build'),clinic:bonus(p,w,'clinic'),wall:stationBonus(p,'wall'),forge:stationBonus(p,'forge')},
   wallMax:wallMax(p)}
 }
 function accrue(p:Player,w:Realm,t:number){
@@ -126,8 +142,8 @@ export function finish(p:Player,w:Realm,j:Job){
   const a=p.allianceId?w.alliances[p.allianceId]:null
   if(a?.roles[p.id]==='leader')a.capacity=effect(p,'embassy').members
  }else if(j.kind==='research')p.techs.push(j.target)
- else if(j.kind==='corps')promoted(p,j.target,j.count,j.branch)
- else p.troops[j.target]+=j.count
+ else if(j.kind==='heal')for(const [id,n] of Object.entries(j.units!))add(p.troops,id,n)
+ else add(p.troops,j.target,j.count)
  record(p,j.kind)
 }
 export function settle(p:Player,w:Realm,t:number){
@@ -147,13 +163,14 @@ export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
  if(j.end===t)finish(p,w,j)
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
- function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,branch?:string){
-  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])+(kind==='train'?boost(p,'drill',t):0)-(kind==='corps'?stationBonus(p,'train'):0)
+ function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,more:Partial<Job>={},haste=0){
+  if(kind==='build')haste=bonus(p,w,'build')
+  if(kind==='heal')haste=bonus(p,w,'clinic')
   seconds=Math.ceil(seconds*100/(100+haste))
-  const jobs=p.queues.filter(j=>j.kind===kind)
-  check(jobs.length<(kind==='build'?cfg.rules.queues:kind==='heal'?4:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
+  const jobs=p.queues.filter(j=>more.camp?j.camp===more.camp:j.kind===kind)
+  check(jobs.length<(kind==='build'?cfg.rules.queues:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
   pay(p,cost)
-  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[],...(branch?{branch}:{})})
+  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[],...more})
  }
  switch(type){
  case 'city.collect':{
@@ -164,17 +181,17 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
    if(n){p.resources[resource]+=n;p.pending[id]=Math.max(0,pending-n);collected[id]=n}
   }
   if(all&&p.buildings.keep<4){
-   let room=effect(p,'barracks').reserveCap-sum(values(p.troops))-sum(values(p.wounded))
-   for(const id of Object.keys(p.troops)){
-    const recruits=Math.min(room,Math.max(0,cfg.rules.militiaFloor-p.troops[id]))
-    p.troops[id]+=recruits;room-=recruits
+   let room=effect(p,'levy').reserveCap-garrisonSize(p)
+   for(const id of ['shield1','spear1','bow1','horse1']){
+    const recruits=Math.max(0,Math.min(room,cfg.rules.militiaFloor-(p.troops[id]??0)))
+    add(p.troops,id,recruits);room-=recruits
    }
   }
   if(all||Object.keys(collected).length)record(p,'collect')
   return {player:p,collected}
  }
  case 'city.station':{
-  const b=byId(S.buildings,d.building)
+  const b=S.camps.includes(str(d.building))?{id:str(d.building),stat:'camp'}:byId(S.buildings,d.building)
   need(p,byId(cfg.buildings,b.id).unlock)
   const id=d.heroId===null?null:str(d.heroId)
   if(id!==null){
@@ -200,12 +217,13 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  }
  case 'city.cancel':{
   const j=byId(p.queues,d.queueId)
-  check(j.kind==='build','请选择建造队列')
+  check(['build','train','corps'].includes(j.kind),'该队列无法取消')
   p.queues.splice(p.queues.indexOf(j),1)
+  if(j.from)add(p.troops,j.from,j.count)
   earn(p,w,j.cost)
   break
  }
- // 加速令通用于营造、征兵、疗伤与研究；所余不足五分钟者可径直完工
+ // 加速令通用于营造、训练、疗伤与研究；所余不足五分钟者可径直完工
  case 'queue.finish':{
   const j=byId(p.queues,d.queueId)
   check(j.end-t<=ms(w,cfg.rules.freeSeconds),'剩余建造时间较长')
@@ -219,35 +237,40 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   pay(p,Object.fromEntries(spent.map(x=>[x.id,x.n])))
   accelerate(p,w,j,t,sum(spent.map(x=>x.n*x.seconds)));break
  }
- case 'troop.train':{
+ // 训练与晋升共用本营队列，四营互不相扰。提速、加量在开始时锁定
+ case 'troop.train':case 'troop.promote':{
   need(p,4)
-  const troop=byId(cfg.troops,d.troop),count=integer(d.count,1,50000),b=effect(p,'barracks')
-  check(sum(values(p.troops))+sum(values(p.wounded))+sum(p.queues.filter(j=>['train','heal'].includes(j.kind)).map(j=>j.count))+count<=b.reserveCap,'兵营已满')
-  record(p,'trainCount',count)
-  queue('train',troop.id,count,Object.fromEntries(Object.entries(troop.cost).map(([k,n])=>[k,n*count])),Math.ceil(count/b.trainRate))
+  const {troop,tier}=parse(d.unit),camp=campOf(troop).id,n=integer(d.count,1,1e6),lack=barred(p,camp,tier),e=training(p,w,camp),up=type==='troop.promote'
+  check(!lack,lack)
+  check(n<=e.batch,`单次最多${e.batch}人`)
+  const to=spec(d.unit as string),from=up?parse(d.from):null
+  if(from){
+   check(from.troop===troop&&from.tier<tier,'只能晋升为同兵种的更高等级')
+   const away=values(p.teams).filter(x=>values(w.marches).some(m=>m.playerId===p.id&&m.teamId===x.teamId))
+   check((spare(p,away)[d.from as string]??0)>=n,'可用兵力不足')
+  }else check(garrisonSize(p)+n<=effect(p,'levy').reserveCap,'兵员已达上限，请升级征兵处')
+  const old=from?spec(d.from as string):null,cost:Amounts={}
+  for(const [k,x] of Object.entries(to.cost)){const c=Math.ceil((x-(old?.cost[k]??0))*n*(100-e.thrift)/100);if(c>0)cost[k]=c}
+  queue(up?'corps':'train',d.unit as string,n,cost,(to.seconds-(old?.seconds??0))*n,{camp,...(from?{from:d.from as string}:{})},e.haste+(tier>=cfg.rules.training.elite?e.elite:0))
+  if(from){add(p.troops,d.from as string,-n);trim(p,w)}
+  else record(p,'trainCount',n)
   break
  }
  case 'troop.heal':{
   need(p,4)
-  check(sum(values(p.wounded))>0,'暂无伤兵')
-  for(const [id,n] of Object.entries(p.wounded))if(n){
-   queue('heal',id,n,{food:n*cfg.rules.healFood},Math.ceil(n/effect(p,'clinic').healRate))
-   p.wounded[id]=0
-  }
-  break
- }
- // 进阶：升一阶，或在分支之后另开一支；成后该系现有士卒一并换装
- case 'corps.promote':{
-  need(p,4)
-  if(settled(p,d.troop,d.branch))break
-  const x=promotion(p,d.troop,d.branch)
-  queue('corps',x.troop,x.rank,x.cost,x.seconds,x.branch)
+  const units:Amounts={}
+  if(d.units===undefined)Object.assign(units,p.wounded)
+  else{object(d.units);for(const [id,n] of Object.entries(d.units))units[id]=integer(n,1,p.wounded[id]??0)}
+  const rows=Object.entries(units),n=sum(rows.map(x=>x[1])),load=sum(rows.map(([id,n])=>n*wound(id)))
+  check(n>0,'暂无伤兵')
+  queue('heal','heal',n,{food:Math.ceil(load*cfg.rules.healFood)},Math.ceil(load/effect(p,'clinic').healRate),{units})
+  for(const [id,x] of rows)add(p.wounded,id,-x)
   break
  }
  case 'tech.research':{
   need(p,4)
   const tech=byId(cfg.techs,d.techId)
-  check(!p.techs.includes(tech.id)&&p.buildings.academy>=tech.level,'请检查书院等级与研究进度')
+  check(!p.techs.includes(tech.id)&&p.buildings.academy>=tech.level,'请检查太史院等级与研究进度')
   const lack=tech.needs.filter(id=>!p.techs.includes(id)).map(id=>`「${byId(cfg.techs,id).name}」`)
   check(!lack.length,`需先研究${lack.join('、')}`)
   queue('research',tech.id,1,tech.cost,Math.ceil(tech.seconds*100/(100+effect(p,'academy').researchBonus)))

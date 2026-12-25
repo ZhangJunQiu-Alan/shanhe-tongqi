@@ -11,7 +11,7 @@ import {catalog} from '../scripts/catalog.ts'
 test('catalog regeneration, coordinates, references and coverage',()=>{
  const {power,...rest}=cfg // 战力系数另由 scripts/power.ts 拟合
  assert.deepEqual(rest,catalog);assert.ok(power.exponent>0)
- assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[15,106,213,96,48,22500,61])
+ assert.deepEqual([cfg.buildings.length,cfg.heroes.length,cfg.tactics.length,cfg.campaign.length,cfg.techs.length,cfg.map.tiles.length,cfg.map.cities.length],[19,106,213,96,58,22500,61])
  assert.ok(cfg.buildings.every(b=>b.levels.length===20))
  for(let n=1;n<=cfg.questChapters.length;n++){
   const qs=cfg.quests.filter(q=>q.chapter===n)
@@ -37,7 +37,7 @@ test('combat is deterministic and honors counters, morale, casualties',()=>{
   }
  }
  for(const l of b.losses){assert.equal(l.lost,l.dead+l.wounded);assert.equal(l.dead,Math.round(.3*l.lost))}
- for(const [a,b] of [['shield','bow'],['bow','spear'],['spear','horse'],['horse','shield']]){
+ for(const [a,b] of [['shield','horse'],['spear','horsebow'],['horse','bow'],['horsebow','crossbow'],['horse','ram'],['bow','spear'],['crossbow','shield']]){
   assert.equal(counter(a,b),1.15);assert.equal(counter(b,a),1)
  }
 })
@@ -157,7 +157,7 @@ test('武将强度：各品质分层，无人胜率失衡',()=>{
 test('研习之树：前置无环、等级不倒挂、处处可达',()=>{
  const known=new Set<string>()
  for(const x of cfg.techs){
-  assert.ok(x.needs.length<=2&&['farm','works','arts','field'].includes(x.branch)&&x.at[0]>=0&&x.at[0]<=3)
+  assert.ok(x.needs.length<=2&&['farm','works','arts','field','drill'].includes(x.branch)&&x.at[0]>=0&&x.at[0]<=3)
   for(const id of x.needs){
    const n=cfg.techs.find(t=>t.id===id)!
    assert.ok(n.level<=x.level,`${n.name} 高于 ${x.name}`)

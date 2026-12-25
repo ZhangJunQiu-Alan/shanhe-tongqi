@@ -4,9 +4,9 @@ var main
 const CITY := preload("res://scripts/city/city.gd")
 
 var _posting := false
-const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
-const EFFECTS := {"unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造减耗%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
-const STATION_BONUS := {"train": "全城征兵速度 +%d%%", "build": "全城建造速度 +%d%%", "wall": "城防上限 +%d%%", "forge": "锻造费用 -%d%%", "clinic": "全城疗伤速度 +%d%%"}
+const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "训练盾兵与枪兵。", "stable": "训练近战骑与骑射手。", "range": "训练弓兵与弩兵。", "workshop": "打造运粮车、攻城车与投石车。", "levy": "增加四营的单次训练数量与速度，扩充兵员上限。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "研究农工与军事科技。", "forge": "锻造兵器甲胄。", "clinic": "容纳并治疗伤兵。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
+const EFFECTS := {"unitCap": "单将带兵", "capacity": "仓储上限", "batch": "单次训练数量", "haste": "训练速度%", "beds": "伤兵容量", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造减耗%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
+const STATION_BONUS := {"train": "全城训练速度 +%d%%", "build": "全城建造速度 +%d%%", "wall": "城防上限 +%d%%", "forge": "锻造费用 -%d%%", "clinic": "全城疗伤速度 +%d%%"}
 ## 建筑小景：取自城池画的对应位置，与城内所见一致。
 func _view(id: String) -> TextureRect:
 	var t := AtlasTexture.new()
@@ -42,13 +42,17 @@ func building(id: String) -> void:
 		var now_e: Dictionary = c.levels[lv - 1].effect
 		if not station.is_empty() and not city.is_empty():
 			_station_line(b, station, city)
+		if id in G.cfg.rules.station.camps and not city.is_empty():
+			_post_line(b, id, city)
 		if id == "wall" and city.has("wallMax"):
 			b.add_child(UI.label("城防上限 %s" % UI.num(city.wallMax), 32, UI.BRONZE))
 		if id == "forge" and int(bonuses.get("forge", 0)) > 0:
 			b.add_child(UI.label(STATION_BONUS.forge % int(bonuses.forge), 32, UI.BRONZE))
-		var open := {"hall": func(): main.go("recruit"), "barracks": main.panels.barracks, "academy": func(): main.panels.academy.open(), "forge": main.panels.forge, "clinic": main.panels.barracks, "embassy": main.panels.alliance, "drill": func():
+		var open := {"hall": func(): main.go("recruit"), "levy": main.panels.barracks.bind("", "queue"), "academy": func(): main.panels.academy.open(), "forge": main.panels.forge, "clinic": main.panels.barracks.bind("", "heal"), "embassy": main.panels.alliance, "drill": func():
 			await main.go("heroes")
 			main.screen.show_teams()}
+		for x in G.cfg.camps:
+			open[x.id] = main.panels.barracks.bind(x.id)
 		if lv >= c.levels.size():
 			b.add_child(UI.label("已达最高等级", 32))
 		else:
@@ -57,7 +61,7 @@ func building(id: String) -> void:
 				if now_e[k] == n.effect[k]:
 					continue
 				var title: String = "基础时产" if k == station.get("resource", "") else EFFECTS.get(k, "%s时产" % UI.nm(k))
-				var rate := 1.0 + float(bonuses.get({"trainRate": "train", "healRate": "clinic"}.get(k, ""), 0)) / 100.0
+				var rate := 1.0 + float(bonuses.get({"healRate": "clinic"}.get(k, ""), 0)) / 100.0
 				b.add_child(UI.label("%s  %s → %s" % [title, String.num(float(now_e[k]) * rate, 2).trim_suffix(".0"), String.num(float(n.effect[k]) * rate, 2).trim_suffix(".0")], 32))
 			var job := {}
 			var busy := 0
@@ -141,6 +145,46 @@ func _station_face(id: String, width: float) -> TextureRect:
 	p.texture = UI.portrait(id, Vector2(width, width), 0.55)
 	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	return p
+
+## 兵营委任：训练提速与单次加量。
+func _post_line(b: Node, id: String, city: Dictionary) -> void:
+	var hero: String = G.player.stations.get(id, "")
+	var r := UI.row(b, 14)
+	r.custom_minimum_size.y = 90
+	if hero == "":
+		r.add_child(UI.wide(UI.label("未委任武将", 30, UI.DIM)))
+	else:
+		r.add_child(_station_face(hero, 80))
+		var v := UI.col(r, 4)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UI.label(G.get_cfg("heroes", hero).name, 30))
+		v.add_child(UI.label(_gain(city.candidates[id].get(hero, {"speed": 0, "batch": 0})), 28, UI.BRONZE))
+	r.add_child(UI.button("委任" if hero == "" else "更换", post.bind(id)))
+
+static func _gain(x: Dictionary) -> String:
+	return "训练速度 +%d%%　单次数量 +%d%%" % [int(x.speed), int(x.batch)]
+
+func post(id: String) -> void:
+	UI.modal("委任武将", func(b):
+		var now: String = G.player.stations.get(id, "")
+		var scores: Dictionary = G.player.city.candidates[id]
+		var ids := scores.keys().filter(func(h): return h == now or h not in G.player.stations.values())
+		ids.sort_custom(func(a, z): return scores[a].speed > scores[z].speed if scores[a].speed != scores[z].speed else a < z)
+		b.add_child(UI.label("擅长本营兵种的武将加成更高。进行中的训练不受换将影响，已编入队伍的武将不可委任。", 28, UI.DIM, true))
+		var best: String = ids[0] if not ids.is_empty() else ""
+		UI.share(b, [UI.button("一键委任", func(): await _post_station(id, best), true, best != "" and best != now), UI.button("撤下", func(): await _post_station(id, null), false, now != "")])
+		if ids.is_empty():
+			b.add_child(UI.label("没有可委任的武将", 30, UI.DIM))
+		for h in ids:
+			var hero: Dictionary = G.player.heroes[h]
+			var c := G.get_cfg("heroes", h)
+			var r := UI.row(b, 14)
+			r.add_child(_station_face(h, 100))
+			var v := UI.col(r, 4)
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			v.add_child(UI.label("%s  %d 级  ★%d" % [c.name, int(hero.level), int(hero.stars)], 30, UI.QUALITY[c.quality]))
+			v.add_child(UI.label(_gain(scores[h]), 27, UI.BRONZE))
+			r.add_child(UI.button("委任中" if h == now else "委任", func(): await _post_station(id, h), false, h != now)), 0.72)
 
 func _station_page(station: Dictionary) -> void:
 	var id: String = station.id

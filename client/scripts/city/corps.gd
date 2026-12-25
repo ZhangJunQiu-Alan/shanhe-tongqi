@@ -1,613 +1,583 @@
 class_name Corps extends Node
-## 兵营：四系兵种的谱系树。上列四系现役之师，点之征兵疗伤；中为进阶之树，五阶起各分两支；底栏看详情。
+## 四营：训练、晋升、队列、伤兵四页共用一窗。上列四营，页内各块高度固定，换兵种、换等级都不推动别处。
 var main
-const D := 112.0
+const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const RED := Color("e08a72")
-## 英文名长，牌上折作两行，行距随之放宽
-var pitch := 204.0
-var tall := 74.0
-var line := "shield"
-var mode := "train"
-var pick := {"rank": 1, "branch": ""}
+const GOLD := Color("f3dfae")
+const TABS := [["train", "训练"], ["promote", "晋升"], ["queue", "队列"], ["heal", "伤兵"]]
+var camp := "barracks"
+var tab := "train"
+var troop := "shield"
+var tier := 1 ## 训练的等级，或晋升的目标
+var from := 1 ## 晋升的原等级
+var amount := -1 ## 负数为尚未拨动，取最多
 var page: Control
-var info: Label
-var heads: HBoxContainer
-var view: ScrollContainer
-var canvas: Control
-var dock: VBoxContainer
-var nodes := {}
-var cursor: ColorRect
-var _known := {}
-var _who := ""
-var _sign := ""
-var _tick := 0.0
 
-# ---- 各处共用：名号、画件、现役 ----
-static func of(troop: String) -> Dictionary:
-	return G.player.get("corps", {}).get(troop, {"rank": 1})
+# ---- 各处共用：名号、等级、库存 ----
+static func parse(unit: String) -> Array:
+	var cut := unit.length()
+	while cut > 0 and unit[cut - 1].is_valid_int():
+		cut -= 1
+	return [unit.left(cut), int(unit.substr(cut))]
 
-static func tree(troop: String) -> Dictionary:
-	return G.find(G.cfg.corps.lines, troop)
+static func title(kind: String, level_: int) -> String:
+	return "%s %s" % [Lang.say(G.get_cfg("troops", kind).name), ROMAN[clampi(level_, 1, 10) - 1]]
 
-static func split() -> int:
-	return int(G.cfg.corps.split)
+static func unit_name(unit: String) -> String:
+	var x := parse(unit)
+	return title(x[0], x[1])
 
-static func branch_of(troop: String, id: String) -> Dictionary:
-	return G.find(tree(troop).branches, id)
+static func camp_of(kind: String) -> Dictionary:
+	return G.find(G.cfg.camps, G.get_cfg("troops", kind).camp)
 
-static func card(troop: String, rank: int, branch := "") -> Dictionary:
-	var l := tree(troop)
-	if rank < split():
-		return l.ranks[rank - 1]
-	if branch == "":
-		return {"name": G.get_cfg("troops", troop).name, "note": ""}
-	return branch_of(troop, branch).ranks[rank - split()]
+## 一支兵的等级：各级按人数加权。
+static func level(mix: Dictionary) -> int:
+	var n := 0
+	var sum := 0
+	for k in mix:
+		n += int(mix[k])
+		sum += int(k) * int(mix[k])
+	return maxi(1, roundi(float(sum) / n)) if n else 1
 
-static func numeral(rank: int) -> String:
-	return str(rank) if Lang.en else ["一", "二", "三", "四", "五", "六", "七", "八"][rank - 1]
+static func stock(kind: String) -> int:
+	var n := 0
+	for i in 10:
+		n += int(G.player.troops.get(kind + str(i + 1), 0))
+	return n
 
-static func title(troop: String, rank: int, branch := "") -> String:
-	return "%s · %s阶" % [card(troop, rank, branch).name, numeral(rank)]
+## 此级尚欠什么：[字样, 前往]；空为已开放。
+static func lack(c: Dictionary, level_: int) -> Array:
+	var b := G.get_cfg("buildings", c.id)
+	if G.keep() < int(b.unlock):
+		return ["主城%d级开放" % int(b.unlock), "keep", ""]
+	if int(G.player.buildings[c.id]) < int(c.gates[level_ - 1].level):
+		return ["%s%d级解锁" % [Lang.say(c.name), int(c.gates[level_ - 1].level)], c.id, ""]
+	for i in level_:
+		var t = c.gates[i].tech
+		if t != null and not t in G.player.techs:
+			return ["需研究「%s」" % Lang.say(G.get_cfg("techs", t).name), "", t]
+	return []
 
-## 某将实际带哪一支：另选之支须两支俱开。
-static func fielded(hero: String, want = null) -> String:
-	var c := of(G.get_cfg("heroes", hero).troop)
-	if int(c.rank) < split():
-		return ""
-	return str(want) if want != null and c.get("both", false) else first(c)
+static func best(kind: String) -> int:
+	var c := camp_of(kind)
+	var n := 1
+	while n < 10 and lack(c, n + 1).is_empty():
+		n += 1
+	return n
 
-## 先开的一支；尚未择定则为空。
-static func first(c: Dictionary) -> String:
-	return str(c.branch) if c.get("branch") != null else ""
-
-## 旧档补来的品阶已过分支，却还没择支：选定即成，不费分文。
-static func unsettled(c: Dictionary) -> bool:
-	return int(c.rank) >= split() and first(c) == ""
-static func title_of(hero: String, want = null) -> String:
-	var t: String = G.get_cfg("heroes", hero).troop
-	return title(t, int(of(t).rank), fielded(hero, want))
-
-static func step_of(rank: int) -> String:
-	return "Rank %d" % rank if Lang.en else "%s阶" % numeral(rank)
-
-## 战报摘要里的一军：code 形如 "horse3,shield5a"。
+## 战报摘要里的一军：code 形如 "horse3,shield10"；旧战报末尾或带一字母。
 static func roll(code: String) -> String:
 	var names := PackedStringArray()
-	var low := 8
-	var high := 1
 	for x in code.split(","):
-		var at := x.length() - (1 if x[-1] in ["a", "b"] else 0) - 1
-		var rank := int(x[at])
-		names.append(Lang.say(card(x.left(at), rank, x.substr(at + 1)).name))
-		low = mini(low, rank)
-		high = maxi(high, rank)
-	var list := (", " if Lang.en else "、").join(names)
-	return "%s · %s阶" % [list, numeral(low)] if low == high else "%s · %s至%s阶" % [list, numeral(low), numeral(high)]
+		names.append(unit_name(x.rstrip("ab") if x[-1] in ["a", "b"] else x))
+	return (", " if Lang.en else "、").join(names)
 
-# ---- 判断 ----
-func _job() -> Dictionary:
+static func job(id: String) -> Dictionary:
 	for j in G.player.queues:
-		if j.kind == "corps":
+		if j.get("camp", "") == id:
 			return j
 	return {}
 
-func _opened(c: Dictionary, branch: String) -> bool:
-	return branch == "" or c.get("both", false) or c.get("branch", "") == branch
+static func rates(id: String) -> Dictionary:
+	return G.player.get("city", {}).get("camps", {}).get(id, {"batch": 0, "haste": 0, "elite": 0, "thrift": 0})
 
-func _state(troop: String, rank: int, branch: String) -> String:
-	var c := of(troop)
-	var now := int(c.rank)
-	if rank <= now and _opened(c, branch):
-		return "now" if rank == now else "done"
-	var j := _job()
-	if j.get("target", "") == troop:
-		# 目标不高于现阶者，是在分支之后另开一支
-		var to := split() if int(j.count) <= now else int(j.count)
-		if rank == to and (branch == "" or j.get("branch", "") == branch or rank > split() and _opened(c, branch)):
-			return "busy"
-	if _next(c, rank, branch) and (unsettled(c) or _lack(troop, rank).is_empty()):
-		return "open"
-	return "shut"
-
-## 眼下轮到的一步：下一阶，或在分支之后另开一支。
-func _next(c: Dictionary, rank: int, branch: String) -> bool:
-	return rank == int(c.rank) + 1 and (rank == split() or _opened(c, branch)) or rank == split() and int(c.rank) >= rank and not _opened(c, branch)
-
-## 尚欠的门槛：[字样, 已足, 前往]
-func _needs(troop: String, rank: int) -> Array:
-	var s: Dictionary = tree(troop).steps[rank - 1]
-	var out := [["主城%d级" % int(s.keep), G.keep() >= int(s.keep), func(): main.panels.building("keep")],
-		["兵营%d级" % int(s.barracks), int(G.player.buildings.barracks) >= int(s.barracks), func(): main.panels.building("barracks")]]
-	if s.tech != null:
-		out.append([G.get_cfg("techs", s.tech).name, s.tech in G.player.techs, func(): main.panels.academy.open(s.tech)])
-	return out
-
-func _lack(troop: String, rank: int) -> Array:
-	return _needs(troop, rank).filter(func(x): return not x[1])
-
-func _price(troop: String, rank: int) -> Dictionary:
-	if rank <= int(of(troop).rank) and unsettled(of(troop)):
-		return {"cost": {}, "seconds": 0}
-	var s: Dictionary = tree(troop).steps[rank - 1]
-	var k := float(G.cfg.corps.second) if rank <= int(of(troop).rank) else 1.0
+## 练成 n 人（或自 old 级晋升）的花费与工期（毫秒）。
+static func price(kind: String, to: int, n: int, old := 0) -> Dictionary:
+	var ts: Array = G.get_cfg("troops", kind).tiers
+	var r := rates(G.get_cfg("troops", kind).camp)
 	var cost := {}
-	for id in s.cost:
-		cost[id] = ceili(s.cost[id] * k)
-	return {"cost": cost, "seconds": s.seconds * k}
+	for k in ts[to - 1].cost:
+		var each := float(ts[to - 1].cost[k]) - (float(ts[old - 1].cost.get(k, 0)) if old else 0.0)
+		var sum := ceili(each * n * (100 - float(r.thrift)) / 100.0 - 0.0001)
+		if sum > 0:
+			cost[k] = sum
+	var haste := float(r.haste) + (float(r.elite) if to >= int(G.cfg.rules.training.elite) else 0.0)
+	var seconds := (float(ts[to - 1].seconds) - (float(ts[old - 1].seconds) if old else 0.0)) * n
+	return {"cost": cost, "ms": G.ms(ceili(seconds * 100 / (100 + haste)))}
 
-## 某系最该看的一步。
-func _aim(troop: String) -> Dictionary:
-	var c := of(troop)
-	if unsettled(c):
-		return {"rank": split(), "branch": "a"}
-	var r := mini(int(c.rank) + 1, 8)
-	return {"rank": r, "branch": "" if r < split() else first(c)}
+static func afford(kind: String, to: int, most: int, old := 0) -> int:
+	var one: Dictionary = price(kind, to, 1000, old).cost
+	for k in one:
+		most = mini(most, floori(G.have(k) * 1000.0 / maxf(float(one[k]), 1)))
+	return maxi(most, 0)
 
-## 有哪一系此刻便可进、也付得起；没有则为空。
+static func forces() -> int:
+	var n := 0
+	for pool in [G.player.troops, G.player.wounded]:
+		for k in pool:
+			n += int(pool[k])
+	for j in G.player.queues:
+		if j.kind in ["train", "heal", "corps"]:
+			n += int(j.count)
+	return n
+
+## 哪一种兵此刻便可成批晋升；没有则为空。
 func ready_line() -> String:
-	if G.keep() < 4 or not _job().is_empty():
+	if G.keep() < 4:
 		return ""
-	for l in G.cfg.corps.lines:
-		var a := _aim(l.id)
-		if _state(l.id, a.rank, a.branch) == "open" and UI.affordable(_price(l.id, a.rank).cost):
-			return l.id
+	for t in G.cfg.troops:
+		if not lack(camp_of(t.id), 1).is_empty() or not job(t.camp).is_empty():
+			continue
+		var top := best(t.id)
+		for i in range(1, top):
+			if int(G.player.troops.get(t.id + str(i), 0)) >= 200 and afford(t.id, top, 200, i) >= 200:
+				return t.id
 	return ""
 
 # ---- 页面 ----
-func open(promote := false) -> void:
+## unit 可为兵营、兵种或带级兵种。
+func open(what := "", to := "train") -> void:
 	if G.keep() < 4:
-		UI.toast("主城 4 级后可征兵。此前收取物资时会自动补充少量乡勇")
+		UI.toast("主城 4 级后可训练士兵。此前收取物资时会自动补充少量乡勇")
 		return
-	if _who != G.player.id:
-		_who = G.player.id
-		_known = G.player.corps.duplicate(true)
-	pitch = 236.0 if Lang.en else 204.0
-	tall = 106.0 if Lang.en else 74.0
-	mode = "corps" if promote else "train"
-	if promote:
-		var j := _job()
-		line = j.target if not j.is_empty() else ready_line() if ready_line() != "" else line
-	pick = _aim(line)
-	_sign = ""
-	canvas = null
-	page = UI.page("兵营", "barracks", func(_b): _sync(), 0.085)
-	_frame()
-	_sync()
-	_reach.call_deferred(false)
-
-func _frame() -> void:
-	var v: VBoxContainer = page.get_child(2).get_child(0)
-	page.get_meta("body").get_parent().visible = false
-	v.add_theme_constant_override("separation", 12)
-	info = UI.label("", 28, UI.TEXT)
-	UI.outline(info, 10, Color(0.05, 0.03, 0.02, 0.9))
-	v.add_child(info)
-	heads = UI.row(v, 8)
-	var hold := Control.new()
-	hold.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(hold)
-	var ground := UI.image(UI.wash([Color(0.045, 0.032, 0.024, 0.7), Color(0.07, 0.05, 0.036, 0.42), Color(0.045, 0.032, 0.024, 0.74)], [0.0, 0.5, 1.0]))
-	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ground.offset_left = -44
-	ground.offset_right = 44
-	hold.add_child(ground)
-	view = ScrollContainer.new()
-	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	view.offset_left = -44
-	view.offset_right = 44
-	view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	view.scroll_deadzone = 16
-	hold.add_child(view)
-	var fade := UI.image(UI.wash([Color(0.05, 0.036, 0.026, 0.95), Color(0.05, 0.036, 0.026, 0)], [0.0, 1.0]))
-	fade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	fade.offset_left = -44
-	fade.offset_right = 44
-	fade.offset_bottom = 46
-	hold.add_child(fade)
-	var rule := UI.picture("res://art/orn/rule.png", Vector2.ZERO)
-	rule.stretch_mode = TextureRect.STRETCH_SCALE
-	rule.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	rule.offset_top = -9
-	rule.offset_bottom = 9
-	hold.add_child(rule)
-	canvas = Control.new()
-	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	canvas.mouse_filter = Control.MOUSE_FILTER_PASS
-	canvas.custom_minimum_size.y = _at("shield", 8, "a").y + 150
-	view.add_child(canvas)
-	dock = UI.card(v, UI.BRONZE)
-	dock.add_theme_constant_override("separation", 12)
-	dock.get_parent().size_flags_vertical = Control.SIZE_SHRINK_END
-
-func _sync() -> void:
-	if canvas == null or not is_instance_valid(canvas):
-		return
-	var p := G.player
-	var total := 0
-	for k in p.troops:
-		total += int(p.troops[k]) + int(p.wounded[k])
-	var e := G.effect("barracks")
-	var bonuses: Dictionary = p.get("city", {}).get("bonuses", {})
-	info.text = "兵营 %d 级　兵力 %s / %s　每秒征兵 %s" % [int(p.buildings.barracks), UI.num(total), UI.num(e.reserveCap), String.num(float(e.trainRate) * (100 + int(bonuses.get("train", 0))) / 100.0, 2)]
-	var risen := ""
-	for k in p.corps:
-		if str(p.corps[k]) != str(_known.get(k, {})):
-			risen = k
-	var fresh: Dictionary = p.corps.get(risen, {})
-	var second: bool = fresh.get("both", false) and not _known.get(risen, {}).get("both", false)
-	_known = p.corps.duplicate(true)
-	if risen != "" and mode == "corps":
-		line = risen
-		pick = _aim(risen)
-	var now := str(p.corps, _job().get("id", ""), p.buildings, p.techs.size())
-	if now != _sign:
-		_sign = now
-		_tree()
-	_heads()
-	_dock()
-	_mark()
-	if risen != "":
-		var b: String = first(fresh) if not fresh.is_empty() else ""
-		if second:
-			b = "b" if b == "a" else "a"
-		_rise(risen, int(fresh.rank), b, second)
-
-func _heads() -> void:
-	UI.clear(heads)
-	var can := ready_line()
-	for t in G.cfg.troops:
-		var c := of(t.id)
-		var on: bool = t.id == line
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, 258)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for k in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(k, UI.skin("slab_hot" if on else "slab", 8))
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		var i := UI.picture(Crest.path(t.id, int(c.rank), first(c)), Vector2.ZERO)
-		i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		i.offset_top = 12
-		i.offset_left = 8
-		i.offset_right = -8
-		i.offset_bottom = -82
-		b.add_child(i)
-		var hurt := int(G.player.wounded[t.id])
-		for x in [["%s %s" % [t.name, UI.num(G.player.troops[t.id])], -84, 29, Color("f8e6bd") if on else UI.TEXT], ["伤兵 %s" % UI.num(hurt) if hurt else step_of(int(c.rank)), -46, 25, RED if hurt else UI.BRONZE.lightened(0.2)]]:
-			var l := UI.label(x[0], x[2], x[3])
-			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			l.offset_top = x[1]
-			l.offset_bottom = x[1] + 38
-			UI.center(l)
-			b.add_child(UI.fit(l, 220))
-		UI.badge(b, -1 if t.id == can else 0)
-		UI.juice(b, "tab")
-		b.pressed.connect(func():
-			line = t.id
-			pick = _aim(line)
-			_heads()
-			_dock()
-			_mark()
-			if mode == "corps":
-				_reach())
-		heads.add_child(b)
-
-# ---- 树 ----
-func _at(troop: String, rank: int, branch := "") -> Vector2:
-	var wide := UI.root.size.x * 0.92
-	var i: int = ["shield", "spear", "bow", "horse"].find(troop)
-	return Vector2(44 + wide * (i + 0.5) / 4 + {"": 0.0, "a": -wide / 16, "b": wide / 16}[branch], 92 + (rank - 1) * pitch + (34 if rank >= split() else 0))
-
-func _key(troop: String, rank: int, branch: String) -> String:
-	return "%s%d%s" % [troop, rank, branch]
-
-func _tree() -> void:
-	UI.clear(canvas)
-	nodes.clear()
-	var back := Control.new()
-	UI.cover(back)
-	canvas.add_child(back)
-	var roads := []
-	for l in G.cfg.corps.lines:
-		var c := of(l.id)
-		var trunk := PackedVector2Array([_at(l.id, 1), _at(l.id, split() - 1)])
-		var got := PackedVector2Array([trunk[0], _at(l.id, mini(int(c.rank), split() - 1))])
-		roads.append(trunk)
-		if int(c.rank) > 1:
-			canvas.add_child(_vein(got))
-		for x in l.branches:
-			var from: Vector2 = trunk[1]
-			var to := _at(l.id, split(), x.id)
-			var bend := PackedVector2Array([from])
-			for k in 13:
-				var u := k / 12.0
-				var mid := Vector2(from.x, lerpf(from.y, to.y, 0.86))
-				var knee := Vector2(to.x, lerpf(from.y, to.y, 0.5))
-				bend.append(from.bezier_interpolate(mid, knee, to, u))
-			var whole := bend.duplicate()
-			whole.append(_at(l.id, 8, x.id))
-			roads.append(whole)
-			if int(c.rank) >= split() and _opened(c, x.id):
-				bend.append(_at(l.id, int(c.rank), x.id))
-				canvas.add_child(_vein(bend))
-	# 未通之渠一次画完，不各占一层
-	back.draw.connect(func():
-		for r in roads:
-			back.draw_polyline(r, Color(0.03, 0.02, 0.015, 0.9), 22, true)
-		for r in roads:
-			back.draw_polyline(r, Color(0.3, 0.235, 0.165), 13, true)
-			back.draw_polyline(r, Color(0.085, 0.062, 0.045), 6, true))
-	cursor = ColorRect.new()
-	cursor.size = Vector2(210, 210)
-	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cursor.material = UI.shader("orb")
-	cursor.material.set_shader_parameter("rim", D / 2)
-	cursor.material.set_shader_parameter("size", 210.0)
-	cursor.material.set_shader_parameter("picked", 1.0)
-	canvas.add_child(cursor)
-	for l in G.cfg.corps.lines:
-		for r in range(1, 9):
-			for b in [""] if r < split() else ["a", "b"]:
-				var n := _node(l.id, r, b)
-				canvas.add_child(n)
-				nodes[_key(l.id, r, b)] = n
-
-func _vein(path: PackedVector2Array) -> Line2D:
-	var l := Line2D.new()
-	l.points = path
-	l.width = 16
-	l.joint_mode = Line2D.LINE_JOINT_ROUND
-	l.texture_mode = Line2D.LINE_TEXTURE_STRETCH
-	var span := 0.0
-	for i in path.size() - 1:
-		span += path[i].distance_to(path[i + 1])
-	l.material = UI.shader("vein")
-	l.material.set_shader_parameter("state", 2.0)
-	l.material.set_shader_parameter("len", span)
-	return l
-
-func _node(troop: String, rank: int, branch: String) -> Button:
-	var s := _state(troop, rank, branch)
-	var lit: bool = s != "shut"
-	var w := UI.root.size.x * 0.92 / 8 if branch != "" else 176.0
-	var b := Button.new()
-	b.size = Vector2(w, D - 6 + tall)
-	b.position = _at(troop, rank, branch) - Vector2(w / 2, D / 2)
-	b.pivot_offset = Vector2(w / 2, D / 2)
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	for k in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	# 只有轮到的下一步才呼吸，另开之支静候
-	if s == "busy" or s == "open" and rank > int(of(troop).rank):
-		var o := ColorRect.new()
-		o.size = Vector2(210, 210)
-		o.position = Vector2(w, D) / 2 - o.size / 2
-		o.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		o.show_behind_parent = true
-		o.material = UI.shader("orb")
-		o.material.set_shader_parameter("state", 2.0 if s == "busy" else 1.0)
-		o.material.set_shader_parameter("rim", D / 2)
-		o.material.set_shader_parameter("size", 210.0)
-		b.add_child(o)
-		b.set_meta("orb", o)
-	var disc := UI.tex("res://art/orn/boss.png")
-	var figure := Crest.portrait(troop, rank, branch)
-	var plate := UI.skin("slab_hot" if s == "now" else "tab_on" if s in ["open", "busy"] else "tab", 0)
-	b.draw.connect(func():
-		var m := Vector2(w, D) / 2
-		var dim := Color.WHITE if lit else Color(0.6, 0.57, 0.53)
-		b.draw_texture_rect(disc, Rect2(m - Vector2(D, D) / 2, Vector2(D, D)), false, dim)
-		b.draw_circle(m, D * 0.405, Color("2a180d") if lit else Color("1c140e"), true, -1, true)
-		if s == "now":
-			b.draw_arc(m, D * 0.5, 0, TAU, 48, Color(1.0, 0.8, 0.42), 5, true)
-		var f := figure.get_size() * minf(D * 1.12 / figure.get_height(), D * 1.12 / figure.get_width())
-		b.draw_texture_rect(figure, Rect2(m - Vector2(f.x / 2, f.y - D * 0.46), f), false, dim)
-		b.draw_style_box(plate, Rect2(0, D - 6, w, tall)))
-	var name_l := UI.title(card(troop, rank, branch).name, 21 if Lang.en else 27, {"now": Color("ffe9b8"), "done": Color("e2c78f"), "shut": Color("a3967f")}.get(s, Color("fff0cf")))
-	var low := UI.label("", 22, {"now": Color("ffcf7a"), "done": Color("b8965a"), "shut": Color("948570")}.get(s, Color("ffd9a0")))
-	low.text = _low(troop, rank, branch, s)
-	if Lang.en:
-		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_l.add_theme_constant_override("line_spacing", -7)
-	for x in [[name_l, D - 4, tall - 40], [low, D + tall - 49, 30]]:
-		x[0].position = Vector2(3, x[1])
-		x[0].size = Vector2(w - 6, x[2])
-		x[0].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		UI.center(x[0])
-		b.add_child(x[0] if Lang.en and x[0] == name_l else UI.fit(x[0], w - 10))
-	b.set_meta("low", low)
-	UI.juice(b, "tab")
-	b.pressed.connect(func():
-		line = troop
-		pick = {"rank": rank, "branch": branch}
-		mode = "corps"
-		_heads()
-		_dock()
-		_mark())
-	return b
-
-func _low(troop: String, rank: int, branch: String, s: String) -> String:
-	match s:
-		"now": return "现役"
-		"open": return "可选分支" if unsettled(of(troop)) else "可解锁" if rank <= int(of(troop).rank) else "可进阶"
-		"shut":
-			if rank == int(of(troop).rank) + 1 and _next(of(troop), rank, branch):
-				return _lack(troop, rank)[0][0]
-	return step_of(rank)
-
-func _mark() -> void:
-	if cursor != null and is_instance_valid(cursor):
-		cursor.visible = mode == "corps"
-		cursor.position = _at(line, pick.rank, pick.branch) - cursor.size / 2
-
-func _reach(glide := true) -> void:
-	for i in 2:
-		await get_tree().process_frame
-	if not is_instance_valid(view):
-		return
-	# 树上先看现役，再看下一步
-	var y: float = clampf(_at(line, pick.rank, pick.branch).y + 20 - view.size.y * 0.55, 0, maxf(canvas.custom_minimum_size.y - view.size.y, 0))
-	if glide:
-		view.create_tween().tween_property(view, "scroll_vertical", int(y), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tab = to
+	if to == "promote" and what == "":
+		what = ready_line()
+	var kind := parse(what)[0] as String
+	if G.find(G.cfg.camps, what).size():
+		_choose(G.find(G.cfg.camps, what).troops[0])
+	elif G.find(G.cfg.troops, kind).size():
+		_choose(kind)
 	else:
-		view.scroll_vertical = int(y)
+		_choose(troop)
+	page = UI.page("兵营", "barracks", _build, 0.085)
 
-func _process(delta: float) -> void:
-	_tick -= delta
-	if _tick > 0 or page == null or not is_instance_valid(page):
+func _choose(kind: String) -> void:
+	troop = kind
+	camp = camp_of(kind).id
+	tier = best(kind)
+	amount = -1
+	from = 1
+	for i in range(1, tier):
+		if int(G.player.troops.get(kind + str(i), 0)) > 0:
+			from = i
+			break
+
+func _again() -> void:
+	UI.refresh_modal(true)
+
+func _build(b: VBoxContainer) -> void:
+	b.add_theme_constant_override("separation", 12)
+	UI.tabs(b, TABS.map(func(x): return [x[0], x[1], x[0] == "promote" and tab != "promote" and ready_line() != ""]), tab, func(k):
+		tab = k
+		amount = -1)
+	match tab:
+		"queue": _queue(b)
+		"heal": _heal(b)
+		_: _drill(b)
+
+func _camps(b: Node) -> void:
+	var r := UI.row(b, 6)
+	for c in G.cfg.camps:
+		var why := lack(c, 1)
+		var x := UI.button(c.name if why.is_empty() else "%s\n%s" % [Lang.say(c.name), Lang.say(why[0])], func():
+			if not why.is_empty():
+				UI.toast("%s：%s" % [Lang.say(c.name), Lang.say(why[0])])
+				return
+			_choose(c.troops[0])
+			_again())
+		x.custom_minimum_size = Vector2(0, 96)
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		x.size_flags_stretch_ratio = 1.0
+		x.clip_text = true
+		x.add_theme_font_size_override("font_size", (24 if Lang.en else 32) if why.is_empty() else 22)
+		for k in ["normal", "hover"]:
+			x.add_theme_stylebox_override(k, UI.skin("tab_on" if c.id == camp else "tab", 8))
+		if not why.is_empty():
+			x.modulate = Color(0.7, 0.68, 0.65)
+		r.add_child(x)
+
+func _drill(b: Node) -> void:
+	_camps(b)
+	var up := tab == "promote"
+	_field(b, up)
+	if up:
+		_strip(b, "原等级", from, true)
+	_strip(b, "目标等级" if up else "兵种等级", tier, false)
+	_detail(b, up)
+	_order(b, up)
+
+## 上半幅：左列兵种，中为方阵，右上委任之将。
+func _field(b: Node, up: bool) -> void:
+	var f := Control.new()
+	f.custom_minimum_size.y = (400 if up else 470) + clampf(UI.root.size.y - 2060, 0, 260) # 屏幕高则方阵大
+	f.clip_contents = true
+	b.add_child(f)
+	var ground := UI.image(UI.wash([Color(0.05, 0.036, 0.026, 0.05), Color(0.05, 0.036, 0.026, 0.55)], [0.3, 1.0]))
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	f.add_child(ground)
+	var ranks := Control.new()
+	UI.cover(ranks)
+	ranks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ranks.draw.connect(_parade.bind(ranks, up))
+	f.add_child(ranks)
+	var kinds: Array = G.find(G.cfg.camps, camp).troops
+	for i in kinds.size():
+		var id: String = kinds[i]
+		var c := UI.cell(Crest.path(id, best(id)), G.get_cfg("troops", id).name, Vector2(150, 0), id == troop, "", func():
+			_choose(id)
+			_again())
+		c.position = Vector2(0, 4 + i * 130)
+		c.size = Vector2(150, 124)
+		f.add_child(c)
+	var hero: String = G.player.get("stations", {}).get(camp, "")
+	var post := UI.button("" if hero != "" else "委任" if Lang.en else "委任武将", func(): main.panels.build.post(camp))
+	post.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	post.offset_left = -156
+	post.offset_top = 4
+	post.offset_right = 0
+	post.offset_bottom = 160
+	post.clip_text = true
+	post.add_theme_font_size_override("font_size", 28)
+	f.add_child(post)
+	if hero != "":
+		var face := UI.face(hero, Vector2(136, 140))
+		face.position = Vector2(10, 8)
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		post.add_child(face)
+	var r := rates(camp)
+	var say := UI.label("单次上限 %s\n训练速度 +%d%%\n训练消耗 -%d%%" % [UI.num(r.batch), int(r.haste), int(r.thrift)], 25, UI.TEXT)
+	say.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	say.offset_left = -300
+	say.offset_right = -4
+	say.offset_top = 168
+	say.offset_bottom = 290
+	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	UI.outline(say, 8)
+	f.add_child(say)
+
+func _parade(c: Control, up: bool) -> void:
+	var s := c.size
+	if up:
+		for k in 2:
+			var lv := from if k == 0 else tier
+			_figure(c, Crest.portrait(troop, lv), Vector2(s.x * (0.33 if k == 0 else 0.62), s.y - 16), s.y * (0.72 if k == 0 else 0.86), 1.0)
+		var o := Vector2(s.x * 0.475, s.y * 0.55)
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(-26, -12), o + Vector2(4, -12), o + Vector2(4, -32), o + Vector2(38, 0), o + Vector2(4, 32), o + Vector2(4, 12), o + Vector2(-26, 12)]), Color("e6b85c"))
 		return
-	_tick = 0.25
-	var j := _job()
+	var pic := Crest.portrait(troop, tier)
+	var wagon := troop in Crest.ENGINES
+	var shut := not lack(G.find(G.cfg.camps, camp), tier).is_empty()
+	for row in 3:
+		var n: int = [2, 2, 1][row] if wagon else [6, 5, 4][row]
+		for i in n:
+			var x: float = s.x * 0.47 + (i - (n - 1) / 2.0) * s.x * ([0.3, 0.36, 0.1] if wagon else [0.095, 0.115, 0.14])[row]
+			_figure(c, pic, Vector2(x, s.y * [0.56, 0.75, 0.97][row]), s.y * [0.42, 0.52, 0.66][row], ([0.55, 0.75, 1.0][row]) * (0.4 if shut else 1.0))
+
+func _figure(c: Control, t: Texture2D, foot: Vector2, high: float, light: float) -> void:
+	var k := minf(high / t.get_height(), high * 1.25 / t.get_width())
+	var z := t.get_size() * k
+	c.draw_set_transform(foot, 0, Vector2(1, 0.22))
+	c.draw_circle(Vector2.ZERO, z.x * 0.42, Color(0, 0, 0, 0.4))
+	c.draw_set_transform(Vector2.ZERO)
+	c.draw_texture_rect(t, Rect2(foot - Vector2(z.x / 2, z.y), z), false, Color(light, light, light))
+
+## 一至十级一字排开，级下是现有人数；未解锁者压暗。
+func _strip(b: Node, text: String, now: int, old: bool) -> void:
+	b.add_child(UI.label(text, 26, UI.BRONZE))
+	var r := UI.row(b, 4)
+	var c: Dictionary = G.find(G.cfg.camps, camp)
+	for i in range(1, 11):
+		var shut := not lack(c, i).is_empty()
+		var n := int(G.player.troops.get(troop + str(i), 0))
+		var x := Button.new()
+		x.custom_minimum_size = Vector2(0, 92)
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		x.mouse_filter = Control.MOUSE_FILTER_PASS
+		for k in ["normal", "hover", "pressed"]:
+			x.add_theme_stylebox_override(k, UI.skin("slab_hot" if i == now else "slab", 6))
+		x.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		for l in [[UI.title(ROMAN[i - 1], 32, GOLD if i == now else UI.TEXT), 6, 46], [UI.label(UI.num(n), 22, UI.BRONZE.lightened(0.2) if n else UI.DIM), 52, 86]]:
+			l[0].set_anchors_preset(Control.PRESET_TOP_WIDE)
+			l[0].offset_top = l[1]
+			l[0].offset_bottom = l[2]
+			UI.center(l[0])
+			x.add_child(l[0])
+		if shut:
+			x.modulate = Color(0.5, 0.48, 0.46)
+		UI.juice(x, "tab")
+		x.pressed.connect(func():
+			if old:
+				from = i
+			else:
+				tier = i
+			amount = -1
+			_again())
+		r.add_child(x)
+
+func _detail(b: Node, up: bool) -> void:
+	var t := G.get_cfg("troops", troop)
+	var box := UI.slot(UI.card(b, UI.BRONZE), 246, 8)
+	var h := UI.row(box)
+	h.add_child(UI.title("%s → %s" % [title(troop, from), ROMAN[tier - 1]] if up else title(troop, tier), 40, GOLD))
+	UI.spacer(h)
+	h.add_child(UI.label("拥有 %s" % UI.num(G.player.troops.get(troop + str(from if up else tier), 0)), 28, UI.DIM))
+	box.add_child(UI.fit(UI.label(t.role, 27, UI.DIM), 920))
+	var g := UI.grid(box, 3, 4)
+	var x: Dictionary = t.tiers[tier - 1]
+	var was: Dictionary = t.tiers[from - 1]
+	for k in [["攻击", "atk"], ["防御", "def"], ["生命", "hp"], ["行军速度", "speed"], ["负重", "load"], ["攻击距离", "range"]]:
+		var r := UI.row(g, 8)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(UI.label(k[0], 27, UI.BRONZE))
+		r.add_child(UI.label("%d" % int(x[k[1]]), 29))
+		if up and int(x[k[1]]) > int(was[k[1]]):
+			r.add_child(UI.label("+%d" % (int(x[k[1]]) - int(was[k[1]])), 25, UI.GREEN.lightened(0.3)))
+	var step := 3 if tier >= 10 else 2 if tier >= 7 else 1 if tier >= 4 else 0
+	var gain := PackedStringArray()
+	for k in t.skill.mods:
+		gain.append("%s %d%%" % [Lang.say(UI.nm(k)), int(t.skill.mods[k][step])])
+	box.add_child(UI.fit(UI.label("%s：%s（%s）" % [Lang.say(t.skill.name), Lang.say(t.skill.text), " ".join(gain)], 26, Color("e8b96a")), 920))
+
+func _order(b: Node, up: bool) -> void:
+	var c: Dictionary = G.find(G.cfg.camps, camp)
+	var why := lack(c, tier)
+	var j := job(camp)
+	var most := int(rates(camp).batch)
+	var note := ""
+	if up:
+		var have := _idle(troop, from)
+		most = mini(most, have)
+		note = "目标等级须高于原等级" if tier <= from else "没有可晋升的士兵" if have <= 0 else ""
+		if note != "":
+			most = 0
+	else:
+		var room := int(G.effect("levy").reserveCap) - forces()
+		most = mini(most, room)
+		note = "兵员已达上限，请升级征兵处" if room <= 0 else ""
+	most = maxi(most, 0)
+	var can := afford(troop, tier, most, from if up else 0) if most > 0 else 0
+	if note == "" and can <= 0:
+		note = "物资不足"
+	var s := {"n": clampi(can if amount < 0 else amount, 0, most)}
+	var n_l := UI.title("", 38, GOLD)
+	n_l.custom_minimum_size.x = 150
+	n_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var sl := HSlider.new()
+	sl.max_value = maxi(most, 1)
+	sl.step = 1
+	sl.editable = most > 0
+	sl.custom_minimum_size.y = 76
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.add_theme_stylebox_override("slider", UI.skin("bar", 8))
+	for k in ["grabber_area", "grabber_area_highlight"]:
+		sl.add_theme_stylebox_override(k, UI.fill("gold"))
+	for k in ["grabber", "grabber_highlight"]:
+		sl.add_theme_icon_override(k, UI.knob())
+	var r := UI.row(b, 14)
+	var minus := UI.button("－", func(): sl.value -= maxi(1, most / 20))
+	var plus := UI.button("＋", func(): sl.value += maxi(1, most / 20))
+	r.add_child(minus)
+	r.add_child(sl)
+	r.add_child(plus)
+	r.add_child(n_l)
+	var pay := UI.slot(b, 104, 0)
+	# 队列占用时，此处换作进度；高度不变
+	var line := UI.slot(b, 76, 0)
+	if not j.is_empty():
+		main.panels.haste.line(line, j, main.panels.haste.title_of(j) + "  ")
+	elif not why.is_empty():
+		line.add_child(UI.label(why[0], 28, RED))
+	else:
+		line.add_child(UI.label(note, 28, RED))
+	var args := func() -> Dictionary: return {"from": troop + str(from), "unit": troop + str(tier), "count": s.n} if up else {"unit": troop + str(tier), "count": s.n}
+	var type := "troop.promote" if up else "troop.train"
+	var quick := UI.button("", func(): await _rush(type, args.call()))
+	var go := UI.button("", func():
+		if not why.is_empty():
+			UI.close_all()
+			if why[2] != "":
+				main.panels.academy.open(why[2])
+			else:
+				main.panels.building(why[1])
+		elif await G.req(type, args.call()) != null:
+			amount = -1
+			Sfx.play("build"), true)
+	for x in [quick, go]:
+		x.custom_minimum_size.y = 116
+		x.add_theme_font_size_override("font_size", 32)
+	UI.share(b, [quick, go])
+	var show_ := func():
+		n_l.text = str(int(s.n))
+		var p := price(troop, tier, s.n, from if up else 0) if tier > from or not up else {"cost": {}, "ms": 0.0}
+		UI.clear(pay)
+		var f := UI.amounts(p.cost, true)
+		pay.add_child(f)
+		var ok: bool = s.n > 0 and j.is_empty() and why.is_empty() and UI.affordable(p.cost)
+		var writs := _writs(p.ms)
+		quick.text = "立即完成" + ("\n" + (Lang.say("免费") if writs.is_empty() else Lang.say("加速令 ×%d") % _sum(writs)) if ok and writs != {"short": 1} else "")
+		quick.disabled = not ok or writs == {"short": 1}
+		go.text = "前往解锁" if not why.is_empty() else "%s\n%s" % [Lang.say("晋升" if up else "训练"), UI.duration(p.ms)] if s.n > 0 else ("晋升" if up else "训练")
+		go.disabled = not ok and why.is_empty()
+	sl.value = s.n
+	sl.value_changed.connect(func(v):
+		s.n = int(v)
+		amount = s.n
+		show_.call())
+	show_.call()
+
+static func _sum(d: Dictionary) -> int:
+	return d.values().reduce(func(a, x): return a + int(x), 0)
+
+## 在外的队伍所带之兵不能动，余者可晋升。
+static func _idle(kind: String, lv: int) -> int:
+	var n := int(G.player.troops.get(kind + str(lv), 0))
+	for t in G.player.teams.values():
+		if G.away(t.teamId):
+			for i in t.arms.size():
+				if t.arms[i] == kind:
+					n -= int(t.mix[i].get(str(lv), 0))
+	return maxi(n, 0)
+
+## 立即完成要用哪些加速令；空为免费，{"short": 1} 为不够。
+func _writs(ms: float) -> Dictionary:
+	if ms <= G.ms(G.cfg.rules.freeSeconds):
+		return {}
+	var p: Dictionary = main.panels.haste.plan(ms)
+	var got := 0.0
+	var out := {}
+	for w in G.cfg.rules.writs:
+		got += p[w.id] * float(w.seconds)
+		if p[w.id]:
+			out[w.id] = int(p[w.id])
+	return out if ms - G.ms(got) <= G.ms(G.cfg.rules.freeSeconds) else {"short": 1}
+
+func _rush(type: String, args: Dictionary) -> void:
+	if await G.req(type, args) == null:
+		return
+	amount = -1
+	var j := job(camp)
 	if j.is_empty():
 		return
-	for k in nodes:
-		var n: Button = nodes[k]
-		if n.has_meta("orb") and k.begins_with(j.target) and n.get_meta("orb").material.get_shader_parameter("state") == 2.0:
-			n.get_meta("orb").material.set_shader_parameter("progress", clampf((G.now() - j.start) / maxf(j.end - j.start, 1), 0, 1))
-			n.get_meta("low").text = UI.duration(j.end - G.now())
-
-## 进阶既成：新节点一亮，全营换装。
-func _rise(troop: String, rank: int, branch: String, second: bool) -> void:
-	var c := card(troop, rank, branch)
-	UI.banner(c.name, "%s解锁新分支，编队时可选" % G.get_cfg("troops", troop).name if second else "%s进阶至%s阶，兵种全员升级" % [G.get_cfg("troops", troop).name, numeral(rank)])
-	var n: Button = nodes.get(_key(troop, rank, branch if rank >= split() else ""))
-	if n == null:
+	var w := _writs(main.panels.haste.left(j))
+	if w == {"short": 1}:
 		return
-	UI.sparks(n.get_global_transform() * Vector2(n.size.x / 2, D / 2))
-	var tw := n.create_tween()
-	tw.tween_property(n, "modulate", Color(2.2, 1.9, 1.4), 0.1)
-	tw.parallel().tween_property(n, "scale", Vector2.ONE * 1.25, 0.12)
-	tw.tween_property(n, "modulate", Color.WHITE, 0.6)
-	tw.parallel().tween_property(n, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not w.is_empty() and await G.req("queue.speed", {"queueId": j.id, "items": w}) == null:
+		return
+	if not G.find(G.player.queues, j.id).is_empty():
+		await G.req("queue.finish", {"queueId": j.id})
+	Sfx.play("level")
+	UI.toast("%s +%d" % [unit_name(args.unit), int(args.count)])
 
-# ---- 底栏 ----
-func _dock() -> void:
-	UI.clear(dock)
-	var turn := UI.row(dock, 6)
-	for x in [["train", "征兵与治疗"], ["corps", "进阶"]]:
-		var b := UI.button(x[1], func():
-			mode = x[0]
-			_dock()
-			_mark()
-			if mode == "corps":
-				_reach())
-		for g in b.get_groups():
-			if str(g).begins_with("g_"):
-				b.remove_from_group(g)
-		b.custom_minimum_size = Vector2(0, 74)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for k in ["normal", "hover"]:
-			b.add_theme_stylebox_override(k, UI.skin("tab_on" if x[0] == mode else "tab", 8))
-		if x[0] == "corps" and mode != "corps" and ready_line() != "":
-			UI.badge(b, -1)
-		turn.add_child(b)
-	if mode == "train":
-		_train()
+# ---- 队列 ----
+func _queue(b: Node) -> void:
+	for c in G.cfg.camps:
+		var v := UI.slot(UI.card(b, UI.BRONZE if not job(c.id).is_empty() else UI.EDGE), 190)
+		var why := lack(c, 1)
+		var j := job(c.id)
+		var kind: String = parse(j.target)[0] if not j.is_empty() else c.troops[0]
+		var r := UI.row(v, 18)
+		var pic := UI.art(Crest.path(kind, parse(j.target)[1] if not j.is_empty() else best(kind)), 180)
+		if j.is_empty():
+			pic.modulate = Color(0.6, 0.58, 0.55)
+		r.add_child(pic)
+		var x := UI.wide(UI.col(r, 8)) as VBoxContainer
+		x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		x.add_child(UI.title(c.name, 34, GOLD))
+		if not j.is_empty():
+			x.add_child(UI.label("%s ×%s" % [Lang.say("晋升 %s" if j.kind == "corps" else "训练 %s") % unit_name(j.target), UI.num(j.count)], 28))
+			main.panels.haste.line(x, j, "")
+			var stop := UI.button("取消", func(): _cancel(j))
+			stop.size_flags_vertical = Control.SIZE_SHRINK_END
+			r.add_child(stop)
+		elif not why.is_empty():
+			x.add_child(UI.label(why[0], 28, UI.DIM))
+		else:
+			x.add_child(UI.label("空闲", 28, UI.DIM))
+			var go := UI.button("训练", func():
+				_choose(c.troops[0])
+				tab = "train"
+				_again(), true)
+			go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r.add_child(go)
+	_total(b)
+
+func _cancel(j: Dictionary) -> void:
+	UI.modal("取消队列", func(b):
+		b.add_child(UI.label("取消后返还物资，晋升中的士兵回到原等级。", 32, UI.TEXT, true))
+		b.add_child(UI.button("确认取消", func():
+			UI.close_modal()
+			await G.req("city.cancel", {"queueId": j.id}), true)), 0.4)
+
+func _total(b: Node) -> void:
+	var cap := int(G.effect("levy").reserveCap)
+	var n := forces()
+	var v := UI.card(b)
+	var r := UI.row(v)
+	r.add_child(UI.label("总兵力", 32, UI.BRONZE))
+	UI.spacer(r)
+	r.add_child(UI.title("%s / %s" % [UI.num(n), UI.num(cap)], 36, GOLD))
+	v.add_child(UI.bar(n, cap))
+	v.add_child(UI.label("包含在册、伤兵与训练中的士兵。升级征兵处可提高上限。", 26, UI.DIM, true))
+
+# ---- 伤兵 ----
+func _heal(b: Node) -> void:
+	var beds := int(G.effect("clinic").beds)
+	var hurt := _sum(G.player.wounded)
+	var top := UI.card(b, UI.BRONZE)
+	var r := UI.row(top)
+	r.add_child(UI.label("伤兵", 32, UI.BRONZE))
+	UI.spacer(r)
+	r.add_child(UI.title("%s / %s" % [UI.num(hurt), UI.num(beds)], 36, GOLD if hurt < beds else RED))
+	top.add_child(UI.bar(hurt, beds))
+	top.add_child(UI.label("超出容量的伤兵会阵亡。升级伤兵营可提高容量与治疗速度。", 26, UI.DIM, true))
+	var busy := {}
+	for j in G.player.queues:
+		if j.kind == "heal":
+			busy = j
+	var line := UI.slot(top, 80)
+	if not busy.is_empty():
+		main.panels.haste.line(line, busy, "治疗 %s 人  " % UI.num(busy.count))
 	else:
-		_promote()
+		line.add_child(UI.label("治疗队列空闲", 28, UI.DIM))
+	var all := _cure(G.player.wounded)
+	top.add_child(UI.amounts({"food": all.food}, true) if hurt else UI.label("暂无伤兵", 28, UI.DIM))
+	top.add_child(UI.button("全部治疗（%s）" % UI.duration(all.ms) if hurt else "全部治疗", func(): await G.req("troop.heal"), true, hurt > 0 and busy.is_empty() and G.have("food") >= all.food))
+	var units: Array = G.player.wounded.keys()
+	units.sort_custom(func(x, y): return parse(x)[1] > parse(y)[1])
+	for id in units:
+		var one := _cure({id: G.player.wounded[id]})
+		var row := UI.row(UI.card(b), 16)
+		row.add_child(UI.art(Crest.path(parse(id)[0], parse(id)[1]), 110))
+		var v := UI.wide(UI.col(row, 4)) as VBoxContainer
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v.add_child(UI.label("%s  %s" % [unit_name(id), UI.num(G.player.wounded[id])], 32))
+		v.add_child(UI.label("粮食 %s　%s" % [UI.num(one.food), UI.duration(one.ms)], 26, UI.DIM))
+		var go := UI.button("治疗", func(): await G.req("troop.heal", {"units": {id: int(G.player.wounded[id])}}), false, busy.is_empty() and G.have("food") >= one.food)
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(go)
 
-func _train() -> void:
-	var p := G.player
-	var e := G.effect("barracks")
-	var t := G.get_cfg("troops", line)
-	var c := of(line)
-	var total := 0
-	var hurt := 0
-	for k in p.troops:
-		total += int(p.troops[k]) + int(p.wounded[k])
-		hurt += int(p.wounded[k])
-	var training := false
-	for j in p.queues:
-		if j.kind in ["train", "heal"]:
-			total += int(j.count)
-			training = training or j.kind == "train"
-			main.panels.haste.line(dock, j, "%s %s %d  " % ["征兵" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
-	var h := UI.row(dock)
-	h.add_child(UI.fit(UI.title(title(line, int(c.rank), first(c)), 42, Color("f3dfae")), 560))
-	UI.spacer(h)
-	h.add_child(UI.label("伤兵 %s" % UI.num(p.wounded[line]), 28, RED if int(p.wounded[line]) else UI.DIM))
-	dock.add_child(UI.label("克制%s，伤害 +%d%%。被%s所克。" % [G.get_cfg("troops", t.counter).name, int(t.bonus), G.cfg.troops.filter(func(x): return x.counter == line)[0].name], 28, UI.DIM, true))
-	var most := int(e.reserveCap) - total
-	var cost := {}
-	for k in t.cost:
-		most = mini(most, G.have(k) / int(t.cost[k]))
-		cost[k] = int(t.cost[k]) * 100
-	most = maxi(most, 0)
-	var each := UI.row(dock)
-	each.add_child(UI.label("每征 100 人", 28, UI.BRONZE))
-	each.add_child(UI.amounts(cost, true))
-	var heal := float(G.effect("clinic").healRate) * (100 + int(p.get("city", {}).get("bonuses", {}).get("clinic", 0))) / 100.0
-	if hurt > 0:
-		dock.add_child(UI.label("每秒治疗 %s" % String.num(heal, 2), 28, UI.DIM))
-	var r := UI.row(dock)
-	for n in [100, 500, most]:
-		r.add_child(UI.wide(UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": line, "count": n}), n == most, not training and n > 0 and n <= most)))
-	dock.add_child(UI.button("治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)) if hurt else "暂无伤兵", func(): await G.req("troop.heal"), true, hurt > 0))
+func _cure(units: Dictionary) -> Dictionary:
+	var load_ := 0.0
+	for id in units:
+		load_ += int(units[id]) * (1 + (parse(id)[1] - 1) * float(G.cfg.rules.training.tierHeal))
+	var speed := 1.0 + float(G.player.get("city", {}).get("bonuses", {}).get("clinic", 0)) / 100
+	return {"food": ceili(load_ * float(G.cfg.rules.healFood)), "ms": G.ms(ceili(ceili(load_ / float(G.effect("clinic").healRate)) / speed))}
 
-func _promote() -> void:
-	var j := _job()
-	if not j.is_empty():
-		main.panels.haste.line(dock, j, "%s  " % main.panels.haste.title_of(j))
-	var rank: int = pick.rank
-	var c := of(line)
-	var s := _state(line, rank, pick.branch)
-	var x := card(line, rank, pick.branch)
-	var h := UI.row(dock, 22)
-	var pic := UI.art(Crest.path(line, rank, pick.branch), 190)
-	if s == "shut":
-		pic.modulate = Color(0.62, 0.59, 0.55)
-	h.add_child(pic)
-	var v := UI.col(h, 6)
-	var top := UI.row(v)
-	top.add_child(UI.fit(UI.title(title(line, rank, pick.branch), 40, Color("f3dfae")), 540))
-	UI.spacer(top)
-	if s in ["now", "done"]:
-		top.add_child(UI.label("现役" if s == "now" else "已获得", 28, UI.GREEN.lightened(0.2)))
-	v.add_child(UI.label(x.note, 27, UI.DIM, true))
-	var step := float(G.cfg.corps.step)
-	var gain := UI.row(v, 12)
-	gain.add_child(UI.label("武谋统", 28, UI.BRONZE.lightened(0.2)))
-	if s in ["now", "done"] or rank <= int(c.rank):
-		gain.add_child(UI.label("+%s%%" % _pct(step * (rank - 1)), 30, Color("f3dfae")))
-	else:
-		gain.add_child(UI.label("+%s%%" % _pct(step * (int(c.rank) - 1)), 30, UI.DIM))
-		gain.add_child(UI.label("→", 30, UI.BRONZE))
-		gain.add_child(UI.label("+%s%%" % _pct(step * (rank - 1)), 32, UI.GREEN.lightened(0.3)))
-	if pick.branch != "":
-		var b := branch_of(line, pick.branch)
-		v.add_child(UI.label("%s：%s" % [b.name, b.trait], 27, Color("e8b96a"), true))
-	if s in ["now", "done"]:
-		if c.get("both", false) and rank >= split():
-			dock.add_child(UI.label("双分支均已解锁，编队时每位武将可任选其一。", 27, UI.DIM, true))
-		return
-	var need := HFlowContainer.new()
-	need.add_theme_constant_override("h_separation", 10)
-	need.add_theme_constant_override("v_separation", 8)
-	dock.add_child(need)
-	for n in [] if unsettled(c) and rank <= int(c.rank) else _needs(line, rank):
-		need.add_child(main.panels.academy._chip(n[0], null, n[1], n[2]))
-	if s == "busy":
-		return
-	var price := _price(line, rank)
-	var f := UI.row(dock, 20)
-	var left := UI.col(f, 6)
-	left.add_child(UI.amounts(price.cost, true))
-	var why := ""
-	var mine := _next(c, rank, pick.branch)
-	if not mine:
-		why = "需先解锁该分支" if rank > split() and int(c.rank) >= split() and not _opened(c, pick.branch) else "需逐级进阶"
-	elif not j.is_empty() and not unsettled(c):
-		why = "当前训练完成后才可继续进阶"
-	left.add_child(UI.label(why if why != "" else "已达条件，选择后立即生效；另一分支可后续解锁" if unsettled(c) else "工期 %s" % UI.duration(G.ms(price.seconds)), 27, RED if why != "" else UI.DIM))
-	var args := {"troop": line}
-	if rank == split():
-		args.branch = pick.branch
-	var go := UI.button("选择该分支" if unsettled(c) and rank <= int(c.rank) else "解锁该分支" if rank <= int(c.rank) else "进阶", func(): await G.req("corps.promote", args), true, s == "open" and (j.is_empty() or unsettled(c)) and UI.affordable(price.cost))
-	go.custom_minimum_size = Vector2(230, 100)
-	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	f.add_child(go)
-
-func _pct(n: float) -> String:
-	return str(int(n)) if n == floorf(n) else "%.1f" % n
+# ---- 兵营详情 ----
+func about(id: String) -> void:
+	var c: Dictionary = G.find(G.cfg.camps, id)
+	UI.modal(c.name, func(b):
+		b.add_child(UI.label(main.panels.build.BLURB[id], 30, UI.DIM, true))
+		if c.counter.size():
+			b.add_child(UI.label("克制%s，伤害 +%d%%" % [(", " if Lang.en else "、").join(c.counter.map(func(x): return Lang.say(G.find(G.cfg.camps, x).arm))), int(G.get_cfg("troops", c.troops[0]).bonus)], 30, UI.GREEN.lightened(0.25), true))
+		var foes: Array = G.cfg.camps.filter(func(x): return id in x.counter)
+		if foes.size():
+			b.add_child(UI.label("被%s克制" % (", " if Lang.en else "、").join(foes.map(func(x): return Lang.say(x.arm))), 30, RED, true))
+		for k in c.troops:
+			var t := G.get_cfg("troops", k)
+			var r := UI.row(UI.card(b, UI.BRONZE), 18)
+			r.add_child(UI.art(Crest.path(k, best(k)), 170))
+			var v := UI.wide(UI.col(r, 6)) as VBoxContainer
+			v.add_child(UI.title(t.name, 38, GOLD))
+			v.add_child(UI.label(t.role, 28, UI.DIM, true))
+			v.add_child(UI.label("%s：%s" % [Lang.say(t.skill.name), Lang.say(t.skill.text)], 28, Color("e8b96a"), true))
+			v.add_child(UI.label("现有 %s" % UI.num(stock(k)), 28, UI.TEXT))
+		b.add_child(UI.label("解锁条件", 30, UI.BRONZE))
+		var g := UI.grid(b, 2, 8)
+		for x in c.gates:
+			var ok := lack(c, int(x.tier)).is_empty()
+			g.add_child(UI.wide(UI.label("%s　%s%s" % [ROMAN[int(x.tier) - 1], Lang.say("兵营 %d 级" % int(x.level)), "" if x.tech == null else " · " + Lang.say(G.get_cfg("techs", x.tech).name)], 27, UI.GREEN.lightened(0.25) if ok else UI.DIM)))
+		b.add_child(UI.button("前往训练", func():
+			UI.close_modal()
+			open(id), true, lack(c, 1).is_empty())), 0.84)

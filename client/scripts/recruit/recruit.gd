@@ -94,7 +94,7 @@ func _next() -> void:
 	seal.modulate = UI.QUALITY[c.quality].lightened(0.1)
 	seal.position = Vector2(n.position.x + 4, i.x + 120)
 	slide.add_child(seal)
-	var line := UI.label("%s · %s" % [G.get_cfg("troops", c.troop).name, G.get_cfg("tactics", c.tacticId).name], 34, UI.BRONZE)
+	var line := UI.label("%s · %s" % ["擅长%s" % Lang.say(Corps.camp_of(c.troop).arm), G.get_cfg("tactics", c.tacticId).name], 34, UI.BRONZE)
 	UI.outline(line, 12)
 	line.anchor_top = 0.49
 	line.anchor_bottom = 0.49

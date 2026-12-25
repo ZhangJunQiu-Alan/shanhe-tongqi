@@ -6,11 +6,11 @@ import {army,battle,grounds} from '../battle/battle.ts'
 import {drill} from '../battle/campaign.ts'
 import {foeRank,mean} from '../city/corps.ts'
 import type {Context} from '../core/context.ts'
-import type {Player,Team} from '../core/model.ts'
+import type {Player} from '../core/model.ts'
 
 const F=cfg.fest
 const pick=<T>(list:T[],n:number)=>list[n%list.length]
-export function foe(x:{heroIds:string[],formation:string},level:number,troops:number,cap=8){
+export function foe(x:{heroIds:string[],formation:string},level:number,troops:number,cap=10){
  const n=Math.round(troops)
  return {heroIds:x.heroIds,formation:x.formation,level,rank:Math.min(cap,foeRank(n)),troops:[n,n+2,n+4]}
 }
@@ -24,7 +24,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
  need(p,F.unlock)
  const f=p.fest,w=c.w
  const fight=(title:string,x:{heroIds:string[],formation:string},level:number,troops:number,cap?:number)=>{
-  const b=battle([army(drill(p,d.teamId) as Team,w,p),army(foe(x,level,troops,cap))])
+  const b=battle([army(drill(p,d.teamId),w,p),army(foe(x,level,troops,cap))])
   record(p,'fight')
   b.ground=grounds[level%5]
   return {report:c.report(p,title,b),won:b.result==='win'}

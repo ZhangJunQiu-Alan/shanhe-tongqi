@@ -94,7 +94,7 @@ func _town() -> void:
 	await shot("城池", 2.0)
 	await G.req("city.upgrade", {"building": "farm"})
 	await G.req("city.upgrade", {"building": "hall"})
-	await G.req("troop.train", {"troop": "bow", "count": 1000})
+	await G.req("troop.train", {"unit": "shield1", "count": 200})
 	await G.req("tech.research", {"techId": G.cfg.techs[0].id})
 	for id in G.player.buildings:
 		main.panels.building(id)

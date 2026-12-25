@@ -26,7 +26,7 @@ func goal_text(g: Dictionary) -> String:
 		"hero": return "%s上阵" % G.get_cfg("heroes", g.value).name
 		"rounds": return "%d 回合内取胜" % int(g.value)
 		"loss": return "折损不超过 %d%%" % int(g.value)
-		"troop": return "至少两位%s武将上阵" % G.get_cfg("troops", g.value).name
+		"troop": return "至少两支%s上阵" % G.get_cfg("troops", g.value).name
 	return "至少两位%s武将上阵" % CAMPS[g.value]
 
 const CAMPS := {"wei": "魏", "shu": "蜀", "wu": "吴", "qun": "群雄", "east": "东瀛诸国", "west": "欧罗巴", "orient": "西域诸国"}

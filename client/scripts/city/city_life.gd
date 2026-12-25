@@ -52,7 +52,7 @@ const ROADS := [
 ## 烟囱：建筑、所需等级、位置、大小
 const CHIMNEYS := [["forge", 1, Vector2(0.852, 0.383), 1.5], ["houses", 1, Vector2(0.13, 0.5), 0.8], ["houses", 4, Vector2(0.27, 0.515), 0.7], ["houses", 8, Vector2(0.06, 0.555), 0.8], ["houses", 13, Vector2(0.36, 0.5), 0.7], ["store", 3, Vector2(0.72, 0.232), 0.6], ["hall", 5, Vector2(0.69, 0.35), 0.7], ["barracks", 3, Vector2(0.05, 0.375), 0.8], ["clinic", 2, Vector2(0.87, 0.49), 0.7], ["mine", 3, Vector2(0.95, 0.2), 0.8], ["keep", 9, Vector2(0.4, 0.158), 0.6]]
 ## 每升一级，院前多挂一盏灯；满十二盏后换成更大的宫灯
-const LAMPS := {"keep": [Vector2(0.555, 0.182), 0.24], "academy": [Vector2(0.31, 0.25), 0.2], "store": [Vector2(0.77, 0.292), 0.2], "barracks": [Vector2(0.28, 0.392), 0.22], "hall": [Vector2(0.71, 0.383), 0.18], "drill": [Vector2(0.2, 0.457), 0.2], "forge": [Vector2(0.81, 0.443), 0.2], "houses": [Vector2(0.22, 0.572), 0.24], "clinic": [Vector2(0.75, 0.537), 0.18], "embassy": [Vector2(0.8, 0.617), 0.18], "wall": [Vector2(0.42, 0.672), 0.26]}
+const LAMPS := {"keep": [Vector2(0.555, 0.182), 0.24], "academy": [Vector2(0.31, 0.25), 0.2], "store": [Vector2(0.77, 0.292), 0.2], "barracks": [Vector2(0.28, 0.392), 0.22], "hall": [Vector2(0.71, 0.383), 0.18], "drill": [Vector2(0.2, 0.457), 0.2], "forge": [Vector2(0.81, 0.443), 0.2], "houses": [Vector2(0.22, 0.572), 0.24], "clinic": [Vector2(0.75, 0.537), 0.18], "embassy": [Vector2(0.8, 0.617), 0.18], "wall": [Vector2(0.42, 0.672), 0.26], "stable": [Vector2(0.06, 0.427), 0.1], "range": [Vector2(0.17, 0.487), 0.14], "levy": [Vector2(0.4, 0.43), 0.08], "workshop": [Vector2(0.635, 0.483), 0.12]}
 const COATS := [Color("7b5a3a"), Color("5b6b73"), Color("8a3b2a"), Color("a58d63"), Color("4d5a42"), Color("6a4a5c")]
 var night := 0.0
 var levels := {}

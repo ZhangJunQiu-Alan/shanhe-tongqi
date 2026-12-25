@@ -25,7 +25,7 @@ function squad(troops:number,rich:number):Side{
   const growth=base+int(0,Math.round(60*rich)),stat=(k:'force'|'mind'|'guard'|'speed',i:number)=>Math.round((h[k]+growth+(rnd()<.4?int(0,100)*rich:0))*(100+pct[i])/100)
   const mods:Amounts={};for(const k of MODS)if(rnd()<.35)mods[k]=Math.round(rnd()*TOP[k])
   const known=[h.tacticId];for(let i=int(0,2);i;i--){const t=free[int(0,free.length-1)];if(!known.includes(t.id))known.push(t.id)}
-  return {heroId:h.id,troop:h.troop,rank:1,branch:undefined,troops:Math.max(20,Math.round(troops*(rnd()<.6?1:.5+rnd()*.7))),force:stat('force',0),mind:stat('mind',1),guard:stat('guard',2),speed:stat('speed',3),mods,skills:known.map(id=>({id,level:Math.max(1,level-int(0,2))}))}
+  return {heroId:h.id,troop:h.troop,rank:1,mix:{},hp:1,troops:Math.max(20,Math.round(troops*(rnd()<.6?1:.5+rnd()*.7))),force:stat('force',0),mind:stat('mind',1),guard:stat('guard',2),speed:stat('speed',3),mods,skills:known.map(id=>({id,level:Math.max(1,level-int(0,2))}))}
  })
 }
 const crude=(s:Side)=>s.reduce((n,u)=>n+(u.troops+69)*Math.sqrt(Math.max(u.force,u.mind)*(80+u.guard)),0)
@@ -105,7 +105,6 @@ export function grown(depth:number):{p:Player,team:Team}{
  const p=newPlayer(realm,0),keep=Math.max(1,Math.round(depth*20)),near=(n:number)=>Math.max(0,Math.round(n*depth*(.6+rnd()*.5)))
  for(const b in p.buildings)p.buildings[b]=keep
  p.techs=cfg.techs.filter(t=>t.level<=keep&&rnd()<.8).map(t=>t.id)
- for(const c of Object.values(p.corps)){c.rank=Math.min(8,1+near(7));if(c.rank>=cfg.corps.split)c.branch='ab'[int(0,1)]}
  const ids:string[]=[],bases=new Set<string>()
  while(ids.length<3){const h=cfg.heroes[int(0,cfg.heroes.length-1)];if(!bases.has(h.base)){bases.add(h.base);ids.push(h.id)}}
  for(const id of ids){
@@ -117,8 +116,10 @@ export function grown(depth:number):{p:Player,team:Team}{
   p.tactics[cfg.heroes.find(x=>x.id===id)!.tacticId]=1+Math.min(9,near(9))
   for(let n=Math.floor(h.level/5);n;n--){const t=cfg.talents[int(0,2)];h.talents[t.id]=Math.min(5,(h.talents[t.id]??0)+1)}
  }
- const cap=effect(p,'keep').unitCap
- return {p,team:{teamId:'1',heroIds:ids,formation:cfg.formations[int(0,3)].id,troops:[cap,cap,cap]}}
+ const cap=effect(p,'keep').unitCap,reach=Math.max(1,Math.min(10,1+near(9)))
+ const arms=(h:string[])=>h.map(x=>{const camp=cfg.camps.find(c=>c.troops.includes(cfg.heroes.find(y=>y.id===x)!.troop))!;return rnd()<.8?camp.troops[int(0,1)]:cfg.camps[int(0,2)].troops[int(0,1)]})
+ const mixes=()=>[0,1,2].map(()=>({[reach]:cap}))
+ return {p,team:{teamId:'1',heroIds:ids,formation:cfg.formations[int(0,3)].id,arms:arms(ids),mix:mixes(),troops:[cap,cap,cap]}}
 }
 const realm=newRealm(0,1);realm.season=6
 const foes:Army[]=[...cfg.map.guards.flatMap(g=>g.foes),...cfg.campaign.map(x=>x.enemy),...cfg.tower.floors.map(x=>x.enemy),...cfg.legends.map(x=>x.enemy),...cfg.map.cities.flatMap(c=>c.waves)]

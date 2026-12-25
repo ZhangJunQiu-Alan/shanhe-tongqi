@@ -1,6 +1,6 @@
 extends "res://dev/tour.gd"
 ## 摆拍一场势均力敌的战斗，截开场、接战、混战、放战法、溃败、结算六个时刻，并报绘制次数与帧耗时。不打进安装包。
-## --ground=wood 换地貌；--foe 换守方来看；--heroes=h1,h2… 依次换将，看各兵种；--terrain 带地利题字；--ranks=8a,5b,3,8b,5a,1 各队品阶，先我后敌；--fast=2|4 按该倍速整场打完；--strip=起,止 逐帧连拍；--skip=秒 到时按下跳过。
+## --ground=wood 换地貌；--foe 换守方来看；--heroes=h1,h2… 依次换将，看各兵种；--terrain 带地利题字；--ranks=8,5,3,10,5,1 各队等级，--arms=horse,cart… 各队兵种，先我后敌；--fast=2|4 按该倍速整场打完；--strip=起,止 逐帧连拍；--skip=秒 到时按下跳过。
 var b
 var _ms := []
 var _cpu := []
@@ -16,9 +16,12 @@ func _ready() -> void:
 	var who := arg("heroes").split(",", false)
 	for i in who.size():
 		b.report.sides[i / 3][i % 3].heroId = who[i]
-	var ranks := arg("ranks").split(",", false) # 如 8a,5b,3,8b,5a,1：先我后敌
+	var ranks := arg("ranks").split(",", false)
 	for i in ranks.size():
-		b.report.sides[i / 3][i % 3].merge({"rank": int(ranks[i]), "branch": ranks[i].right(1) if ranks[i].length() > 1 else null}, true)
+		b.report.sides[i / 3][i % 3].rank = int(ranks[i])
+	var arms := arg("arms").split(",", false)
+	for i in arms.size():
+		b.report.sides[i / 3][i % 3].troop = arms[i]
 	if has("foe"):
 		b.report.side = 1
 	if has("terrain"):

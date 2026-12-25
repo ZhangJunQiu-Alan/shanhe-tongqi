@@ -60,7 +60,7 @@ if(process.env.LOAD_DIR){
    else if(x<.74){const t=await b.call('map.search',{kind:pick(['food','wood','stone','iron','coin']),level:1});if(t)await b.call('march.start',{...t,teamId:'1',action:'gather'})}
    else if(x<.8)await b.call('chat.send',{channel:'world',text:'第'+i+'路斥候报平安'+b.n})
    else if(x<.9)await b.call('rank.list',{kind:'player'})
-   else await b.call('troop.train',{troop:'spear',count:10})
+   else await b.call('troop.train',{unit:'spear1',count:10})
    await new Promise(r=>setTimeout(r,1000+Math.random()*2000)) // 真人约两秒一次操作
   }
  }))

@@ -1,10 +1,17 @@
 class_name Squad extends Control
 ## 一队士卒的号令：进退、冲锋、受创、减员、溃散。画面统由 Army 合批绘制。position 为阵心，兵卒循之而动。
 
-var troop := "spear"
+var troop := "spear":
+	set(v):
+		troop = v
+		far = v in Crest.ARCHERS
+		rider = v in Crest.RIDERS
+		engine = v in Crest.ENGINES
+var far := false ## 远射，不近身
+var rider := false
+var engine := false
 var foe := false
 var rank := 1
-var branch := ""
 var acting := false
 var clash := false ## 已冲入敌阵，近身搏杀
 var turned := false ## 拨马回阵

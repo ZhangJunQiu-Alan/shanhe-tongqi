@@ -17,7 +17,7 @@ const roster=cfg.heroes.map((h,i)=>({h,t:byId(cfg.tactics,h.tacticId),r:rows[i],
 const step=Math.log(1.1)/cfg.power.exponent,clamp=(n:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,n))
 const middle=(nums:number[])=>{const a=[...nums].sort((a,b)=>a-b);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2}
 const builds=[[0,1],[58,1],[148,1],[248,1]]
-const rating=({h,t}:typeof roster[number],[growth,level]:number[])=>Math.log(merit({...h,heroId:h.id,troops:1500,rank:1,mods:{},skills:[{id:t.id,level}],force:h.force+growth,mind:h.mind+growth,guard:h.guard+growth,speed:h.speed+growth}))
+const rating=({h,t}:typeof roster[number],[growth,level]:number[])=>Math.log(merit({...h,heroId:h.id,troops:1500,rank:1,mix:{1:1500},hp:1,mods:{},skills:[{id:t.id,level}],force:h.force+growth,mind:h.mind+growth,guard:h.guard+growth,speed:h.speed+growth}))
 const tier=(h:typeof cfg.heroes[number])=>tiers.indexOf(h.quality)
 const offsets=()=>builds.map(b=>middle(roster.map(x=>rating(x,b)-tier(x.h)*step)))
 // 只调真实四维，保留主副属性排序；对初始、中期和满养成的误差共同求解。

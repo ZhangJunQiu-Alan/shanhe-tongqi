@@ -1,0 +1,258 @@
+[
+  {
+    "id": "barracks",
+    "name": "步兵营",
+    "arm": "步兵",
+    "troops": [
+      "shield",
+      "spear"
+    ],
+    "counter": [
+      "stable"
+    ],
+    "gates": [
+      {
+        "tier": 1,
+        "level": 1,
+        "tech": null
+      },
+      {
+        "tier": 2,
+        "level": 3,
+        "tech": null
+      },
+      {
+        "tier": 3,
+        "level": 5,
+        "tech": null
+      },
+      {
+        "tier": 4,
+        "level": 7,
+        "tech": "tech9"
+      },
+      {
+        "tier": 5,
+        "level": 9,
+        "tech": null
+      },
+      {
+        "tier": 6,
+        "level": 11,
+        "tech": null
+      },
+      {
+        "tier": 7,
+        "level": 13,
+        "tech": "tech19"
+      },
+      {
+        "tier": 8,
+        "level": 15,
+        "tech": null
+      },
+      {
+        "tier": 9,
+        "level": 17,
+        "tech": null
+      },
+      {
+        "tier": 10,
+        "level": 19,
+        "tech": "tech31"
+      }
+    ]
+  },
+  {
+    "id": "stable",
+    "name": "骑兵营",
+    "arm": "骑兵",
+    "troops": [
+      "horse",
+      "horsebow"
+    ],
+    "counter": [
+      "range",
+      "workshop"
+    ],
+    "gates": [
+      {
+        "tier": 1,
+        "level": 1,
+        "tech": null
+      },
+      {
+        "tier": 2,
+        "level": 3,
+        "tech": null
+      },
+      {
+        "tier": 3,
+        "level": 5,
+        "tech": null
+      },
+      {
+        "tier": 4,
+        "level": 7,
+        "tech": "tech10"
+      },
+      {
+        "tier": 5,
+        "level": 9,
+        "tech": null
+      },
+      {
+        "tier": 6,
+        "level": 11,
+        "tech": null
+      },
+      {
+        "tier": 7,
+        "level": 13,
+        "tech": "tech20"
+      },
+      {
+        "tier": 8,
+        "level": 15,
+        "tech": null
+      },
+      {
+        "tier": 9,
+        "level": 17,
+        "tech": null
+      },
+      {
+        "tier": 10,
+        "level": 19,
+        "tech": "tech34"
+      }
+    ]
+  },
+  {
+    "id": "range",
+    "name": "弓兵营",
+    "arm": "弓兵系",
+    "troops": [
+      "bow",
+      "crossbow"
+    ],
+    "counter": [
+      "barracks"
+    ],
+    "gates": [
+      {
+        "tier": 1,
+        "level": 1,
+        "tech": null
+      },
+      {
+        "tier": 2,
+        "level": 3,
+        "tech": null
+      },
+      {
+        "tier": 3,
+        "level": 5,
+        "tech": null
+      },
+      {
+        "tier": 4,
+        "level": 7,
+        "tech": "tech8"
+      },
+      {
+        "tier": 5,
+        "level": 9,
+        "tech": null
+      },
+      {
+        "tier": 6,
+        "level": 11,
+        "tech": null
+      },
+      {
+        "tier": 7,
+        "level": 13,
+        "tech": "tech18"
+      },
+      {
+        "tier": 8,
+        "level": 15,
+        "tech": null
+      },
+      {
+        "tier": 9,
+        "level": 17,
+        "tech": null
+      },
+      {
+        "tier": 10,
+        "level": 19,
+        "tech": "tech33"
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "name": "战车工坊",
+    "arm": "战车",
+    "troops": [
+      "cart",
+      "ram",
+      "catapult"
+    ],
+    "counter": [],
+    "gates": [
+      {
+        "tier": 1,
+        "level": 1,
+        "tech": null
+      },
+      {
+        "tier": 2,
+        "level": 3,
+        "tech": null
+      },
+      {
+        "tier": 3,
+        "level": 5,
+        "tech": null
+      },
+      {
+        "tier": 4,
+        "level": 7,
+        "tech": null
+      },
+      {
+        "tier": 5,
+        "level": 9,
+        "tech": null
+      },
+      {
+        "tier": 6,
+        "level": 11,
+        "tech": null
+      },
+      {
+        "tier": 7,
+        "level": 13,
+        "tech": "tech28"
+      },
+      {
+        "tier": 8,
+        "level": 15,
+        "tech": null
+      },
+      {
+        "tier": 9,
+        "level": 17,
+        "tech": null
+      },
+      {
+        "tier": 10,
+        "level": 19,
+        "tech": "tech37"
+      }
+    ]
+  }
+]

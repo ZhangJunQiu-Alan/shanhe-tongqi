@@ -56,7 +56,7 @@ func _ready() -> void:
 		UI.close_all()
 	await main.go("city")
 	# 多处同时变化，只报一次
-	await G.req("troop.train", {"troop": "bow", "count": 600})
+	await G.req("troop.train", {"unit": "shield1", "count": 200})
 	for h in G.sorted_heroes():
 		await G.req("hero.starup", {"heroId": h}, true)
 	await shot("合报", 0.9)

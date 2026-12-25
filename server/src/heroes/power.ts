@@ -1,9 +1,9 @@
 // 战力：一把尺量所有兵马。系数由 scripts/power.ts 从大量对阵中拟合，故战力之比可直接换算成胜算。
 import {byId,cfg,check,resources,str,sum,values,type Amounts,type Data} from '../core/config.ts'
 import {army,type Army,type Side} from '../battle/battle.ts'
-import {effect,lacking} from '../city/economy.ts'
+import {effect,garrisonSize,lacking,training} from '../city/economy.ts'
 import {enhanceCost,gearBonus,recipe} from './gear.ts'
-import {choose,freshCorps,promotion} from '../city/corps.ts'
+import {barred,choose,parse,spec,TIERS} from '../city/corps.ts'
 import {checkForms,refill} from './heroes.ts'
 import {foe,force,ladder,strength,tales} from '../daily/fest.ts'
 import type {Player,Realm,Team} from '../core/model.ts'
@@ -17,6 +17,8 @@ export const idle=(u:Side[number],k:string)=>(k==='burn'||k==='heal'||k==='shiel
 export function merit(u:Side[number]){
  const S=P.stats
  let n=S.main*Math.log(Math.max(u.force,u.mind,1))+S.minor*Math.log(Math.max(1,Math.min(u.force,u.mind)))+S.guard*Math.log(80+Math.max(0,u.guard))+S.speed*Math.log(Math.max(1,u.speed))
+ // 体魄与统率同理：都是让同样的打击倒下更少的人
+ n+=S.guard*Math.log(u.hp)
  for(const k in u.mods)if(!idle(u,k))n+=(P.mods[k]??0)*u.mods[k]/100
  for(const s of u.skills){
   const {growth,exclusive}=known.get(s.id)!,weight=P.tactics[s.id]??0
@@ -42,28 +44,29 @@ export function marked(){
 // ---- 己方 ----
 export type Power={total:number,parts:{heroes:number,troops:number,buildings:number,techs:number,gear:number}}
 // 单论其人：科技、同盟与兵种品阶另计
-const alone=(p:Player):Player=>({...p,techs:[],allianceId:null,corps:freshCorps()})
+const alone=(p:Player):Player=>({...p,techs:[],allianceId:null})
 const cap=(p:Player)=>effect(p,'keep').unitCap
 // 三员同样的将各领满兵，他所占的一份；故三将之和约等于满编的一队
 function single(p:Player,w:Realm,id:string,bare=false){
  const n=cap(p),h=p.heroes[id],who=bare?{...p,heroes:{[id]:{...h,equipment:[]}}}:p
- return Math.round(scaled(3*merit(army({heroIds:[id],formation:'',troops:[n]},w,who)[0])*(n+P.reserve))/3)
+ return Math.round(scaled(3*merit(army({heroIds:[id],formation:'',troops:[n],rank:0},w,who)[0])*(n+P.reserve))/3)
 }
 export const heroPower=(p:Player,w:Realm,id:string)=>single(alone(p),w,id)
-export const teamPower=(p:Player,w:Realm,team:Team)=>sidePower(army(team,w,p))
+export const teamPower=(p:Player,w:Realm,team:Army)=>sidePower(army(team,w,p))
 // 眼下、补员之后、满编三种兵力下的战力
 export function teamPowers(p:Player,w:Realm,team:Team){
- const m=army(team,w,p).map(merit),n=cap(p),ready={...team};refill(p,ready)
- return {power:forces(m,team.troops),ready:forces(m,ready.troops),full:forces(m,[n,n,n])}
+ const n=cap(p),ready=structuredClone(team);refill(p,ready)
+ return {power:teamPower(p,w,team),ready:teamPower(p,w,ready),full:sidePower(army({...team,troops:[n,n,n],mix:undefined},w,p))}
 }
 const curve=([k,e]:number[],level:number)=>k*level**e
 const works=(p:Player)=>sum(Object.entries(p.buildings).map(([id,n])=>curve(P.works,n)*(id==='keep'?P.keep:1)))
-const soldier=(p:Player,troop:string)=>curve(P.soldier,p.buildings.keep)*(1+P.rank*(p.corps[troop].rank-1))
+// 一卒之值随级增长，与该级解锁时的主城相当
+const soldier=(id:string)=>{const {tier}=parse(id);return curve(P.soldier,tier*2)*(1+P.rank*(tier-1))}
 // 武将只取最强的若干位，多养无益
 export const strongest=(p:Player,w:Realm)=>{const who=alone(p);return Object.keys(p.heroes).map(id=>({id,n:single(who,w,id)})).sort((a,b)=>b.n-a.n)}
 function assess(p:Player,w:Realm,rows:{id:string,n:number}[]):Power{
  const top=rows.slice(0,P.heroes),who=alone(p),bare=sum(top.map(x=>p.heroes[x.id].equipment.some(Boolean)?Math.min(x.n,single(who,w,x.id,true)):x.n))
- const parts={heroes:bare,troops:Math.round(sum(Object.entries(p.troops).map(([k,n])=>Math.max(0,n)*soldier(p,k)))),buildings:Math.round(works(p)),
+ const parts={heroes:bare,troops:Math.round(sum(Object.entries(p.troops).map(([k,n])=>Math.max(0,n)*soldier(k)))),buildings:Math.round(works(p)),
   techs:Math.round(sum(p.techs.map(id=>curve(P.study,byId(cfg.techs,id).level)))),gear:sum(top.map(x=>x.n))-bare}
  return {total:sum(values(parts)),parts}
 }
@@ -114,17 +117,22 @@ export function advise(p:Player,w:Realm):Advice[]{
  }
  if(keep>=4){
   for(const t of cfg.techs)if(!p.techs.includes(t.id)&&p.buildings.academy>=t.level&&t.needs.every(x=>p.techs.includes(x)))offer({kind:'tech',id:t.id,gain:Math.round(curve(P.study,t.level))},t.cost as Amounts,!p.queues.some(j=>j.kind==='research'))
-  const room=effect(p,'barracks').reserveCap-sum([...values(p.troops),...values(p.wounded),...p.queues.filter(j=>j.kind==='train'||j.kind==='heal').map(j=>j.count)])
-  for(const t of cfg.troops){
-   const cost=t.cost as Amounts,n=Math.floor(Math.min(room,...Object.entries(cost).map(([k,c])=>p.resources[k]/c))/2)
-   if(n>0)offer({kind:'train',id:t.id,gain:Math.round(n*soldier(p,t.id))},Object.fromEntries(Object.entries(cost).map(([k,c])=>[k,c*n])),!p.queues.some(j=>j.kind==='train'))
+  const room=effect(p,'levy').reserveCap-garrisonSize(p)
+  for(const c of cfg.camps){
+   if(keep<byId(cfg.buildings,c.id).unlock)continue
+   const free=!p.queues.some(j=>j.camp===c.id),e=training(p,w,c.id)
+   for(const t of c.troops){
+    let tier=1
+    while(tier<TIERS&&!barred(p,c.id,tier+1))tier++
+    const id=t+tier,cost=spec(id).cost,n=Math.floor(Math.min(e.batch,room,...Object.entries(cost).map(([k,x])=>p.resources[k]/x)))
+    if(n>0&&c.id!=='workshop')offer({kind:'train',id,gain:Math.round(n*soldier(id))},Object.fromEntries(Object.entries(cost).map(([k,x])=>[k,x*n])),free)
+    for(let k=1;k<tier;k++){
+     const from=t+k,have=Math.min(e.batch,p.troops[from]??0),old=spec(from).cost
+     if(have)offer({kind:'corps',id:from,gain:Math.round(have*(soldier(id)-soldier(from)))},Object.fromEntries(Object.entries(cost).map(([r,x])=>[r,(x-(old[r]??0))*have])),free)
+    }
+   }
   }
  }
- for(const t of cfg.troops)try{
-  // 门槛未到者 promotion 自会回绝；五阶须择支，两支所涨相同，去兵营再选
-  const step=promotion(p,t.id,p.corps[t.id].rank===cfg.corps.split-1?'a':undefined),grown={...p,corps:{...p.corps,[t.id]:{rank:step.rank}}}
-  offer({kind:'corps',id:t.id,gain:Math.round((p.troops[t.id]??0)*(soldier(grown,t.id)-soldier(p,t.id)))},step.cost,!p.queues.some(j=>j.kind==='corps'))
- }catch{}
  return [...pick.values()].sort((a,b)=>+b.ok-+a.ok||b.worth-a.worth).slice(0,3).map(({worth,...a})=>a)
 }
 export function power(p:Player,w:Realm,type:string,d:Data){
@@ -137,10 +145,10 @@ export function power(p:Player,w:Realm,type:string,d:Data){
  }
  // 试排阵容：按保存时的补员之法估量
  check(Array.isArray(d.heroIds)&&d.heroIds.length===3&&new Set(d.heroIds).size===3)
- const team={teamId:str(d.teamId),heroIds:d.heroIds.map(x=>str(x)),formation:byId(cfg.formations,d.formation).id,troops:[0,0,0]}
+ const team={teamId:str(d.teamId),heroIds:d.heroIds.map(x=>str(x)),formation:byId(cfg.formations,d.formation).id,arms:[] as string[],mix:[{},{},{}],troops:[0,0,0]}
  for(const id of team.heroIds)check(Object.hasOwn(p.heroes,id),'未拥有该项目')
  checkForms(team.heroIds)
- const branches=choose(p,team.heroIds,d.branches,p.teams[team.teamId])
- const {ready,full}=teamPowers({...p,teams:Object.fromEntries(Object.entries(p.teams).filter(([k])=>k!==team.teamId))},w,{...team,branches})
+ team.arms=choose(team.heroIds,d.arms,p.teams[team.teamId])
+ const {ready,full}=teamPowers({...p,teams:Object.fromEntries(Object.entries(p.teams).filter(([k])=>k!==team.teamId))},w,team)
  return {power:ready,full}
 }

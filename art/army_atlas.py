@@ -74,6 +74,35 @@ for side,name in (('mine','army_back'),('foe','army_front')):
             elif p=='fall': o,x,y=one,.45,.92; k=tall/178
             else: o,x,y=ground(one,.7); y=.72; x=.5; k=tall/(205 if t=='horse' else 190)
             cells[f'{side}_{t}_{p}']=(o,k,x,y)
+# 弩兵、骑射手：姿势同上，逃、倒、卧借弓兵与骑兵；战车只有停与发两式
+KIN={'crossbow':'bow','horsebow':'horse'}
+for side,name in (('mine','more_back.png'),('foe','more_front.jpg')):
+    src=Image.open(B/name).convert('RGB'); im=key(src); a=np.asarray(im)[...,3]; lab,n=blobs(a); own={}; ch,cw=a.shape[0]/2,a.shape[1]/6
+    for i in range(1,n+1):
+        ys,xs=np.nonzero(lab==i)
+        if len(ys)>=6: own.setdefault((int(ys.mean()*4//ch),int(xs.mean()*4//cw)),[]).append(i)
+    assert len(own)==12,(name,len(own)); full=np.kron(lab,np.ones((4,4),int)); full=np.pad(full,((0,a.shape[0]-full.shape[0]),(0,a.shape[1]-full.shape[1])))
+    for r,t in enumerate(KIN):
+        k=None
+        for c,p in enumerate(POSES):
+            m=np.isin(full,own[r,c]); g=Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)); one=im.copy(); one.putalpha(Image.fromarray(np.minimum(a,np.asarray(g)))); one=one.crop(one.getchannel('A').point(lambda v:255*(v>30)).getbbox())
+            tall=MAN if r==0 else RIDER; k=k or tall/one.height; z=min(1,150/one.height/1.0) if side=='foe' else 1
+            if z<1: one=one.resize((round(one.width*z),round(one.height*z)),Image.LANCZOS)
+            o,x,y=ground(bright(one),1.25 if r==0 else 1.0); cells[f'{side}_{t}_{p}']=(o,k/z,x,y)
+        for p in ('flee','fall','down'): cells[f'{side}_{t}_{p}']=f'{side}_{KIN[t]}_{p}'
+for side,name in (('mine','engine_back'),('foe','engine_front')):
+    im=key(Image.open(B/f'{name}.jpg')); a=np.asarray(im)[...,3]; lab,n=blobs(a); w,h=im.size; own={}
+    for i in range(1,n+1):
+        ys,xs=np.nonzero(lab==i)
+        if len(ys)>=20: own.setdefault((int(ys.mean()*8//h),int(xs.mean()*12//w)),[]).append(i)
+    full=np.kron(lab,np.ones((4,4),int))
+    for c,t in enumerate(('cart','ram','catapult')):
+        k=None
+        for r,p in enumerate(('stand','strike')):
+            m=np.isin(full,own[r,c]); g=Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)); one=im.copy(); one.putalpha(Image.fromarray(np.minimum(a,np.asarray(g)))); one=one.crop(one.getchannel('A').point(lambda v:255*(v>30)).getbbox())
+            one=one.resize((round(one.width*.66),round(one.height*.66)),Image.LANCZOS); k=k or {'cart':215,'ram':215,'catapult':205}[t]/one.width; cells[f'{side}_{t}_{p}']=(bright(one,1.12),k,.5,.93)
+        for p,q in (('run1','stand'),('run2','stand'),('wind','stand'),('cheer','stand'),('flee','stand'),('fall','stand')): cells[f'{side}_{t}_{p}']=f'{side}_{t}_{q}'
+        cells[f'{side}_{t}_down']='wreck'
 def prop(n,path,tall,x,y,size,f=lambda i:i):
     im=f(Image.open(C/path).convert('RGBA')); im=im.crop(im.getchannel('A').point(lambda v:255*(v>30)).getbbox()); im.thumbnail((size,size),Image.LANCZOS); cells[n]=(im,tall/im.height,x,y)
 prop('flag_mine','fx/banner_red.png',206,.03,.97,330,lambda i:bright(i,1.25)); prop('flag_foe','fx/banner_red.png',206,.03,.97,330,lambda i:bright(blue(i),1.25))
@@ -81,7 +110,7 @@ prop('flag_mine','fx/banner_red.png',206,.03,.97,330,lambda i:bright(i,1.25)); p
 for t in (2,3): prop(f'flag_mine{t}','fx/banner_red.png',206,.03,.97,260,lambda i:bright(trim(i,t),1.25)); prop(f'flag_foe{t}','fx/banner_red.png',206,.03,.97,260,lambda i:bright(blue(trim(i,t)),1.25))
 for n,ax in (('back_a',.88),('back_b',.97)):
     for t,side in ((t,s) for t in ('','3') for s in ('mine','foe')): im=trim(back(n),3,.42) if t else back(n); im=blue(im) if side=='foe' else im; im.thumbnail((150,150),Image.LANCZOS); cells[f'{n}{t}_{side}']=(im,92/im.height,ax,.99)
-prop('broken','map/broken.png',50,.5,.7,150); prop('splash','fx/spray.png',46,.5,.95,120)
+prop('broken','map/broken.png',50,.5,.7,150); prop('wreck','map/broken.png',96,.5,.7,240); prop('splash','fx/spray.png',46,.5,.95,120)
 def soft(w,h,power=1.6):
     y,x=np.mgrid[-1:1:h*1j,-1:1:w*1j]; return np.clip(1-np.hypot(x,y),0,1)**power
 rng=np.random.default_rng(4); noise=np.asarray(Image.fromarray((rng.random((9,9))*255).astype('uint8')).resize((112,112),Image.BICUBIC),float)/255
@@ -97,15 +126,17 @@ tiny('drop',lambda d:d.ellipse((66,40,122,150),fill=(206,236,246,220)),.34,blur=
 tiny('ember',lambda d:(d.ellipse((30,30,162,162),fill=(255,110,30,70)),d.ellipse((74,74,118,118),fill=(255,210,120,255))),.6,blur=1)
 def arrow(d): d.line([(96,20),(96,180)],fill=(146,110,66,255),width=11); d.polygon([(72,14),(120,14),(110,66),(96,78),(82,66)],fill=(170,52,38,255))
 tiny('stuck',arrow,.86)
+# 借用他格者只记名，不重复入图
+alias={n:v for n,v in cells.items() if isinstance(v,str)}; cells={n:v for n,v in cells.items() if not isinstance(v,str)}
 # 高者在前，逐层码放
 sheet=Image.new('RGBA',(W,W*2)); x=y=PAD; shelf=0; spot={}
 for n,(im,*_) in sorted(cells.items(),key=lambda e:-e[1][0].height):
     if x+im.width+PAD>W: x=PAD; y+=shelf+PAD; shelf=0
     sheet.paste(im,(x,y)); spot[n]=(x,y); x+=im.width+PAD; shelf=max(shelf,im.height)
-H=(y+shelf+PAD+3)//4*4; assert H<=2304,H; sheet=sheet.crop((0,0,W,H)); sheet.save(C/'battle/army.png')
+H=(y+shelf+PAD+3)//4*4; assert H<=3072,H; sheet=sheet.crop((0,0,W,H)); sheet.save(C/'battle/army.png')
 with open(R/'client/scripts/battle/army_sheet.gd','w') as f:
     f.write('class_name ArmySheet\n## 由 art/army_atlas.py 生成，勿手改。每格：图集中的左、上、宽、高（占比），场上宽、高，落脚处的横、纵（占比）。\n\nconst CELLS := {\n')
-    for n,(im,k,ax,ay) in cells.items():
-        a,b=spot[n]; f.write('\t"%s": [%s],\n'%(n,', '.join('%.5f'%v for v in (a/W,b/H,im.width/W,im.height/H,im.width*k,im.height*k,ax,ay))))
+    for n in [*cells,*alias]:
+        im,k,ax,ay=cells[alias.get(n,n)]; a,b=spot[alias.get(n,n)]; f.write('\t"%s": [%s],\n'%(n,', '.join('%.5f'%v for v in (a/W,b/H,im.width/W,im.height/H,im.width*k,im.height*k,ax,ay))))
     f.write('}\n')
 print(len(cells),W,H,(C/'battle/army.png').stat().st_size)

@@ -2,49 +2,1620 @@
   {
     "id": "shield",
     "name": "盾兵",
-    "counter": "bow",
-    "bonus": 15,
+    "camp": "barracks",
+    "row": "front",
     "siege": 1.25,
-    "cost": {
-      "food": 2,
-      "iron": 2,
-      "wood": 1
-    }
+    "bonus": 15,
+    "role": "前排承伤，掩护后排",
+    "skill": {
+      "name": "坚壁",
+      "text": "受到的伤害降低",
+      "mods": {
+        "reduce": [
+          3,
+          5,
+          7,
+          10
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 79,
+        "def": 128,
+        "hp": 115,
+        "speed": 100,
+        "load": 100,
+        "range": 1,
+        "seconds": 2,
+        "cost": {
+          "food": 2,
+          "iron": 2,
+          "wood": 1
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 84,
+        "def": 132,
+        "hp": 121,
+        "speed": 101,
+        "load": 110,
+        "range": 1,
+        "seconds": 3,
+        "cost": {
+          "food": 2.8,
+          "iron": 2.8,
+          "wood": 1.4
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 89,
+        "def": 136,
+        "hp": 127,
+        "speed": 102,
+        "load": 120,
+        "range": 1,
+        "seconds": 4.4,
+        "cost": {
+          "food": 3.8,
+          "iron": 3.8,
+          "wood": 1.9
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 94,
+        "def": 140,
+        "hp": 133,
+        "speed": 103,
+        "load": 130,
+        "range": 1,
+        "seconds": 6.4,
+        "cost": {
+          "food": 5.2,
+          "iron": 5.2,
+          "wood": 2.6
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 100,
+        "def": 144,
+        "hp": 140,
+        "speed": 104,
+        "load": 140,
+        "range": 1,
+        "seconds": 9,
+        "cost": {
+          "food": 7,
+          "iron": 7,
+          "wood": 3.5,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 106,
+        "def": 148,
+        "hp": 147,
+        "speed": 105,
+        "load": 150,
+        "range": 1,
+        "seconds": 13,
+        "cost": {
+          "food": 9.2,
+          "iron": 9.2,
+          "wood": 4.6,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 112,
+        "def": 153,
+        "hp": 154,
+        "speed": 106,
+        "load": 160,
+        "range": 1,
+        "seconds": 18,
+        "cost": {
+          "food": 12,
+          "iron": 12,
+          "wood": 6,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 119,
+        "def": 157,
+        "hp": 162,
+        "speed": 107,
+        "load": 170,
+        "range": 1,
+        "seconds": 26,
+        "cost": {
+          "food": 15.6,
+          "iron": 15.6,
+          "wood": 7.8,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 126,
+        "def": 162,
+        "hp": 170,
+        "speed": 108,
+        "load": 180,
+        "range": 1,
+        "seconds": 36,
+        "cost": {
+          "food": 20,
+          "iron": 20,
+          "wood": 10,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 133,
+        "def": 167,
+        "hp": 178,
+        "speed": 109,
+        "load": 190,
+        "range": 1,
+        "seconds": 50,
+        "cost": {
+          "food": 26,
+          "iron": 26,
+          "wood": 13,
+          "coin": 7.8
+        }
+      }
+    ]
   },
   {
     "id": "spear",
     "name": "枪兵",
-    "counter": "horse",
-    "bonus": 15,
+    "camp": "barracks",
+    "row": "front",
     "siege": 1.1,
-    "cost": {
-      "food": 2,
-      "iron": 1,
-      "wood": 1
-    }
+    "bonus": 15,
+    "role": "前排近战，专克骑兵",
+    "skill": {
+      "name": "克骑",
+      "text": "克制骑兵的伤害提升",
+      "mods": {
+        "counter": [
+          5,
+          10,
+          15,
+          20
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 105,
+        "def": 100,
+        "hp": 102,
+        "speed": 100,
+        "load": 100,
+        "range": 1,
+        "seconds": 2,
+        "cost": {
+          "food": 2,
+          "iron": 1,
+          "wood": 1
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 111,
+        "def": 103,
+        "hp": 107,
+        "speed": 101,
+        "load": 110,
+        "range": 1,
+        "seconds": 3,
+        "cost": {
+          "food": 2.8,
+          "iron": 1.4,
+          "wood": 1.4
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 118,
+        "def": 106,
+        "hp": 112,
+        "speed": 102,
+        "load": 120,
+        "range": 1,
+        "seconds": 4.4,
+        "cost": {
+          "food": 3.8,
+          "iron": 1.9,
+          "wood": 1.9
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 125,
+        "def": 109,
+        "hp": 118,
+        "speed": 103,
+        "load": 130,
+        "range": 1,
+        "seconds": 6.4,
+        "cost": {
+          "food": 5.2,
+          "iron": 2.6,
+          "wood": 2.6
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 133,
+        "def": 113,
+        "hp": 124,
+        "speed": 104,
+        "load": 140,
+        "range": 1,
+        "seconds": 9,
+        "cost": {
+          "food": 7,
+          "iron": 3.5,
+          "wood": 3.5,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 141,
+        "def": 116,
+        "hp": 130,
+        "speed": 105,
+        "load": 150,
+        "range": 1,
+        "seconds": 13,
+        "cost": {
+          "food": 9.2,
+          "iron": 4.6,
+          "wood": 4.6,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 149,
+        "def": 119,
+        "hp": 137,
+        "speed": 106,
+        "load": 160,
+        "range": 1,
+        "seconds": 18,
+        "cost": {
+          "food": 12,
+          "iron": 6,
+          "wood": 6,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 158,
+        "def": 123,
+        "hp": 144,
+        "speed": 107,
+        "load": 170,
+        "range": 1,
+        "seconds": 26,
+        "cost": {
+          "food": 15.6,
+          "iron": 7.8,
+          "wood": 7.8,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 167,
+        "def": 127,
+        "hp": 151,
+        "speed": 108,
+        "load": 180,
+        "range": 1,
+        "seconds": 36,
+        "cost": {
+          "food": 20,
+          "iron": 10,
+          "wood": 10,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 177,
+        "def": 130,
+        "hp": 158,
+        "speed": 109,
+        "load": 190,
+        "range": 1,
+        "seconds": 50,
+        "cost": {
+          "food": 26,
+          "iron": 13,
+          "wood": 13,
+          "coin": 7.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "horse",
+    "name": "近战骑",
+    "camp": "stable",
+    "row": "front",
+    "siege": 0.6,
+    "bonus": 15,
+    "role": "高速突击，优先攻击后排",
+    "skill": {
+      "name": "冲锋",
+      "text": "首回合伤害提升",
+      "mods": {
+        "first": [
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 107,
+        "def": 95,
+        "hp": 98,
+        "speed": 125,
+        "load": 80,
+        "range": 1,
+        "seconds": 2.4,
+        "cost": {
+          "food": 3,
+          "iron": 1,
+          "wood": 1
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 113,
+        "def": 98,
+        "hp": 103,
+        "speed": 126,
+        "load": 88,
+        "range": 1,
+        "seconds": 3.6,
+        "cost": {
+          "food": 4.2,
+          "iron": 1.4,
+          "wood": 1.4
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 120,
+        "def": 101,
+        "hp": 108,
+        "speed": 127,
+        "load": 96,
+        "range": 1,
+        "seconds": 5.28,
+        "cost": {
+          "food": 5.7,
+          "iron": 1.9,
+          "wood": 1.9
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 127,
+        "def": 104,
+        "hp": 113,
+        "speed": 128,
+        "load": 104,
+        "range": 1,
+        "seconds": 7.68,
+        "cost": {
+          "food": 7.8,
+          "iron": 2.6,
+          "wood": 2.6
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 135,
+        "def": 107,
+        "hp": 119,
+        "speed": 129,
+        "load": 112,
+        "range": 1,
+        "seconds": 10.8,
+        "cost": {
+          "food": 10.5,
+          "iron": 3.5,
+          "wood": 3.5,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 143,
+        "def": 110,
+        "hp": 125,
+        "speed": 130,
+        "load": 120,
+        "range": 1,
+        "seconds": 15.6,
+        "cost": {
+          "food": 13.8,
+          "iron": 4.6,
+          "wood": 4.6,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 152,
+        "def": 113,
+        "hp": 131,
+        "speed": 131,
+        "load": 128,
+        "range": 1,
+        "seconds": 21.6,
+        "cost": {
+          "food": 18,
+          "iron": 6,
+          "wood": 6,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 161,
+        "def": 117,
+        "hp": 138,
+        "speed": 132,
+        "load": 136,
+        "range": 1,
+        "seconds": 31.2,
+        "cost": {
+          "food": 23.4,
+          "iron": 7.8,
+          "wood": 7.8,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 171,
+        "def": 120,
+        "hp": 145,
+        "speed": 133,
+        "load": 144,
+        "range": 1,
+        "seconds": 43.2,
+        "cost": {
+          "food": 30,
+          "iron": 10,
+          "wood": 10,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 181,
+        "def": 124,
+        "hp": 152,
+        "speed": 134,
+        "load": 152,
+        "range": 1,
+        "seconds": 60,
+        "cost": {
+          "food": 39,
+          "iron": 13,
+          "wood": 13,
+          "coin": 7.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "horsebow",
+    "name": "骑射手",
+    "camp": "stable",
+    "row": "back",
+    "siege": 0.6,
+    "bonus": 15,
+    "role": "远程骑兵，机动闪避",
+    "skill": {
+      "name": "游射",
+      "text": "闪避率提升",
+      "mods": {
+        "dodge": [
+          3,
+          4,
+          5,
+          7
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 111,
+        "def": 92,
+        "hp": 103,
+        "speed": 130,
+        "load": 80,
+        "range": 5,
+        "seconds": 2.4,
+        "cost": {
+          "food": 3,
+          "iron": 1,
+          "wood": 2
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 118,
+        "def": 95,
+        "hp": 108,
+        "speed": 131,
+        "load": 88,
+        "range": 5,
+        "seconds": 3.6,
+        "cost": {
+          "food": 4.2,
+          "iron": 1.4,
+          "wood": 2.8
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 125,
+        "def": 98,
+        "hp": 114,
+        "speed": 132,
+        "load": 96,
+        "range": 5,
+        "seconds": 5.28,
+        "cost": {
+          "food": 5.7,
+          "iron": 1.9,
+          "wood": 3.8
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 132,
+        "def": 101,
+        "hp": 119,
+        "speed": 133,
+        "load": 104,
+        "range": 5,
+        "seconds": 7.68,
+        "cost": {
+          "food": 7.8,
+          "iron": 2.6,
+          "wood": 5.2
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 140,
+        "def": 104,
+        "hp": 125,
+        "speed": 134,
+        "load": 112,
+        "range": 5,
+        "seconds": 10.8,
+        "cost": {
+          "food": 10.5,
+          "iron": 3.5,
+          "wood": 7,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 149,
+        "def": 107,
+        "hp": 131,
+        "speed": 135,
+        "load": 120,
+        "range": 5,
+        "seconds": 15.6,
+        "cost": {
+          "food": 13.8,
+          "iron": 4.6,
+          "wood": 9.2,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 157,
+        "def": 110,
+        "hp": 138,
+        "speed": 136,
+        "load": 128,
+        "range": 5,
+        "seconds": 21.6,
+        "cost": {
+          "food": 18,
+          "iron": 6,
+          "wood": 12,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 167,
+        "def": 113,
+        "hp": 145,
+        "speed": 137,
+        "load": 136,
+        "range": 5,
+        "seconds": 31.2,
+        "cost": {
+          "food": 23.4,
+          "iron": 7.8,
+          "wood": 15.6,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 177,
+        "def": 117,
+        "hp": 152,
+        "speed": 138,
+        "load": 144,
+        "range": 5,
+        "seconds": 43.2,
+        "cost": {
+          "food": 30,
+          "iron": 10,
+          "wood": 20,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 188,
+        "def": 120,
+        "hp": 160,
+        "speed": 139,
+        "load": 152,
+        "range": 5,
+        "seconds": 60,
+        "cost": {
+          "food": 39,
+          "iron": 13,
+          "wood": 26,
+          "coin": 7.8
+        }
+      }
+    ]
   },
   {
     "id": "bow",
     "name": "弓兵",
-    "counter": "spear",
-    "bonus": 15,
+    "camp": "range",
+    "row": "back",
     "siege": 0.85,
-    "cost": {
-      "food": 2,
-      "iron": 1,
-      "wood": 2
-    }
+    "bonus": 15,
+    "role": "后排远程，持续输出",
+    "skill": {
+      "name": "连射",
+      "text": "普攻伤害提升",
+      "mods": {
+        "normal": [
+          4,
+          6,
+          9,
+          12
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 112,
+        "def": 90,
+        "hp": 103,
+        "speed": 100,
+        "load": 90,
+        "range": 7,
+        "seconds": 2,
+        "cost": {
+          "food": 2,
+          "iron": 1,
+          "wood": 2
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 119,
+        "def": 93,
+        "hp": 108,
+        "speed": 101,
+        "load": 99,
+        "range": 7,
+        "seconds": 3,
+        "cost": {
+          "food": 2.8,
+          "iron": 1.4,
+          "wood": 2.8
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 126,
+        "def": 95,
+        "hp": 114,
+        "speed": 102,
+        "load": 108,
+        "range": 7,
+        "seconds": 4.4,
+        "cost": {
+          "food": 3.8,
+          "iron": 1.9,
+          "wood": 3.8
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 133,
+        "def": 98,
+        "hp": 119,
+        "speed": 103,
+        "load": 117,
+        "range": 7,
+        "seconds": 6.4,
+        "cost": {
+          "food": 5.2,
+          "iron": 2.6,
+          "wood": 5.2
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 141,
+        "def": 101,
+        "hp": 125,
+        "speed": 104,
+        "load": 126,
+        "range": 7,
+        "seconds": 9,
+        "cost": {
+          "food": 7,
+          "iron": 3.5,
+          "wood": 7,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 150,
+        "def": 104,
+        "hp": 131,
+        "speed": 105,
+        "load": 135,
+        "range": 7,
+        "seconds": 13,
+        "cost": {
+          "food": 9.2,
+          "iron": 4.6,
+          "wood": 9.2,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 159,
+        "def": 107,
+        "hp": 138,
+        "speed": 106,
+        "load": 144,
+        "range": 7,
+        "seconds": 18,
+        "cost": {
+          "food": 12,
+          "iron": 6,
+          "wood": 12,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 168,
+        "def": 111,
+        "hp": 145,
+        "speed": 107,
+        "load": 153,
+        "range": 7,
+        "seconds": 26,
+        "cost": {
+          "food": 15.6,
+          "iron": 7.8,
+          "wood": 15.6,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 179,
+        "def": 114,
+        "hp": 152,
+        "speed": 108,
+        "load": 162,
+        "range": 7,
+        "seconds": 36,
+        "cost": {
+          "food": 20,
+          "iron": 10,
+          "wood": 20,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 189,
+        "def": 117,
+        "hp": 160,
+        "speed": 109,
+        "load": 171,
+        "range": 7,
+        "seconds": 50,
+        "cost": {
+          "food": 26,
+          "iron": 13,
+          "wood": 26,
+          "coin": 7.8
+        }
+      }
+    ]
   },
   {
-    "id": "horse",
-    "name": "骑兵",
-    "counter": "shield",
+    "id": "crossbow",
+    "name": "弩兵",
+    "camp": "range",
+    "row": "back",
+    "siege": 0.95,
     "bonus": 15,
+    "role": "后排高伤，守城更强",
+    "skill": {
+      "name": "强弩",
+      "text": "战法伤害提升，守城时普攻伤害同样提升",
+      "mods": {
+        "skill": [
+          4,
+          6,
+          9,
+          12
+        ]
+      },
+      "guard": {
+        "normal": [
+          4,
+          6,
+          9,
+          12
+        ]
+      }
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 121,
+        "def": 88,
+        "hp": 99,
+        "speed": 95,
+        "load": 90,
+        "range": 8,
+        "seconds": 2.2,
+        "cost": {
+          "food": 2,
+          "iron": 2,
+          "wood": 1
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 128,
+        "def": 91,
+        "hp": 104,
+        "speed": 96,
+        "load": 99,
+        "range": 8,
+        "seconds": 3.3,
+        "cost": {
+          "food": 2.8,
+          "iron": 2.8,
+          "wood": 1.4
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 136,
+        "def": 93,
+        "hp": 109,
+        "speed": 97,
+        "load": 108,
+        "range": 8,
+        "seconds": 4.84,
+        "cost": {
+          "food": 3.8,
+          "iron": 3.8,
+          "wood": 1.9
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 144,
+        "def": 96,
+        "hp": 115,
+        "speed": 98,
+        "load": 117,
+        "range": 8,
+        "seconds": 7.04,
+        "cost": {
+          "food": 5.2,
+          "iron": 5.2,
+          "wood": 2.6
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 153,
+        "def": 99,
+        "hp": 120,
+        "speed": 99,
+        "load": 126,
+        "range": 8,
+        "seconds": 9.9,
+        "cost": {
+          "food": 7,
+          "iron": 7,
+          "wood": 3.5,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 162,
+        "def": 102,
+        "hp": 126,
+        "speed": 100,
+        "load": 135,
+        "range": 8,
+        "seconds": 14.3,
+        "cost": {
+          "food": 9.2,
+          "iron": 9.2,
+          "wood": 4.6,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 172,
+        "def": 105,
+        "hp": 133,
+        "speed": 101,
+        "load": 144,
+        "range": 8,
+        "seconds": 19.8,
+        "cost": {
+          "food": 12,
+          "iron": 12,
+          "wood": 6,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 182,
+        "def": 108,
+        "hp": 139,
+        "speed": 102,
+        "load": 153,
+        "range": 8,
+        "seconds": 28.6,
+        "cost": {
+          "food": 15.6,
+          "iron": 15.6,
+          "wood": 7.8,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 193,
+        "def": 111,
+        "hp": 146,
+        "speed": 103,
+        "load": 162,
+        "range": 8,
+        "seconds": 39.6,
+        "cost": {
+          "food": 20,
+          "iron": 20,
+          "wood": 10,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 204,
+        "def": 115,
+        "hp": 154,
+        "speed": 104,
+        "load": 171,
+        "range": 8,
+        "seconds": 55,
+        "cost": {
+          "food": 26,
+          "iron": 26,
+          "wood": 13,
+          "coin": 7.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "cart",
+    "name": "运粮车",
+    "camp": "workshop",
+    "row": "back",
     "siege": 0.6,
-    "cost": {
-      "food": 2,
-      "iron": 1,
-      "wood": 1
-    }
+    "bonus": 15,
+    "role": "随队采集与运输，负重极高",
+    "skill": {
+      "name": "辎重",
+      "text": "野怪战利品增加",
+      "mods": {
+        "loot": [
+          10,
+          20,
+          30,
+          50
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 62,
+        "def": 115,
+        "hp": 128,
+        "speed": 80,
+        "load": 450,
+        "range": 1,
+        "seconds": 3,
+        "cost": {
+          "food": 2,
+          "wood": 4
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 66,
+        "def": 118,
+        "hp": 134,
+        "speed": 81,
+        "load": 495,
+        "range": 1,
+        "seconds": 4.5,
+        "cost": {
+          "food": 2.8,
+          "wood": 5.6
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 70,
+        "def": 122,
+        "hp": 141,
+        "speed": 82,
+        "load": 540,
+        "range": 1,
+        "seconds": 6.6,
+        "cost": {
+          "food": 3.8,
+          "wood": 7.6
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 74,
+        "def": 126,
+        "hp": 148,
+        "speed": 83,
+        "load": 585,
+        "range": 1,
+        "seconds": 9.6,
+        "cost": {
+          "food": 5.2,
+          "wood": 10.4
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 78,
+        "def": 129,
+        "hp": 156,
+        "speed": 84,
+        "load": 630,
+        "range": 1,
+        "seconds": 13.5,
+        "cost": {
+          "food": 7,
+          "wood": 14,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 83,
+        "def": 133,
+        "hp": 163,
+        "speed": 85,
+        "load": 675,
+        "range": 1,
+        "seconds": 19.5,
+        "cost": {
+          "food": 9.2,
+          "wood": 18.4,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 88,
+        "def": 137,
+        "hp": 172,
+        "speed": 86,
+        "load": 720,
+        "range": 1,
+        "seconds": 27,
+        "cost": {
+          "food": 12,
+          "wood": 24,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 93,
+        "def": 141,
+        "hp": 180,
+        "speed": 87,
+        "load": 765,
+        "range": 1,
+        "seconds": 39,
+        "cost": {
+          "food": 15.6,
+          "wood": 31.2,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 99,
+        "def": 146,
+        "hp": 189,
+        "speed": 88,
+        "load": 810,
+        "range": 1,
+        "seconds": 54,
+        "cost": {
+          "food": 20,
+          "wood": 40,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 105,
+        "def": 150,
+        "hp": 199,
+        "speed": 89,
+        "load": 855,
+        "range": 1,
+        "seconds": 75,
+        "cost": {
+          "food": 26,
+          "wood": 52,
+          "coin": 7.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "ram",
+    "name": "攻城车",
+    "camp": "workshop",
+    "row": "front",
+    "siege": 3,
+    "bonus": 15,
+    "role": "装甲厚重，承伤并破城",
+    "skill": {
+      "name": "破城",
+      "text": "攻城值提升，受到的伤害降低",
+      "mods": {
+        "siege": [
+          10,
+          20,
+          30,
+          45
+        ],
+        "reduce": [
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 62,
+        "def": 140,
+        "hp": 142,
+        "speed": 75,
+        "load": 240,
+        "range": 1,
+        "seconds": 3.4,
+        "cost": {
+          "wood": 4,
+          "iron": 2
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 66,
+        "def": 144,
+        "hp": 149,
+        "speed": 76,
+        "load": 264,
+        "range": 1,
+        "seconds": 5.1,
+        "cost": {
+          "wood": 5.6,
+          "iron": 2.8
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 70,
+        "def": 149,
+        "hp": 157,
+        "speed": 77,
+        "load": 288,
+        "range": 1,
+        "seconds": 7.48,
+        "cost": {
+          "wood": 7.6,
+          "iron": 3.8
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 74,
+        "def": 153,
+        "hp": 164,
+        "speed": 78,
+        "load": 312,
+        "range": 1,
+        "seconds": 10.88,
+        "cost": {
+          "wood": 10.4,
+          "iron": 5.2
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 78,
+        "def": 158,
+        "hp": 173,
+        "speed": 79,
+        "load": 336,
+        "range": 1,
+        "seconds": 15.3,
+        "cost": {
+          "wood": 14,
+          "iron": 7,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 83,
+        "def": 162,
+        "hp": 181,
+        "speed": 80,
+        "load": 360,
+        "range": 1,
+        "seconds": 22.1,
+        "cost": {
+          "wood": 18.4,
+          "iron": 9.2,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 88,
+        "def": 167,
+        "hp": 190,
+        "speed": 81,
+        "load": 384,
+        "range": 1,
+        "seconds": 30.6,
+        "cost": {
+          "wood": 24,
+          "iron": 12,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 93,
+        "def": 172,
+        "hp": 200,
+        "speed": 82,
+        "load": 408,
+        "range": 1,
+        "seconds": 44.2,
+        "cost": {
+          "wood": 31.2,
+          "iron": 15.6,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 99,
+        "def": 177,
+        "hp": 210,
+        "speed": 83,
+        "load": 432,
+        "range": 1,
+        "seconds": 61.2,
+        "cost": {
+          "wood": 40,
+          "iron": 20,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 105,
+        "def": 183,
+        "hp": 220,
+        "speed": 84,
+        "load": 456,
+        "range": 1,
+        "seconds": 85,
+        "cost": {
+          "wood": 52,
+          "iron": 26,
+          "coin": 7.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "catapult",
+    "name": "投石车",
+    "camp": "workshop",
+    "row": "back",
+    "siege": 4,
+    "bonus": 15,
+    "role": "射程最远，每两回合齐射一次，单次伤害高",
+    "skill": {
+      "name": "投石",
+      "text": "攻城值与首回合伤害提升",
+      "mods": {
+        "siege": [
+          15,
+          25,
+          35,
+          50
+        ],
+        "first": [
+          6,
+          9,
+          12,
+          16
+        ]
+      },
+      "guard": {}
+    },
+    "tiers": [
+      {
+        "tier": 1,
+        "atk": 128,
+        "def": 74,
+        "hp": 84,
+        "speed": 70,
+        "load": 120,
+        "range": 12,
+        "seconds": 3.8,
+        "cost": {
+          "wood": 4,
+          "stone": 3,
+          "iron": 1
+        }
+      },
+      {
+        "tier": 2,
+        "atk": 136,
+        "def": 76,
+        "hp": 88,
+        "speed": 71,
+        "load": 132,
+        "range": 12,
+        "seconds": 5.7,
+        "cost": {
+          "wood": 5.6,
+          "stone": 4.2,
+          "iron": 1.4
+        }
+      },
+      {
+        "tier": 3,
+        "atk": 144,
+        "def": 79,
+        "hp": 93,
+        "speed": 72,
+        "load": 144,
+        "range": 12,
+        "seconds": 8.36,
+        "cost": {
+          "wood": 7.6,
+          "stone": 5.7,
+          "iron": 1.9
+        }
+      },
+      {
+        "tier": 4,
+        "atk": 152,
+        "def": 81,
+        "hp": 97,
+        "speed": 73,
+        "load": 156,
+        "range": 12,
+        "seconds": 12.16,
+        "cost": {
+          "wood": 10.4,
+          "stone": 7.8,
+          "iron": 2.6
+        }
+      },
+      {
+        "tier": 5,
+        "atk": 162,
+        "def": 83,
+        "hp": 102,
+        "speed": 74,
+        "load": 168,
+        "range": 12,
+        "seconds": 17.1,
+        "cost": {
+          "wood": 14,
+          "stone": 10.5,
+          "iron": 3.5,
+          "coin": 2.1
+        }
+      },
+      {
+        "tier": 6,
+        "atk": 171,
+        "def": 86,
+        "hp": 107,
+        "speed": 75,
+        "load": 180,
+        "range": 12,
+        "seconds": 24.7,
+        "cost": {
+          "wood": 18.4,
+          "stone": 13.8,
+          "iron": 4.6,
+          "coin": 2.76
+        }
+      },
+      {
+        "tier": 7,
+        "atk": 182,
+        "def": 88,
+        "hp": 113,
+        "speed": 76,
+        "load": 192,
+        "range": 12,
+        "seconds": 34.2,
+        "cost": {
+          "wood": 24,
+          "stone": 18,
+          "iron": 6,
+          "coin": 3.6
+        }
+      },
+      {
+        "tier": 8,
+        "atk": 192,
+        "def": 91,
+        "hp": 118,
+        "speed": 77,
+        "load": 204,
+        "range": 12,
+        "seconds": 49.4,
+        "cost": {
+          "wood": 31.2,
+          "stone": 23.4,
+          "iron": 7.8,
+          "coin": 4.68
+        }
+      },
+      {
+        "tier": 9,
+        "atk": 204,
+        "def": 94,
+        "hp": 124,
+        "speed": 78,
+        "load": 216,
+        "range": 12,
+        "seconds": 68.4,
+        "cost": {
+          "wood": 40,
+          "stone": 30,
+          "iron": 10,
+          "coin": 6
+        }
+      },
+      {
+        "tier": 10,
+        "atk": 216,
+        "def": 97,
+        "hp": 130,
+        "speed": 79,
+        "load": 228,
+        "range": 12,
+        "seconds": 95,
+        "cost": {
+          "wood": 52,
+          "stone": 39,
+          "iron": 13,
+          "coin": 7.8
+        }
+      }
+    ]
   }
 ]

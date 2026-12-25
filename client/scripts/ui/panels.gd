@@ -33,8 +33,8 @@ func chapter(q: Dictionary) -> void:
 		b.add_child(UI.label("\n".join(todo), 30, UI.DIM, true))
 		b.add_child(UI.button("知道了", UI.close_modal, true)), 0.5)
 
-func barracks() -> void:
-	corps.open()
+func barracks(what := "", tab := "train") -> void:
+	corps.open(what, tab)
 
 func forge() -> void:
 	armory.open("make")

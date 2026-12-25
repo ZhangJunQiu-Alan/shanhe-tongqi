@@ -125,7 +125,7 @@ func _warm() -> void:
 	var paths := []
 	for u in units.values():
 		paths.append("res://art/masks/%s.png" % u.hero)
-		paths.append("res://art/battle/%s_back_act.png" % u.troop)
+		paths.append("res://art/battle/%s_back_act.png" % Crest.kin(u.troop))
 	for p in paths:
 		UI.tex(p)
 	for id in ["cut_in", "cut_slash", "stamp", "skill_force", "skill_mind", "skill_heal"]:
@@ -161,22 +161,21 @@ func _unit(s: int, i: int, top: bool) -> void:
 	v.add_child(hp)
 	var morale := UI.bar(30 if i == 0 else 0, 100, 10)
 	v.add_child(morale)
-	var n := UI.label("%s %d" % [G.get_cfg("troops", c.troop).name, int(d.troops)], 28, UI.TEXT)
+	var arm: String = d.get("troop", c.troop)
+	var n := UI.label("%s %d" % [G.get_cfg("troops", arm).name, int(d.troops)], 28, UI.TEXT)
 	UI.outline(n, 8)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	var q := Squad.new()
-	q.troop = c.troop
+	q.troop = arm
 	q.foe = top
-	var corps := Crest.read(d)
-	q.rank = corps[0]
-	q.branch = corps[1]
+	q.rank = int(d.get("rank", 1))
 	var deep := (army.bottom - army.top) * 0.235
 	q.home = Vector2(x, mid + (-deep if top else deep))
 	q.position = q.home
 	field.add_child(q)
 	army.join(q)
-	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.home, "full": float(d.troops), "troop": c.troop, "cast": false, "dealt": 0, "lost": 0, "healed": 0}
+	units["%d-%d" % [s, i]] = {"node": v, "hp": hp, "morale": morale, "count": n, "name": c.name, "face": f, "top": top, "hero": d.heroId, "squad": q, "home": q.home, "full": float(d.troops), "troop": arm, "cast": false, "dealt": 0, "lost": 0, "healed": 0}
 
 ## 地利：开场在各自一侧以小字题出。
 func _omens(mine: int) -> void:
@@ -273,7 +272,7 @@ func _cut_in(u: Dictionary, tactic: Dictionary) -> void:
 	c.hero = u.hero
 	c.title = tactic.name
 	c.kind = tactic.get("kind", "force")
-	c.troop = u.troop
+	c.troop = Crest.kin(u.troop)
 	c.foe = u.top
 	var day: String = str(G.player.get("day", 0)) + u.hero
 	c.full = not u.cast and Sfx.show < 2 and (Sfx.show == 0 or not _seen.has(day))
@@ -452,20 +451,20 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "
 		for x in foes:
 			_blaze(x, true)
 		return
-	if u.troop == "bow":
+	if q.far:
 		q.acting = true
 		await _wait(0.16)
 		for i in 3 if skill else 1:
 			q.loose()
 			for x in foes:
-				_volley(u.home, x.home)
+				_volley(u.home, x.home, q.engine)
 			Sfx.play("loose", 0.06)
 			await _wait(0.12 if skill else 0.0)
 		await _wait(0.4 if skill else 0.5)
 		q.acting = false
 		return
 	q.acting = true
-	Sfx.play("charge_horse" if u.troop == "horse" else "charge_foot", 0.06, -3.0)
+	Sfx.play("charge_horse" if q.rider else "charge_foot", 0.06, -3.0)
 	# 前排直撞入受击者的前阵
 	var dir := 1.0 if u.top else -1.0
 	var stop: Vector2 = Vector2(goal.x, goal.y - dir * (army.reach(q) - 30))
@@ -482,8 +481,11 @@ func _advance(u: Dictionary, foes: Array, skill: bool, kind: String, tactic := "
 		q.go(stop + Vector2(0, dir * 60), 0.5 / speed, Tween.TRANS_SINE, Tween.EASE_OUT)
 	await _wait(0.16)
 
-func _volley(a: Vector2, b: Vector2) -> Volley:
+func _volley(a: Vector2, b: Vector2, stone := false) -> Volley:
 	var v := Volley.new()
+	v.stone = stone
+	if stone:
+		v.many = 5
 	v.from = a - Vector2(0, 60)
 	v.to = b
 	v.time = 0.5 / speed
@@ -589,7 +591,7 @@ func _play() -> void:
 				"regen": log_label.text = "%s 收拢伤卒" % u.name
 				"disarmed": log_label.text = "%s 兵刃被缴，无法进击" % u.name
 				"stunned": log_label.text = "%s 军心震动，未能行动" % u.name
-				_: log_label.text = "%s %s" % [u.name, {"bow": "放箭", "horse": "突骑", "shield": "推盾", "spear": "进枪"}[u.troop]]
+				_: log_label.text = "%s %s" % [u.name, {"bow": "放箭", "horse": "突骑", "shield": "推盾", "spear": "进枪", "crossbow": "发弩", "horsebow": "骑射", "cart": "驱车", "ram": "冲撞", "catapult": "投石"}[u.troop]]
 			if skill and not skipping:
 				if int(a.get("chain", 0)) > 0:
 					_chain(u, int(a.chain))
@@ -628,7 +630,7 @@ func _play() -> void:
 					Sfx.play("skill_" + tactic.get("kind", "force"), 0.03)
 					Sfx.duck(0.5)
 				elif foes.size():
-					Sfx.play("hit_" + u.troop, 0.07, -2.0)
+					Sfx.play("hit_" + {"crossbow": "bow", "horsebow": "bow", "cart": "shield", "ram": "shield", "catapult": "shield"}.get(u.troop, u.troop), 0.07, -2.0)
 				if foes.size() and hitting:
 					var at := Vector2.ZERO
 					for x in foes:
@@ -656,7 +658,7 @@ func _play() -> void:
 				if skipping:
 					continue
 				if int(t.damage) > 0:
-					_slash(x, skill, a.type == "burn" or (skill and tactic.get("kind", "force") == "mind"), u.troop == "bow")
+					_slash(x, skill, a.type == "burn" or (skill and tactic.get("kind", "force") == "mind"), u.troop in Crest.ARCHERS)
 					if a.type == "burn":
 						_blaze(x, false)
 				if int(t.heal) > 0 or int(t.shield) > 0:

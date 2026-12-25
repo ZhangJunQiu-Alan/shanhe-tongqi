@@ -10,7 +10,7 @@ func _ready() -> void:
 	await enlist()
 	await G.req("city.upgrade", {"building": "store"})
 	await G.req("city.upgrade", {"building": "hall"})
-	await G.req("troop.train", {"troop": "bow", "count": 1000})
+	await G.req("troop.train", {"unit": "shield1", "count": 200})
 	await shot("城")
 	main.panels.building("keep")
 	await shot("主城缺城墙")

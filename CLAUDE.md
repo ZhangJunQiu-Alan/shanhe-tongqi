@@ -8,7 +8,8 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 |---|---|---|---|---|
 | 登录、注册、改名、设置 | `account/` | `account/` | | account, network |
 | 城内建筑、升级、前置、加速令 | `city/city.gd` `building.gd` `haste.gd` | `city/economy.ts` | `catalog.ts` 建筑表 | city, progression |
-| 书院、兵营兵种 | `city/academy.gd` `corps.gd` | `city/` | `civic.ts` `corps.ts` | city, corps |
+| 太史院（书院） | `city/academy.gd` | `city/` | `civic.ts` `catalog.ts` 科技树 | city |
+| 四营兵种、训练、晋升、伤兵、委任 | `city/corps.gd` `building.gd` 的 `post`；画像与甲色 `battle/crest.gd` | `city/corps.ts` `economy.ts` | `corps.ts`；平衡校验 `troops.ts` | corps |
 | 武将、天赋、编队、装备、战力 | `heroes/` | `heroes/` | `heroes.ts` `tactics.ts` `gear.ts` `power.ts` | power |
 | 招募与演出 | `recruit/` | `heroes/heroes.ts` | `pools.ts` | recruit |
 | 大地图：绘制 | `world/map.gd` `terrain.gd` `host.gd` `aura.gd` | | `terrain.ts` | |

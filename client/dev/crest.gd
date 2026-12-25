@@ -1,8 +1,8 @@
 extends "res://dev/tour.gd"
-## 兵种品阶图鉴：24 张画像一页，图上与战场小卒三档五样对照各一页。不打进安装包。
-const TROOPS := ["shield", "spear", "bow", "horse"]
-const NAMES := {"shield": "盾", "spear": "枪", "bow": "弓", "horse": "骑"}
-const LOOKS := [[1, "", "一至四阶"], [5, "a", "五阶 · 甲支"], [5, "b", "五阶 · 乙支"], [8, "a", "八阶 · 甲支"], [8, "b", "八阶 · 乙支"]]
+## 兵种品阶图鉴：九种兵一至十级画像，图上与战场小卒三档对照各一页。不打进安装包。
+const TROOPS := ["shield", "spear", "horse", "horsebow", "bow", "crossbow", "cart", "ram", "catapult"]
+const LOOKS := [[1, "一至四级"], [5, "五至八级"], [9, "九、十级"]]
+const MEN := ["shield", "spear", "horse", "bow"]
 var page: Control
 
 func fresh(back: Color) -> void:
@@ -54,19 +54,19 @@ func _ready() -> void:
 	await ready_up(1.0)
 	fresh(Color("2b2119"))
 	word("兵种品阶画像", Vector2(40, 24), 44)
-	var high: float = (page.get_viewport_rect().size.y - 120) / 8
-	for i in 24:
-		var t: String = TROOPS[i / 6]
-		var x: Array = [[1, ""], [3, ""], [5, "a"], [5, "b"], [8, "a"], [8, "b"]][i % 6]
+	var high: float = (page.get_viewport_rect().size.y - 120) / 9
+	for i in 90:
+		var t: String = TROOPS[i / 10]
 		var p := TextureRect.new()
-		p.texture = Crest.portrait(t, x[0], x[1])
+		p.texture = Crest.portrait(t, i % 10 + 1)
 		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		p.position = Vector2(10 + (i % 3) * 355, 100 + (i / 3) * high)
-		p.size = Vector2(350, high - 34)
+		p.position = Vector2(6 + (i % 10) * 107, 100 + (i / 10) * high)
+		p.size = Vector2(106, high - 34)
 		page.add_child(p)
-		word("%s %d%s" % [NAMES[t], x[0], x[1]], p.position + Vector2(8, high - 60), 28)
+		if i % 10 == 0:
+			word(G.get_cfg("troops", t).name, p.position + Vector2(8, high - 40), 24)
 	await shot("画像", 0.6)
 	fresh(Color("7c8a55"))
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://host.json"))
@@ -74,9 +74,9 @@ func _ready() -> void:
 		var x: Array = d[k]
 		return [x[0] / d.size[0], x[1] / d.size[1], x[2] / d.size[0], x[3] / d.size[1], x[2] / x[3], x[4] / x[2], x[5] / x[3]]
 	var list := []
-	for i in 5:
+	for i in 3:
 		var k: Array = LOOKS[i]
-		word("图上 " + k[2], Vector2(30, 40 + i * 372), 32)
+		word("图上 " + k[1], Vector2(30, 40 + i * 372), 32)
 		var tone := [Color("d9962a"), Color("4a9450"), Color("c5281c"), Color("d9962a"), Color("c5281c")][i] as Color
 		var wave: Array = cell.call(Crest.flag("banner", k[0]))
 		wave[3] *= -1
@@ -85,11 +85,11 @@ func _ready() -> void:
 			for n in 3:
 				var o := Vector2(100 + j * 230 + n * 62, 40 + i * 372 + 190 + (n % 2) * 140)
 				var kind: String = ["we0", "fs1", "wn0"][n]
-				var b := Crest.back(TROOPS[j], k[0], k[1], n)
-				var tall: float = 118.0 * d["%s_%s" % [TROOPS[j], kind]][3] / 108.0
+				var b := Crest.back(MEN[j], k[0], n)
+				var tall: float = 118.0 * d["%s_%s" % [MEN[j], kind]][3] / 108.0
 				if b != "":
-					list.append([cell.call(b), o - Vector2(9, 118 * (0.62 if j == 3 else 0.36)), 94.0, tone])
-				list.append([cell.call("%s_%s" % [TROOPS[j], kind]), o, tall, Color(tone, 1 + Crest.mark(TROOPS[j], k[0], k[1]))])
+					list.append([cell.call(b), o - Vector2(9, 118 * (0.62 if j == 2 else 0.36)), 94.0, tone])
+				list.append([cell.call("%s_%s" % [MEN[j], kind]), o, tall, Color(tone, 1 + Crest.mark(MEN[j], k[0]))])
 	batch(UI.tex("res://art/map/host.png"), UI.shader("host"), list)
 	await shot("图上小卒", 0.6)
 	if ResourceLoader.exists("res://scripts/battle/army_sheet.gd"):
@@ -97,19 +97,19 @@ func _ready() -> void:
 		for side in ["mine", "foe"]:
 			fresh(Color("8b8a5c"))
 			list = []
-			for i in 5:
+			for i in 3:
 				var k: Array = LOOKS[i]
-				word("战场 " + k[2], Vector2(30, 40 + i * 372), 32)
-				for j in 4:
+				word("战场 " + k[1], Vector2(30, 40 + i * 372), 32)
+				for j in 9:
 					for n in 2:
-						var o := Vector2(130 + j * 220 + n * 90, 40 + i * 372 + 190 + n * 160)
+						var o := Vector2(70 + j * 112 + n * 20, 40 + i * 372 + 190 + n * 160)
 						var c: Array = cells["%s_%s_%s" % [side, TROOPS[j], ["stand", "strike"][n]]]
-						var b := Crest.back(TROOPS[j], k[0], k[1], n)
+						var b := Crest.back(TROOPS[j], k[0], n)
 						if b != "" and cells.has(b + "_" + side):
 							var q: Array = cells[b + "_" + side]
-							var e := [[q[0], q[1], q[2], q[3], q[4] / q[5], q[6], q[7]], o - Vector2(0, 70 if j == 3 else 44), q[5] * 1.2, Color.WHITE]
+							var e := [[q[0], q[1], q[2], q[3], q[4] / q[5], q[6], q[7]], o - Vector2(0, 70 if j in [2, 3] else 44), q[5] * 1.2, Color.WHITE]
 							list.append(e)
-						list.append([[c[0], c[1], c[2], c[3], c[4] / c[5], c[6], c[7]], o, c[5] * 1.2, Color(1, 1, 1, 1 + Crest.mark(TROOPS[j], k[0], k[1], side == "foe"))])
+						list.append([[c[0], c[1], c[2], c[3], c[4] / c[5], c[6], c[7]], o, c[5] * 1.2, Color(1, 1, 1, 1 + Crest.mark(TROOPS[j], k[0], side == "foe"))])
 				var g: Array = cells.get(Crest.flag("flag_" + side, k[0]), cells["flag_" + side])
 				list.append([[g[0], g[1], g[2], g[3], g[4] / g[5], g[6], g[7]], Vector2(960, 40 + i * 372 + 330), g[5] * 1.2, Color.WHITE])
 			batch(UI.tex("res://art/battle/army.png"), UI.shader("army"), list)

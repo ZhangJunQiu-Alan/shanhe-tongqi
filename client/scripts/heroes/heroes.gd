@@ -135,11 +135,10 @@ func _teams() -> void:
 			h.add_child(UI.label("%s阵" % G.get_cfg("formations", t.formation).name, 30, UI.BRONZE))
 			var r := UI.row(v)
 			for k in 3:
-				var hc := G.get_cfg("heroes", t.heroIds[k])
 				var c := UI.col(r, 4)
 				c.add_child(UI.hero_card(t.heroIds[k], Vector2(300, 420), "主将" if k == 0 else "副将"))
-				c.add_child(UI.fit(UI.label(Corps.title_of(t.heroIds[k], t.get("branches", [null, null, null])[k]), 26, UI.BRONZE), 300))
-				c.add_child(UI.label("%s %d" % [G.get_cfg("troops", hc.troop).name, int(t.troops[k])], 26, UI.DIM))
+				c.add_child(UI.fit(UI.label(Corps.title(t.arms[k], Corps.level(t.mix[k])), 26, UI.BRONZE), 300))
+				c.add_child(UI.label("兵力 %s" % UI.num(t.troops[k]), 26, UI.DIM))
 		var a := UI.row(v)
 		a.add_child(UI.button("调整", func(): main.panels.team(id), t.is_empty()))
 		if not t.is_empty():

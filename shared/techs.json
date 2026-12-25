@@ -1058,5 +1058,227 @@
       "tech40",
       "tech39"
     ]
+  },
+  {
+    "id": "tech49",
+    "name": "基础练兵",
+    "stat": "train",
+    "bonus": 10,
+    "level": 4,
+    "icon": "tech7",
+    "seconds": 5514,
+    "cost": {
+      "coin": 960,
+      "wood": 1280,
+      "iron": 1056
+    },
+    "branch": "drill",
+    "at": [
+      1.5,
+      0
+    ],
+    "needs": []
+  },
+  {
+    "id": "tech50",
+    "name": "征兵扩容",
+    "stat": "batch",
+    "bonus": 10,
+    "level": 5,
+    "icon": "tech16",
+    "seconds": 8810,
+    "cost": {
+      "coin": 1500,
+      "wood": 2000,
+      "iron": 1650
+    },
+    "branch": "drill",
+    "at": [
+      0,
+      1
+    ],
+    "needs": [
+      "tech49"
+    ]
+  },
+  {
+    "id": "tech51",
+    "name": "高效征募",
+    "stat": "thrift",
+    "bonus": 5,
+    "level": 7,
+    "icon": "tech15",
+    "seconds": 17858,
+    "cost": {
+      "coin": 2940,
+      "wood": 3920,
+      "iron": 3234
+    },
+    "branch": "drill",
+    "at": [
+      3,
+      1
+    ],
+    "needs": [
+      "tech49"
+    ]
+  },
+  {
+    "id": "tech52",
+    "name": "精锐训练",
+    "stat": "elite",
+    "bonus": 10,
+    "level": 10,
+    "icon": "tech17",
+    "seconds": 37768,
+    "cost": {
+      "coin": 6000,
+      "wood": 8000,
+      "iron": 6600
+    },
+    "branch": "drill",
+    "at": [
+      0,
+      2.4
+    ],
+    "needs": [
+      "tech50"
+    ]
+  },
+  {
+    "id": "tech53",
+    "name": "军事组织",
+    "stat": "muster",
+    "bonus": 6,
+    "level": 11,
+    "icon": "tech19",
+    "seconds": 46137,
+    "cost": {
+      "coin": 7260,
+      "wood": 9680,
+      "iron": 7986
+    },
+    "branch": "drill",
+    "at": [
+      1.5,
+      2.4
+    ],
+    "needs": [
+      "tech50",
+      "tech51"
+    ]
+  },
+  {
+    "id": "tech54",
+    "name": "基础练兵·二",
+    "stat": "train",
+    "bonus": 12,
+    "level": 13,
+    "icon": "tech7",
+    "seconds": 65524,
+    "cost": {
+      "coin": 10140,
+      "wood": 13520,
+      "iron": 11154
+    },
+    "branch": "drill",
+    "at": [
+      3,
+      2.4
+    ],
+    "needs": [
+      "tech51"
+    ]
+  },
+  {
+    "id": "tech55",
+    "name": "征兵扩容·二",
+    "stat": "batch",
+    "bonus": 12,
+    "level": 14,
+    "icon": "tech16",
+    "seconds": 76558,
+    "cost": {
+      "coin": 11760,
+      "wood": 15680,
+      "iron": 12936
+    },
+    "branch": "drill",
+    "at": [
+      0,
+      4
+    ],
+    "needs": [
+      "tech52",
+      "tech53"
+    ]
+  },
+  {
+    "id": "tech56",
+    "name": "高效征募·二",
+    "stat": "thrift",
+    "bonus": 7,
+    "level": 15,
+    "icon": "tech15",
+    "seconds": 88494,
+    "cost": {
+      "coin": 13500,
+      "wood": 18000,
+      "iron": 14850
+    },
+    "branch": "drill",
+    "at": [
+      3,
+      4
+    ],
+    "needs": [
+      "tech54",
+      "tech53"
+    ]
+  },
+  {
+    "id": "tech57",
+    "name": "精锐训练·二",
+    "stat": "elite",
+    "bonus": 15,
+    "level": 17,
+    "icon": "tech17",
+    "seconds": 115097,
+    "cost": {
+      "coin": 17340,
+      "wood": 23120,
+      "iron": 19074
+    },
+    "branch": "drill",
+    "at": [
+      0.75,
+      5.4
+    ],
+    "needs": [
+      "tech55"
+    ]
+  },
+  {
+    "id": "tech58",
+    "name": "军事组织·二",
+    "stat": "muster",
+    "bonus": 10,
+    "level": 18,
+    "icon": "tech19",
+    "seconds": 129776,
+    "cost": {
+      "coin": 19440,
+      "wood": 25920,
+      "iron": 21384
+    },
+    "branch": "drill",
+    "at": [
+      2.25,
+      5.4
+    ],
+    "needs": [
+      "tech55",
+      "tech56"
+    ]
   }
 ]

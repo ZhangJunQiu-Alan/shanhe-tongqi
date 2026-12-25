@@ -97,6 +97,7 @@ export class Context {
   if(this.battles)tally(this.db,this.now,d=>{d.battles+=this.battles})
   for(const [id,p] of this.players){
    p.caps={teams:teamCap(p,this.w),store:capacity(p,this.w)}
+   p.away=values(this.w.marches).filter(m=>m.playerId===p.id).map(m=>m.teamId)
    p.city=cityView(p,this.w)
    appraise(p,this.w)
    this.db.put('player:'+id,p)

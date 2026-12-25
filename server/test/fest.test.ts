@@ -29,15 +29,15 @@ test('加速令通用于各队列，可混用；不足五分钟免费完工',t=>
  e.advance(j.end-e.now()-299_000)
  const lv=a.state().buildings.hall
  a.call('queue.finish',{queueId:j.id});assert.equal(a.state().buildings.hall,lv+1)
- {const s=a.state();s.troops.bow=0;e.db.put('player:'+s.id,s)}
- a.call('troop.train',{troop:'bow',count:500})
+ {const s=a.state();s.troops.bow1=0;e.db.put('player:'+s.id,s)}
+ a.call('troop.train',{unit:'bow1',count:500})
  a.call('queue.speed',{queueId:a.state().queues[0].id,items:{writ8:1}});assert.equal(a.state().queues.length,0)
 })
 test('主城升级须前置建筑达标，先城墙，再轮番一座',t=>{
  const {e,a}=ready(t),p=a.state();p.buildings.keep=7;p.buildings.wall=6;p.buildings.academy=6
  const set=()=>e.db.put('player:'+p.id,p),up=()=>a.call('city.upgrade',{building:'keep'})
  set();assert.throws(up,/城墙升至 7 级/)
- p.buildings.wall=7;set();assert.throws(up,/书院升至 7 级/)
+ p.buildings.wall=7;set();assert.throws(up,/太史院升至 7 级/)
  p.buildings.academy=7;set();up()
  // 前置都在当时的主城等级之内，不会互相卡死
  for(const l of cfg.buildings[0].levels)for(const x of l.needs){

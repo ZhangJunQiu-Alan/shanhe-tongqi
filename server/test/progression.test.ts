@@ -24,9 +24,7 @@ test('照指引而行：片刻即出城、打野、采集，四级入盟，一�
   call('city.collect')
   const p=state()
   for(const h of team.heroIds)while(state().heroes[h].level<Math.min(5*p.buildings.keep,60)&&state().items.xp>=65*state().heroes[h].level)call('hero.levelup',{heroId:h})
-  const cap=280+100*p.buildings.keep,kinds=team.heroIds.map(h=>cfg.heroes.find(x=>x.id===h)!.troop)
-  const troops=kinds.map(k=>Math.min(cap,Math.floor(p.troops[k]/kinds.filter(x=>x===k).length)))
-  call('team.save',{...team,troops})
+  call('team.save',{...team,troops:undefined})
  }
  // 照面板所列，先补齐前置
  const raise=(id:string,to:number)=>{
@@ -68,7 +66,7 @@ test('照指引而行：片刻即出城、打野、采集，四级入盟，一�
   case 'donate':call('alliance.donate',{});break
   case 'forgeCount':call('equip.forge',{recipeId:cfg.equipment[0].id});break
   case 'level':if(!state().stats.level)call('hero.levelup',{heroId:'h10'});break
-  case 'train':call('troop.train',{troop:'bow',count:120});wait();break
+  case 'train':call('troop.train',{unit:'bow1',count:120});wait();break
   case 'research':call('tech.research',{techId:'tech1'});wait();break
   default:assert.fail(q.name)
   }

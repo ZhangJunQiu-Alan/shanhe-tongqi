@@ -31,7 +31,7 @@ export function setup(t:TestContext,dev=false,scale=1){
    const p=state()
    for(const h of Object.values(p.heroes))h.level=40
    for(const key in p.troops)p.troops[key]=3000
-   p.buildings.barracks=9
+   for(const id of ['barracks','stable','range'])p.buildings[id]=9
    db.put('player:'+id,p)
    call('team.save',{...team,troops:[1150,1150,1150]})
    call('map.enter')

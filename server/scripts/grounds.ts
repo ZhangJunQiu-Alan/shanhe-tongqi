@@ -1,4 +1,4 @@
-// 地利平衡：各战场上，纯一兵种之队对四兵种随机混编的胜率。用法：node scripts/grounds.ts [场数]
+// 地利平衡：各战场上，纯一兵种之队对随机混编的胜率。用法：node scripts/grounds.ts [场数]
 import {cfg} from '../src/core/config.ts'
 import {army,battle,terrain,type Ground} from '../src/battle/battle.ts'
 const N=Number(process.argv[2]??4000)
@@ -17,7 +17,7 @@ function rate(ground:Ground,troop:string|null,side:number){
  }
  return win/N*100
 }
-const cols=[...cfg.troops.map(t=>[t.name,t.id] as const),['混编',null] as const]
+const cols=[...cfg.troops.filter(t=>cfg.heroes.some(h=>h.troop===t.id)).map(t=>[t.name,t.id] as const),['混编',null] as const]
 const base=cols.map(([,t])=>[0,1].map(s=>rate('plain',t,s)))
 console.log('战场   攻/守胜率%（括号为较平野之差）')
 for(const g of cfg.grounds.list)console.log(g.name.padEnd(3,'　'),cols.map(([n,t],i)=>n+[0,1].map(s=>{const x=rate(g.id as Ground,t,s),d=x-base[i][s];return `${x.toFixed(1)}(${d>=0?'+':''}${d.toFixed(1)})`}).join('/')).join('  '))

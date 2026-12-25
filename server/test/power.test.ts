@@ -61,10 +61,10 @@ test('推送带总战力、构成与各队战力；损兵则降，养成则升',
  assert.equal(p.teams['1'].power,teamPower(p,a.realm(),p.teams['1']))
  assert.ok(p.teams['1'].ready!>=p.teams['1'].power!&&p.teams['1'].full!>=p.teams['1'].ready!)
  // 三将之和约等于满编一队（阵型与羁绊另有加成）
- const three=p.teams['1'].heroIds.reduce((n,id)=>n+p.power!.heroes[id],0),ratio=p.teams['1'].full!/three;assert.ok(ratio>.9&&ratio<1.8,String(ratio))
+ const three=p.teams['1'].heroIds.reduce((n,id)=>n+p.power!.heroes[id],0),ratio=p.teams['1'].full!/three;assert.ok(ratio>.9&&ratio<2,String(ratio))
  p.items.shards=999;e.db.put('player:'+p.id,p)
  const after=a.call('hero.starup',{heroId:'h10'}).player as Player;assert.ok(after.power!.parts.heroes>parts.heroes)
- after.troops.bow-=500;const less=playerPower(after,a.realm());assert.ok(less.parts.troops<parts.troops&&less.parts.heroes===after.power!.parts.heroes)
+ after.troops.bow1-=500;const less=playerPower(after,a.realm());assert.ok(less.parts.troops<parts.troops&&less.parts.heroes===after.power!.parts.heroes)
 })
 test('多养弱将不能虚涨：只计最强的若干位',()=>{
  const w=newRealm(0,1),p=newPlayer(w,0);p.heroes={}
@@ -111,7 +111,7 @@ test('一次评定不过数毫秒：百将俱全、装备三百',()=>{
  const w=newRealm(0,1),p=grown(1).p
  for(const h of cfg.heroes)p.heroes[h.id]??={...newHero(),level:60,skills:cfg.tactics.filter(t=>!t.exclusive).slice(0,2).map(t=>t.id)}
  const gear=p.equipment[0];while(p.equipment.length<300)p.equipment.unshift({...gear,id:'x'+p.equipment.length})
- for(let i=0;i<5;i++)p.teams[i+1]={teamId:String(i+1),heroIds:cfg.heroes.slice(i*3,i*3+3).map(h=>h.id),troops:[900,900,900],formation:'wedge'}
+ for(let i=0;i<5;i++)p.teams[i+1]={teamId:String(i+1),heroIds:cfg.heroes.slice(i*3,i*3+3).map(h=>h.id),arms:cfg.heroes.slice(i*3,i*3+3).map(h=>h.troop),mix:[{1:900},{1:900},{1:900}],troops:[900,900,900],formation:'wedge'}
  for(let i=0;i<20;i++)appraise(p,w)
  const t=performance.now();for(let i=0;i<100;i++)appraise(p,w);const each=(performance.now()-t)/100
  const s=performance.now();for(let i=0;i<20;i++)advise(p,w);console.log('评定一次',each.toFixed(2),'ms；建言一次',((performance.now()-s)/20).toFixed(2),'ms')

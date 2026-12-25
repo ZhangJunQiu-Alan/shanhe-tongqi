@@ -76,7 +76,7 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  const other=await b.request('realm.enter',{realmId,name:'Bob'})
  assert.notEqual(alice.id,other.data.player.id)
  assert.equal((await a.request('dev.grant')).error.code,'FORBIDDEN')
- assert.equal((await a.request('troop.train',{count:-2,troop:'bow'})).ok,false)
+ assert.equal((await a.request('troop.train',{count:-2,unit:'bow1'})).ok,false)
  assert.equal((await a.request('state.get',{admin:true})).ok,false)
  assert.equal(alice.mail,undefined)
  assert.equal(alice.mailUnread,3)

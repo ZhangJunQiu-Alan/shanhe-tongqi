@@ -1,13 +1,13 @@
 import {randomInt} from 'node:crypto'
 import {byId,cfg,sum,type Amounts} from '../core/config.ts'
 import {seasonInfo,type Realm,type Player,type Team} from '../core/model.ts'
-import {bonus} from '../city/economy.ts'
+import {bonus,effect} from '../city/economy.ts'
 import {gearStats} from '../heroes/gear.ts'
-import {fielded,garrisoned,lift,traits} from '../city/corps.ts'
+import {affinity,add as enlist,armOf,best,blend,garrisoned,key,lose,traits,troopOf} from '../city/corps.ts'
 
 const STATS=['force','mind','guard','speed'] as const
 type Stat=typeof STATS[number]
-export type Army=Pick<Team,'heroIds'|'formation'|'troops'|'branches'>&{rank?:number,level?:number,skills?:string[][]}
+export type Army=Pick<Team,'heroIds'|'formation'|'troops'>&{arms?:string[],mix?:Amounts[],rank?:number,level?:number,skills?:string[][]}
 // extra 为战场规则、断粮、器械等带来的百分比加成
 export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
  const formation=team.formation?byId(cfg.formations,team.formation):null // 单论一将时不列阵
@@ -25,16 +25,18 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
    for(const [k,v] of Object.entries(gear.mods))add(mods,k,v)
    for(const x of cfg.talents)for(const n of x.nodes.slice(0,h.talents[x.id]??0))add(mods,n.stat,n.value)
   }
-  const {rank,branch}=p?fielded(p,id,team.branches?.[i]):garrisoned(id,team.rank)
-  // 分支特性是城主操练所得，守军只论品阶
-  if(p)for(const [k,v] of Object.entries(traits(hero.troop,branch)?.mods??{}))add(mods,k,v)
-  const stat=(k:Stat)=>Math.round((k==='speed'?1:lift(rank))*(hero[k]+growth+(flat[k]??0))*
+  // 演武推演不动真兵，按已解锁的最高级满编；守军用所配之级
+  // 零级表示单论其人，不计所带兵种
+  const bare=team.rank===0,troop=p||team.arms?armOf(team,i):garrisoned(id),mix=team.mix?.[i]??{[team.rank||(p?best(p,troop):1)]:Math.max(1,team.troops[i])}
+  const arm=bare?{atk:1,def:1,hp:1,rank:1}:blend(troop,mix),lift=bare?1:1+affinity(id,troop,h?.stars)/100,rank=arm.rank
+  if(!bare)for(const [k,v] of Object.entries(traits(troop,rank,wall>0)))add(mods,k,v)
+  const stat=(k:Stat)=>Math.round((k==='speed'?1:k==='guard'?arm.def:arm.atk*lift)*(hero[k]+growth+(flat[k]??0))*
    (100+(formation?.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
   const stats={force:stat('force'),mind:stat('mind'),guard:stat('guard'),speed:stat('speed')}
   if(flat.morale)add(mods,'morale',flat.morale)
   for(const k of STATS)delete mods[k]
   const known=[hero.tacticId,...h?.skills??team.skills?.[i]??[]],level=p?1:Math.min(10,1+Math.floor((team.level??1)/12))
-  return {heroId:id,troop:hero.troop,rank,...(branch?{branch}:{}),troops:team.troops[i],...stats,mods,skills:known.map(id=>({id,level:p?.tactics[id]??level}))}
+  return {heroId:id,troop,rank,mix,hp:Math.round(arm.hp*lift*1000)/1000,troops:team.troops[i],...stats,mods,skills:known.map(id=>({id,level:p?.tactics[id]??level}))}
  })
 }
 export type Side=ReturnType<typeof army>
@@ -42,14 +44,16 @@ export type Side=ReturnType<typeof army>
 export type Edge={side:number,id:string,text:string}
 export function terrain(sides:[Side,Side],ground:Ground):Edge[]{
  return byId(cfg.grounds.list,ground).rules.flatMap(r=>sides.flatMap((units,side)=>{
-  const hit=r.side===undefined||r.side===side?units.filter(u=>u.troops>0&&(!r.troop||u.troop===r.troop)):[]
+  const hit=r.side===undefined||r.side===side?units.filter(u=>u.troops>0&&(!r.troop||u.troop===r.troop||kin[u.troop]===r.troop)):[]
   for(const u of hit)for(const [k,v] of Object.entries(r.mods))u.mods[k]=(u.mods[k]??0)+v
   return hit.length?[{side,id:r.id,text:r.text}]:[]
  }))
 }
+// 地利只分步、弓、骑
+const kin:Record<string,string>={crossbow:'bow',horsebow:'horse'}
 export function counter(a:string,b:string,more=0){
- const troop=byId(cfg.troops,a)
- return troop.counter===b?1+(troop.bonus+more)/100:1
+ const troop=troopOf(a)
+ return byId(cfg.camps,troop.camp).counter.includes(troopOf(b).camp)?1+(troop.bonus+more)/100:1
 }
 type Target={id:string,damage:number,heal:number,shield:number,troopsLeft:number,morale:number,fx:string[]}
 type Kind='normal'|'tactic'|'open'|'follow'|'riposte'|'tide'|'brink'|'slay'|'combo'|'burn'|'poison'|'bleed'|'regen'|'stunned'|'disarmed'
@@ -93,13 +97,15 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   touched.clear()
  }
  const hurt=(u:Unit,amount:number)=>{
+  // 体魄越厚，同样的打击倒下的人越少
+  amount=amount&&Math.max(1,Math.round(amount/u.hp))
   const absorbed=Math.min(u.shield,amount),lost=Math.min(u.troops,amount-absorbed)
   u.shield-=absorbed;u.troops-=lost
   const t=touch(u);t.damage+=lost;t.shield-=absorbed
   return lost
  }
  const mend=(u:Unit,amount:number)=>{
-  const n=Math.max(0,Math.min(u.max-u.troops,Math.round(amount*(has(u,'poison')?.5:1))))
+  const n=Math.max(0,Math.min(u.max-u.troops,Math.round(amount/u.hp*(has(u,'poison')?.5:1))))
   u.troops+=n;touch(u).heal+=n
  }
  // 酣战：第四回合起，杀伤逐轮加剧，胜负不至久拖
@@ -115,7 +121,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const lost=hurt(target,Math.max(1,Math.round(amount)))
   target.hits++
   const thorns=total(target,'thorns')+(target.mods.thorns??0)
-  if(thorns&&lost&&target.troops&&actor.troops>1)hurt(actor,Math.min(actor.troops-1,Math.round(lost*thorns/100)))
+  if(thorns&&lost&&target.troops&&actor.troops>1)hurt(actor,Math.min((actor.troops-1)*actor.hp,Math.round(lost*target.hp*thorns/100)))
   return lost
  }
  function pick(actor:Unit,n:number,prefer?:Unit){
@@ -124,7 +130,11 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   if(prefer?.troops)out.push(prefer)
   for(let i=out.length;i<n&&out.length<pool.length;i++){
    const rest=(first.some(u=>!out.includes(u))?first:pool).filter(u=>!out.includes(u))
-   out.push(rest[Math.floor(random()*rest.length)])
+   // 前排挡在前头，近战骑却专寻后排
+   const odds=rest.map(u=>{const t=troopOf(u.troop);return actor.troop==='horse'?t.row==='back'?2.2:1:t.row==='front'?u.troop==='shield'?2.2:1.6:1})
+   let at=random()*sum(odds),k=0
+   while(k<rest.length-1&&(at-=odds[k])>=0)k++
+   out.push(rest[k])
   }
   return out
  }
@@ -138,12 +148,12 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
     if(CONTROL.includes(f.type)&&has(u,'immune')){t.fx.push('resist');continue}
     if(f.type==='morale')u.morale=clampMorale(u.morale+f.value)
     else if(f.type==='steal'){const n=Math.min(u.morale,f.value);u.morale-=n;touch(actor);actor.morale=clampMorale(actor.morale+n)}
-    else if(f.type==='leech')mend(u,dealt*f.value/100)
+    else if(f.type==='leech')mend(u,dealt*u.hp*f.value/100)
     else if(f.type==='heal')mend(u,strength(actor,'mind',f.value*scale)*mod(actor,'heal'))
     else if(f.type==='cleanse')u.status=u.status.filter(s=>!bad(s))
     else if(f.type==='dispel'){u.status=u.status.filter(bad);t.shield-=u.shield;u.shield=0}
     else if(f.type==='shield'){
-     const n=Math.round(strength(actor,main,f.value*scale)*(1+((actor.mods.shield??0)+(actor.mods.heal??0))/100))
+     const n=Math.round(strength(actor,main,f.value*scale)/u.hp*(1+((actor.mods.shield??0)+(actor.mods.heal??0))/100))
      u.shield+=n;t.shield+=n
     }else{
      // 同一来源的同类状态只刷新，不叠加
@@ -184,9 +194,9 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   touch(actor)
   const [target]=pick(actor,1)
   if(!target){log(actor,type);return null}
-  const dealt=strike(actor,target,actor.mind>actor.force?'mind':'force',100,null)
+  const dealt=strike(actor,target,actor.mind>actor.force?'mind':'force',actor.troop==='catapult'?200:100,null)
   target.morale=clampMorale(target.morale+15)
-  if(dealt&&actor.mods.leech)mend(actor,dealt*actor.mods.leech/100)
+  if(dealt&&actor.mods.leech)mend(actor,dealt*actor.hp*actor.mods.leech/100)
   log(actor,type);actor.swings++
   return target
  }
@@ -234,6 +244,9 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
     if(x.def.kind!=='heal')answer(actor,hit)
    }else if(has(actor,'disarm')){
     actor.morale=clampMorale(actor.morale+25);touch(actor);log(actor,'disarmed')
+   }else if(actor.troop==='catapult'&&round%2){
+    // 装填：隔一回合才发一轮
+    actor.morale=clampMorale(actor.morale+25)
    }else{
     const swings=has(actor,'combo')?2:1
     for(let i=0;i<swings&&actor.troops&&alive(1-actor.side).length;i++){
@@ -258,9 +271,18 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
 export type Ground='plain'|'steppe'|'wood'|'rock'|'river'|'wall'
 export const grounds:Ground[]=['plain','wood','rock','river','wall']
 export type Report=ReturnType<typeof battle>
+// 伤亡入册：伤兵营装不下的重伤者不治；战报里的伤亡一并改准
 export function casualties(p:Player,team:Team,report:Report,side=0){
- team.heroIds.forEach((h,i)=>{
-  const troop=byId(cfg.heroes,h).troop,loss=report.losses[i+side*3]
-  team.troops[i]-=loss.lost;p.troops[troop]-=loss.lost;p.wounded[troop]+=loss.wounded
+ let room=Math.max(0,effect(p,'clinic').beds-sum(Object.values(p.wounded))-sum(p.queues.filter(j=>j.kind==='heal').map(j=>j.count)))
+ team.heroIds.forEach((_,i)=>{
+  const troop=armOf(team,i),loss=report.losses[i+side*3],gone=lose(team.mix[i],loss.lost)
+  let hurt=Math.min(loss.wounded,room)
+  room-=hurt;loss.wounded=hurt;loss.dead=loss.lost-hurt
+  // 高级兵先救
+  for(const t of Object.keys(gone).map(Number).sort((a,b)=>b-a)){
+   const n=gone[t],saved=Math.min(hurt,n)
+   enlist(team.mix[i],String(t),-n);enlist(p.troops,key(troop,t),-n);enlist(p.wounded,key(troop,t),saved);hurt-=saved
+  }
+  team.troops[i]-=loss.lost
  })
 }

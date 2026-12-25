@@ -170,19 +170,19 @@ func _plan(b: Node, here: Dictionary, rel := "") -> void:
 	if g.rules.size():
 		_edges(v, d.ground, 1 if rel in ["mine", "ally"] else 0)
 
-## 此地地利逐条列出：利我为绿，不利为红。side 为我方攻（0）守（1）；ids 为上阵武将，给出时略去与己无关的兵种。
-func _edges(b: Node, ground: String, side: int, ids := []) -> void:
+## 此地地利逐条列出：利我为绿，不利为红。side 为我方攻（0）守（1）；arms 为上阵兵种，给出时略去与己无关的兵种。
+func _edges(b: Node, ground: String, side: int, arms := []) -> void:
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 22)
 	f.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.add_child(f)
-	var arms := ids.map(func(i): return G.get_cfg("heroes", i).troop)
+	var kin := arms.map(func(x): return {"crossbow": "bow", "horsebow": "horse"}.get(x, x))
 	for r in G.find(G.cfg.grounds.list, ground).rules:
-		if r.has("troop") and not ids.is_empty() and not r.troop in arms:
+		if r.has("troop") and not arms.is_empty() and not r.troop in kin:
 			continue
 		var gain: bool = float(r.mods.values()[0]) > 0
 		var tone: Color = UI.BRONZE
-		if r.has("side") or not ids.is_empty():
+		if r.has("side") or not arms.is_empty():
 			tone = UI.GREEN.lightened(0.25) if gain == (int(r.get("side", side)) == side) else Color("e08a72")
 		f.add_child(UI.label(r.text, 28, tone))
 

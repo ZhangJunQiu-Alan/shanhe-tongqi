@@ -82,27 +82,30 @@ static func facing(parent: Node, foe: int, full := false, rank := 0) -> void:
 		versus(parent, b.n, foe, "第%s队" % b.id)
 		hint(parent, G.player.teams[b.id], b.n, foe, rank)
 
-## 敌强而多半强在品阶，且尚有一系够得着下一阶：指一条路，点了便去兵营。
+## 敌强而多半强在兵级，且尚有一支兵可练得更高：指一条路，点了便去兵营。
 static func hint(parent: Node, team: Dictionary, mine: int, foe: int, rank: int) -> void:
 	if rank < 2 or mine <= 0 or float(mine) / foe >= float(G.find(G.cfg.power.verdicts, "even").ratio) or G.keep() < 4:
 		return
 	var lag := 0.0
-	var way := false
-	for h in team.heroIds:
-		var c := Corps.of(G.get_cfg("heroes", h).troop)
-		var step := float(G.cfg.corps.step) / 100
-		lag += log((1 + step * (rank - 1)) / (1 + step * (int(c.rank) - 1))) / team.heroIds.size()
-		var next: Array = Corps.tree(G.get_cfg("heroes", h).troop).steps
-		way = way or int(c.rank) < rank and G.keep() >= int(next[mini(int(c.rank), 7)].keep)
-	# 武、谋、统同升，折成战力之差；占去一半以上方算主因
-	var due := lag * float(G.cfg.power.exponent) * (float(G.cfg.power.stats.main) + float(G.cfg.power.stats.guard))
-	if not way or due < log(float(foe) / mine) / 2:
+	var way := ""
+	for i in 3:
+		var now := Corps.level(team.mix[i])
+		if now < rank:
+			# 攻、防、血逐级而增，折成战力之差；占去一半以上方算主因
+			var a: Dictionary = G.get_cfg("troops", team.arms[i]).tiers[rank - 1]
+			var z: Dictionary = G.get_cfg("troops", team.arms[i]).tiers[now - 1]
+			lag += (float(G.cfg.power.stats.main) * log(float(a.atk) / float(z.atk)) + float(G.cfg.power.stats.guard) * log(float(a.def) * float(a.hp) / float(z.def) / float(z.hp))) / 3
+			if Corps.best(team.arms[i]) > now:
+				way = team.arms[i]
+	var due := lag * float(G.cfg.power.exponent)
+	if way == "" or due < log(float(foe) / mine) / 2:
 		return
-	var b := UI.button("敌军%s，进阶兵种可应对" % Corps.step_of(rank), func():
+	var b := UI.button("敌军为 %s 级兵，可晋升士兵应对" % Corps.ROMAN[rank - 1], func():
 		UI.close_all()
-		await UI.root.goto_quest({"metric": "corps"}))
+		await UI.root.go("city")
+		UI.root.panels.barracks(way, "promote"))
 	b.add_theme_font_size_override("font_size", 28)
-	b.icon = Crest.portrait(G.get_cfg("heroes", team.heroIds[0]).troop, rank)
+	b.icon = Crest.portrait(way, rank)
 	b.add_theme_constant_override("icon_max_width", 48)
 	parent.add_child(b)
 
@@ -322,13 +325,13 @@ func _tip(b: Node, x: Dictionary) -> void:
 			art = UI.icon("book", 96)
 			go = func(): await _leave("city"); main.panels.academy.open(x.id)
 		"corps":
-			say = "%s进阶" % G.get_cfg("troops", x.id).name
-			art = UI.icon(x.id, 96)
-			go = func(): await _leave("city"); main.panels.corps.open(true)
+			say = "晋升%s" % Corps.unit_name(x.id)
+			art = UI.art(Crest.path(Corps.parse(x.id)[0], Corps.parse(x.id)[1]), 96)
+			go = func(): await _leave("city"); main.panels.barracks(x.id, "promote")
 		"train":
-			say = "训练%s" % G.get_cfg("troops", x.id).name
-			art = UI.icon(x.id, 96)
-			go = func(): await _leave("city"); main.panels.barracks()
+			say = "训练%s" % Corps.unit_name(x.id)
+			art = UI.art(Crest.path(Corps.parse(x.id)[0], Corps.parse(x.id)[1]), 96)
+			go = func(): await _leave("city"); main.panels.barracks(x.id)
 	if art == null:
 		art = UI.face(hero, Vector2(104, 118))
 	var r := UI.row(UI.card(b, UI.BRONZE if x.ok else UI.EDGE), 18)

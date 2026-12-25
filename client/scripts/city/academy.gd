@@ -1,7 +1,7 @@
 extends Node
-## 书院：四枝研习之树。图上看脉络，底栏看详情；成一卷则金水沿渠而下。
+## 太史院：五枝研习之树。图上看脉络，底栏看详情；成一卷则金水沿渠而下。
 var main
-const BRANCHES := [["farm", "农政", "tech21"], ["works", "建造", "tech12"], ["arts", "兵法", "tech18"], ["field", "征战", "tech20"]]
+const BRANCHES := [["farm", "农政", "tech21"], ["works", "建造", "tech12"], ["arts", "兵法", "tech18"], ["field", "征战", "tech20"], ["drill", "练兵", "tech7"]]
 const PITCH := 250.0
 const R := 82.0
 const RED := Color("e08a72")
@@ -22,7 +22,7 @@ var _tick := 0.0
 
 func open(id := "") -> void:
 	if G.keep() < 4:
-		UI.toast("书院需主城 4 级")
+		UI.toast("太史院需主城 4 级")
 		return
 	if _who != G.player.id:
 		_who = G.player.id
@@ -33,7 +33,7 @@ func open(id := "") -> void:
 	branch = _cfg(pick).branch
 	_sign = ""
 	canvas = null
-	page = UI.page("书院", "p_academy", func(_b): _sync(), 0.085)
+	page = UI.page("太史院", "p_academy", func(_b): _sync(), 0.085)
 	_frame()
 	_sync()
 	_reach.call_deferred(pick, false)
@@ -152,7 +152,7 @@ func _sync() -> void:
 	var fresh := _fresh()
 	_known = G.player.techs.duplicate()
 	var level := int(G.player.buildings.academy)
-	info.text = "书院 %d 级　已研究 %d / %d　研究提速 %d%%" % [level, G.player.techs.size(), G.cfg.techs.size(), int(G.effect("academy").researchBonus)]
+	info.text = "太史院 %d 级　已研究 %d / %d　研究提速 %d%%" % [level, G.player.techs.size(), G.cfg.techs.size(), int(G.effect("academy").researchBonus)]
 	if pick in fresh:
 		branch = _cfg(pick).branch
 	var now := str(G.player.techs, _job().get("id", ""), level, branch)
@@ -176,16 +176,16 @@ func _tabs() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, UI.skin("tab_on" if on else "tab", 8))
-		var i := UI.picture("res://art/techs/%s.png" % x[2], Vector2(84, 84))
+		var i := UI.picture("res://art/techs/%s.png" % x[2], Vector2(68, 68))
 		i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		i.position = Vector2(8, 14)
+		i.position = Vector2(6, 22)
 		i.modulate = Color.WHITE if on else Color(0.66, 0.62, 0.57)
 		b.add_child(i)
-		var l := UI.title(x[1], 28 if Lang.en else 36, Color("f8e6bd") if on else UI.DIM)
-		l.position = Vector2(96, 14)
-		b.add_child(UI.fit(l, 136))
-		var n := UI.label("%d / %d" % [got, all.size()], 28, Color("f0cf90") if on else UI.BRONZE)
-		n.position = Vector2(96, 60)
+		var l := UI.title(x[1], 26 if Lang.en else 34, Color("f8e6bd") if on else UI.DIM)
+		l.position = Vector2(80, 14)
+		b.add_child(UI.fit(l, 108))
+		var n := UI.label("%d / %d" % [got, all.size()], 26, Color("f0cf90") if on else UI.BRONZE)
+		n.position = Vector2(80, 60)
 		b.add_child(n)
 		# 书院闲着而此枝有卷可研，点一粒红点
 		UI.badge(b, -1 if not on and _job().is_empty() and all.any(func(t): return _state(t) == "open" and UI.affordable(t.cost)) else 0)
@@ -388,7 +388,7 @@ func _node(t: Dictionary) -> Button:
 	low.add_theme_font_size_override("font_size", 25)
 	low.text = "%s +%d%%" % [_stat(t), int(t.bonus)]
 	if s == "shut":
-		low.text = "书院%d级" % int(t.level) if _low(t) else "前置未完成"
+		low.text = "太史院%d级" % int(t.level) if _low(t) else "前置未完成"
 	for x in [[name_l, 3, 42], [low, 41, 34]]:
 		x[0].position = Vector2(8, x[1])
 		x[0].size = Vector2(w - 16, x[2])
@@ -519,7 +519,7 @@ func _dock() -> void:
 	e.add_child(UI.label(_stat(t), 32, UI.BRONZE.lightened(0.2)))
 	if s == "done":
 		e.add_child(UI.label("+%d%%" % int(t.bonus), 32, Color("f3dfae")))
-		e.add_child(UI.label("书院合计 +%d%%" % sum, 28, UI.DIM))
+		e.add_child(UI.label("太史院合计 +%d%%" % sum, 28, UI.DIM))
 	else:
 		e.add_child(UI.label("+%d%%" % sum, 32, UI.DIM))
 		e.add_child(UI.label("→", 32, UI.BRONZE))
@@ -529,7 +529,7 @@ func _dock() -> void:
 	need.add_theme_constant_override("h_separation", 10)
 	need.add_theme_constant_override("v_separation", 8)
 	v.add_child(need)
-	need.add_child(_chip(("Lv.%d" if Lang.en else "书院%d级") % int(t.level), UI.tex("res://art/map/scaffold.png"), not _low(t), _raise))
+	need.add_child(_chip(("Lv.%d" if Lang.en else "太史院%d级") % int(t.level), UI.tex("res://art/map/scaffold.png"), not _low(t), _raise))
 	for id in t.needs:
 		need.add_child(_chip(_cfg(id).name, UI.tex("res://art/techs/%s.png" % _cfg(id).icon), _has(id), func(): _show(id)))
 	var f := UI.row(dock, 20)
@@ -552,7 +552,7 @@ func _dock() -> void:
 	if lack.size():
 		go = UI.button("看前置", func(): _show(lack[0]))
 	elif s == "shut":
-		go = UI.button("去升书院", _raise)
+		go = UI.button("去升太史院", _raise)
 	else:
 		if not j.is_empty():
 			c.add_child(UI.label("请先完成当前研究", 28, RED))

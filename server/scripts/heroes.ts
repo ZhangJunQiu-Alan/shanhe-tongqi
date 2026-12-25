@@ -4,7 +4,7 @@
 export const roster=`曹操|Cao Cao|wei|神|horse|41|85|88|59|令行千军|One Order, Ten Thousand Blades|mind|199|2|force:a:28:2
 刘备|Liu Bei|shu|绝|shield|47|90|83|54|携民渡水|Shepherd Across the River|heal|109|2|guard:a:18:2
 孙权|Sun Quan|wu|优|bow|35|83|90|72|坐断江声|Master of the River|heal|0|0|shield:a:74 morale:a:14
-关羽|Guan Yu|shu|神|spear|87|82|108|53|单刀赴约|Alone to the Feast|force|245|1|guard:t:-60:2
+关羽|Guan Yu|shu|神|horse|87|82|108|53|单刀赴约|Alone to the Feast|force|245|1|guard:t:-60:2
 张飞|Zhang Fei|shu|绝|spear|92|39|64|85|当桥一喝|Roar at the Bridge|force|206|1|stun:t:0:1
 赵云|Zhao Yun|shu|天|horse|82|46|96|66|长坂往还|Seven Times Through|force|88|3|shield:s:58
 诸葛亮|Zhuge Liang|shu|神|bow|37|87|98|51|石阵疑云|Maze of Stones|mind|153|2|silence:t:0:1

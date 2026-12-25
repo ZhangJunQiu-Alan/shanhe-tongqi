@@ -4,7 +4,7 @@ class_name Army extends Node2D
 
 const POSES := ["stand", "run1", "run2", "wind", "strike", "cheer", "flee", "fall", "down"]
 enum {STAND, RUN1, RUN2, WIND, STRIKE, CHEER, FLEE, FALL, DOWN}
-const FORM := {"horse": Vector2i(5, 5), "shield": Vector2i(6, 6), "spear": Vector2i(6, 6), "bow": Vector2i(6, 6)}
+const FORM := {"horse": Vector2i(5, 5), "shield": Vector2i(6, 6), "spear": Vector2i(6, 6), "bow": Vector2i(6, 6), "crossbow": Vector2i(6, 6), "horsebow": Vector2i(5, 5), "cart": Vector2i(2, 2), "ram": Vector2i(2, 2), "catapult": Vector2i(2, 2)}
 const MOST := 540
 const LITTER := 90
 ## 尘色与场上飘物，随地貌
@@ -124,13 +124,13 @@ func _tight() -> float:
 	return clampf((bottom - top) / 1230.0, 0.6, 1.05)
 
 func reach(q: Squad) -> float:
-	return absf(q.home.y - mid) - (92.0 if q.troop == "bow" else 34.0)
+	return absf(q.home.y - mid) - (92.0 if q.far else 34.0)
 
 func _slot(q: Squad, f: int, r: int, m: Man, at: Vector2) -> Vector2:
 	var g: Vector2i = FORM[q.troop]
 	var dir := 1.0 if q.foe else -1.0
 	var gap := 336.0 / g.x
-	var deep := (84.0 if q.troop == "horse" else 66.0) * _tight() * (0.96 if q.foe else 1.18)
+	var deep := (190.0 if q.engine else 84.0 if q.rider else 66.0) * _tight() * (0.96 if q.foe else 1.18)
 	# 盾墙密，余者疏；愈靠后愈散
 	var loose := 0.16 if q.troop == "shield" else 0.34
 	return Vector2(
@@ -167,17 +167,18 @@ func _command(q: Squad, dt: float) -> void:
 	if not engaged or q.routed or q.cheer:
 		return
 	if clock > q.next_fall:
-		if q.next_fall > 0 and q.troop != "bow" and not q.acting and q.count() > 4:
+		if q.next_fall > 0 and not q.far and not q.engine and not q.acting and q.count() > 4:
 			_slay(q, true)
 		q.next_fall = clock + randf_range(1.1, 2.6)
-	if q.troop == "bow" and clock > q.next_volley and not q.acting:
-		if q.next_volley > 0 and q.count() > 3:
+	if q.far and clock > q.next_volley and not q.acting:
+		if q.next_volley > 0 and q.count() > (0 if q.engine else 3):
 			q.loose()
 			var v := Volley.new()
 			v.from = q.home - Vector2(0, 40)
 			v.to = Vector2(q.home.x + randf_range(-120, 120), mid + (150 if q.foe else -190))
 			v.time = 0.62 / speed
-			v.many = 8
+			v.many = 2 if q.engine else 8
+			v.stone = q.engine
 			v.army = self
 			add_child(v)
 		q.next_volley = clock + randf_range(1.6, 2.8)
@@ -202,14 +203,14 @@ func _slay(q: Squad, again: bool) -> void:
 func scatter(q: Squad) -> void:
 	for line in q.files:
 		for m in line:
-			_runs.append({"m": m, "q": q, "t": -randf() * 0.35, "side": randf_range(-1, 1), "pace": randf_range(230, 420) * (1.25 if q.troop == "horse" else 1.0)})
+			_runs.append({"m": m, "q": q, "t": -randf() * 0.35, "side": randf_range(-1, 1), "pace": randf_range(230, 420) * (1.25 if q.rider else 1.0)})
 		line.clear()
 	q.due.clear()
 	litter(Crest.flag("flag_foe" if q.foe else "flag_mine", q.rank), q.home + Vector2(randf_range(-60, 60), 30), 1.35 * (1 if randf() > 0.5 else -1), 0.82)
 
 func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -> void:
 	var dir := 1.0 if q.foe else -1.0
-	var sent := q.acting and q.troop != "bow"
+	var sent := q.acting and not q.far
 	var away := sent and r > 2
 	var p := _slot(q, f, r, m, q.home if away else q.position + q.push * (1.0 - r * 0.1))
 	var form := STAND
@@ -222,9 +223,9 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 	if q.cheer:
 		form = CHEER if sin(clock * 3.1 + m.a * 9) > -0.55 else STAND
 		lift = absf(sin(clock * 6.5 + m.b * 9)) * 11
-	elif fierce or (engaged and not q.acting and r < 2 and q.troop != "bow"):
+	elif fierce or (engaged and not q.acting and r < 2 and not q.far):
 		# 混战：各自趋前、蓄势、击出、收回；盾兵挤成一线，步子小
-		var room := (26.0 if q.troop == "shield" else 74.0) * _tight() * (1.0 if r == 0 else 1.25)
+		var room := (26.0 if q.troop == "shield" or q.engine else 74.0) * _tight() * (1.0 if r == 0 else 1.25)
 		var near := smoothstep(0.0, 0.3, beat) * (1 - smoothstep(0.72, 1.0, beat))
 		p.y += dir * (room * near * (0.35 + m.a) + (0 if fierce else 14))
 		p.x += sin(clock * 0.7 + m.b * 20) * 20 + (m.b - 0.5) * 40 * near
@@ -234,13 +235,13 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 			form = STRIKE
 			p.y += dir * 20 * sin((beat - 0.5) / 0.24 * PI)
 			lean += (0.1 if m.a > 0.5 else -0.1) * sin((beat - 0.5) / 0.24 * PI)
-	elif q.troop == "bow" or q.acting:
+	elif q.far or q.acting:
 		var since := clock - q.loose_at - m.a * 0.12
 		if since >= 0 and since < 0.32:
 			form = STRIKE
 		elif q.acting and not away or (engaged and beat > 0.35 and beat < 0.92 and m.b > 0.25):
 			form = WIND
-	elif q.troop == "horse" and beat > 0.93 and m.b > 0.55:
+	elif q.rider and beat > 0.93 and m.b > 0.55:
 		form = WIND # 战马偶一扬蹄
 	# 循阵而动，各有快慢；补位者自后赶上
 	var rate := (15.0 if q.acting and not away else 5.5) * (0.7 + m.a * 0.6)
@@ -261,12 +262,12 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 		form = RUN1 if fmod(m.tick, 2.0) < 1.0 else RUN2
 		if q.turned and not away:
 			form = FLEE
-		lift += absf(sin(m.tick * PI)) * (9 if q.troop == "horse" else 6)
+		lift += absf(sin(m.tick * PI)) * (9 if q.rider else 1 if q.engine else 6)
 		lean += clampf(m.vx / 7000.0, -0.13, 0.13) + sin(m.tick * PI) * 0.03
 		if pace > 190 and randf() < dt * 5.0:
 			puff(m.x, m.y, 20.0, m.vx * -0.06, m.vy * -0.06)
 	elif form == STAND:
-		lean += sin(clock * 1.7 + m.a * 20) * (0.022 if q.troop == "horse" else 0.012)
+		lean += sin(clock * 1.7 + m.a * 20) * (0.022 if q.rider else 0.0 if q.engine else 0.012)
 	var tint := Color(m.tone, m.tone, m.tone * 1.02, minf(m.age * 3, 1))
 	var y := m.y
 	var x := m.x
@@ -282,13 +283,15 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 		if q.hard and r < 4 and m.b > 0.66:
 			form = FALL
 			lift += 44 * kick
-	tint.a += Crest.mark(q.troop, q.rank, q.branch, q.foe)
-	_add(pose[form], x, y, big, lean, tint, lift, m.b < 0.2)
+	tint.a += Crest.mark(q.troop, q.rank, q.foe)
+	if q.engine:
+		lean *= 0.15 # 车身沉重，不随人摇摆
+	_add(pose[form], x, y, big, lean, tint, lift, m.b < 0.2 and not q.engine)
 	# 背旗：我军背向，旗在身前；敌军面向，旗在身后
 	if q.rank >= 5 and form != FLEE and form != FALL:
-		var b := Crest.back(q.troop, q.rank, q.branch, int(m.a * 97))
+		var b := Crest.back(q.troop, q.rank, int(m.a * 97))
 		if b != "":
-			_add(_id[b + ("_foe" if q.foe else "_mine")], x, y + (-0.3 if q.foe else 0.3), big, lean, Color(m.tone, m.tone, m.tone, minf(m.age * 3, 1)), lift + (72 if q.troop == "horse" else 46) * big, true)
+			_add(_id[b + ("_foe" if q.foe else "_mine")], x, y + (-0.3 if q.foe else 0.3), big, lean, Color(m.tone, m.tone, m.tone, minf(m.age * 3, 1)), lift + (72 if q.rider else 46) * big, true)
 
 ## 每队两面旗，插在阵中，高出人头。
 func _flags(q: Squad, dt: float) -> void:
@@ -323,13 +326,13 @@ func _fly(dt: float) -> void:
 		var y: float = m.y + back * e.far * k
 		if e.t >= 1:
 			_falls.remove_at(i)
-			_lay(pose[DOWN], x, y, _big(y), (m.b - 0.5) * 0.5, m.a > 0.5, m.tone * 0.82, Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe))
+			_lay(pose[DOWN], x, y, _big(y), (m.b - 0.5) * 0.5, m.a > 0.5, m.tone * 0.82, Crest.mark(e.q.troop, e.q.rank, e.q.foe))
 			puff(x, y, 34, -20, 0)
 			puff(x, y, 34, 20, 0)
 			if m.b > 0.6:
 				litter("broken" if m.b > 0.8 else "stuck", Vector2(x + e.way * 34, y + 8), (m.a - 0.5) * 0.9, 1.0)
 			continue
-		_add(pose[FALL], x, y, _big(y), e.way * 0.5 * k * k, Color(m.tone, m.tone, m.tone, 1 + Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe)), sin(k * PI) * e.high)
+		_add(pose[FALL], x, y, _big(y), e.way * 0.5 * k * k, Color(m.tone, m.tone, m.tone, 1 + Crest.mark(e.q.troop, e.q.rank, e.q.foe)), sin(k * PI) * e.high)
 	for i in range(_runs.size() - 1, -1, -1):
 		var e: Dictionary = _runs[i]
 		var m: Man = e.m
@@ -345,7 +348,7 @@ func _fly(dt: float) -> void:
 		m.tick += dt * 7
 		if randf() < dt * 3.5:
 			puff(m.x, m.y, 20, 0, -back * 40)
-		_add(_pose[("foe" if e.q.foe else "mine") + e.q.troop][FLEE], m.x, m.y, _big(m.y), sin(m.tick * PI) * 0.06, Color(m.tone, m.tone, m.tone, fade + Crest.mark(e.q.troop, e.q.rank, e.q.branch, e.q.foe)), absf(sin(m.tick * PI)) * 9)
+		_add(_pose[("foe" if e.q.foe else "mine") + e.q.troop][FLEE], m.x, m.y, _big(m.y), sin(m.tick * PI) * 0.06, Color(m.tone, m.tone, m.tone, fade + Crest.mark(e.q.troop, e.q.rank, e.q.foe)), absf(sin(m.tick * PI)) * 9)
 
 func puff(x: float, y: float, r: float, vx: float, vy: float) -> void:
 	if _puffs.size() < 90:

@@ -4,6 +4,32 @@
     "h21",
     "h11"
   ],
+  "affinity": {
+    "quality": {
+      "良": 4,
+      "优": 6,
+      "绝": 8,
+      "天": 10,
+      "神": 12
+    },
+    "star": 1
+  },
+  "engineers": [
+    [
+      "h33"
+    ],
+    [
+      "h60"
+    ],
+    [
+      "h7"
+    ]
+  ],
+  "training": {
+    "batch": 200,
+    "tierHeal": 0.25,
+    "elite": 7
+  },
   "gate": {
     "map": 2,
     "quest": 1,
@@ -77,6 +103,16 @@
         "stat": "clinic"
       }
     ],
+    "camps": [
+      "barracks",
+      "stable",
+      "range",
+      "workshop"
+    ],
+    "camp": {
+      "match": 8,
+      "batch": 0.5
+    },
     "output": {
       "base": 5,
       "max": 40,

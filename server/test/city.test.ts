@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {byId,cfg,DAY,resources} from '../src/core/config.ts'
 import {capacity,effect,production,wallNow} from '../src/city/economy.ts'
+import {spec} from '../src/city/corps.ts'
 import {newHero} from '../src/core/model.ts'
 import {setup,strong,team} from './support.ts'
 
@@ -146,7 +147,7 @@ test('五种驻守加成用于服务器队列、城防和锻造，并对旧存�
  const ids=cfg.heroes.filter(h=>h.quality==='神').slice(0,5).map(h=>h.id)
  for(const id of ids)p.heroes[id]={...newHero(),level:60,stars:5}
  for(const troop in p.troops)p.troops[troop]=2000
- p.wounded.shield=500
+ p.wounded.shield1=500
  p.wall={hp:1000,at:e.now()}
  e.db.put('player:'+a.id,p)
  const old=a.state()
@@ -160,7 +161,7 @@ test('五种驻守加成用于服务器队列、城防和锻造，并对旧存�
  const duration=(seconds:number,percent:number)=>Math.ceil(seconds*100/(100+percent))*1000
  assert.ok(Object.values(s.candidates.farm).some(x=>x.output===40&&x.city===10))
  assert.equal(a.call('city.upgrade',{building:'keep'}).player.queues[0].end-e.now(),duration(byId(cfg.buildings,'keep').levels[p.buildings.keep].seconds,pct('forest')))
- assert.equal(a.call('troop.train',{troop:'shield',count:100}).player.queues[1].end-e.now(),duration(Math.ceil(100/effect(p,'barracks').trainRate),pct('farm')))
+ assert.equal(a.call('troop.train',{unit:'shield1',count:100}).player.queues[1].end-e.now(),duration(spec('shield1').seconds*100,s.camps.barracks.haste))
  assert.equal(a.call('troop.heal').player.queues[2].end-e.now(),duration(Math.ceil(500/effect(p,'clinic').healRate),pct('houses')))
  assert.equal(s.wallMax,Math.floor(old.city!.wallMax*(100+pct('quarry'))/100))
  assert.equal(wallNow(w,active,e.now()),Math.floor(1000*s.wallMax/old.city!.wallMax))

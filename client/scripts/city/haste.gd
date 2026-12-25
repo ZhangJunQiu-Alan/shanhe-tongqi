@@ -1,5 +1,5 @@
 extends Node
-## 加速令：营造、征兵、疗伤、研习通用；余工不足五分钟者免费完工。
+## 加速令：营造、训练、疗伤、研习通用；余工不足五分钟者免费完工。
 var main
 
 func left(j: Dictionary) -> float:
@@ -11,13 +11,9 @@ func due(j: Dictionary) -> bool:
 func title_of(j: Dictionary) -> String:
 	match j.kind:
 		"build": return "%s扩建" % G.get_cfg("buildings", j.target).name
-		"train": return "征兵 · %s" % G.get_cfg("troops", j.target).name
-		"heal": return "疗伤 · %s" % G.get_cfg("troops", j.target).name
-		"corps":
-			var n := int(j.count)
-			if n <= int(Corps.of(j.target).rank):
-				return "解锁分支 · %s" % Corps.branch_of(j.target, j.branch).name
-			return "进阶 · %s" % Corps.card(j.target, n, str(j.get("branch", Corps.of(j.target).get("branch", "")))).name
+		"train": return "训练 · %s ×%s" % [Corps.unit_name(j.target), UI.num(j.count)]
+		"heal": return "治疗伤兵 ×%s" % UI.num(j.count)
+		"corps": return "晋升 · %s ×%s" % [Corps.unit_name(j.target), UI.num(j.count)]
 	return "研究 · %s" % G.get_cfg("techs", j.target).name
 
 ## 一行进度，右侧随余时长短换作「加速」或「完工」。

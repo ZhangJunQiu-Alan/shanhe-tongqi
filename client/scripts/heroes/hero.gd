@@ -66,7 +66,7 @@ func hero(id: String) -> void:
 	name_l.offset_top = -132
 	UI.fit(name_l, main.size.x - 108)
 	page.add_child(name_l)
-	var meta := UI.label("%s  %s  统御 %d" % [G.rank(c.quality), G.get_cfg("troops", c.troop).name, int(c.command)], 30, UI.QUALITY[c.quality].lightened(0.35))
+	var meta := UI.label("%s  统御 %d  带%s攻击生命 +%d%%" % [G.rank(c.quality), int(c.command), Lang.say(Corps.camp_of(c.troop).arm), G.affinity(id, c.troop)], 30, UI.QUALITY[c.quality].lightened(0.35))
 	UI.outline(meta, 8)
 	meta.anchor_top = 0.46
 	meta.anchor_bottom = 0.46

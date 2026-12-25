@@ -180,7 +180,7 @@ func _report_body(b: Node, r: Dictionary, id: String) -> void:
 		if r.has("teamCount"):
 			b.add_child(UI.label("守军 %d 队" % int(r.teamCount), 30))
 			var parts := UI.row(b, 12)
-			for troop in G.cfg.troops:
+			for troop in G.cfg.troops.filter(func(x): return int(r.composition.get(x.id, 0)) > 0):
 				var h := UI.row(parts, 4)
 				h.add_child(UI.icon(troop.id, 36))
 				h.add_child(UI.label("%d%%" % int(r.composition.get(troop.id, 0)), 28))
@@ -192,7 +192,7 @@ func _report_body(b: Node, r: Dictionary, id: String) -> void:
 		else:
 			_locked(b, "武将、兵种、准确兵力", 3)
 		if tier < 4:
-			_locked(b, "武将等级、星级、兵种品阶、阵型", 4)
+			_locked(b, "武将等级、星级、兵种等级、阵型", 4)
 		if tier < 5:
 			_locked(b, "战法、装备和援军名号", 5)
 	if r.has("wall"):
@@ -246,9 +246,7 @@ func _team(b: Node, team: Dictionary, i: int) -> void:
 		h.add_child(UI.icon(u.troop, 38))
 		h.add_child(UI.label("%s  ·  %s  ·  %s" % [G.get_cfg("heroes", u.heroId).name, G.get_cfg("troops", u.troop).name, UI.num(u.troops)], 30, UI.TEXT, true))
 		if u.has("rank"):
-			v.add_child(UI.label("%d 级  ·  %d 星  ·  %d 阶" % [int(u.level), int(u.stars), int(u.rank)], 28, UI.DIM))
-			if u.has("branch"):
-				v.add_child(UI.label(Corps.card(u.troop, int(u.rank), u.branch).name, 28, UI.DIM))
+			v.add_child(UI.label("%d 级  ·  %d 星  ·  %s" % [int(u.level), int(u.stars), Corps.title(u.troop, int(u.rank))], 28, UI.DIM))
 		if u.has("skills"):
 			var names: Array = u.skills.map(func(x): return Lang.say("%s %d 级" % [G.get_cfg("tactics", x.id).name, int(x.level)]))
 			v.add_child(UI.label("战法：%s" % " · ".join(names), 28, UI.DIM, true))

@@ -135,6 +135,7 @@ func _ready() -> void:
 	for i in 3:
 		await G.req("recruit.draw", {"count": 10}, true)
 	await G.req("dev.grant", {}, true)
+	await G.req("dev.troops", {"tier": 1, "count": 3000}, true)
 	await enlist()
 	UI.close_all()
 	var p: Node = main.panels
@@ -144,7 +145,7 @@ func _ready() -> void:
 		"行囊": func(): p.bag.open(), "行囊杂项": func(): p.bag.open("misc"), "商城": func(): p.mall.open(), "日常": func(): p.daily(), "活动": func(): p.fest.open(),
 		"邮件": func(): p.mail(), "聊天": func(): await p.chat(), "榜单": func(): await p.ranks(), "战报": func(): p.reports(), "设置": func(): p.more(),
 		"武将详情": func(): p.hero(h), "学习战法": func(): p._learn(h, 0), "天赋": func(): p._talents(h, false), "羁绊": func(): p.bonds(), "编队": func(): p.team("1"),
-		"兵营": func(): p.barracks(), "兵种进阶": func(): p.corps.open(true), "书院": func(): p.academy.open(), "军械打造": func(): p.armory.open("make"), "军械库": func(): p.armory.open("store"),
+		"兵营": func(): p.barracks(), "骑兵营": func(): p.barracks("horse"), "晋升": func(): p.barracks("shield", "promote"), "训练队列": func(): p.barracks("", "queue"), "伤兵": func(): p.barracks("", "heal"), "兵营详情": func(): p.corps.about("stable"), "太史院": func(): p.academy.open(), "军械打造": func(): p.armory.open("make"), "军械库": func(): p.armory.open("store"),
 		"主城": func(): p.building("keep"), "城墙": func(): p.building("wall"), "农田": func(): p.building("farm"), "加速": func():
 			await G.req("dev.grant", {}, true)
 			await G.req("city.upgrade", {"building": "farm"}, true)

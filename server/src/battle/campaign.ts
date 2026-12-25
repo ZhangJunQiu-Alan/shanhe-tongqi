@@ -3,7 +3,7 @@ import {pickHeroes} from '../heroes/lineup.ts'
 import {cfg,byId,check,integer,own,sum,values,type Data,type Amounts} from '../core/config.ts'
 import {need,earn,effect,enlighten,record} from '../city/economy.ts'
 import {ready} from '../heroes/heroes.ts'
-import {foeRank} from '../city/corps.ts'
+import {armOf,foeRank} from '../city/corps.ts'
 import {army,battle,grounds,casualties,type Army,type Report} from './battle.ts'
 import {armyPower,teamPower} from '../heroes/power.ts'
 import type {Context} from '../core/context.ts'
@@ -46,7 +46,7 @@ function met(goal:{type:string,value:string|number},team:Team,b:Report,lost:numb
  case 'hero':return team.heroIds.includes(String(goal.value))
  case 'rounds':return b.rounds.length<=Number(goal.value)
  case 'loss':return lost*100<=Number(goal.value)
- case 'troop':return heroes.filter(h=>h.troop===goal.value).length>=2
+ case 'troop':return team.heroIds.filter((_,i)=>armOf(team,i)===goal.value).length>=2
  case 'camp':return heroes.filter(h=>h.camp===goal.value).length>=2
  }
  return false
@@ -75,16 +75,16 @@ export function legend(c:Context,p:Player,d:Data){
  return {player:p,report,rewards,stars,tactic}
 }
 // 演武不计伤亡：以满编兵力出阵
-export function drill(p:Player,teamId:unknown):Army{
+export function drill(p:Player,teamId:unknown){
  const team=own(p.teams,String(teamId)),n=effect(p,'keep').unitCap
- return {...team,troops:[n,n,n]}
+ return {...team,troops:[n,n,n],mix:undefined}
 }
 export function tower(c:Context,p:Player,d:Data){
  need(p,6)
  const floor=cfg.tower.floors[p.tower]
  check(floor,'已登顶百战台')
  check(p.stamina>=cfg.tower.stamina,'体力不足')
- const b=battle([army(drill(p,d.teamId) as Team,c.w,p),army(floor.enemy)])
+ const b=battle([army(drill(p,d.teamId),c.w,p),army(floor.enemy)])
  b.ground='wall'
  const report=c.report(p,`百战台第${floor.floor}层`,b)
  p.stamina-=cfg.tower.stamina;record(p,'fight')
@@ -107,7 +107,7 @@ function guard(id:string){
 function rival(c:Context,id:string,rank:number){
  if(id.startsWith('guard')){const g=guard(id);return {id,rank,name:null,heroIds:g.heroIds,level:g.level,power:armyPower(g)}}
  const p=c.player(id),team=values(p.teams)[0]
- return {id,rank,name:p.name,heroIds:team?.heroIds??[],level:Math.max(1,...(team?.heroIds??[]).map(h=>p.heroes[h].level)),power:team?teamPower(p,c.w,drill(p,team.teamId) as Team):0}
+ return {id,rank,name:p.name,heroIds:team?.heroIds??[],level:Math.max(1,...(team?.heroIds??[]).map(h=>p.heroes[h].level)),power:team?teamPower(p,c.w,drill(p,team.teamId)):0}
 }
 export function arena(c:Context,p:Player,type:string,d:Data){
  const w=c.w
@@ -135,7 +135,7 @@ export function arena(c:Context,p:Player,type:string,d:Data){
  let foe:Army,foeP:Player|undefined
  if(id.startsWith('guard'))foe=guard(id)
  else{foeP=c.player(id);foe=drill(foeP,values(foeP.teams)[0]?.teamId)}
- const b=battle([army(drill(p,d.teamId) as Team,w,p),army(foe,w,foeP)])
+ const b=battle([army(drill(p,d.teamId),w,p),army(foe,w,foeP)])
  const report=c.report(p,'擂台切磋',b)
  p.daily.bout=(p.daily.bout??0)+1;record(p,'arena')
  const won=b.result==='win',rewards:Amounts={laurel:won?20:8}

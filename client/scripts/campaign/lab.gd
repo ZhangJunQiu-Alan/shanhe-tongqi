@@ -88,7 +88,7 @@ func _run(b: Node) -> void:
 		v.add_child(UI.button("观看战斗回放", func(): main.panels.play(o.report, {}, true)))
 	if s.ids.size() < 3:
 		b.add_child(UI.label("选择武将，配置对手阵容", 28, UI.BRONZE))
-		UI.tabs(b, [["全部", "全部"]] + G.cfg.troops.map(func(x): return [x.id, x.name]), s.find, func(k): s.find = k)
+		UI.tabs(b, [["全部", "全部"]] + G.cfg.troops.filter(func(x): return G.cfg.heroes.any(func(h): return h.troop == x.id)).map(func(x): return [x.id, x.name]), s.find, func(k): s.find = k)
 		var g := UI.grid(b, 6, 8)
 		var bases: Array = s.ids.map(G.hero_base)
 		for h in G.cfg.heroes:

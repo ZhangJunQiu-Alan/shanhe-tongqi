@@ -577,32 +577,46 @@ func hero_team(id: String) -> String:
 			return t.teamId
 	return ""
 
-## 按兵种把可用兵力平均分给队伍，并受单将带兵上限约束。
-func fill_troops(team_id: String, ids: Array) -> Array:
-	var free: Dictionary = player.troops.duplicate()
+## 该将带此兵种的攻击与生命加成 %；不擅长为零。
+func affinity(id: String, troop: String) -> int:
+	var c := get_cfg("heroes", id)
+	var camp: String = get_cfg("troops", troop).camp
+	if camp != Corps.camp_of(c.troop).id and not (camp == "workshop" and id in cfg.rules.engineers):
+		return 0
+	return int(cfg.rules.affinity.quality[c.quality]) + int(player.get("heroes", {}).get(id, {}).get("stars", 0)) * int(cfg.rules.affinity.star)
+
+func away(team_id: String) -> bool:
+	return team_id in player.get("away", [])
+
+## 各将所带兵种：编队里选定的沿用，否则带本职。
+func arms_of(team_id: String, ids: Array) -> Array:
+	var t: Dictionary = player.teams.get(team_id, {})
+	return ids.map(func(id):
+		var i: int = t.get("heroIds", []).find(id)
+		return t.arms[i] if i >= 0 else get_cfg("heroes", id).troop)
+
+## 可分得的兵力：同种兵平分，受单将带兵上限约束。先带高级兵由服务器配。
+func fill_troops(team_id: String, arms: Array) -> Array:
+	var free := {}
+	for k in player.troops:
+		var kind: String = Corps.parse(k)[0]
+		free[kind] = int(free.get(kind, 0)) + int(player.troops[k])
 	for t in player.teams.values():
 		if t.teamId != team_id:
 			for i in 3:
-				free[get_cfg("heroes", t.heroIds[i]).troop] -= t.troops[i]
-	var share := {}
-	for id in ids:
-		var k: String = get_cfg("heroes", id).troop
-		share[k] = share.get(k, 0) + 1
+				free[t.arms[i]] = int(free.get(t.arms[i], 0)) - int(t.troops[i])
 	var cap := int(effect("keep").unitCap)
-	return ids.map(func(id):
-		var k: String = get_cfg("heroes", id).troop
-		return clampi(int(free[k]) / int(share[k]), 0, cap))
+	return arms.map(func(k): return clampi(int(free.get(k, 0)) / arms.count(k), 0, cap))
 
-## branches 为各将所选分支；不给则沿用原先所选。
-func save_team(team_id: String, ids: Array, formation: String, branches = null) -> bool:
-	var troops := fill_troops(team_id, ids)
-	if troops.min() < 1:
-		UI.toast("兵力不足，请先征兵或治疗伤兵")
+## arms 为各将所带兵种；不给则沿用原先所选。
+func save_team(team_id: String, ids: Array, formation: String, arms := []) -> bool:
+	if arms.is_empty():
+		arms = arms_of(team_id, ids)
+	var i := fill_troops(team_id, arms).find(0)
+	if i >= 0:
+		UI.toast("%s兵力不足，请先训练或改带其他兵种" % Lang.say(get_cfg("troops", arms[i]).name))
 		return false
-	var d := {"teamId": team_id, "heroIds": ids, "formation": formation, "troops": troops}
-	if branches != null:
-		d.branches = branches
-	return await req("team.save", d) != null
+	return await req("team.save", {"teamId": team_id, "heroIds": ids, "formation": formation, "arms": arms}) != null
 
 ## 武将体力：服务器只记何时恢复满，当前值由此推算。
 func vigor(id: String) -> int:
@@ -623,13 +637,11 @@ func town(at: Vector2i) -> Dictionary:
 			return c
 	return {}
 
-## 出征前自动补满；兵力没变就不发请求。
+## 出征前自动补满，并换上更高级的兵；已是最好便不发请求。
 func refill(team_id: String) -> bool:
 	var t: Dictionary = player.teams[team_id]
-	var want := fill_troops(team_id, t.heroIds)
-	for i in 3:
-		if want[i] > int(t.troops[i]):
-			return await save_team(team_id, t.heroIds, t.formation)
+	if int(t.get("ready", 0)) > int(t.get("power", 0)):
+		return await save_team(team_id, t.heroIds, t.formation, t.arms)
 	return true
 
 ## 升下一级还差哪些前置建筑：[{id, level}]。规则写在建筑表里，与服务器同一份。

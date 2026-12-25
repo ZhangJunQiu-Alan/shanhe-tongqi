@@ -136,6 +136,10 @@
           {
             "id": "wall",
             "level": 6
+          },
+          {
+            "id": "range",
+            "level": 6
           }
         ]
       },
@@ -269,6 +273,10 @@
         "needs": [
           {
             "id": "wall",
+            "level": 12
+          },
+          {
+            "id": "levy",
             "level": 12
           }
         ]
@@ -2160,7 +2168,7 @@
   },
   {
     "id": "barracks",
-    "name": "兵营",
+    "name": "步兵营",
     "unlock": 4,
     "levels": [
       {
@@ -2173,8 +2181,7 @@
         },
         "seconds": 3,
         "effect": {
-          "trainRate": 6,
-          "reserveCap": 6000
+          "batch": 40
         },
         "needs": []
       },
@@ -2188,8 +2195,7 @@
         },
         "seconds": 4,
         "effect": {
-          "trainRate": 7,
-          "reserveCap": 8000
+          "batch": 80
         },
         "needs": []
       },
@@ -2203,8 +2209,7 @@
         },
         "seconds": 15,
         "effect": {
-          "trainRate": 8,
-          "reserveCap": 10000
+          "batch": 120
         },
         "needs": []
       },
@@ -2218,8 +2223,7 @@
         },
         "seconds": 47,
         "effect": {
-          "trainRate": 9,
-          "reserveCap": 12000
+          "batch": 160
         },
         "needs": []
       },
@@ -2233,8 +2237,7 @@
         },
         "seconds": 116,
         "effect": {
-          "trainRate": 10,
-          "reserveCap": 14000
+          "batch": 200
         },
         "needs": []
       },
@@ -2248,8 +2251,7 @@
         },
         "seconds": 290,
         "effect": {
-          "trainRate": 11,
-          "reserveCap": 16000
+          "batch": 240
         },
         "needs": []
       },
@@ -2263,8 +2265,7 @@
         },
         "seconds": 695,
         "effect": {
-          "trainRate": 12,
-          "reserveCap": 18000
+          "batch": 280
         },
         "needs": []
       },
@@ -2278,8 +2279,7 @@
         },
         "seconds": 1390,
         "effect": {
-          "trainRate": 13,
-          "reserveCap": 20000
+          "batch": 320
         },
         "needs": []
       },
@@ -2293,8 +2293,7 @@
         },
         "seconds": 2780,
         "effect": {
-          "trainRate": 14,
-          "reserveCap": 22000
+          "batch": 360
         },
         "needs": []
       },
@@ -2308,8 +2307,7 @@
         },
         "seconds": 4864,
         "effect": {
-          "trainRate": 15,
-          "reserveCap": 24000
+          "batch": 400
         },
         "needs": []
       },
@@ -2323,8 +2321,7 @@
         },
         "seconds": 7643,
         "effect": {
-          "trainRate": 16,
-          "reserveCap": 26000
+          "batch": 440
         },
         "needs": []
       },
@@ -2338,8 +2335,7 @@
         },
         "seconds": 11117,
         "effect": {
-          "trainRate": 17,
-          "reserveCap": 28000
+          "batch": 480
         },
         "needs": []
       },
@@ -2353,8 +2349,7 @@
         },
         "seconds": 15286,
         "effect": {
-          "trainRate": 18,
-          "reserveCap": 30000
+          "batch": 520
         },
         "needs": []
       },
@@ -2368,8 +2363,7 @@
         },
         "seconds": 20844,
         "effect": {
-          "trainRate": 19,
-          "reserveCap": 32000
+          "batch": 560
         },
         "needs": []
       },
@@ -2383,8 +2377,7 @@
         },
         "seconds": 29182,
         "effect": {
-          "trainRate": 20,
-          "reserveCap": 34000
+          "batch": 600
         },
         "needs": []
       },
@@ -2398,8 +2391,7 @@
         },
         "seconds": 38909,
         "effect": {
-          "trainRate": 21,
-          "reserveCap": 36000
+          "batch": 640
         },
         "needs": []
       },
@@ -2413,8 +2405,7 @@
         },
         "seconds": 50026,
         "effect": {
-          "trainRate": 22,
-          "reserveCap": 38000
+          "batch": 680
         },
         "needs": []
       },
@@ -2428,8 +2419,7 @@
         },
         "seconds": 62532,
         "effect": {
-          "trainRate": 23,
-          "reserveCap": 40000
+          "batch": 720
         },
         "needs": []
       },
@@ -2443,8 +2433,7 @@
         },
         "seconds": 76428,
         "effect": {
-          "trainRate": 24,
-          "reserveCap": 42000
+          "batch": 760
         },
         "needs": []
       },
@@ -2458,8 +2447,7 @@
         },
         "seconds": 91714,
         "effect": {
-          "trainRate": 25,
-          "reserveCap": 44000
+          "batch": 800
         },
         "needs": []
       }
@@ -3061,7 +3049,7 @@
   },
   {
     "id": "academy",
-    "name": "书院",
+    "name": "太史院",
     "unlock": 4,
     "levels": [
       {
@@ -3635,7 +3623,7 @@
   },
   {
     "id": "clinic",
-    "name": "医馆",
+    "name": "伤兵营",
     "unlock": 4,
     "levels": [
       {
@@ -3648,7 +3636,8 @@
         },
         "seconds": 3,
         "effect": {
-          "healRate": 5
+          "healRate": 5,
+          "beds": 3500
         },
         "needs": []
       },
@@ -3662,7 +3651,8 @@
         },
         "seconds": 5,
         "effect": {
-          "healRate": 6
+          "healRate": 6,
+          "beds": 5000
         },
         "needs": []
       },
@@ -3676,7 +3666,8 @@
         },
         "seconds": 18,
         "effect": {
-          "healRate": 7
+          "healRate": 7,
+          "beds": 6500
         },
         "needs": []
       },
@@ -3690,7 +3681,8 @@
         },
         "seconds": 58,
         "effect": {
-          "healRate": 8
+          "healRate": 8,
+          "beds": 8000
         },
         "needs": []
       },
@@ -3704,7 +3696,8 @@
         },
         "seconds": 143,
         "effect": {
-          "healRate": 9
+          "healRate": 9,
+          "beds": 9500
         },
         "needs": []
       },
@@ -3718,7 +3711,8 @@
         },
         "seconds": 357,
         "effect": {
-          "healRate": 10
+          "healRate": 10,
+          "beds": 11000
         },
         "needs": []
       },
@@ -3732,7 +3726,8 @@
         },
         "seconds": 857,
         "effect": {
-          "healRate": 11
+          "healRate": 11,
+          "beds": 12500
         },
         "needs": []
       },
@@ -3746,7 +3741,8 @@
         },
         "seconds": 1714,
         "effect": {
-          "healRate": 12
+          "healRate": 12,
+          "beds": 14000
         },
         "needs": []
       },
@@ -3760,7 +3756,8 @@
         },
         "seconds": 3428,
         "effect": {
-          "healRate": 13
+          "healRate": 13,
+          "beds": 15500
         },
         "needs": []
       },
@@ -3774,7 +3771,8 @@
         },
         "seconds": 5998,
         "effect": {
-          "healRate": 14
+          "healRate": 14,
+          "beds": 17000
         },
         "needs": []
       },
@@ -3788,7 +3786,8 @@
         },
         "seconds": 9425,
         "effect": {
-          "healRate": 15
+          "healRate": 15,
+          "beds": 18500
         },
         "needs": []
       },
@@ -3802,7 +3801,8 @@
         },
         "seconds": 13709,
         "effect": {
-          "healRate": 16
+          "healRate": 16,
+          "beds": 20000
         },
         "needs": []
       },
@@ -3816,7 +3816,8 @@
         },
         "seconds": 18850,
         "effect": {
-          "healRate": 17
+          "healRate": 17,
+          "beds": 21500
         },
         "needs": []
       },
@@ -3830,7 +3831,8 @@
         },
         "seconds": 25704,
         "effect": {
-          "healRate": 18
+          "healRate": 18,
+          "beds": 23000
         },
         "needs": []
       },
@@ -3844,7 +3846,8 @@
         },
         "seconds": 35986,
         "effect": {
-          "healRate": 19
+          "healRate": 19,
+          "beds": 24500
         },
         "needs": []
       },
@@ -3858,7 +3861,8 @@
         },
         "seconds": 47981,
         "effect": {
-          "healRate": 20
+          "healRate": 20,
+          "beds": 26000
         },
         "needs": []
       },
@@ -3872,7 +3876,8 @@
         },
         "seconds": 61690,
         "effect": {
-          "healRate": 21
+          "healRate": 21,
+          "beds": 27500
         },
         "needs": []
       },
@@ -3886,7 +3891,8 @@
         },
         "seconds": 77112,
         "effect": {
-          "healRate": 22
+          "healRate": 22,
+          "beds": 29000
         },
         "needs": []
       },
@@ -3900,7 +3906,8 @@
         },
         "seconds": 94248,
         "effect": {
-          "healRate": 23
+          "healRate": 23,
+          "beds": 30500
         },
         "needs": []
       },
@@ -3914,7 +3921,8 @@
         },
         "seconds": 113098,
         "effect": {
-          "healRate": 24
+          "healRate": 24,
+          "beds": 32000
         },
         "needs": []
       }
@@ -4489,6 +4497,1194 @@
         "seconds": 121652,
         "effect": {
           "members": 55
+        },
+        "needs": []
+      }
+    ]
+  },
+  {
+    "id": "stable",
+    "name": "骑兵营",
+    "unlock": 5,
+    "levels": [
+      {
+        "level": 1,
+        "cost": {
+          "wood": 52,
+          "stone": 44,
+          "food": 27,
+          "iron": 17
+        },
+        "seconds": 4,
+        "effect": {
+          "batch": 40
+        },
+        "needs": []
+      },
+      {
+        "level": 2,
+        "cost": {
+          "wood": 239,
+          "stone": 199,
+          "food": 122,
+          "iron": 77
+        },
+        "seconds": 6,
+        "effect": {
+          "batch": 80
+        },
+        "needs": []
+      },
+      {
+        "level": 3,
+        "cost": {
+          "wood": 583,
+          "stone": 484,
+          "food": 298,
+          "iron": 187
+        },
+        "seconds": 20,
+        "effect": {
+          "batch": 120
+        },
+        "needs": []
+      },
+      {
+        "level": 4,
+        "cost": {
+          "wood": 1098,
+          "stone": 912,
+          "food": 560,
+          "iron": 352
+        },
+        "seconds": 64,
+        "effect": {
+          "batch": 160
+        },
+        "needs": []
+      },
+      {
+        "level": 5,
+        "cost": {
+          "wood": 1794,
+          "stone": 1490,
+          "food": 915,
+          "iron": 575
+        },
+        "seconds": 159,
+        "effect": {
+          "batch": 200
+        },
+        "needs": []
+      },
+      {
+        "level": 6,
+        "cost": {
+          "wood": 2679,
+          "stone": 2224,
+          "food": 1367,
+          "iron": 858
+        },
+        "seconds": 398,
+        "effect": {
+          "batch": 240
+        },
+        "needs": []
+      },
+      {
+        "level": 7,
+        "cost": {
+          "wood": 3760,
+          "stone": 3121,
+          "food": 1918,
+          "iron": 1204
+        },
+        "seconds": 954,
+        "effect": {
+          "batch": 280
+        },
+        "needs": []
+      },
+      {
+        "level": 8,
+        "cost": {
+          "wood": 5044,
+          "stone": 4187,
+          "food": 2573,
+          "iron": 1615
+        },
+        "seconds": 1908,
+        "effect": {
+          "batch": 320
+        },
+        "needs": []
+      },
+      {
+        "level": 9,
+        "cost": {
+          "wood": 6536,
+          "stone": 5425,
+          "food": 3334,
+          "iron": 2092
+        },
+        "seconds": 3816,
+        "effect": {
+          "batch": 360
+        },
+        "needs": []
+      },
+      {
+        "level": 10,
+        "cost": {
+          "wood": 8241,
+          "stone": 6841,
+          "food": 4203,
+          "iron": 2638
+        },
+        "seconds": 6678,
+        "effect": {
+          "batch": 400
+        },
+        "needs": []
+      },
+      {
+        "level": 11,
+        "cost": {
+          "wood": 10164,
+          "stone": 8437,
+          "food": 5184,
+          "iron": 3253
+        },
+        "seconds": 10494,
+        "effect": {
+          "batch": 440
+        },
+        "needs": []
+      },
+      {
+        "level": 12,
+        "cost": {
+          "wood": 12308,
+          "stone": 10216,
+          "food": 6278,
+          "iron": 3939
+        },
+        "seconds": 15264,
+        "effect": {
+          "batch": 480
+        },
+        "needs": []
+      },
+      {
+        "level": 13,
+        "cost": {
+          "wood": 14678,
+          "stone": 12183,
+          "food": 7486,
+          "iron": 4697
+        },
+        "seconds": 20988,
+        "effect": {
+          "batch": 520
+        },
+        "needs": []
+      },
+      {
+        "level": 14,
+        "cost": {
+          "wood": 17278,
+          "stone": 14341,
+          "food": 8812,
+          "iron": 5529
+        },
+        "seconds": 28620,
+        "effect": {
+          "batch": 560
+        },
+        "needs": []
+      },
+      {
+        "level": 15,
+        "cost": {
+          "wood": 20110,
+          "stone": 16692,
+          "food": 10257,
+          "iron": 6436
+        },
+        "seconds": 40068,
+        "effect": {
+          "batch": 600
+        },
+        "needs": []
+      },
+      {
+        "level": 16,
+        "cost": {
+          "wood": 23178,
+          "stone": 19238,
+          "food": 11821,
+          "iron": 7417
+        },
+        "seconds": 53424,
+        "effect": {
+          "batch": 640
+        },
+        "needs": []
+      },
+      {
+        "level": 17,
+        "cost": {
+          "wood": 26484,
+          "stone": 21982,
+          "food": 13507,
+          "iron": 8475
+        },
+        "seconds": 68688,
+        "effect": {
+          "batch": 680
+        },
+        "needs": []
+      },
+      {
+        "level": 18,
+        "cost": {
+          "wood": 30033,
+          "stone": 24928,
+          "food": 15317,
+          "iron": 9611
+        },
+        "seconds": 85860,
+        "effect": {
+          "batch": 720
+        },
+        "needs": []
+      },
+      {
+        "level": 19,
+        "cost": {
+          "wood": 33827,
+          "stone": 28077,
+          "food": 17252,
+          "iron": 10825
+        },
+        "seconds": 104940,
+        "effect": {
+          "batch": 760
+        },
+        "needs": []
+      },
+      {
+        "level": 20,
+        "cost": {
+          "wood": 37868,
+          "stone": 31431,
+          "food": 19313,
+          "iron": 12118
+        },
+        "seconds": 125928,
+        "effect": {
+          "batch": 800
+        },
+        "needs": []
+      }
+    ]
+  },
+  {
+    "id": "range",
+    "name": "弓兵营",
+    "unlock": 4,
+    "levels": [
+      {
+        "level": 1,
+        "cost": {
+          "wood": 52,
+          "stone": 44,
+          "food": 27,
+          "iron": 17
+        },
+        "seconds": 4,
+        "effect": {
+          "batch": 40
+        },
+        "needs": []
+      },
+      {
+        "level": 2,
+        "cost": {
+          "wood": 239,
+          "stone": 199,
+          "food": 122,
+          "iron": 77
+        },
+        "seconds": 6,
+        "effect": {
+          "batch": 80
+        },
+        "needs": []
+      },
+      {
+        "level": 3,
+        "cost": {
+          "wood": 583,
+          "stone": 484,
+          "food": 298,
+          "iron": 187
+        },
+        "seconds": 21,
+        "effect": {
+          "batch": 120
+        },
+        "needs": []
+      },
+      {
+        "level": 4,
+        "cost": {
+          "wood": 1098,
+          "stone": 912,
+          "food": 560,
+          "iron": 352
+        },
+        "seconds": 66,
+        "effect": {
+          "batch": 160
+        },
+        "needs": []
+      },
+      {
+        "level": 5,
+        "cost": {
+          "wood": 1794,
+          "stone": 1490,
+          "food": 915,
+          "iron": 575
+        },
+        "seconds": 165,
+        "effect": {
+          "batch": 200
+        },
+        "needs": []
+      },
+      {
+        "level": 6,
+        "cost": {
+          "wood": 2679,
+          "stone": 2224,
+          "food": 1367,
+          "iron": 858
+        },
+        "seconds": 412,
+        "effect": {
+          "batch": 240
+        },
+        "needs": []
+      },
+      {
+        "level": 7,
+        "cost": {
+          "wood": 3760,
+          "stone": 3121,
+          "food": 1918,
+          "iron": 1204
+        },
+        "seconds": 987,
+        "effect": {
+          "batch": 280
+        },
+        "needs": []
+      },
+      {
+        "level": 8,
+        "cost": {
+          "wood": 5044,
+          "stone": 4187,
+          "food": 2573,
+          "iron": 1615
+        },
+        "seconds": 1973,
+        "effect": {
+          "batch": 320
+        },
+        "needs": []
+      },
+      {
+        "level": 9,
+        "cost": {
+          "wood": 6536,
+          "stone": 5425,
+          "food": 3334,
+          "iron": 2092
+        },
+        "seconds": 3946,
+        "effect": {
+          "batch": 360
+        },
+        "needs": []
+      },
+      {
+        "level": 10,
+        "cost": {
+          "wood": 8241,
+          "stone": 6841,
+          "food": 4203,
+          "iron": 2638
+        },
+        "seconds": 6905,
+        "effect": {
+          "batch": 400
+        },
+        "needs": []
+      },
+      {
+        "level": 11,
+        "cost": {
+          "wood": 10164,
+          "stone": 8437,
+          "food": 5184,
+          "iron": 3253
+        },
+        "seconds": 10851,
+        "effect": {
+          "batch": 440
+        },
+        "needs": []
+      },
+      {
+        "level": 12,
+        "cost": {
+          "wood": 12308,
+          "stone": 10216,
+          "food": 6278,
+          "iron": 3939
+        },
+        "seconds": 15783,
+        "effect": {
+          "batch": 480
+        },
+        "needs": []
+      },
+      {
+        "level": 13,
+        "cost": {
+          "wood": 14678,
+          "stone": 12183,
+          "food": 7486,
+          "iron": 4697
+        },
+        "seconds": 21701,
+        "effect": {
+          "batch": 520
+        },
+        "needs": []
+      },
+      {
+        "level": 14,
+        "cost": {
+          "wood": 17278,
+          "stone": 14341,
+          "food": 8812,
+          "iron": 5529
+        },
+        "seconds": 29593,
+        "effect": {
+          "batch": 560
+        },
+        "needs": []
+      },
+      {
+        "level": 15,
+        "cost": {
+          "wood": 20110,
+          "stone": 16692,
+          "food": 10257,
+          "iron": 6436
+        },
+        "seconds": 41429,
+        "effect": {
+          "batch": 600
+        },
+        "needs": []
+      },
+      {
+        "level": 16,
+        "cost": {
+          "wood": 23178,
+          "stone": 19238,
+          "food": 11821,
+          "iron": 7417
+        },
+        "seconds": 55239,
+        "effect": {
+          "batch": 640
+        },
+        "needs": []
+      },
+      {
+        "level": 17,
+        "cost": {
+          "wood": 26484,
+          "stone": 21982,
+          "food": 13507,
+          "iron": 8475
+        },
+        "seconds": 71021,
+        "effect": {
+          "batch": 680
+        },
+        "needs": []
+      },
+      {
+        "level": 18,
+        "cost": {
+          "wood": 30033,
+          "stone": 24928,
+          "food": 15317,
+          "iron": 9611
+        },
+        "seconds": 88776,
+        "effect": {
+          "batch": 720
+        },
+        "needs": []
+      },
+      {
+        "level": 19,
+        "cost": {
+          "wood": 33827,
+          "stone": 28077,
+          "food": 17252,
+          "iron": 10825
+        },
+        "seconds": 108505,
+        "effect": {
+          "batch": 760
+        },
+        "needs": []
+      },
+      {
+        "level": 20,
+        "cost": {
+          "wood": 37868,
+          "stone": 31431,
+          "food": 19313,
+          "iron": 12118
+        },
+        "seconds": 130205,
+        "effect": {
+          "batch": 800
+        },
+        "needs": []
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "name": "战车工坊",
+    "unlock": 10,
+    "levels": [
+      {
+        "level": 1,
+        "cost": {
+          "wood": 52,
+          "stone": 44,
+          "food": 27,
+          "iron": 17
+        },
+        "seconds": 4,
+        "effect": {
+          "batch": 40
+        },
+        "needs": []
+      },
+      {
+        "level": 2,
+        "cost": {
+          "wood": 239,
+          "stone": 199,
+          "food": 122,
+          "iron": 77
+        },
+        "seconds": 6,
+        "effect": {
+          "batch": 80
+        },
+        "needs": []
+      },
+      {
+        "level": 3,
+        "cost": {
+          "wood": 583,
+          "stone": 484,
+          "food": 298,
+          "iron": 187
+        },
+        "seconds": 22,
+        "effect": {
+          "batch": 120
+        },
+        "needs": []
+      },
+      {
+        "level": 4,
+        "cost": {
+          "wood": 1098,
+          "stone": 912,
+          "food": 560,
+          "iron": 352
+        },
+        "seconds": 68,
+        "effect": {
+          "batch": 160
+        },
+        "needs": []
+      },
+      {
+        "level": 5,
+        "cost": {
+          "wood": 1794,
+          "stone": 1490,
+          "food": 915,
+          "iron": 575
+        },
+        "seconds": 170,
+        "effect": {
+          "batch": 200
+        },
+        "needs": []
+      },
+      {
+        "level": 6,
+        "cost": {
+          "wood": 2679,
+          "stone": 2224,
+          "food": 1367,
+          "iron": 858
+        },
+        "seconds": 425,
+        "effect": {
+          "batch": 240
+        },
+        "needs": []
+      },
+      {
+        "level": 7,
+        "cost": {
+          "wood": 3760,
+          "stone": 3121,
+          "food": 1918,
+          "iron": 1204
+        },
+        "seconds": 1019,
+        "effect": {
+          "batch": 280
+        },
+        "needs": []
+      },
+      {
+        "level": 8,
+        "cost": {
+          "wood": 5044,
+          "stone": 4187,
+          "food": 2573,
+          "iron": 1615
+        },
+        "seconds": 2038,
+        "effect": {
+          "batch": 320
+        },
+        "needs": []
+      },
+      {
+        "level": 9,
+        "cost": {
+          "wood": 6536,
+          "stone": 5425,
+          "food": 3334,
+          "iron": 2092
+        },
+        "seconds": 4076,
+        "effect": {
+          "batch": 360
+        },
+        "needs": []
+      },
+      {
+        "level": 10,
+        "cost": {
+          "wood": 8241,
+          "stone": 6841,
+          "food": 4203,
+          "iron": 2638
+        },
+        "seconds": 7132,
+        "effect": {
+          "batch": 400
+        },
+        "needs": []
+      },
+      {
+        "level": 11,
+        "cost": {
+          "wood": 10164,
+          "stone": 8437,
+          "food": 5184,
+          "iron": 3253
+        },
+        "seconds": 11207,
+        "effect": {
+          "batch": 440
+        },
+        "needs": []
+      },
+      {
+        "level": 12,
+        "cost": {
+          "wood": 12308,
+          "stone": 10216,
+          "food": 6278,
+          "iron": 3939
+        },
+        "seconds": 16301,
+        "effect": {
+          "batch": 480
+        },
+        "needs": []
+      },
+      {
+        "level": 13,
+        "cost": {
+          "wood": 14678,
+          "stone": 12183,
+          "food": 7486,
+          "iron": 4697
+        },
+        "seconds": 22414,
+        "effect": {
+          "batch": 520
+        },
+        "needs": []
+      },
+      {
+        "level": 14,
+        "cost": {
+          "wood": 17278,
+          "stone": 14341,
+          "food": 8812,
+          "iron": 5529
+        },
+        "seconds": 30565,
+        "effect": {
+          "batch": 560
+        },
+        "needs": []
+      },
+      {
+        "level": 15,
+        "cost": {
+          "wood": 20110,
+          "stone": 16692,
+          "food": 10257,
+          "iron": 6436
+        },
+        "seconds": 42790,
+        "effect": {
+          "batch": 600
+        },
+        "needs": []
+      },
+      {
+        "level": 16,
+        "cost": {
+          "wood": 23178,
+          "stone": 19238,
+          "food": 11821,
+          "iron": 7417
+        },
+        "seconds": 57053,
+        "effect": {
+          "batch": 640
+        },
+        "needs": []
+      },
+      {
+        "level": 17,
+        "cost": {
+          "wood": 26484,
+          "stone": 21982,
+          "food": 13507,
+          "iron": 8475
+        },
+        "seconds": 73354,
+        "effect": {
+          "batch": 680
+        },
+        "needs": []
+      },
+      {
+        "level": 18,
+        "cost": {
+          "wood": 30033,
+          "stone": 24928,
+          "food": 15317,
+          "iron": 9611
+        },
+        "seconds": 91693,
+        "effect": {
+          "batch": 720
+        },
+        "needs": []
+      },
+      {
+        "level": 19,
+        "cost": {
+          "wood": 33827,
+          "stone": 28077,
+          "food": 17252,
+          "iron": 10825
+        },
+        "seconds": 112069,
+        "effect": {
+          "batch": 760
+        },
+        "needs": []
+      },
+      {
+        "level": 20,
+        "cost": {
+          "wood": 37868,
+          "stone": 31431,
+          "food": 19313,
+          "iron": 12118
+        },
+        "seconds": 134482,
+        "effect": {
+          "batch": 800
+        },
+        "needs": []
+      }
+    ]
+  },
+  {
+    "id": "levy",
+    "name": "征兵处",
+    "unlock": 4,
+    "levels": [
+      {
+        "level": 1,
+        "cost": {
+          "wood": 52,
+          "stone": 44,
+          "food": 27,
+          "iron": 17
+        },
+        "seconds": 4,
+        "effect": {
+          "batch": 100,
+          "haste": 3,
+          "reserveCap": 8000
+        },
+        "needs": []
+      },
+      {
+        "level": 2,
+        "cost": {
+          "wood": 239,
+          "stone": 199,
+          "food": 122,
+          "iron": 77
+        },
+        "seconds": 6,
+        "effect": {
+          "batch": 200,
+          "haste": 6,
+          "reserveCap": 10000
+        },
+        "needs": []
+      },
+      {
+        "level": 3,
+        "cost": {
+          "wood": 583,
+          "stone": 484,
+          "food": 298,
+          "iron": 187
+        },
+        "seconds": 22,
+        "effect": {
+          "batch": 300,
+          "haste": 9,
+          "reserveCap": 12000
+        },
+        "needs": []
+      },
+      {
+        "level": 4,
+        "cost": {
+          "wood": 1098,
+          "stone": 912,
+          "food": 560,
+          "iron": 352
+        },
+        "seconds": 71,
+        "effect": {
+          "batch": 400,
+          "haste": 12,
+          "reserveCap": 14000
+        },
+        "needs": []
+      },
+      {
+        "level": 5,
+        "cost": {
+          "wood": 1794,
+          "stone": 1490,
+          "food": 915,
+          "iron": 575
+        },
+        "seconds": 176,
+        "effect": {
+          "batch": 500,
+          "haste": 15,
+          "reserveCap": 16000
+        },
+        "needs": []
+      },
+      {
+        "level": 6,
+        "cost": {
+          "wood": 2679,
+          "stone": 2224,
+          "food": 1367,
+          "iron": 858
+        },
+        "seconds": 438,
+        "effect": {
+          "batch": 600,
+          "haste": 18,
+          "reserveCap": 18000
+        },
+        "needs": []
+      },
+      {
+        "level": 7,
+        "cost": {
+          "wood": 3760,
+          "stone": 3121,
+          "food": 1918,
+          "iron": 1204
+        },
+        "seconds": 1052,
+        "effect": {
+          "batch": 700,
+          "haste": 21,
+          "reserveCap": 20000
+        },
+        "needs": []
+      },
+      {
+        "level": 8,
+        "cost": {
+          "wood": 5044,
+          "stone": 4187,
+          "food": 2573,
+          "iron": 1615
+        },
+        "seconds": 2103,
+        "effect": {
+          "batch": 800,
+          "haste": 24,
+          "reserveCap": 22000
+        },
+        "needs": []
+      },
+      {
+        "level": 9,
+        "cost": {
+          "wood": 6536,
+          "stone": 5425,
+          "food": 3334,
+          "iron": 2092
+        },
+        "seconds": 4205,
+        "effect": {
+          "batch": 900,
+          "haste": 27,
+          "reserveCap": 24000
+        },
+        "needs": []
+      },
+      {
+        "level": 10,
+        "cost": {
+          "wood": 8241,
+          "stone": 6841,
+          "food": 4203,
+          "iron": 2638
+        },
+        "seconds": 7359,
+        "effect": {
+          "batch": 1000,
+          "haste": 30,
+          "reserveCap": 26000
+        },
+        "needs": []
+      },
+      {
+        "level": 11,
+        "cost": {
+          "wood": 10164,
+          "stone": 8437,
+          "food": 5184,
+          "iron": 3253
+        },
+        "seconds": 11564,
+        "effect": {
+          "batch": 1100,
+          "haste": 33,
+          "reserveCap": 28000
+        },
+        "needs": []
+      },
+      {
+        "level": 12,
+        "cost": {
+          "wood": 12308,
+          "stone": 10216,
+          "food": 6278,
+          "iron": 3939
+        },
+        "seconds": 16820,
+        "effect": {
+          "batch": 1200,
+          "haste": 36,
+          "reserveCap": 30000
+        },
+        "needs": []
+      },
+      {
+        "level": 13,
+        "cost": {
+          "wood": 14678,
+          "stone": 12183,
+          "food": 7486,
+          "iron": 4697
+        },
+        "seconds": 23127,
+        "effect": {
+          "batch": 1300,
+          "haste": 39,
+          "reserveCap": 32000
+        },
+        "needs": []
+      },
+      {
+        "level": 14,
+        "cost": {
+          "wood": 17278,
+          "stone": 14341,
+          "food": 8812,
+          "iron": 5529
+        },
+        "seconds": 31536,
+        "effect": {
+          "batch": 1400,
+          "haste": 42,
+          "reserveCap": 34000
+        },
+        "needs": []
+      },
+      {
+        "level": 15,
+        "cost": {
+          "wood": 20110,
+          "stone": 16692,
+          "food": 10257,
+          "iron": 6436
+        },
+        "seconds": 44151,
+        "effect": {
+          "batch": 1500,
+          "haste": 45,
+          "reserveCap": 36000
+        },
+        "needs": []
+      },
+      {
+        "level": 16,
+        "cost": {
+          "wood": 23178,
+          "stone": 19238,
+          "food": 11821,
+          "iron": 7417
+        },
+        "seconds": 58868,
+        "effect": {
+          "batch": 1600,
+          "haste": 48,
+          "reserveCap": 38000
+        },
+        "needs": []
+      },
+      {
+        "level": 17,
+        "cost": {
+          "wood": 26484,
+          "stone": 21982,
+          "food": 13507,
+          "iron": 8475
+        },
+        "seconds": 75687,
+        "effect": {
+          "batch": 1700,
+          "haste": 51,
+          "reserveCap": 40000
+        },
+        "needs": []
+      },
+      {
+        "level": 18,
+        "cost": {
+          "wood": 30033,
+          "stone": 24928,
+          "food": 15317,
+          "iron": 9611
+        },
+        "seconds": 94608,
+        "effect": {
+          "batch": 1800,
+          "haste": 54,
+          "reserveCap": 42000
+        },
+        "needs": []
+      },
+      {
+        "level": 19,
+        "cost": {
+          "wood": 33827,
+          "stone": 28077,
+          "food": 17252,
+          "iron": 10825
+        },
+        "seconds": 115632,
+        "effect": {
+          "batch": 1900,
+          "haste": 57,
+          "reserveCap": 44000
+        },
+        "needs": []
+      },
+      {
+        "level": 20,
+        "cost": {
+          "wood": 37868,
+          "stone": 31431,
+          "food": 19313,
+          "iron": 12118
+        },
+        "seconds": 138759,
+        "effect": {
+          "batch": 2000,
+          "haste": 60,
+          "reserveCap": 46000
         },
         "needs": []
       }

@@ -1,23 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import {key,index,type Point} from './hex.ts'
-import {cfg,DAY,values,type Amounts} from './config.ts'
+import {byId,cfg,DAY,values,type Amounts} from './config.ts'
 import type {ScoutReport} from '../world/scout.ts'
-import {dueRank,freshCorps,type Corps} from '../city/corps.ts'
+import {best,campOf,fresh,key as kind,native,put} from '../city/corps.ts'
 export const uid=()=>randomUUID()
 // power 眼下战力，ready 补员之后，full 满编
-export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,branches?:(string|null)[],power?:number,ready?:number,full?:number}
+export type Team={teamId:string,heroIds:string[],troops:number[],formation:string,arms:string[],mix:Amounts[],power?:number,ready?:number,full?:number}
 export type Hero={level:number,stars:number,cultivation:number,skills:string[],equipment:(string|null)[],talents:Amounts,rest?:number}
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
-export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',branch?:string,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
+export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',camp?:string,from?:string,units?:Amounts,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
 export type MailKind='war'|'scout'|'system'
 export type AllianceInvite={allianceId:string,until:number}
 export type Mail={invite?:AllianceInvite,id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number,attached?:boolean,kind?:MailKind,payload?:ScoutReport}
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,pending:Amounts,stations:Record<string,string>,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
- city?:{rates:Amounts,rateUntil:number,candidates:Record<string,Record<string,{output:number,civic:number,city:number}>>,bonuses:Amounts,wallMax:number},
- troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
+ city?:{rates:Amounts,rateUntil:number,candidates:Record<string,Record<string,{output:number,civic:number,city:number}>>,bonuses:Amounts,wallMax:number,camps:Record<string,{batch:number,haste:number,elite:number,thrift:number}>},
+ troops:Amounts,wounded:Amounts,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,poolPity:Record<string,Amounts>,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
  coupon:number,skins:string[],skin:string,mallDailyDay:number,mallBought:Record<string,{at:number,n:number}>,
@@ -27,7 +27,7 @@ export type Player={
  home:Point|null,protectedUntil:number,mobLevel:number,allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,inviteQuota?:{day:number,count:number},
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
- muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{teams:number,store:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
+ muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,away?:string[],caps?:{teams:number,store:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
  mail:Mail[],mailReserve:Amounts,supplyDay:number,reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
@@ -36,9 +36,9 @@ export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tal
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
-export type March={id:string,playerId:string,teamId:string,action:string,rank?:number,branch?:string,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,hurry?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],load?:number,cargo?:{kind:string,level:number},siteLost?:boolean}
+export type March={id:string,playerId:string,teamId:string,action:string,rank?:number,from:Point,to:Point,start:number,end:number,status:'outbound'|'returning'|'waiting'|'stationed'|'working',rallyId?:string,base?:Point,stay?:boolean,hurry?:number,hush?:boolean,path?:[number,number][],size?:number,troops?:string[],load?:number,cargo?:{kind:string,level:number},siteLost?:boolean}
 // 图上交锋：fell 为城寨工事就此失守
-export type Clash=Point&{kind:'node'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[],foeRank?:number,foeBranch?:string}
+export type Clash=Point&{kind:'node'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[],foeRank?:number}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}|{kind:'scout',id:string,title:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link,keep?:number,alliance?:string|null,role?:string|null,hero?:string|null}
@@ -77,6 +77,27 @@ const passed=(p:Player,source:string)=>{
  const n=+source.slice(1)
  return source[0]==='s'&&n>0?!!p.stages['stage'+n]:source[0]==='t'?p.tower>=n:source[0]==='l'?!!p.legends?.['legend'+n]:source==='start'
 }
+// 旧制四系整系同阶，改为分级入册：各系士卒折成相当的级，新营随旧兵营补齐，在办的进阶作罢退料
+type Old={corps?:Record<string,{rank:number,branch?:string}>}
+export function regroup(p:Player){
+ const old=p as Player&Old,B=p.buildings
+ for(const id of ['stable','range','levy'])B[id]??=B.barracks
+ B.workshop??=B.keep>=byId(cfg.buildings,'workshop').unlock?B.barracks:1
+ if('shield' in p.troops||old.corps){
+  const tier=(t:string)=>Math.min(best(p,t),1+Math.round(((old.corps?.[t]?.rank??1)-1)*9/7)),name=(t:string)=>t==='bow'&&old.corps?.bow?.branch==='a'?'crossbow':t
+  const at=(t:string)=>kind(name(t),tier(t)),list=(x:Amounts)=>Object.fromEntries(Object.entries(x).filter(([,n])=>n>0).map(([t,n])=>[/\d$/.test(t)?t:at(t),n]))
+  for(const t of values(p.teams)){
+   t.arms=t.heroIds.map(h=>name(native(h)))
+   put(t,t.troops.map((n,i)=>n>0?{[tier(native(t.heroIds[i]))]:n}:{}));delete (t as {branches?:unknown}).branches
+  }
+  for(const j of [...p.queues]){
+   if(j.kind==='corps'){for(const [k,n] of Object.entries(j.cost)){const pool=k in p.resources?p.resources:p.items;pool[k]=(pool[k]??0)+n}p.queues.splice(p.queues.indexOf(j),1)}
+   else if(j.kind==='train'){j.camp=campOf(j.target).id;j.target=at(j.target)}
+   else if(j.kind==='heal'&&!j.units){j.units={[at(j.target)]:j.count};j.target='heal'}
+  }
+  p.troops=list(p.troops);p.wounded=list(p.wounded);delete old.corps
+ }
+}
 // 旧存档补齐新字段
 export function refit(p:Player,w:Realm){
  const old=p as Partial<Player>
@@ -86,8 +107,7 @@ export function refit(p:Player,w:Realm){
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
  p.pity??={};p.pity.神??=0;p.poolPity??={}
- // 兵种进阶之前的旧档：按主城等级一次补到应有的品阶，分支留待自选
- if(!p.corps){p.corps=freshCorps();for(const c of values(p.corps))c.rank=dueRank(p.buildings.keep)}
+ regroup(p)
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.inviteQuota??={day:-1,count:0};p.valorClaimed??=0;p.trends??=[]
  p.mail??=[];p.mailReserve??={};p.supplyDay??=-1
@@ -102,7 +122,7 @@ export function refit(p:Player,w:Realm){
  p.stations??={}
  const stationed=new Set(values(p.teams).flatMap(team=>team.heroIds))
  for(const [id,hero] of Object.entries(p.stations)){
-  if(!cfg.rules.station.buildings.some(b=>b.id===id)||!Object.hasOwn(p.heroes,hero)||stationed.has(hero))delete p.stations[id]
+  if(!cfg.rules.station.buildings.some(b=>b.id===id)&&!cfg.rules.station.camps.includes(id)||!Object.hasOwn(p.heroes,hero)||stationed.has(hero))delete p.stations[id]
   else stationed.add(hero)
  }
  delete (p as Player&{lands?:Point[]}).lands
@@ -160,7 +180,7 @@ export function newPlayer(w:Realm,t:number):Player{
  resources:{wood:3100,food:3100,iron:3100,stone:3100,coin:3100},fractions:{},pending:{},stations:{},
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
- troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),corps:freshCorps(),
+ troops:fresh(1250),wounded:{},
  heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},poolPity:{},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  coupon:0,skins:[],skin:'',mallDailyDay:-1,mallBought:{},

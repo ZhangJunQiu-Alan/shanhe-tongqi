@@ -5,6 +5,7 @@ var to := Vector2.ZERO
 var time := 0.55
 var many := 26
 var fire := false
+var stone := false ## 投石：几块飞石，落地起尘
 var army: Army ## 落地的箭交与战场留存
 var _t := 0.0
 var _arrows := []
@@ -18,7 +19,9 @@ func _process(d: float) -> void:
 	var was := _t
 	_t += d / time
 	if was < 1.3 and _t >= 1.3 and army != null:
-		for i in range(0, many, 5):
+		for i in many if stone else 0:
+			army.puff(to.x + _arrows[i][1].x, to.y + _arrows[i][1].y, 54, 0, -20)
+		for i in range(0, 0 if stone else many, 5):
 			army.litter("stuck", to + _arrows[i][1], randf_range(-0.3, 0.3), 1.0)
 	if _t > 2.4:
 		queue_free()
@@ -29,6 +32,15 @@ func _at(a: Array, k: float) -> Vector2:
 
 func _draw() -> void:
 	var fade := clampf(2.4 - _t, 0, 1)
+	if stone:
+		for a in _arrows:
+			var k := clampf((_t - a[2]) / 0.95, 0, 1)
+			if k > 0 and k < 1:
+				var p := _at(a, k)
+				draw_line(_at(a, maxf(k - 0.07, 0)), p, Color(0.8, 0.74, 0.62, 0.3), 14)
+				draw_circle(p, 15, Color(0.16, 0.14, 0.12), true, -1, true)
+				draw_circle(p - Vector2(3, 4), 11, Color(0.5, 0.47, 0.42), true, -1, true)
+		return
 	var shaft := PackedVector2Array()
 	var plume := PackedVector2Array()
 	var tip := PackedVector2Array()

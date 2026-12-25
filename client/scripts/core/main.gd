@@ -365,7 +365,7 @@ func goto_quest(q: Dictionary) -> void:
 		"stage", "fight": go("campaign")
 		"train", "trainCount": await go("city"); panels.barracks()
 		"build": go("city")
-		"corps": await go("city"); panels.corps.open(true)
+		"corps": await go("city"); panels.barracks("", "promote")
 		"research": await go("city"); panels.academy.open()
 		"forgeCount": await go("city"); panels.forge()
 		"gather", "gatherHigh":

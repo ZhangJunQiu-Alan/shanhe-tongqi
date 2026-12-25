@@ -19,7 +19,7 @@ recall|march|war|鸣金令=Recall Gong|鸣金收兵，一队即刻回营。集�
 vigor|supply|elixir|壮行酒=Marching Wine|全队三将各复体力 40；只敬一将，则复 80。=Restores 40 Vigour to each hero in a team, or 80 to a single hero.
 stamina|supply|food|干粮袋=Ration Bag|行动体力 +40，可用于战役与打野怪。=Stamina +40, for campaigns and monster fights.
 yield|buff|chart|劝农榜=Harvest Notice|八小时内，五种物资产出 +25%。=All five goods are produced 25% faster for 8 hours.
-drill|buff|spear|募兵檄=Muster Call|八小时内，新开的征兵快四成。=New training orders go 40% faster for 8 hours.
+drill|buff|spear|募兵檄=Muster Call|八小时内，新开的训练快四成。=New training orders go 40% faster for 8 hours.
 veil|buff|hourglass|遮烟幕=Smoke Screen|十二小时内，外人的斥候看不出你的虚实。=For 12 hours, outside scouts learn nothing about you.
 mortar|wall|stone|夯土灰浆=Rammed-Earth Mortar|即刻修复主城城防三成。=Repairs 30% of your Keep's walls at once.
 rename|misc|book|更名帖=Name Slip|改换名号一次。初次定名无须此帖。=Change your name once. Your first choice of name does not need one.

@@ -28,7 +28,7 @@ const acts={
  near:()=>near(5,6),away:()=>near(2,4),
  async siege(){
   for(const [q,r] of [[1,0],[0,1],[-1,0],[0,-1],[1,-1],[-1,1]])if((await raw('dev.land',{q:at.q+q,r:at.r+r})).ok)break
-  await call('troop.train',{troop:'spear',count:1}).catch(()=>{})
+  await call('troop.train',{unit:'shield1',count:1}).catch(()=>{})
   await call('team.save',{teamId:'1',heroIds:Object.keys(p.heroes).slice(0,3),formation:'wedge',troops:[600,600,600]})
   return (await call('march.start',{teamId:'1',action:'siege',q:at.q,r:at.r})).march
  },

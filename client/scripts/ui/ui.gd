@@ -429,6 +429,8 @@ func icon(k: String, size := 40) -> Control:
 		var t := picture(path, Vector2(size, size))
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		return t
+	if not G.get_cfg("troops", k).is_empty():
+		return art(Crest.path(k, 1), size)
 	var s := image(load("res://art/ui/chip.png"))
 	s.custom_minimum_size = Vector2(size, size)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -986,6 +988,8 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 		l.add_theme_font_size_override("font_size", 22)
 		l.add_theme_constant_override("line_spacing", -6)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	elif size.x > 0:
+		fit(l, size.x - 12)
 		l.max_lines_visible = 2
 		for w in Lang.say(text).replace("-", " ").split(" "):
 			# 单词不拆，长词再缩

@@ -1,9 +1,9 @@
 
 import {allied,beacons,hunger,snares} from '../alliance/war.ts'
 import {army} from '../battle/battle.ts'
-import {banner,lead,swift} from '../city/corps.ts'
+import {armOf,banner,lead,speedOf} from '../city/corps.ts'
 import {bonus,need} from '../city/economy.ts'
-import {type Data,byId,cfg,check,own,str,sum,values} from '../core/config.ts'
+import {type Data,cfg,check,own,str,sum,values} from '../core/config.ts'
 import type {Context} from '../core/context.ts'
 import {N,type Point,disc,distance,index,key,point} from '../core/hex.ts'
 import {type March,type Player,type Realm,type Team,ms,uid} from '../core/model.ts'
@@ -27,7 +27,7 @@ export function route(a:Point,b:Point){
 // 图上只发直线起终点。
 function trace(m:March,team:Team,from:Point,to:Point){
  m.path=[[from.q,from.r],[to.q,to.r]]
- m.size=sum(team.troops);m.troops=team.heroIds.map(id=>byId(cfg.heroes,id).troop)
+ m.size=sum(team.troops);m.troops=team.heroIds.map((_,i)=>armOf(team,i))
 }
 // 交锋示于图上：一次行军只发一条，此后诸战续记其中，随本次推送一并送出
 export function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
@@ -36,7 +36,7 @@ export function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
  if(!x){
   x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'node',
    marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe:foe.map(u=>u.troop)}
-  if(foe.length){const {rank,branch}=lead(foe);x.foeRank=rank;if(branch)x.foeBranch=branch}
+  if(foe.length){x.foeRank=lead(foe).rank}
   c.clashes.set(id,x);c.local('clash',x,[m.to],[m.playerId])
  }
  return x
@@ -44,7 +44,7 @@ export function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
 export function pace(w:Realm,p:Player,from:Point,to:Point,team?:Team){
  const slow=snares(w,p)
  const extra=slow.size?route(from,to).filter(pt=>slow.has(index(pt))).length*cfg.war.slow:0
- return Math.max(1,(distance(from,to)+extra)*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march')+swift(p,team)))
+ return Math.max(1,(distance(from,to)+extra)*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march'))*100/speedOf(team))
 }
 export const titleOf=(w:Realm,p:Player)=>p.allianceId?`〔${w.alliances[p.allianceId].name}〕${p.name}`:p.name
 export function spawn(c:Context,p:Player){
@@ -148,7 +148,7 @@ export function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,arriv
  check(start>=c.now,'无法在指定时间前抵达')
  check(start<=c.now+ms(w,cfg.war.maxDelayHours*3600),'定时出征至多提前十二小时')
  const m:March=field??{id:uid(),playerId:p.id,teamId:team.teamId,action,from,to:pt,start,end:start+travel,status:'outbound'}
- Object.assign(m,{action,...banner(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,from,pt)
+ Object.assign(m,{action,...banner(team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,from,pt)
  delete m.hurry
  if(start>c.now)m.hush=true
  w.marches[m.id]=m

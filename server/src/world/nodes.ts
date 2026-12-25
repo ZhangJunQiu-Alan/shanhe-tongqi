@@ -3,6 +3,7 @@ import {byId,cfg,check,integer,resources,str,sum,values,type Amounts,type Data} 
 import {disc,distance,index,key,N,point,unkey,type Point} from '../core/hex.ts'
 import {type March,type Player,type Realm,type Team} from '../core/model.ts'
 import {bonus,capacity,earn,effect,record} from '../city/economy.ts'
+import {loadOf,lootOf} from '../city/corps.ts'
 import {allied} from '../alliance/war.ts'
 import {loyal,refusal} from './estate.ts'
 import {tally} from '../alliance/trend.ts'
@@ -154,7 +155,7 @@ export function work(c:Context,p:Player,m:March,team:Team){
  // 采集与整点刷新同按现实时间计，不随区服倍速；生平头一次采集从快
  const node=c.w.nodes[key(m.to)]
  const base=24*sum(cfg.rules.station.buildings.map(({id,resource})=>effect(p,id)[resource]))
- const carry=Math.max(1,Math.floor(base*S.carryShare*sum(team.troops)/(3*effect(p,'keep').unitCap)))
+ const carry=Math.max(1,Math.floor(base*S.carryShare*loadOf(team)/(3*effect(p,'keep').unitCap)))
  const load=Math.min(carry,node.left),seconds=S.seconds*load/carry/(1+bonus(p,c.w,'gather')/100)*(p.lifetime.gather?1:S.firstShare)
  Object.assign(m,{status:'working',load,cargo:{kind:node.kind,level:node.level},start:c.now,end:c.now+Math.max(1,Math.round(seconds*1000))})
  delete m.path
@@ -199,7 +200,7 @@ export function raidWin(c:Context,p:Player,m:March){
  milestone(c.db,c.now)
  if(site.level>=S.high)record(p,'campHigh')
  for(const [id,n] of Object.entries(kind.loot)){
-  const x=n*site.level,whole=Math.floor(x)+Number(randomInt(1000)<x%1*1000)
+  const x=n*site.level*(1+lootOf(p.teams[m.teamId])/100),whole=Math.floor(x)+Number(randomInt(1000)<x%1*1000)
   if(whole)loot[id]=whole
  }
  earn(p,w,loot)

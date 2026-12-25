@@ -89,7 +89,7 @@
   {
     "id": "drill",
     "name": "募兵檄",
-    "desc": "八小时内，新开的征兵快四成。",
+    "desc": "八小时内，新开的训练快四成。",
     "kind": "buff",
     "icon": "spear",
     "batch": true,

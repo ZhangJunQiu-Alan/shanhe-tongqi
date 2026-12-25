@@ -78,7 +78,7 @@ test('phase gates and season reset, keep list, newcomers still join',t=>{
  for(const k of ['cosmetics','achievements','equipment','tactics','pity','allianceId'] as const)assert.deepEqual(next[k],p[k])
  assert.equal(next.items.tokens,81)
  assert.equal(next.buildings.keep,1)
- assert.equal(next.troops.bow,1250)
+ assert.equal(next.troops.bow1,1250)
  assert.equal(next.resources.wood,3100)
  assert.equal(next.home,null)
  assert.equal(next.mail.find(m=>m.title==='第1赛季结算')?.rewards.tokens,67)
