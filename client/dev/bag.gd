@@ -142,6 +142,8 @@ func _ready() -> void:
 	await shot("物料", 1.0)
 	UI.close_all()
 	main.go("city")
+	for k in ["drill", "veil"]:
+		await G.req("item.use", {"itemId": k})
 	await shot("城中小标", 2.0)
 	print("DONE")
 	get_tree().quit()

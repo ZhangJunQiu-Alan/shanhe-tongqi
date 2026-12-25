@@ -389,6 +389,7 @@ table(String.raw`凡=C
 主城升至 2 级并完成首章指引后，可出城经略天下=Reach Keep level 2 and finish Chapter 1 to enter the world
 先跟随指引，收取城中物资=Follow the guide first: collect goods in the city
 {0}   体力 {1}   功勋 {2}={0}   Stamina {1}   Merit {2}
+{0}   体力 {1}={0}   Stamina {1}
 邮件 {0}=Mail {0}
 {0}时产={0} per hour
 {0} · {1}级={0} · Lv.{1}

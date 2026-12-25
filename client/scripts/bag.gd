@@ -114,18 +114,20 @@ func _active() -> Array:
 ## 顶栏上的小标：一图一余时，点按见详情。
 func badges(row: Node) -> void:
 	UI.clear(row)
-	for x in _active():
+	var on := _active()
+	for x in on:
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(92, 44)
+		b.custom_minimum_size = Vector2(92 if on.size() < 3 else 46, 44)
 		b.tooltip_text = x[3]
 		var h := UI.row(b, 2)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(UI.icon(x[0], 44))
 		var left: float = (float(x[2]) - G.now()) / 60000.0
-		h.add_child(UI.label("%d时" % ceili(left / 60) if left >= 60 else "%d分" % ceili(left), 23, Color("f0ddb2")))
+		if on.size() < 3:
+			h.add_child(UI.label("%d时" % ceili(left / 60) if left >= 60 else "%d分" % ceili(left), 23, Color("f0ddb2")))
 		b.pressed.connect(func(): open("buff" if x[0] in ["yield", "drill", "veil"] else "ward"))
 		row.add_child(b)
 

@@ -385,7 +385,10 @@ func insets() -> Vector2:
 
 func _refresh() -> void:
 	var p := G.player
-	name_label.text = "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
+	# 小标在侧时地方不够，功勋让位，字也收小
+	var tight: bool = panels.bag._active().size() > 0
+	name_label.add_theme_font_size_override("font_size", 27 if tight else 34)
+	name_label.text = "%s   体力 %d" % [p.name, int(p.stamina)] if tight else "%s   体力 %d   功勋 %s" % [p.name, int(p.stamina), UI.num(p.merit)]
 	name_label.clip_text = true
 	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	level_label.text = str(G.keep())
