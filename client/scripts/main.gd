@@ -190,7 +190,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "power", "corps", "bag"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "power", "corps", "aura", "bag"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
