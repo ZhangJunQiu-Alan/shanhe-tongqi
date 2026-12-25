@@ -19,11 +19,18 @@ var wide: int = int(G.cfg.map.width)
 var estate
 var _plans := {}
 var roads := []
+var _spans := [] ## 各条路的外框
 var place: Label
 var cities := {}
 var marches := {}
 var selected := Vector2i(-999, 0)
 var canvas: Control
+## 地貌画在这一层，四周多画一圈；拖动时只平移，移出那一圈才重画。
+var land: Control
+const SPARE := 150.0
+var _drawn := Vector3(0, 0, 1) ## 上次重画时的镜头与缩放
+var _seen := [] ## 上一帧的镜头、缩放与画幅
+var _still := 0.0
 var over: Control
 var bursts := []
 var march_box: VBoxContainer
@@ -36,6 +43,7 @@ var _pinch := 0.0
 var ground: ColorRect
 var _hex := PackedVector2Array()
 var _near_mine := {}
+var _stale := true ## 自家近旁待重算
 
 func setup() -> void:
 	estate = preload("res://scripts/estate.gd").new()
@@ -55,10 +63,13 @@ func setup() -> void:
 	canvas.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	canvas.clip_contents = true
 	canvas.mouse_filter = MOUSE_FILTER_STOP
-	canvas.draw.connect(_paint)
 	canvas.gui_input.connect(_input_map)
 	add_child(canvas)
 	move_child(canvas, 0)
+	land = Control.new()
+	UI.cover(land)
+	land.draw.connect(_paint)
+	canvas.add_child(land)
 	add_child(ground)
 	move_child(ground, 0)
 	# 部队单独一层：只有它每帧重画，地貌仅在移动视角时重画
@@ -88,6 +99,10 @@ func setup() -> void:
 		for p in line:
 			pts.append(pos(p[0], p[1]))
 		roads.append(_smooth(pts))
+		var span := Rect2(pts[0], Vector2.ZERO)
+		for p in pts:
+			span = span.expand(p)
+		_spans.append(span)
 	march_box = UI.col(body, 6)
 	march_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	march_box.custom_minimum_size.x = 480
@@ -140,7 +155,6 @@ func tile(h: Vector2i) -> Dictionary:
 func _center(p) -> void:
 	if p != null:
 		cam = pos(p.q, p.r)
-		canvas.queue_redraw()
 
 func _screen(p: Vector2) -> Vector2:
 	return (p - cam) * zoom + size / 2
@@ -152,11 +166,42 @@ func _process(_d: float) -> void:
 	if _hexdist(c, _last_center) >= 4:
 		_last_center = c
 		_load(c)
+	_shift(_d)
 	var t := tile(c)
-	if place != null and not t.is_empty():
-		var g := _region(int(t.region))
+	if place != null and not t.is_empty() and int(t.region) != _here:
+		_here = int(t.region)
+		var g := _region(_here)
 		place.text = "%s州 · %s" % [g.name, {"birth": "出生州", "middle": "中州", "heart": "王畿"}.get(g.get("kind", ""), "")]
-	over.queue_redraw()
+	# 图上没有动静时，部队层也歇着
+	var live: bool = marches.size() > 0 or bursts.size() > 0 or _hurt or main.panels.guild.info.get("alliance", {}).get("orders", []).size() > 0
+	if live or _lively:
+		over.queue_redraw()
+	_lively = live
+
+var _here := -1
+var _hurt := false
+var _lively := true
+
+## 镜头动了：地表随参数走，地貌层整体平移缩放；露出边缘或缩放走样时才重画。
+func _shift(d: float) -> void:
+	var now := [cam, zoom, size]
+	if now == _seen:
+		_still += d
+		if _still > 0.12 and zoom != _drawn.z:
+			land.queue_redraw()
+		return
+	_still = 0.0
+	var fresh: bool = _seen.is_empty() or _seen[2] != size
+	_seen = now
+	for k in [[&"cam", cam], [&"zoom", zoom], [&"view", size]]:
+		ground.material.set_shader_parameter(k[0], k[1])
+	var from := Vector2(_drawn.x, _drawn.y)
+	var k := zoom / _drawn.z
+	land.scale = Vector2.ONE * k
+	land.position = (from - cam) * zoom + size / 2 * (1 - k)
+	var out := size / 2 / zoom + (cam - from).abs() - size / 2 / _drawn.z
+	if fresh or maxf(out.x, out.y) > SPARE or k < 0.8 or k > 1.25:
+		land.queue_redraw()
 
 func _hexdist(a: Vector2i, b: Vector2i) -> int:
 	var d := a - b
@@ -190,7 +235,7 @@ func _load(c: Vector2i) -> void:
 	for m in d.marches:
 		marches[m.id] = m
 	_march_list()
-	canvas.queue_redraw()
+	land.queue_redraw()
 
 func _on_push(kind: String, data) -> void:
 	if kind == "map.update":
@@ -216,7 +261,7 @@ func _on_push(kind: String, data) -> void:
 			holds[k]["friend"] = relation(data.hold.playerId) != "enemy"
 		if data.has("cityId") and cities.has(k):
 			cities[k].merge(data, true)
-		canvas.queue_redraw()
+		land.queue_redraw()
 	elif kind == "camps":
 		camps.clear()
 		_last_center.x = -999
@@ -232,11 +277,12 @@ func _on_push(kind: String, data) -> void:
 func refresh() -> void:
 	if info == null:
 		return
+	_stale = true
 	var v = G.player.get("vassal")
 	info.text = "领地 %d/%d  第 %d 天 · %s" % [G.player.lands.size(), int(G.player.get("caps", {}).get("land", G.effect("keep").landCap)), int(G.season.get("day", 1)), G.season.get("phase", "")]
 	if v != null and float(v.until) > G.now():
 		info.text += "   " + "臣服于 %s" % Lang.say(v.name)
-	canvas.queue_redraw()
+	land.queue_redraw()
 
 func _march_list() -> void:
 	UI.clear(march_box)
@@ -314,7 +360,7 @@ func _input_map(e: InputEvent) -> void:
 				var h := at((e.position - size / 2) / zoom + cam)
 				if not tile(h).is_empty():
 					selected = h
-					canvas.queue_redraw()
+					land.queue_redraw()
 					_tile_panel()
 	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and _touches.size() < 2:
 		if e.position.distance_to(_press) > 16:
@@ -323,11 +369,9 @@ func _input_map(e: InputEvent) -> void:
 			cam -= e.relative / zoom
 			var edge := pos(0, wide - 1)
 			cam = cam.clamp(Vector2.ZERO, Vector2(S * sqrt(3.0) * wide, edge.y))
-			canvas.queue_redraw()
 
 func _zoom(f: float) -> void:
 	zoom = clampf(zoom * f, 0.55, 1.6)
-	canvas.queue_redraw()
 
 func relation(id) -> String:
 	if id == null or id == "":
@@ -342,20 +386,22 @@ func relation(id) -> String:
 const REL := {"mine": Color("c79a4b"), "ally": Color("6f8f62"), "enemy": Color("a13a2e")}
 
 func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE) -> bool:
-	var t := UI.tex("res://art/map/%s.png" % id)
+	var t := _pic(id)
 	if t == null:
 		return false
 	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
-	canvas.draw_texture_rect(t, Rect2(o - Vector2(s.x / 2, s.y * 0.72), s), false, tone)
+	land.draw_texture_rect(t, Rect2(o - Vector2(s.x / 2, s.y * 0.72), s), false, tone)
 	return true
 
 ## 名牌压在地块、地级与选框之上，最后一并画出。
 var _tags := []
 
 func _paint() -> void:
-	var half := size / 2 / zoom
-	for k in [["cam", cam], ["zoom", zoom], ["view", size]]:
-		ground.material.set_shader_parameter(k[0], k[1])
+	_drawn = Vector3(cam.x, cam.y, zoom)
+	land.scale = Vector2.ONE
+	land.position = Vector2.ZERO
+	_hurt = cities.values().any(func(c): return c.get("hp") != null and float(c.hp) < float(_city(c.get("cityId", c.get("id", ""))).get("hp", 0)))
+	var half := size / 2 / zoom + Vector2.ONE * SPARE
 	var r0 := floori((cam.y - half.y) / (S * 1.5)) - 1
 	var r1 := ceili((cam.y + half.y) / (S * 1.5)) + 2
 	var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
@@ -374,7 +420,10 @@ func _paint() -> void:
 			_peak(x[1], x[0])
 	# 官道连通各城与关隘
 	var view := Rect2(cam - half, half * 2).grow(S * 3)
-	for line in roads:
+	for i in roads.size():
+		if not view.intersects(_spans[i]):
+			continue
+		var line: PackedVector2Array = roads[i]
 		var run := PackedVector2Array()
 		for p in line:
 			if view.has_point(p):
@@ -394,20 +443,28 @@ func _paint() -> void:
 			pts.append(x[2] + v * zoom)
 		var tint: Color = REL[rel]
 		tint.a = 0.26
-		canvas.draw_colored_polygon(pts, tint)
+		land.draw_colored_polygon(pts, tint)
 		for i in 6:
 			var n: Vector2i = h + [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)][i]
 			if _rel(n) != rel:
-				canvas.draw_line(pts[i], pts[(i + 1) % 6], REL[rel].lightened(0.15), 5 * zoom, true)
-	_near_mine.clear()
-	for l in G.player.lands + ([G.player.home] if G.player.home != null else []):
+				land.draw_line(pts[i], pts[(i + 1) % 6], REL[rel].lightened(0.15), 5 * zoom, true)
+	if _stale:
+		_near_mine.clear()
+	for l in [] if not _stale else G.player.lands + ([G.player.home] if G.player.home != null else []):
 		for q in range(-2, 3):
 			for r in range(maxi(-2, -q - 2), mini(2, -q + 2) + 1):
 				_near_mine[Vector2i(int(l.q) + q, int(l.r) + r)] = true
+	_stale = false
 	# 城池最后画，城名不被邻格遮住
-	var towns := cells.filter(func(x): return x[1].cityId != null or homes.get(x[0]) != null)
+	var wild := []
+	var towns := []
+	for x in cells:
+		(wild if x[1].cityId == null and homes.get(x[0]) == null else towns).append(x)
 	_tags.clear()
-	for x in cells.filter(func(x): return x[1].cityId == null and homes.get(x[0]) == null) + towns:
+	for n in cells.size():
+		if n == wild.size():
+			_stamp()
+		var x: Array = wild[n] if n < wild.size() else towns[n - wild.size()]
 		var h: Vector2i = x[0]
 		var t: Dictionary = x[1]
 		var o: Vector2 = x[2]
@@ -452,17 +509,20 @@ func _paint() -> void:
 				_sprite("flag", o + Vector2(-30, 16) * zoom, S * 0.85)
 			if int(t.level) > 0 and zoom > 0.7:
 				_level(o + Vector2(0, 52) * zoom, h, t)
+	_stamp()
 	if selected.x != -999:
 		var s := PackedVector2Array()
 		for v in _hex:
 			s.append(_screen(pos(selected.x, selected.y)) + v * zoom)
 		s.append(s[0])
-		canvas.draw_polyline(s, Color(0.1, 0.06, 0.03, 0.6), 9, true)
-		canvas.draw_polyline(s, Color("ffe6a6"), 5, true)
+		land.draw_polyline(s, Color(0.1, 0.06, 0.03, 0.6), 9, true)
+		land.draw_polyline(s, Color("ffe6a6"), 5, true)
 	for x in _tags:
 		_plaque(x[0], x[1], x[2])
 
 func _rel(h: Vector2i) -> String:
+	if homes.get(h) == null and owners.get(h) == null:
+		return ""
 	if friends.get(h, false) and relation(homes.get(h) if homes.get(h) != null else owners.get(h)) == "enemy":
 		return "ally"
 	return relation(homes.get(h) if homes.get(h) != null else owners.get(h))
@@ -477,9 +537,9 @@ func _works(h: Vector2i, o: Vector2) -> void:
 		for m in marches.values():
 			if m.status == "outbound" and relation(m.playerId) == "enemy" and _hexdist(h, Vector2i(int(m.to.q), int(m.to.r))) <= 9:
 				art = "b_alarm"
-	canvas.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
-	canvas.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
-	canvas.draw_set_transform(Vector2.ZERO)
+	land.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
+	land.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
+	land.draw_set_transform(Vector2.ZERO)
 	_sprite("scaffold" if raising else art, o + Vector2(0, 8) * zoom, S * (1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
 	var full := float(G.find(G.cfg.war.structures, x.kind).hp)
 	_tags.append([o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone])
@@ -488,16 +548,16 @@ func _works(h: Vector2i, o: Vector2) -> void:
 
 func _gauge(o: Vector2, part: float, tone: Color) -> void:
 	var w := 90 * zoom
-	canvas.draw_rect(Rect2(o + Vector2(-w / 2 - 2, -2), Vector2(w + 4, 7 * zoom + 4)), Color(0.08, 0.05, 0.04))
-	canvas.draw_rect(Rect2(o + Vector2(-w / 2, 0), Vector2(w * clampf(part, 0, 1), 7 * zoom)), tone.lightened(0.2))
+	land.draw_rect(Rect2(o + Vector2(-w / 2 - 2, -2), Vector2(w + 4, 7 * zoom + 4)), Color(0.08, 0.05, 0.04))
+	land.draw_rect(Rect2(o + Vector2(-w / 2, 0), Vector2(w * clampf(part, 0, 1), 7 * zoom)), tone.lightened(0.2))
 
 ## 分城与营寨：完工前搭架。
 func _hold(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = holds[h]
 	var tone: Color = REL["mine"] if x.playerId == G.player.id else REL["ally"] if x.get("friend", false) else REL["enemy"]
-	canvas.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
-	canvas.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
-	canvas.draw_set_transform(Vector2.ZERO)
+	land.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
+	land.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
+	land.draw_set_transform(Vector2.ZERO)
 	var branch: bool = x.kind == "branch"
 	_sprite("scaffold" if float(x.end) > G.now() else "b_keep" if branch else "camp", o + Vector2(0, 8) * zoom, S * (1.7 if branch else 1.35))
 	_tags.append([o + Vector2(0, 58) * zoom, x.name, tone])
@@ -518,23 +578,50 @@ func _level(o: Vector2, h: Vector2i, t: Dictionary) -> void:
 	var lv := int(t.level)
 	if (lv < 3 or t.terrain == "river") and h != selected and owners.get(h) == null and not _near_mine.has(h):
 		return
-	var r := (15 if lv < 6 else 18) * zoom
-	canvas.draw_circle(o + Vector2(0, 2) * zoom, r + 4 * zoom, Color(0.05, 0.035, 0.025, 0.55), true, -1, true)
-	canvas.draw_circle(o, r + 2 * zoom, Color("2a1c12"), true, -1, true)
-	canvas.draw_arc(o, r + 1 * zoom, 0, TAU, 28, SEAL.get(t.resource, REL["mine"]), 3.5 * zoom, true)
-	var text: String = str(lv) if Lang.en else CN[lv]
-	var fs := int((20 if lv < 6 else 24) * zoom)
-	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	canvas.draw_string(UI.title_font, o + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3e4c4") if lv < 6 else Color("ffd27a"))
+	_seals.append([o, lv, SEAL.get(t.resource, REL["mine"])])
+
+## 木牌同图同批画完：先底，再圈，后字，省下大半绘制次数。
+var _seals := []
+func _stamp() -> void:
+	if _disc == null:
+		_disc = _bake(func(d): return Color(Color("2a1c12"), 1.0) if d < 17.0 else Color(0.05, 0.035, 0.025, 0.55 * clampf(20.0 - d, 0, 1)))
+		_rim = _bake(func(d): return Color(1, 1, 1, clampf(2.25 - absf(d - 16.0), 0, 1)))
+	for t in [_disc, _rim]:
+		for x in _seals:
+			var half := (22.0 if x[1] < 6 else 26.0) * zoom
+			land.draw_texture_rect(t, Rect2(x[0] - Vector2(half, half), Vector2(half, half) * 2), false, Color.WHITE if t == _disc else x[2])
+	for x in _seals:
+		var text: String = str(x[1]) if Lang.en else CN[x[1]]
+		var fs := int((20 if x[1] < 6 else 24) * zoom)
+		var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		land.draw_string(UI.title_font, x[0] + Vector2(-w / 2, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3e4c4") if x[1] < 6 else Color("ffd27a"))
+	_seals.clear()
+
+static var _disc: Texture2D
+static var _rim: Texture2D
+## 以 22 为半径的圆形小图，深浅由离心距离定。
+static func _bake(tone: Callable) -> Texture2D:
+	var im := Image.create_empty(88, 88, false, Image.FORMAT_RGBA8)
+	for y in 88:
+		for x in 88:
+			im.set_pixel(x, y, tone.call(Vector2(x - 43.5, y - 43.5).length() / 2.0))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 func _any(id: String, spare: String) -> String:
-	return id if UI.tex("res://art/map/%s.png" % id) != null else spare
+	return id if _pic(id) != null else spare
+
+var _pics := {}
+func _pic(id: String) -> Texture2D:
+	if not _pics.has(id):
+		_pics[id] = UI.tex("res://art/map/%s.png" % id)
+	return _pics[id]
 
 func _ring(o: Vector2, r: float, tone: Color) -> void:
-	canvas.draw_set_transform(o + Vector2(0, 14) * zoom, 0, Vector2(1, 0.52))
-	canvas.draw_circle(Vector2.ZERO, S * r * zoom, Color(tone, 0.3))
-	canvas.draw_arc(Vector2.ZERO, S * r * zoom, 0, TAU, 48, tone.lightened(0.2), 5 * zoom, true)
-	canvas.draw_set_transform(Vector2.ZERO)
+	land.draw_set_transform(o + Vector2(0, 14) * zoom, 0, Vector2(1, 0.52))
+	land.draw_circle(Vector2.ZERO, S * r * zoom, Color(tone, 0.3))
+	land.draw_arc(Vector2.ZERO, S * r * zoom, 0, TAU, 48, tone.lightened(0.2), 5 * zoom, true)
+	land.draw_set_transform(Vector2.ZERO)
 
 ## 田舍矿场：两级一变样，越肥越大。荒地偶有草木乱石。
 func _estate(o: Vector2, h: Vector2i, t: Dictionary) -> void:
@@ -551,7 +638,7 @@ func _estate(o: Vector2, h: Vector2i, t: Dictionary) -> void:
 		_sprite(_any("deco%d" % (9 + (absi(h.x + h.y * 5) % 8)), ""), o + Vector2(38 - n * 30, -30) * zoom, S * 0.75)
 	_sprite(_any("%s%d" % [t.resource, ceili(lv / 2.0)], t.resource), o, S * (0.62 + 0.13 * lv), tone)
 
-func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = canvas) -> void:
+func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = land) -> void:
 	text = Lang.say(text)
 	var fs := int(28 * zoom)
 	var w := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -602,7 +689,7 @@ func _arrive() -> void:
 	cam += Vector2(-900, -1300)
 	var to := pos(G.player.home.q, G.player.home.r)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(func(v): cam = v; canvas.queue_redraw(), cam, to, 2.4)
+	tw.tween_method(func(v): cam = v, cam, to, 2.4)
 	tw.tween_method(func(v): zoom = v, 0.55, 1.0, 2.4)
 	tw.chain().tween_callback(func():
 		UI.banner(place.text.get_slice(" ", 0) if place.text != "" else "天下", "已在此地立下基业，新手保护期内主城不会被攻打", "level")
@@ -610,7 +697,7 @@ func _arrive() -> void:
 		arriving = false)
 
 func _put(id: String, o: Vector2, width: float, flip := false, tone := Color.WHITE) -> bool:
-	var t := UI.tex("res://art/map/%s.png" % id)
+	var t := _pic(id)
 	if t == null:
 		return false
 	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
@@ -742,7 +829,12 @@ func _put_token(o: Vector2, art: String, color: Color) -> void:
 		over.draw_texture_rect(t, Rect2(o - s / 2, s), false)
 
 func _city(id: String) -> Dictionary:
-	return G.find(G.cfg.map.cities, id)
+	if _towns.is_empty():
+		for c in G.cfg.map.cities:
+			_towns[c.id] = c
+	return _towns.get(id, {})
+
+var _towns := {}
 
 func _adjacent(h: Vector2i) -> bool:
 	for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
@@ -842,8 +934,7 @@ func _reveal(h: Vector2i) -> void:
 	if y > size.y * 0.33:
 		var to := cam + Vector2(0, (y - size.y * 0.24) / zoom)
 		create_tween().tween_method(func(v: Vector2):
-			cam = v
-			canvas.queue_redraw(), cam, to, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			cam = v, cam, to, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _town_panel(b: Node, h: Vector2i, here: Dictionary, city: Dictionary) -> Array:
 	var st: Dictionary = cities.get(h, {})
@@ -1089,9 +1180,9 @@ func _smooth(p: PackedVector2Array) -> PackedVector2Array:
 func _road(run: PackedVector2Array) -> void:
 	if run.size() < 2:
 		return
-	canvas.draw_polyline(run, Color(0.13, 0.09, 0.05, 0.4), 25 * zoom, true)
-	canvas.draw_polyline(run, Color(0.5, 0.39, 0.24, 0.75), 17 * zoom, true)
-	canvas.draw_polyline(run, Color(0.64, 0.52, 0.34, 0.45), 6 * zoom, true)
+	land.draw_polyline(run, Color(0.13, 0.09, 0.05, 0.4), 25 * zoom, true)
+	land.draw_polyline(run, Color(0.5, 0.39, 0.24, 0.75), 17 * zoom, true)
+	land.draw_polyline(run, Color(0.64, 0.52, 0.34, 0.45), 6 * zoom, true)
 
 ## 天下舆图：州界、江河、势力与路线，点按即达。
 func _atlas() -> void:
