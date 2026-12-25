@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yhyeddo5hvvf"
-path="res://.godot/imported/shield_down.png-2379f0ed2019534958038604be856880.ctex"
+uid="uid://uyaxvohulk8w"
+path="res://.godot/imported/army.png-a17ec15ba0287a4217d6e70520624482.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/battle/shield_down.png"
-dest_files=["res://.godot/imported/shield_down.png-2379f0ed2019534958038604be856880.ctex"]
+source_file="res://art/battle/army.png"
+dest_files=["res://.godot/imported/army.png-a17ec15ba0287a4217d6e70520624482.ctex"]
 
 [params]
 
