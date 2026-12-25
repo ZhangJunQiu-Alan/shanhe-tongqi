@@ -43,8 +43,7 @@ func _ready() -> void:
 	add_child(area)
 	size = get_parent().size
 	field = Control.new()
-	field.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	field.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(field)
 	area.add_child(field)
 	UI.motes(area, Color(0.8, 0.6, 0.4, 0.35), 26, 60)
 	_ink = CutIn.ink()
@@ -58,17 +57,14 @@ func _ready() -> void:
 	round_label.set_anchors_and_offsets_preset(PRESET_CENTER)
 	round_label.grow_horizontal = GROW_DIRECTION_BOTH
 	round_label.offset_top = -40
-	for l in [round_label]:
-		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
-		l.add_theme_constant_override("outline_size", 12)
+	UI.outline(round_label, 12, Color(0.05, 0.03, 0.02, 0.9))
 	area.add_child(round_label)
 	log_label = UI.label("", 32, UI.DIM)
 	log_label.set_anchors_and_offsets_preset(PRESET_CENTER)
 	log_label.grow_horizontal = GROW_DIRECTION_BOTH
 	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_label.offset_top = 36
-	log_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
-	log_label.add_theme_constant_override("outline_size", 10)
+	UI.outline(log_label, 10, Color(0.05, 0.03, 0.02, 0.9))
 	area.add_child(log_label)
 	var mine := int(report.get("side", 0))
 	for s in 2:
@@ -95,7 +91,7 @@ func _ready() -> void:
 	_tools.add_child(UI.button("跳过", func():
 		skipping = true
 		if is_instance_valid(_cut):
-			_cut.halt = true))
+			_cut.rush = true))
 	for b in _tools.get_children():
 		b.custom_minimum_size = Vector2(230, 108)
 	_play()
@@ -142,8 +138,7 @@ func _unit(s: int, i: int, top: bool) -> void:
 	var morale := UI.bar(30 if i == 0 else 0, 100, 10)
 	v.add_child(morale)
 	var n := UI.label("%s %d" % [G.get_cfg("troops", c.troop).name, int(d.troops)], 28, UI.TEXT)
-	n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-	n.add_theme_constant_override("outline_size", 8)
+	UI.outline(n, 8)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	var q := Squad.new()
@@ -180,8 +175,7 @@ func _wait(t: float) -> void:
 func _float(u: Dictionary, text: String, color: Color, big: bool) -> void:
 	var l := UI.title(text, 104 if big else 66, color)
 	l.add_theme_font_override("font", UI.brush_font)
-	l.add_theme_color_override("font_outline_color", Color(0.07, 0.025, 0.015))
-	l.add_theme_constant_override("outline_size", 20 if big else 14)
+	UI.outline(l, 20 if big else 14, Color(0.07, 0.025, 0.015))
 	area.add_child(l)
 	l.reset_size()
 	l.pivot_offset = l.size / 2
@@ -232,8 +226,7 @@ func _slash(u: Dictionary, big: bool, fire: bool, bow := false) -> void:
 		return
 	for i in 3 if big else 1:
 		var arc := ColorRect.new()
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/crescent.gdshader")
+		var m := UI.shader("crescent")
 		arc.material = m
 		arc.mouse_filter = MOUSE_FILTER_IGNORE
 		arc.size = Vector2(760, 620) if big else Vector2(430, 350)
@@ -297,8 +290,7 @@ func _stall(t: float) -> void:
 ## 合势：己方战法接连而出，题字报数。
 func _chain(u: Dictionary, n: int) -> void:
 	var l := UI.title("合势 +%d%%" % (n * int(G.cfg.rules.chainBonus)), 74, Color("f0cf8c"))
-	l.add_theme_color_override("font_outline_color", Color(0.3, 0.07, 0.03))
-	l.add_theme_constant_override("outline_size", 22)
+	UI.outline(l, 22, Color(0.3, 0.07, 0.03))
 	l.z_index = 8
 	add_child(l)
 	l.reset_size()
@@ -306,35 +298,32 @@ func _chain(u: Dictionary, n: int) -> void:
 	l.position = Vector2(size.x / 2 - l.size.x / 2, size.y * (0.4 if u.top else 0.6))
 	var t := l.create_tween()
 	t.tween_property(l, "scale", Vector2.ONE, 0.16 / speed).from(Vector2.ONE * 2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.7 / speed)
-	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
-	t.tween_callback(l.queue_free)
+	_fade(l, t, 0.7)
 
 ## 非主动战法：阵前竖起题字，不打断战局。
 func _shout(u: Dictionary, text: String) -> void:
 	var l := UI.title(text, 58, Color("f0ddb2"))
-	l.add_theme_color_override("font_outline_color", Color(0.24, 0.08, 0.04))
-	l.add_theme_constant_override("outline_size", 18)
+	UI.outline(l, 18, Color(0.24, 0.08, 0.04))
 	area.add_child(l)
 	l.reset_size()
 	l.position = u.home + Vector2(-l.size.x / 2, 60 if u.top else -190)
 	l.position.x = clampf(l.position.x, 10, size.x - l.size.x - 10)
 	var t := l.create_tween()
 	t.tween_property(l, "modulate:a", 1.0, 0.12 / speed).from(0.0)
-	t.tween_interval(0.6 / speed)
+	_fade(l, t, 0.6)
+
+## 题字停留片刻，淡去。
+func _fade(l: Control, t: Tween, hold: float) -> void:
+	t.tween_interval(hold / speed)
 	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
 	t.tween_callback(l.queue_free)
 
 func _tag(u: Dictionary, text: String) -> void:
 	var l := UI.label(text, 28, Color("d9c48f"))
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 10)
+	UI.outline(l, 10, Color.BLACK)
 	area.add_child(l)
 	l.position = u.squad.position + Vector2(-110, 50)
-	var t := l.create_tween()
-	t.tween_interval(0.7 / speed)
-	t.tween_property(l, "modulate:a", 0.0, 0.3 / speed)
-	t.tween_callback(l.queue_free)
+	_fade(l, l.create_tween(), 0.7)
 
 ## 火攻：目标阵中腾起烈焰与浓烟。
 func _blaze(u: Dictionary, big: bool) -> void:
@@ -627,8 +616,7 @@ func _result() -> void:
 	v.add_child(emblem)
 	var t := UI.title({"win": "大捷", "loss": "败退", "draw": "胜负未分"}[r], 120, Color("f0cf8c") if r == "win" else UI.DIM)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-	t.add_theme_constant_override("outline_size", 16)
+	UI.outline(t, 16)
 	v.add_child(t)
 	# 两军兵力此消彼长
 	var sums := {}
@@ -687,18 +675,14 @@ func _result() -> void:
 		var star: Array = ([best] + ours).filter(func(u): return Voice.LINES.has(u.hero))
 		if star.size():
 			get_tree().create_timer(1.3).timeout.connect(func(): if is_inside_tree(): Voice.say(star[0].hero, "win"))
-			var said := UI.label("%s：“%s”" % [star[0].name, Voice.text(star[0].hero, "win")], 30, UI.BRONZE, true)
-			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(said)
+			v.add_child(UI.mid(UI.label("%s：“%s”" % [star[0].name, Voice.text(star[0].hero, "win")], 30, UI.BRONZE, true)))
 	var dead := 0
 	var hurt := 0
 	for x in report.losses:
 		if x.id.begins_with(str(mine)):
 			dead += int(x.dead)
 			hurt += int(x.wounded)
-	var note := UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇会来补员" % [dead, hurt], 28, UI.DIM)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(note)
+	v.add_child(UI.mid(UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇会来补员" % [dead, hurt], 28, UI.DIM)))
 	if rewards.size():
 		var p := UI.card(v, UI.BRONZE)
 		p.add_child(UI.label("缴获", 32, UI.BRONZE))

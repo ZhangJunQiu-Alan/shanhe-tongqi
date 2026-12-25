@@ -30,34 +30,24 @@ func _ready() -> void:
 	_face.anchor_top = 0.2
 	_face.anchor_bottom = 0.84
 	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_face.material = ShaderMaterial.new()
-	_face.material.shader = load("res://shaders/emerge.gdshader")
+	_face.material = UI.shader("emerge")
 	_face.modulate.a = 0
 	add_child(_face)
 	var veil := TextureRect.new()
-	var g := Gradient.new()
-	g.colors = [Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 0.94)]
-	g.offsets = [0.0, 0.55]
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_to = Vector2(0, 1)
-	veil.texture = gt
-	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	veil.texture = UI.wash([Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 0.94)], [0.0, 0.55])
+	UI.cover(veil)
 	veil.anchor_top = 0.55
-	veil.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(veil)
 	if heading != "":
 		var t := UI.title(heading, 64, Color("f3dfae"))
-		t.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
-		t.add_theme_constant_override("outline_size", 16)
+		UI.outline(t, 16, Color(0.05, 0.03, 0.02, 0.9))
 		t.position = Vector2(56, 130)
 		add_child(t)
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	UI.cover(v)
 	v.anchor_top = 0.74
 	v.offset_left = 72
 	v.offset_right = -72
-	v.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(v)
 	_plate = PanelContainer.new()
 	_plate.add_theme_stylebox_override("panel", UI.skin("red", 16))

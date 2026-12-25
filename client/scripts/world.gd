@@ -3,9 +3,7 @@ extends GameScreen
 
 const S := 74.0
 const LIT := Color(1.45, 1.38, 1.28)
-const COLORS := {"plain": Color("6d5d3a"), "forest": Color("3d4a30"), "mountain": Color("3c3835"), "river": Color("33474f"), "pass": Color("75502f")}
 const ACTS := {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察", "raid": "清剿", "raze": "拔寨", "farm": "屯田", "drill": "练兵", "relieve": "解围"}
-const RES := {"food": "粮", "wood": "木", "stone": "石", "iron": "铁", "coin": "钱"}
 var cam := Vector2.ZERO
 var zoom := 1.0
 var arriving := false
@@ -47,10 +45,8 @@ func setup() -> void:
 	for i in 6:
 		_hex.append(Vector2.from_angle(PI / 6 + i * PI / 3) * S)
 	ground = ColorRect.new()
-	ground.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	ground.mouse_filter = MOUSE_FILTER_IGNORE
-	ground.material = ShaderMaterial.new()
-	ground.material.shader = preload("res://shaders/ground.gdshader")
+	UI.cover(ground)
+	ground.material = UI.shader("ground")
 	for k in ["meadow", "steppe", "wood", "rock", "sand", "water", "field"]:
 		ground.material.set_shader_parameter(k, UI.tex("res://art/terrain/%s.jpg" % k))
 	for k in ["splat", "relief"]:
@@ -67,17 +63,15 @@ func setup() -> void:
 	move_child(ground, 0)
 	# 部队单独一层：只有它每帧重画，地貌仅在移动视角时重画
 	over = Control.new()
-	over.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	UI.cover(over)
 	over.clip_contents = true
-	over.mouse_filter = MOUSE_FILTER_IGNORE
 	over.draw.connect(_paint_over)
 	add_child(over)
 	move_child(over, 2)
 	var top := UI.row(body)
 	info = UI.label("", 26, UI.TEXT)
 	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
-	info.add_theme_color_override("font_outline_color", Color.BLACK)
-	info.add_theme_constant_override("outline_size", 8)
+	UI.outline(info, 8, Color.BLACK)
 	UI.spacer(top)
 	for x in [["回城", func(): _center(G.player.home)], ["寻地", _find_land], ["舆图", _atlas], ["大势", main.panels.trend.open]]:
 		var tb := UI.button(x[0], x[1])
@@ -748,10 +742,7 @@ func _put_token(o: Vector2, art: String, color: Color) -> void:
 		over.draw_texture_rect(t, Rect2(o - s / 2, s), false)
 
 func _city(id: String) -> Dictionary:
-	for c in G.cfg.map.cities:
-		if c.id == id:
-			return c
-	return {}
+	return G.find(G.cfg.map.cities, id)
 
 func _adjacent(h: Vector2i) -> bool:
 	for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
@@ -810,14 +801,8 @@ func _tile_panel() -> void:
 	var t := tile(h)
 	if t.is_empty():
 		return
-	var terrain := ""
-	for x in G.cfg.map.terrain:
-		if x.id == t.terrain:
-			terrain = x.name
-	var region := ""
-	for x in G.cfg.map.regions:
-		if int(x.id) == int(t.region):
-			region = x.name
+	var terrain: String = G.find(G.cfg.map.terrain, t.terrain).get("name", "")
+	var region: String = _region(int(t.region)).name
 	var city := _city(t.cityId) if t.cityId != null else {}
 	var seat := {}
 	if homes.get(h) != null:
@@ -1014,11 +999,7 @@ func _command(here: Dictionary) -> Array:
 			UI.tabs(m, to, s.group, func(k): s.group = k)
 			m.add_child(UI.label("约定同时抵达的时刻，领命者出征时可一键照此行事。", 27, UI.DIM, true))
 			_times(m, s, "strike", "不定时")
-			var e := LineEdit.new()
-			e.text = s.text
-			e.placeholder_text = "附言"
-			e.max_length = 48
-			e.custom_minimum_size.y = 84
+			var e := UI.field("附言", 48, 84, s.text)
 			e.text_changed.connect(func(t): s.text = t)
 			m.add_child(e)
 			m.add_child(UI.button("下令", func():

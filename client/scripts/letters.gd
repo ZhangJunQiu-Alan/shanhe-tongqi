@@ -25,11 +25,7 @@ func open(which := "world", who := {}) -> void:
 	var m := UI.modal(peer.name if channel == "private" else "聊天", func(b):
 		_head(b)
 		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.placeholder_text = "说点什么"
-		e.max_length = 180
-		e.custom_minimum_size.y = 88
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var e := UI.field("说点什么", 180, 88, "", true)
 		r.add_child(e)
 		var send := func():
 			if e.text.strip_edges() == "":
@@ -95,9 +91,7 @@ func _message(b: Node, here: String, x: Dictionary) -> void:
 				if not G.map_open():
 					UI.toast("尚未出城，不能前往")
 					return
-				UI.close_all()
-				await main.go("world")
-				main.screen.focus(Vector2i(int(link.q), int(link.r)))))
+				main.visit(link)))
 		else:
 			v.add_child(UI.button("观战：%s · %s" % [Lang.say(link.title), Lang.say({"win": "胜", "loss": "败", "draw": "平"}[link.won])], func():
 				var d = await G.req("report.shared", {"id": link.id})
@@ -135,16 +129,13 @@ func _speaker(here: String, x: Dictionary) -> void:
 				UI.toast("已屏蔽 %s" % x.name), true)), 0.66)
 
 func person(b: Node, who: Dictionary) -> void:
-	var r := UI.row(b)
 	var known: bool = who.id in G.player.get("friends", [])
-	for k in [UI.button("私信", func():
+	UI.share(b, [UI.button("私信", func():
 		UI.close_modal()
 		await open("private", who), true), UI.button("绝交" if known else "结交", func():
 		if await G.req("friend.remove" if known else "friend.add", {"playerId": who.id}) != null:
 			UI.toast("已不再往来" if known else "已结为好友")
-			UI.refresh_modal(true))]:
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(k)
+			UI.refresh_modal(true))])
 
 func _friends() -> void:
 	var d = await G.req("friend.list")
@@ -154,12 +145,7 @@ func _friends() -> void:
 	UI.modal("聊天", func(b):
 		_head(b)
 		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.text = s.name
-		e.placeholder_text = "按名号寻人"
-		e.max_length = 16
-		e.custom_minimum_size.y = 88
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var e := UI.field("按名号寻人", 16, 88, s.name, true)
 		r.add_child(e)
 		r.add_child(UI.button("寻访", func():
 			s.name = e.text.strip_edges()
@@ -197,10 +183,7 @@ func share(link: Dictionary) -> void:
 	if d == null:
 		return
 	UI.modal("传告何处", func(b):
-		var e := LineEdit.new()
-		e.placeholder_text = "附言"
-		e.max_length = 60
-		e.custom_minimum_size.y = 84
+		var e := UI.field("附言", 60, 84)
 		b.add_child(e)
 		var to := [["world", "世界", ""]]
 		if G.player.allianceId != null:

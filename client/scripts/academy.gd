@@ -97,18 +97,14 @@ func _frame() -> void:
 	page.get_meta("body").get_parent().visible = false
 	v.add_theme_constant_override("separation", 14)
 	info = UI.label("", 28, UI.TEXT)
-	info.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
-	info.add_theme_constant_override("outline_size", 10)
+	UI.outline(info, 10, Color(0.05, 0.03, 0.02, 0.9))
 	v.add_child(info)
 	bar = UI.row(v, 6)
 	var hold := Control.new()
 	hold.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(hold)
-	var ground := TextureRect.new()
-	ground.texture = _shade([Color(0.045, 0.032, 0.024, 0.35), Color(0.045, 0.032, 0.024, 0.78), Color(0.045, 0.032, 0.024, 0.78), Color(0.045, 0.032, 0.024, 0.35)], [0.0, 0.12, 0.88, 1.0], Vector2(1, 0))
-	ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ground := UI.image(UI.wash([Color(0.045, 0.032, 0.024, 0.35), Color(0.045, 0.032, 0.024, 0.78), Color(0.045, 0.032, 0.024, 0.78), Color(0.045, 0.032, 0.024, 0.35)], [0.0, 0.12, 0.88, 1.0], Vector2(1, 0)))
 	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ground.offset_left = -44
 	ground.offset_right = 44
@@ -124,11 +120,8 @@ func _frame() -> void:
 	hold.add_child(view)
 	# 上下缘渐隐，树不似被一刀裁断
 	for top in [true, false]:
-		var f := TextureRect.new()
-		f.texture = _shade([Color(0.045, 0.032, 0.024, 0.95), Color(0.045, 0.032, 0.024, 0)], [0.0, 1.0], Vector2(0, 1))
+		var f := UI.image(UI.wash([Color(0.045, 0.032, 0.024, 0.95), Color(0.045, 0.032, 0.024, 0)], [0.0, 1.0], Vector2(0, 1)))
 		f.flip_v = not top
-		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		f.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
 		f.offset_left = -44
 		f.offset_right = 44
@@ -152,15 +145,6 @@ func _frame() -> void:
 	dock.get_parent().size_flags_vertical = Control.SIZE_SHRINK_END
 	var dust := UI.motes(page, Color(1, 0.78, 0.45, 0.4), 22, 34)
 	page.move_child(dust, 2)
-
-func _shade(colors: Array, offsets: Array, to: Vector2) -> GradientTexture2D:
-	var g := Gradient.new()
-	g.colors = PackedColorArray(colors)
-	g.offsets = PackedFloat32Array(offsets)
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill_to = to
-	return t
 
 func _sync() -> void:
 	if canvas == null or not is_instance_valid(canvas):
@@ -307,8 +291,7 @@ func _line(path: PackedVector2Array, width: float) -> Line2D:
 	return l
 
 func _mat(shader: String, set: Dictionary) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/%s.gdshader" % shader)
+	var m := UI.shader(shader)
 	for k in set:
 		m.set_shader_parameter(k, set[k])
 	return m
@@ -347,8 +330,7 @@ func _medal(t: Dictionary, d: float, lit: bool) -> Control:
 	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.add_child(disc)
 	var well := Control.new()
-	well.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.cover(well)
 	well.draw.connect(func():
 		var m := Vector2(d, d) / 2
 		well.draw_circle(m, d * 0.405, Color("1a0f08"), true, -1, true)
@@ -392,8 +374,7 @@ func _node(t: Dictionary) -> Button:
 		k.rotation = -0.12
 		var y := UI.title("成", 32, Color("ffeccb"))
 		y.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		y.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		UI.center(y)
 		k.add_child(y)
 		b.add_child(k)
 	var p := Panel.new()

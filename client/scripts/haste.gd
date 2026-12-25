@@ -80,11 +80,9 @@ func open(id: String) -> void:
 				r.add_child(k)
 		var rest := left(j) - G.ms(sum)
 		b.add_child(UI.label("共减 %s，%s" % [UI.duration(G.ms(sum)), "即刻完成" if rest <= 0 else "余下可免费完工" if rest <= G.ms(G.cfg.rules.freeSeconds) else "尚余 %s" % UI.duration(rest)], 30, UI.GREEN.lightened(0.2) if rest <= G.ms(G.cfg.rules.freeSeconds) else UI.TEXT, true))
-		var a := UI.row(b)
-		var fill := UI.button("一键配齐", func():
+		UI.share(b, [UI.button("一键配齐", func():
 			s.merge(plan(left(j)), true)
-			UI.refresh_modal(true))
-		var use := UI.button("使用", func():
+			UI.refresh_modal(true)), UI.button("使用", func():
 			var items := {}
 			for w in writs:
 				if s[w.id]:
@@ -96,10 +94,7 @@ func open(id: String) -> void:
 				if not now.is_empty() and due(now):
 					await G.req("queue.finish", {"queueId": id})
 				if G.find(G.player.queues, id).is_empty():
-					UI.close_modal(), true, sum > 0)
-		for k in [fill, use]:
-			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			a.add_child(k)
+					UI.close_modal(), true, sum > 0)])
 		b.add_child(UI.label("加速令得自在线礼、每日活跃、战役、外传与限时活动，赛季末清零。", 26, UI.DIM, true)), 0.72)
 
 ## 由大到小配齐，留给免费完工的五分钟不算在内；大令不够时以小令补足。

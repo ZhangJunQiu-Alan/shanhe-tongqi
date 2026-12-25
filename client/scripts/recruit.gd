@@ -7,8 +7,7 @@ var _at := 0
 
 func setup() -> void:
 	stage = Control.new()
-	stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	stage.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(stage)
 	stage.clip_contents = true
 	add_child(stage)
 	move_child(stage, 0)
@@ -36,8 +35,7 @@ func _next() -> void:
 	var c := G.get_cfg("heroes", pool[_at % pool.size()])
 	_at += 1
 	var slide := Control.new()
-	slide.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	slide.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(slide)
 	stage.add_child(slide)
 	var left := _at % 2 == 0
 	var pic := UI.picture("", Vector2.ZERO)
@@ -46,14 +44,12 @@ func _next() -> void:
 	# 冠顶须露在顶栏之下
 	pic.anchor_top = 0.065
 	pic.anchor_bottom = 0.825
-	pic.material = ShaderMaterial.new()
-	pic.material.shader = load("res://shaders/emerge.gdshader")
+	pic.material = UI.shader("emerge")
 	pic.material.set_shader_parameter("top", 0.04)
 	slide.add_child(pic)
 	var i: Vector2 = main.insets()
 	var n := UI.vertical(c.name, 104 if c.name.length() < 5 else 66, Color("f3dfae"))
-	n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
-	n.add_theme_constant_override("outline_size", 18)
+	UI.outline(n, 18, Color(0.05, 0.03, 0.02, 0.85))
 	n.position = Vector2(56 if left else main.size.x - maxf(114, UI.title_font.get_multiline_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n.get_theme_font_size("font_size")).x) - 56, i.x + 140)
 	slide.add_child(n)
 	var seal := UI.icon("quality", 96)
@@ -62,8 +58,7 @@ func _next() -> void:
 	seal.position = Vector2(n.position.x + 4, i.x + 34)
 	slide.add_child(seal)
 	var line := UI.label("%s · %s" % [G.get_cfg("troops", c.troop).name, G.get_cfg("tactics", c.tacticId).name], 34, UI.BRONZE)
-	line.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-	line.add_theme_constant_override("outline_size", 12)
+	UI.outline(line, 12)
 	line.anchor_top = 0.49
 	line.anchor_bottom = 0.49
 	line.anchor_right = 1

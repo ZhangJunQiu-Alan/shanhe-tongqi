@@ -62,13 +62,8 @@ func _seek() -> void:
 			b.add_child(UI.label("已入盟，请重新打开同盟界面。", 30))
 			return
 		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.placeholder_text = "为同盟取名"
-		e.max_length = 16
 		# 先拟好一个名字，不愿费神的径直可立
-		e.text = "%s%d" % [Lang.say(["长风盟", "临江社", "同契会", "青崖盟", "归鸿社", "听涛会"][hash(G.player.id) % 6]), hash(G.player.id) % 900 + 100]
-		e.custom_minimum_size.y = 88
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var e := UI.field("为同盟取名", 16, 88, "%s%d" % [Lang.say(["长风盟", "临江社", "同契会", "青崖盟", "归鸿社", "听涛会"][hash(G.player.id) % 6]), hash(G.player.id) % 900 + 100], true)
 		r.add_child(e)
 		var make := UI.button("创建（铜钱 %d）" % int(G.cfg.rules.allianceCost), func():
 			if await G.req("alliance.create", {"name": e.text.strip_edges(), "open": true}) != null:
@@ -103,21 +98,13 @@ func _home(b: Node) -> void:
 		v.add_child(UI.label("今日会战：攻城值与破城积分翻倍", 30, Color("e0a552")))
 	if rank() <= 1:
 		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.text = a.notice
-		e.placeholder_text = "写下盟训"
-		e.max_length = 120
-		e.custom_minimum_size.y = 84
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var e := UI.field("写下盟训", 120, 84, a.notice, true)
 		r.add_child(e)
 		r.add_child(UI.button("更换", func():
 			e.release_focus()
 			await act("war.notice", {"text": e.text.strip_edges()})))
-	var two := UI.row(b)
 	var used := int(G.player.daily.get("donate", 0))
-	for k in [UI.button("捐献铜钱 %d（今日 %d/%d）" % [int(G.cfg.rules.donation), used, int(G.cfg.rules.donationLimit)], func(): await act("alliance.donate"), true, used < int(G.cfg.rules.donationLimit)), UI.button("同盟军需", func(): main.panels.ledger.open("guild"))]:
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		two.add_child(k)
+	var two := UI.share(b, [UI.button("捐献铜钱 %d（今日 %d/%d）" % [int(G.cfg.rules.donation), used, int(G.cfg.rules.donationLimit)], func(): await act("alliance.donate"), true, used < int(G.cfg.rules.donationLimit)), UI.button("同盟军需", func(): main.panels.ledger.open("guild"))])
 	two.get_child(0).add_to_group("g_donate")
 	if info.rallies.size():
 		b.add_child(UI.title("集结", 38))
@@ -152,10 +139,7 @@ func _home(b: Node) -> void:
 			UI.spacer(h)
 			h.add_child(UI.button("准许", func(): await act("alliance.approve", {"playerId": id}), true))
 			h.add_child(UI.button("婉拒", func(): await act("alliance.reject", {"playerId": id})))
-	var tw := UI.row(b)
-	for k in [UI.button("天下大势", main.panels.trend.open), UI.button("天下大事", main.panels.chronicle)]:
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tw.add_child(k)
+	UI.share(b, [UI.button("天下大势", main.panels.trend.open), UI.button("天下大事", main.panels.chronicle)])
 
 ## 候补：点中的队伍在盟友发起集结时自动应召。
 func _muster(b: Node) -> void:
@@ -198,15 +182,9 @@ func _orders(b: Node) -> void:
 		if float(o.get("strike", 0)) > G.now():
 			c.add_child(UI.label("约定 %s 同时抵达" % G.hour(o.strike), 30, Color("e0a552")))
 		c.add_child(UI.countdown(o.at, o.until, "时限 "))
-		var r := UI.row(v)
 		var mine: bool = G.player.id in o.heeded
 		var ours: bool = g.is_empty() or G.player.id in g.members
-		for k in [UI.button("已成" if G.player.id in o.done else "已领命" if mine else "领命", func(): await act("order.heed", {"orderId": o.id}), true, ours and not mine), UI.button("前往", func():
-			UI.close_all()
-			await main.go("world")
-			main.screen.focus(Vector2i(int(o.q), int(o.r))))]:
-			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			r.add_child(k)
+		var r := UI.share(v, [UI.button("已成" if G.player.id in o.done else "已领命" if mine else "领命", func(): await act("order.heed", {"orderId": o.id}), true, ours and not mine), UI.button("前往", func(): main.visit(o))])
 		if rank() <= 2 or o.by == G.player.id:
 			r.add_child(UI.button("撤回", func(): await act("order.cancel", {"orderId": o.id})))
 	b.add_child(UI.title("分组", 38))
@@ -225,11 +203,7 @@ func _orders(b: Node) -> void:
 func _group(g: Dictionary) -> void:
 	var s := {"name": g.get("name", ""), "leader": g.get("leader"), "ids": g.get("members", []).duplicate()}
 	UI.modal("编组", func(b):
-		var e := LineEdit.new()
-		e.text = s.name
-		e.placeholder_text = "组名"
-		e.max_length = 8
-		e.custom_minimum_size.y = 84
+		var e := UI.field("组名", 8, 84, s.name)
 		e.text_changed.connect(func(t): s.name = t)
 		b.add_child(e)
 		b.add_child(UI.label("点名入组，再点「组长」指定带队之人。", 27, UI.DIM, true))
@@ -332,10 +306,7 @@ func _builds(b: Node) -> void:
 				r.add_child(UI.label("（%d，%d） 耐久 %s" % [int(x.q), int(x.r), UI.num(x.hp)], 28, UI.TEXT, true))
 				if rank() <= 2 and x.hp < k.hp:
 					r.add_child(UI.button("修缮 %s" % UI.num(ceili((k.hp - x.hp) * k.cost / k.hp / 2)), func(): await act("build.repair", {"q": x.q, "r": x.r})))
-			r.add_child(UI.button("前往", func():
-				UI.close_all()
-				await main.go("world")
-				main.screen.focus(Vector2i(int(x.q), int(x.r)))))
+			r.add_child(UI.button("前往", func(): main.visit(x)))
 
 func _tech(b: Node) -> void:
 	var a: Dictionary = info.alliance

@@ -15,8 +15,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	# 与引弓同一片夜天，压暗以托出名将
 	var back := Control.new()
-	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	back.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(back)
 	back.modulate = Color(0.62, 0.62, 0.66)
 	add_child(back)
 	_back = back
@@ -57,9 +56,9 @@ func _run() -> void:
 	_button = UI.button("跳过", func():
 		_skip = true
 		if is_instance_valid(_omen):
-			_omen.skip = true
+			_omen.rush = true
 		if is_instance_valid(_dragon):
-			_dragon.skip())
+			_dragon.rush = true)
 	_button.custom_minimum_size = Vector2(150, 76)
 	_button.position = Vector2(size.x - 186, get_parent().insets().x + 30 if get_parent().has_method("insets") else 60.0)
 	_button.z_index = 5
@@ -122,8 +121,7 @@ func _rise(r: Dictionary) -> void:
 	var rank := _rank(r)
 	var tone: Color = UI.QUALITY[r.quality]
 	var v := Control.new()
-	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	v.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(v)
 	add_child(v)
 	move_child(v, _button.get_index())
 	var mid := Vector2(size.x / 2, size.y * 0.42)
@@ -188,14 +186,11 @@ func _rise(r: Dictionary) -> void:
 		await t.finished
 
 func _glow(on: Control, at: Vector2, color: Color, w: float) -> void:
-	var g := TextureRect.new()
-	g.texture = load("res://art/ui/rays.png")
-	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var g := UI.image(load("res://art/ui/rays.png"))
 	g.size = Vector2(w, w)
 	g.pivot_offset = g.size / 2
 	g.position = at - g.size / 2
 	g.modulate = Color(color, 0)
-	g.mouse_filter = MOUSE_FILTER_IGNORE
 	on.add_child(g)
 	g.create_tween().tween_property(g, "modulate:a", 0.8, 0.3)
 	g.create_tween().set_loops().tween_property(g, "rotation", TAU, 40).from(0.0)

@@ -162,9 +162,7 @@ func barracks() -> void:
 		v.add_child(UI.amounts(cost, true))
 		var r := UI.row(v)
 		for n in [100, 500, most]:
-			var bt := UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": t.id, "count": n}), n == most, not training and n > 0 and n <= most)
-			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			r.add_child(bt)
+			r.add_child(UI.wide(UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": t.id, "count": n}), n == most, not training and n > 0 and n <= most)))
 		b.add_child(UI.button("医馆 · 治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)), func(): await G.req("troop.heal"), true, hurt > 0)), 0.4)
 
 func forge() -> void:
@@ -182,10 +180,7 @@ func hero(id: String) -> void:
 			var grow := 0
 			if own:
 				grow = 2 * (int(h.level) - 1) + mini(int(h.stars), int(G.season.starCap)) * 6 + mini(int(h.cultivation), int(G.season.cultivationCap))
-			var l := UI.label("%s\n%d" % [UI.nm(k), int(c[k]) + grow], 30)
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			r.add_child(l)
+			r.add_child(UI.wide(UI.mid(UI.label("%s\n%d" % [UI.nm(k), int(c[k]) + grow], 30))))
 		_skill(b, c.tacticId, "专属战法", own)
 		for x in G.cfg.bonds:
 			if id in x.heroIds:
@@ -195,9 +190,7 @@ func hero(id: String) -> void:
 		if Voice.LINES.has(id):
 			var vr := UI.row(tale)
 			for k in [["meet", "登场"], ["cast", "出招"], ["win", "得胜"]]:
-				var vb := UI.button(k[1], func(): Voice.say(id, k[0]))
-				vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				vr.add_child(vb)
+				vr.add_child(UI.wide(UI.button(k[1], func(): Voice.say(id, k[0]))))
 		tale.add_child(UI.label(c.bio, 28, UI.DIM, true))
 		if own:
 			b.add_child(UI.button("重看海报", func():
@@ -248,18 +241,11 @@ func _portrait_page(page: ColorRect, c: Dictionary) -> void:
 	pic.texture = UI.portrait(c.id, main.size * Vector2(1, 0.72), 1.0, 0.5 if Lang.en else 0.56)
 	pic.anchor_right = 1
 	pic.anchor_bottom = 0.72
-	pic.material = ShaderMaterial.new()
-	pic.material.shader = load("res://shaders/breathe.gdshader")
+	pic.material = UI.shader("breathe")
 	page.add_child(pic)
 	page.move_child(pic, 0)
 	var shade := TextureRect.new()
-	var g := Gradient.new()
-	g.colors = [Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 1)]
-	g.offsets = [0.0, 0.62]
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_to = Vector2(0, 1)
-	shade.texture = gt
+	shade.texture = UI.wash([Color(0.04, 0.03, 0.022, 0), Color(0.04, 0.03, 0.022, 1)], [0.0, 0.62])
 	shade.anchor_top = 0.3
 	shade.anchor_right = 1
 	shade.anchor_bottom = 0.73
@@ -267,8 +253,7 @@ func _portrait_page(page: ColorRect, c: Dictionary) -> void:
 	page.add_child(shade)
 	page.move_child(shade, 1)
 	var nm := UI.vertical(c.name, 96 if c.name.length() < 5 else 62, Color("f3dfae"))
-	nm.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.8))
-	nm.add_theme_constant_override("outline_size", 14)
+	UI.outline(nm, 14, Color(0.05, 0.03, 0.02, 0.8))
 	nm.position = Vector2(48, 150)
 	page.add_child(nm)
 	var seal := UI.icon("quality", 92)
@@ -662,10 +647,8 @@ func _ranks(kind: String) -> void:
 			r.add_child(medal)
 			var n := UI.title("%d" % (i + 1), 44 if i < 3 else 34, Color("fff0cf") if i < 3 else UI.DIM)
 			n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			n.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03))
-			n.add_theme_constant_override("outline_size", 10)
+			UI.center(n)
+			UI.outline(n, 10, Color(0.1, 0.06, 0.03))
 			medal.add_child(n)
 			r.add_child(UI.label(x.name, 34, UI.BRONZE if x.id == G.player.id else UI.TEXT))
 			UI.spacer(r)
@@ -685,9 +668,7 @@ func _transfer() -> void:
 		return
 	UI.modal("换机迁移", func(b):
 		b.add_child(UI.label("在新设备的登录画面选「凭迁移码登录」，填入下面的迁移码。请勿告诉他人，得到它的人就能接管你的账号。", 28, UI.DIM, true))
-		var l := UI.title(d.code, 64, UI.BRONZE)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_child(l)
+		b.add_child(UI.mid(UI.title(d.code, 64, UI.BRONZE)))
 		b.add_child(UI.label("%d 分钟内有效，只能使用一次" % int(d.seconds / 60), 28, UI.DIM))
 		b.add_child(UI.button("复制", func():
 			DisplayServer.clipboard_set(d.code)
@@ -698,9 +679,7 @@ func _erase() -> void:
 		b.add_child(UI.label("角色、武将、装备、领地与聊天记录会立即删除，无法恢复。请输入当前名号以确认。", 30, UI.TEXT, true))
 		var who := UI.label(G.player.name, 34, UI.BRONZE)
 		b.add_child(who)
-		var e := LineEdit.new()
-		e.max_length = 16
-		e.custom_minimum_size.y = 88
+		var e := UI.field("", 16, 88)
 		b.add_child(e)
 		b.add_child(UI.button("永久注销", func():
 			# 默认名号在英文界面显示为译名，照所见输入亦可
@@ -717,11 +696,7 @@ func more() -> void:
 		b.add_child(UI.label("行囊", 34))
 		b.add_child(UI.amounts(G.player.items))
 		var r := UI.row(b)
-		var e := LineEdit.new()
-		e.text = Lang.say(G.player.name)
-		e.max_length = 16
-		e.custom_minimum_size.y = 88
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var e := UI.field("", 16, 88, Lang.say(G.player.name), true)
 		r.add_child(e)
 		r.add_child(UI.button("改名", func():
 			var n := e.text.strip_edges()
@@ -756,50 +731,23 @@ func more() -> void:
 			sl.value_changed.connect(func(v): Sfx.set_volume(k[0], v))
 			sl.drag_ended.connect(func(_c): Sfx.play("tap"))
 			vr.add_child(sl)
-		var hb := UI.button("", func(): pass)
-		var show_h := func(): hb.text = "触感反馈：开" if Sfx.haptic else "触感反馈：关"
-		show_h.call()
-		hb.pressed.connect(func():
-			Sfx.haptic = not Sfx.haptic
-			Sfx.save()
-			Sfx.buzz(25)
-			show_h.call())
-		var gb := UI.button("", func(): pass)
-		var show_g := func(): gb.text = "指引与剧情：开" if Sfx.guide else "指引与剧情：关"
-		show_g.call()
-		gb.pressed.connect(func():
-			Sfx.guide = not Sfx.guide
-			Sfx.save()
-			show_g.call())
-		var nb := UI.button("", func(): pass)
-		var show_n := func(): nb.text = "军情传报：开" if Sfx.herald else "军情传报：关"
-		show_n.call()
-		nb.pressed.connect(func():
+		b.add_child(UI.toggle(func(): return "战法特写：%s" % ["每战全幅", "每将每日一次全幅", "只用短幅"][Sfx.show], func():
+			Sfx.show = (Sfx.show + 1) % 3
+			Sfx.save()))
+		b.add_child(UI.toggle(func(): return "军情传报：开" if Sfx.herald else "军情传报：关", func():
 			Sfx.herald = not Sfx.herald
 			Sfx.save()
-			Herald.refresh(true)
-			show_n.call())
-		var cb := UI.button("", func(): pass)
-		var show_c := func(): cb.text = "战法特写：%s" % ["每战全幅", "每将每日一次全幅", "只用短幅"][Sfx.show]
-		show_c.call()
-		cb.pressed.connect(func():
-			Sfx.show = (Sfx.show + 1) % 3
-			Sfx.save()
-			show_c.call())
-		b.add_child(cb)
-		b.add_child(nb)
+			Herald.refresh(true)))
 		b.add_child(UI.label("离线时，敌军来犯、盟中集结、营建完工、队伍归营都会在手机上告知。战事约十五分钟查问一次。", 26, UI.DIM, true))
-		var two := UI.row(b)
-		for x in [hb, gb]:
-			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			two.add_child(x)
+		UI.share(b, [UI.toggle(func(): return "触感反馈：开" if Sfx.haptic else "触感反馈：关", func():
+			Sfx.haptic = not Sfx.haptic
+			Sfx.save()
+			Sfx.buzz(25)), UI.toggle(func(): return "指引与剧情：开" if Sfx.guide else "指引与剧情：关", func():
+			Sfx.guide = not Sfx.guide
+			Sfx.save())])
 		b.add_child(UI.label("武将语音由人工智能合成，声线均为虚构。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))
-		var ar := UI.row(b)
-		for x in [["换机迁移", _transfer], ["隐私与条款", func(): OS.shell_open(TERMS)], ["注销账号", _erase]]:
-			var ab := UI.button(x[0], x[1])
-			ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ar.add_child(ab)
+		UI.share(b, [UI.button("换机迁移", _transfer), UI.button("隐私与条款", func(): OS.shell_open(TERMS)), UI.button("注销账号", _erase)])
 		if float(s.timeScale) > 1:
 			b.add_child(UI.title("试玩工具（仅测试服有效）", 36))
 			b.add_child(UI.label("当前时间流速 %d 倍" % int(s.timeScale), 28, UI.DIM))

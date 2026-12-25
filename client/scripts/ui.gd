@@ -2,8 +2,6 @@ extends Node
 ## 统一的配色、控件和弹窗。
 
 const INK := Color("120e0b")
-const PANEL := Color("231a13")
-const PANEL2 := Color("30241a")
 const EDGE := Color("6b5232")
 const BRONZE := Color("b9935a")
 const TEXT := Color("ecdfc8")
@@ -114,6 +112,63 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 	_wire(b, text, action)
 	return b
 
+## 以下几样是各处控件的通用收拾：文字居中、铺满且不挡点按、描边、贴图、着色器、输入框。
+func center(l: Label) -> void:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+func mid(l: Label) -> Label:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+func wide(c: Control) -> Control:
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+func cover(c: Control) -> void:
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func outline(l: Control, px: int, color := Color(0.05, 0.03, 0.02)) -> void:
+	l.add_theme_color_override("font_outline_color", color)
+	l.add_theme_constant_override("outline_size", px)
+
+func image(texture: Texture2D, stretch := TextureRect.STRETCH_SCALE) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = texture
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = stretch
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+## 多段渐变，自左上至 to。
+func wash(colors: Array, offsets: Array, to := Vector2(0, 1)) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray(colors)
+	g.offsets = PackedFloat32Array(offsets)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_to = to
+	return t
+
+var _shaders := {}
+func shader(id: String) -> ShaderMaterial:
+	if not _shaders.has(id):
+		_shaders[id] = load("res://shaders/%s.gdshader" % id)
+	var m := ShaderMaterial.new()
+	m.shader = _shaders[id]
+	return m
+
+func field(hint: String, most: int, height: int, text := "", wide := false) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = hint
+	e.max_length = most
+	e.custom_minimum_size.y = height
+	e.text = text
+	if wide:
+		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return e
+
 ## 右上角标：n 大于零写数，为 -1 只点红点，为零撤去。
 func badge(host: Control, n: int) -> void:
 	var b: Control = host.get_node_or_null("badge")
@@ -169,8 +224,7 @@ func empty(parent: Node, path: String, text: String) -> VBoxContainer:
 func stamp(c: Control, text: String) -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(0.04, 0.03, 0.02, 0.66)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover(veil)
 	c.add_child(veil)
 	var s := picture("res://art/ui/seal.png", Vector2(84, 84))
 	s.set_anchors_preset(Control.PRESET_CENTER)
@@ -181,8 +235,7 @@ func stamp(c: Control, text: String) -> void:
 	c.add_child(s)
 	var l := title(text, 40, Color("ffeccb"))
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center(l)
 	s.add_child(l)
 	fit(l, 74)
 
@@ -215,11 +268,7 @@ func act(id: String, text: String, action: Callable, primary := false, enabled :
 	b.tooltip_text = text
 	for k in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(k, skin("btn_off" if k == "disabled" else "red" if primary else "slab", 8))
-	var t := TextureRect.new()
-	t.texture = nav_art(id)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := image(nav_art(id), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	t.offset_top = 8
 	t.offset_bottom = -52
@@ -228,8 +277,7 @@ func act(id: String, text: String, action: Callable, primary := false, enabled :
 	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	l.offset_top = -52
 	l.offset_bottom = -10
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center(l)
 	b.add_child(l)
 	if not enabled:
 		t.modulate = Color(0.5, 0.47, 0.44)
@@ -250,9 +298,7 @@ func acts(parent: Node, list: Array, s: Dictionary) -> void:
 			s.more = true
 			refresh_modal(true)))
 	while g.get_child_count() < 4:
-		var c := Control.new()
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(c)
+		g.add_child(wide(Control.new()))
 
 ## 按压缩放、回弹与触感，所有可点控件共用。
 func juice(b: BaseButton, sound := "tap") -> void:
@@ -333,14 +379,10 @@ func banner(text: String, sub := "", sound := "level") -> void:
 	Sfx.play(sound, 0)
 	Sfx.buzz(35)
 	var c := Control.new()
-	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover(c)
 	c.z_index = 70
 	root.add_child(c)
-	var ink := TextureRect.new()
-	ink.texture = load("res://art/ui/ink.png")
-	ink.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink := image(load("res://art/ui/ink.png"))
 	ink.size = Vector2(root.size.x * 1.15, 300)
 	ink.position = Vector2(-ink.size.x, root.size.y * 0.34)
 	c.add_child(ink)
@@ -375,17 +417,13 @@ func icon(k: String, size := 40) -> Control:
 		var t := picture(path, Vector2(size, size))
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		return t
-	var s := TextureRect.new()
-	s.texture = load("res://art/ui/chip.png")
-	s.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var s := image(load("res://art/ui/chip.png"))
 	s.custom_minimum_size = Vector2(size, size)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	s.modulate = {"food": Color("d9b25a"), "wood": Color("8c6a42"), "stone": Color("9a958a"), "iron": Color("6f8590"), "coin": Color("d08a3a")}.get(k, Color("a8442f"))
 	var l := title({"coin": "钱"}.get(k, nm(k).left(1)), int(size * 0.62), Color("2a1c12"))
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center(l)
 	s.add_child(l)
 	return s
 
@@ -419,8 +457,7 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var back := Panel.new()
 	back.add_theme_stylebox_override("panel", skin("card_" + QKEY[c.quality], 0))
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover(back)
 	p.add_child(back)
 	var path := "res://art/heroes/%s.jpg" % id
 	if ResourceLoader.exists(path):
@@ -429,14 +466,12 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 		t.texture = portrait(id, size - Vector2(16, 16), clampf(size.y / size.x * 0.72, 0.72, 1.0), 0.5 if Lang.en else 0.57)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 		if c.quality in ["绝", "天", "神"] and not dim:
-			t.material = ShaderMaterial.new()
-			t.material.shader = load("res://shaders/flow.gdshader")
+			t.material = shader("flow")
 		p.add_child(t)
 	else:
 		var g := title(Lang.say(c.name).left(1), int(size.x * 0.5), QUALITY[c.quality].darkened(0.35))
 		g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		center(g)
 		p.add_child(g)
 	var strip := ColorRect.new()
 	strip.color = Color(0.05, 0.035, 0.025, 0.72)
@@ -455,12 +490,10 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 		fit(n, strip.size.x - 12)
 		n.position = strip.position
 		n.size = Vector2(strip.size.x, size.x * 0.22)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		center(n)
 		p.add_child(n)
 		q.position = Vector2(14, 12)
-		q.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-		q.add_theme_constant_override("outline_size", 10)
+		outline(q, 10)
 	else:
 		strip.position = Vector2(10, 10)
 		strip.size = Vector2(size.x * 0.2, size.y - 20)
@@ -475,8 +508,7 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	p.add_child(q)
 	if note != "":
 		var n := label(note, int(size.x * 0.098), Color("f0e2c2"))
-		n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-		n.add_theme_constant_override("outline_size", 8)
+		outline(n, 8)
 		fit(n, size.x * (0.94 if Lang.en else 0.71))
 		n.position = Vector2(size.x * 0.26, size.y - size.x * 0.098 - 32)
 		if Lang.en:
@@ -549,6 +581,22 @@ func bar(value: float, total: float, height := 18) -> ProgressBar:
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
+## 数个按钮平分一行。
+func share(parent: Node, list: Array, sep := 16) -> HBoxContainer:
+	var h := row(parent, sep)
+	for c in list:
+		h.add_child(wide(c))
+	return h
+
+## 开关类按钮：字样由 say 给出，点按后随即更新。
+func toggle(say: Callable, act_: Callable) -> Button:
+	var b := button("", func(): pass)
+	b.text = say.call()
+	b.pressed.connect(func():
+		act_.call()
+		b.text = say.call())
+	return b
+
 func scroll(parent: Node) -> VBoxContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -569,13 +617,9 @@ func tex(path: String) -> Texture2D:
 	return _tex[path]
 
 func picture(path: String, size: Vector2) -> TextureRect:
-	var t := TextureRect.new()
-	t.texture = tex(path)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var t := image(tex(path), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	t.custom_minimum_size = size
 	t.clip_contents = true
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 
 ## 立绘头像：取画面上部的脸。
@@ -588,16 +632,10 @@ func face(id: String, size := Vector2(150, 170)) -> Control:
 	p.add_theme_stylebox_override("panel", skin("card_" + QKEY[q], 7))
 	var shown := portrait(id, size - Vector2(14, 14), 0.52)
 	if shown != null:
-		var t := TextureRect.new()
-		t.texture = shown
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := image(shown, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		p.add_child(t)
 	else:
-		var l := title(Lang.say(G.get_cfg("heroes", id).name).left(1), 64, QUALITY[q])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p.add_child(l)
+		p.add_child(mid(title(Lang.say(G.get_cfg("heroes", id).name).left(1), 64, QUALITY[q])))
 	return p
 
 func num(n) -> String:
@@ -828,13 +866,7 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	m.add_child(pic)
 	m.move_child(pic, 0)
 	var veil := TextureRect.new()
-	var g := Gradient.new()
-	g.colors = [Color(0.06, 0.042, 0.03, 0), Color(0.06, 0.042, 0.03, 0.62), Color(0.06, 0.042, 0.03, 0.74)]
-	g.offsets = [0.0, 0.17, 1.0]
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_to = Vector2(0, 1)
-	veil.texture = gt
+	veil.texture = wash([Color(0.06, 0.042, 0.03, 0), Color(0.06, 0.042, 0.03, 0.62), Color(0.06, 0.042, 0.03, 0.74)], [0.0, 0.17, 1.0])
 	veil.anchor_top = maxf(top - 0.12, 0)
 	veil.anchor_right = 1
 	veil.anchor_bottom = 1
@@ -850,8 +882,7 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	var head: Label = p.get_child(0).get_child(0).get_child(0)
 	head.add_theme_font_size_override("font_size", 76)
 	head.add_theme_color_override("font_color", Color("f3dfae"))
-	head.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
-	head.add_theme_constant_override("outline_size", 16)
+	outline(head, 16, Color(0.05, 0.03, 0.02, 0.9))
 	pic.pivot_offset = Vector2(540, 300)
 	pic.create_tween().tween_property(pic, "scale", Vector2.ONE, 0.7).from(Vector2.ONE * 1.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return m
@@ -906,8 +937,7 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 		b.add_child(k)
 	elif state != "":
 		var q := title(state, 30, Color("f3dfae"))
-		q.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-		q.add_theme_constant_override("outline_size", 10)
+		outline(q, 10)
 		q.position = Vector2(16, 10)
 		b.add_child(q)
 	juice(b, "tab")

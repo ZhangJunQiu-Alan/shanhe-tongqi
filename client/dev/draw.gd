@@ -1,7 +1,5 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 逐品播放引弓、海报与升星，按时刻截图。不打进安装包。--only=omen|dragon|full|poster|rise
-var main
-var out := ""
 var _host: Control
 var _worst := 0.0
 
@@ -10,27 +8,20 @@ func _process(d: float) -> void:
 	if OS.has_feature("movie"):
 		RenderingServer.force_draw(false)
 
-func shot(name_: String) -> void:
+func still(name_: String) -> void:
 	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, name_], 0.9)
 
 func film(name_: String, times: Array) -> void:
 	var was := 0.0
 	for t in times:
-		await get_tree().create_timer(t - was).timeout
+		await wait(t - was)
 		was = t
-		shot("%s-%03d" % [name_, int(t * 100)])
+		still("%s-%03d" % [name_, int(t * 100)])
 
 func _ready() -> void:
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await get_tree().create_timer(0.2).timeout
-	await get_tree().create_timer(0.8).timeout
-	UI.close_all()
-	var only := ""
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--only="):
-			only = a.substr(7)
+	await ready_up(0.8)
+	var only := arg("only")
 	_host = Control.new()
 	_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_host.z_index = 45
@@ -47,7 +38,7 @@ func _ready() -> void:
 			print("POSTER %s 最慢帧 %.0fms" % [x[0], _worst * 1000])
 			p.queue_free()
 	if only in ["", "dragon"]:
-		for q in ["绝", "天", "神"].filter(func(x): return not "--one" in OS.get_cmdline_user_args() or x == "绝"):
+		for q in ["绝", "天", "神"].filter(func(x): return not has("one") or x == "绝"):
 			var o := Dragon.new()
 			o.quality = q
 			_host.add_child(o)
@@ -63,7 +54,7 @@ func _ready() -> void:
 			o.fresh = q != "优"
 			_host.add_child(o)
 			o.run()
-			await get_tree().create_timer(0.7).timeout
+			await wait(0.7)
 			o._drag = 0.0
 			o.create_tween().tween_property(o, "_pull", 1.0, 0.6)
 			await film("omen-%s-a" % ["良", "优", "绝", "天", "神"].find(q), [0.1, 0.75])
@@ -72,15 +63,15 @@ func _ready() -> void:
 			o.queue_free()
 	if only in ["", "full"]:
 		for x in [["h6", "天"], ["h4", "神"], ["h9", "优"], ["h5", "绝"]]:
-			if "--one" in OS.get_cmdline_user_args() and not x[1] in ["天", "绝"]:
+			if has("one") and not x[1] in ["天", "绝"]:
 				continue
 			var s = preload("res://scripts/reveal.gd").new()
 			s.results = [{"heroId": x[0], "quality": x[1], "duplicate": false, "stars": 0, "shards": 0}]
 			main.add_child(s)
-			await get_tree().create_timer(0.7).timeout
+			await wait(0.7)
 			s._omen._drag = 0.0
 			s._omen.create_tween().tween_property(s._omen, "_pull", 1.0, 0.5)
-			await get_tree().create_timer(0.6).timeout
+			await wait(0.6)
 			s._omen._loosed = true
 			_worst = 0
 			await film("full-%d" % ["天", "神", "优", "绝"].find(x[1]), [0.5, 0.9, 1.1, 1.4, 1.7, 1.9, 2.1, 2.3, 2.6, 3.0, 3.6, 4.2, 4.6, 5.0, 5.2, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.1, 6.5, 6.7, 6.9, 7.2, 7.6, 8.2, 9.0, 9.9])
@@ -90,14 +81,14 @@ func _ready() -> void:
 		var s = preload("res://scripts/reveal.gd").new()
 		s.results = [{"heroId": "h10", "quality": "良", "duplicate": true, "stars": 2, "shards": 0}, {"heroId": "h6", "quality": "天", "duplicate": true, "stars": 3, "shards": 0}, {"heroId": "h4", "quality": "神", "duplicate": true, "stars": 5, "shards": 120}, {"heroId": "h9", "quality": "优", "duplicate": false, "stars": 0, "shards": 0}]
 		main.add_child(s)
-		await get_tree().create_timer(0.5).timeout
-		s._omen.skip = true
+		await wait(0.5)
+		s._omen.rush = true
 		await film("rise", [0.35, 0.65, 0.95, 1.5, 1.9, 2.4, 3.2, 3.9, 4.6, 6.0, 7.8, 9.8])
 		for i in 40:
-			await get_tree().create_timer(0.2).timeout
+			await wait(0.2)
 			for c in s.get_children():
 				if c is Poster:
 					c._tapped = true
-		shot("rise-990")
+		still("rise-990")
 	print("DONE")
 	get_tree().quit()

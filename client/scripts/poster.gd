@@ -1,4 +1,4 @@
-class_name Poster extends Control
+class_name Poster extends Show
 ## 结识海报。良才优才：一笔揭开；绝世：剪影撞入、金日当头；天命：璇玑转动、雷裂而出；神话：滴墨成人。
 ## art/posters 下有专画则用专画，否则以立绘抠像合成。
 
@@ -11,10 +11,7 @@ const KEYS := {
 const INK := Color("17130f")
 var hero := ""
 var auto := 0.0 ## 大于零则到时自行收起
-var _mat := ShaderMaterial.new()
-var _clock := 0.0
 var _tapped := false
-var _rush := false
 var _words: Control
 var _q := ""
 var _tilt := Vector2.ZERO
@@ -37,29 +34,20 @@ func _ready() -> void:
 	var h := maxf(size.x * 1.5, size.y * 0.86) if special != null else size.x * 1.72
 	var box := Vector4((size.x - h * 2 / 3) / 2, (0.0 if special != null else size.y * 0.86 - h), h * 2 / 3, h)
 	_mat.shader = load("res://shaders/%s.gdshader" % ("ink_poster" if _q == "神" else "poster"))
-	for k in {"hero": pic, "mask": mask, "grain": CutIn.grain(), "painted": special != null, "size": size, "box": box}:
-		_mat.set_shader_parameter(k, {"hero": pic, "mask": mask, "grain": CutIn.grain(), "painted": special != null, "size": size, "box": box}[k])
+	var given := {"hero": pic, "mask": mask, "grain": CutIn.grain(), "painted": special != null, "size": size, "box": box}
+	for k in given:
+		_mat.set_shader_parameter(k, given[k])
 	if _q != "神":
-		_mat.set_shader_parameter("key", _rgb(KEYS[_q][0]))
-		_mat.set_shader_parameter("sun", _rgb(KEYS[_q][1]))
+		_mat.set_shader_parameter("key", rgb(KEYS[_q][0]))
+		_mat.set_shader_parameter("sun", rgb(KEYS[_q][1]))
 		_mat.set_shader_parameter("tier", ["良", "优", "绝", "天"].find(_q))
-	var sheet := ColorRect.new()
-	sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	sheet.mouse_filter = MOUSE_FILTER_IGNORE
-	sheet.material = _mat
-	add_child(sheet)
+	_sheet()
 	if pic == mask:
 		# 尚无画像：以一字代之
 		var g := _brush(c.name.left(1), 560, KEYS.get(_q, [INK, INK])[1])
 		g.position = Vector2((size.x - g.size.x) / 2, size.y * 0.2)
 		add_child(g)
-	_words = Control.new()
-	_words.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_words.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_words)
-
-func _rgb(c: Color) -> Vector3:
-	return Vector3(c.r, c.g, c.b)
+	_words = _layer_of(self)
 
 func _process(d: float) -> void:
 	_clock += d
@@ -73,29 +61,7 @@ func _process(d: float) -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		_tapped = true
-		_rush = true
-
-func _drive(what: String, a: float, b: float, t: float, trans := Tween.TRANS_QUART, ease_ := Tween.EASE_OUT) -> void:
-	_mat.set_shader_parameter(what, a)
-	if _rush:
-		_mat.set_shader_parameter(what, b)
-		return
-	var w := create_tween()
-	w.tween_method(func(v): _mat.set_shader_parameter(what, b if _rush else v), a, b, t).set_trans(trans).set_ease(ease_)
-
-func _pause(t: float) -> void:
-	var left := t
-	while left > 0 and not _rush and is_inside_tree():
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-
-func _jolt(amount: float) -> void:
-	if _rush:
-		return
-	var t := create_tween()
-	for i in 4:
-		t.tween_property(self, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * (1 - i * 0.22), 0.028)
-	t.tween_property(self, "position", Vector2.ZERO, 0.03)
+		rush = true
 
 func run() -> void:
 	match _q:
@@ -106,7 +72,7 @@ func run() -> void:
 	if not is_inside_tree():
 		return
 	_tapped = false
-	_rush = false
+	rush = false
 	var hint := UI.label("轻触继续", 28, Color(INK, 0.6) if _q == "神" else UI.DIM)
 	hint.size = Vector2(size.x, 40)
 	hint.position = Vector2(0, size.y - 78)
@@ -201,8 +167,7 @@ func _brush(text: String, px: int, color: Color) -> Label:
 	l.add_theme_font_override("font", UI.brush_font if has else UI.title_font)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", color)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.center(l)
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	l.size = Vector2(px * 1.2, px * 1.2)
 	l.pivot_offset = l.size / 2
@@ -215,18 +180,16 @@ func _scroll(color: Color) -> void:
 	for i in said.length():
 		var l := _brush(said[i], px, color)
 		if _q != "神":
-			l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.04, 0.9))
-			l.add_theme_constant_override("outline_size", int(px * 0.13))
+			UI.outline(l, int(px * 0.13), Color(0.05, 0.03, 0.04, 0.9))
 		else:
-			l.add_theme_color_override("font_outline_color", Color(0.93, 0.9, 0.83, 0.95))
-			l.add_theme_constant_override("outline_size", int(px * 0.17))
+			UI.outline(l, int(px * 0.17), Color(0.93, 0.9, 0.83, 0.95))
 		l.position = Vector2(size.x - l.size.x - 22, size.y * 0.085 + i * px * 0.98)
 		_words.add_child(l)
 		l.modulate.a = 0
 		var t := l.create_tween().set_parallel()
 		t.tween_property(l, "scale", Vector2.ONE, 0.16).from(Vector2.ONE * 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		t.tween_property(l, "modulate:a", 1.0, 0.12)
-		if not _rush:
+		if not rush:
 			Sfx.play("stamp", 0.06, -6.0)
 		await _pause(0.13)
 
@@ -238,23 +201,19 @@ func _caption() -> void:
 	var soft := Color(INK, 0.78) if light else Color("cdbd9e")
 	var tone: Color = Color("9c2a1c") if light else KEYS[_q][1]
 	var y := size.y * 0.775
-	var seal := TextureRect.new()
-	seal.texture = load("res://art/ui/seal.png")
-	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	seal.mouse_filter = MOUSE_FILTER_IGNORE
+	var seal := UI.image(load("res://art/ui/seal.png"))
 	seal.size = Vector2(132, 132)
 	seal.pivot_offset = seal.size / 2
 	seal.position = Vector2(56, y - 4)
 	var ch := UI.title(_q, 84, Color("f8ead0"))
 	ch.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ch.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.center(ch)
 	seal.add_child(ch)
 	_words.add_child(seal)
 	var st := seal.create_tween()
 	st.tween_property(seal, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	st.tween_callback(func():
-		if not _rush:
+		if not rush:
 			Sfx.play("stamp", 0.04, -2.0)
 			_jolt(5))
 	var rank := UI.label(G.rank(_q), 34, tone)
@@ -271,6 +230,6 @@ func _caption() -> void:
 	var i := 0
 	for l in [rank, name_, line, tactic]:
 		_words.add_child(l)
-		l.create_tween().tween_property(l, "modulate:a", 1.0, 0.3).from(0.0).set_delay(0.0 if _rush else 0.1 + i * 0.09)
-		l.create_tween().tween_property(l, "position:x", l.position.x, 0.35).from(l.position.x + 46).set_delay(0.0 if _rush else 0.1 + i * 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		l.create_tween().tween_property(l, "modulate:a", 1.0, 0.3).from(0.0).set_delay(0.0 if rush else 0.1 + i * 0.09)
+		l.create_tween().tween_property(l, "position:x", l.position.x, 0.35).from(l.position.x + 46).set_delay(0.0 if rush else 0.1 + i * 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		i += 1

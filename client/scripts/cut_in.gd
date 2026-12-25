@@ -1,4 +1,4 @@
-class_name CutIn extends Control
+class_name CutIn extends Show
 ## 战法特写。每将每战首次出手为全屏：剪影撞入、刀光揭面、题字落印、画面裂开；再次出手为斜幅短版。
 
 const KEYS := {
@@ -13,11 +13,7 @@ var kind := "force"
 var troop := "spear"
 var foe := false
 var full := true
-var speed := 1.0
-var halt := false
 var words := "" ## 出招之言，与语音同出
-var _mat := ShaderMaterial.new()
-var _clock := 0.0
 var _words: Control
 
 static func grain() -> NoiseTexture2D:
@@ -34,19 +30,11 @@ static func grain() -> NoiseTexture2D:
 
 ## 两端渐隐的墨底，衬字用。
 static func ink() -> TextureRect:
-	var g := Gradient.new()
-	g.offsets = [0.0, 0.24, 0.76, 1.0]
 	var c := Color(0.03, 0.02, 0.015)
-	g.colors = [Color(c, 0), Color(c, 0.72), Color(c, 0.72), Color(c, 0)]
-	var t := GradientTexture2D.new()
-	t.gradient = g
+	var t := UI.wash([Color(c, 0), Color(c, 0.72), Color(c, 0.72), Color(c, 0)], [0.0, 0.24, 0.76, 1.0], Vector2(1, 0))
 	t.width = 256
 	t.height = 4
-	var r := TextureRect.new()
-	r.texture = t
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.mouse_filter = MOUSE_FILTER_IGNORE
-	return r
+	return UI.image(t)
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP if full else MOUSE_FILTER_IGNORE
@@ -68,23 +56,15 @@ func _ready() -> void:
 	_mat.set_shader_parameter("side", side)
 	_mat.set_shader_parameter("knife", 0.36 if full else 0.17)
 	_mat.set_shader_parameter("pillar", 0.0 if not full else (size.x - 200.0 if foe else 200.0))
-	_mat.set_shader_parameter("key", _rgb(KEYS[kind][0]))
-	_mat.set_shader_parameter("sun", _rgb(KEYS[kind][1]))
-	var sheet := ColorRect.new()
-	sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	sheet.mouse_filter = MOUSE_FILTER_IGNORE
-	sheet.material = _mat
-	add_child(sheet)
-	_words = Control.new()
-	_words.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_words.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_words)
+	_mat.set_shader_parameter("key", rgb(KEYS[kind][0]))
+	_mat.set_shader_parameter("sun", rgb(KEYS[kind][1]))
+	_sheet()
+	_words = _layer_of(self)
 
 ## 英文界面：书法题字下方另附译名。
 func _gloss() -> void:
 	var l := UI.title(title, 74 if full else 56, Color("ffdf94"))
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
-	l.add_theme_constant_override("outline_size", 20)
+	UI.outline(l, 20, Color(0.05, 0.025, 0.015))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 620
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if foe == full else HORIZONTAL_ALIGNMENT_LEFT
@@ -101,10 +81,8 @@ func _gloss() -> void:
 
 func _say() -> void:
 	var l := UI.label("“%s”" % words, 42 if full else 36, Color("fff1cf"), true)
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
-	l.add_theme_constant_override("outline_size", 16)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.outline(l, 16, Color(0.05, 0.025, 0.015))
+	UI.center(l)
 	l.size = Vector2(size.x - 160, 120)
 	l.position = Vector2(80, size.y * (0.8 if full else 0.5) + (0.0 if full else 320.0 if Lang.en else 240.0))
 	var back := ink()
@@ -114,26 +92,14 @@ func _say() -> void:
 		_words.add_child(x)
 		x.create_tween().tween_property(x, "modulate:a", 1.0, 0.2 / speed).from(0.0)
 
-func _rgb(c: Color) -> Vector3:
-	return Vector3(c.r, c.g, c.b)
-
 func _process(d: float) -> void:
 	_clock += d * speed
 	_mat.set_shader_parameter("clock", _clock)
 
-func _drive(what: String, a: float, b: float, t: float, trans := Tween.TRANS_QUART, ease_ := Tween.EASE_OUT) -> void:
-	create_tween().tween_method(func(v): _mat.set_shader_parameter(what, v), a, b, t / speed).set_trans(trans).set_ease(ease_)
-
-func _pause(t: float) -> void:
-	var left := t / speed
-	while left > 0 and not halt and is_inside_tree():
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-
 ## 点一下即略过
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
-		halt = true
+		rush = true
 
 ## 逐字落下。竖排于人物身侧；短版横排。
 func _stamp(i: int) -> void:
@@ -144,10 +110,8 @@ func _stamp(i: int) -> void:
 	l.add_theme_font_override("font", UI.brush_font)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", Color("fff1cf"))
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
-	l.add_theme_constant_override("outline_size", 34 if full else 26)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.outline(l, 34 if full else 26, Color(0.05, 0.025, 0.015))
+	UI.center(l)
 	l.size = Vector2(px * 1.2, px * 1.2)
 	l.pivot_offset = l.size / 2
 	if full:
@@ -162,18 +126,12 @@ func _stamp(i: int) -> void:
 	var t := l.create_tween().set_parallel()
 	t.tween_property(l, "scale", Vector2.ONE, 0.1 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_property(l, "modulate:a", 1.0, 0.06 / speed)
-	t.chain().tween_callback(func(): _jolt(7))
-
-func _jolt(amount: float) -> void:
-	var t := create_tween()
-	for i in 3:
-		t.tween_property(self, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * (1 - i * 0.3), 0.025)
-	t.tween_property(self, "position", Vector2.ZERO, 0.03)
+	t.chain().tween_callback(func(): _jolt(7, 3, 0.025, 0.3))
 
 func _over() -> bool:
-	if halt:
+	if rush:
 		queue_free()
-	return halt or not is_inside_tree()
+	return rush or not is_inside_tree()
 
 func run() -> void:
 	if full:
@@ -183,7 +141,7 @@ func run() -> void:
 		_drive("push", 0.0, 1.0, 1.7, Tween.TRANS_LINEAR)
 		await _pause(0.14)
 		Sfx.buzz(25)
-		_jolt(16)
+		_jolt(16, 3, 0.025, 0.3)
 		await _pause(0.3)
 	else:
 		_drive("band", 0.0, 330.0, 0.14)

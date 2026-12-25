@@ -123,9 +123,7 @@ func _tower(b: Node) -> void:
 	gifts.sort_custom(func(x, y): return int(x.source.substr(1)) < int(y.source.substr(1)))
 	var g := UI.grid(UI.card(b), 1 if Lang.en else 2)
 	for t in gifts:
-		var l := UI.label("第 %d 层可悟得「%s」" % [int(t.source.substr(1)), t.name], 28, UI.BRONZE)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(l)
+		g.add_child(UI.wide(UI.label("第 %d 层可悟得「%s」" % [int(t.source.substr(1)), t.name], 28, UI.BRONZE)))
 
 func _climb(team: String) -> void:
 	var d = await G.req("tower.fight", {"teamId": team})

@@ -1,4 +1,4 @@
-class_name Dragon extends Control
+class_name Dragon extends Show
 ## 群龙问天：箭落天心，天色成金；龙自日边盘绕而下，穿峰破云，迎面一瞥，随即化作云气，让出来者。
 ## 龙身是沿三维曲线铺开的一条鳞带，近大远小；首、爪、尾、须各自挂在脊线上。
 
@@ -17,8 +17,6 @@ const REST := [
 	[Vector3(-0.5, 0.72, 0.34), Vector3(0.1, 0.62, 0.4), Vector3(0.4, 0.7, 0.46), Vector3(0.24, 0.84, 0.52), Vector3(-0.02, 0.74, 0.56), Vector3(0.3, 0.58, 0.6), Vector3(0.9, 0.7, 0.68), Vector3(1.8, 0.8, 0.8), Vector3(2.6, 0.8, 0.8)],
 	[Vector3(0.6, -0.2, 0.2), Vector3(0.78, 0.05, 0.24), Vector3(0.6, 0.15, 0.28), Vector3(0.4, 0.06, 0.32), Vector3(0.62, -0.02, 0.36), Vector3(0.95, 0.1, 0.4), Vector3(1.5, 0.2, 0.46), Vector3(2.2, 0.2, 0.5)]]
 var quality := "绝"
-var _clock := 0.0
-var _rush := false
 var _sky: TextureRect
 var _back: Control
 var _front: Control
@@ -61,16 +59,12 @@ static func warm(on: Control) -> void:
 		_held.append(ResourceLoader.load_threaded_get(path))
 	# 每帧画一小点，把着色器先编好
 	for n in ["gilt", "leaf", "omen"]:
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/%s.gdshader" % n)
+		var m := UI.shader(n)
 		m.set_shader_parameter("grain", CutIn.grain())
-		var p := TextureRect.new()
-		p.texture = _held[1]
-		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		var p := UI.image(_held[1])
 		p.size = Vector2(2, 2)
 		p.modulate.a = 0.02
 		p.material = m
-		p.mouse_filter = MOUSE_FILTER_IGNORE
 		on.add_child(p)
 		_held.append(m)
 		for i in 3:
@@ -84,8 +78,7 @@ static func pic(id: String) -> Texture2D:
 
 ## 泥金着色：k 依次为深、浅、线、天之暗中亮。
 static func gilt(k: Array, haze := 0.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/gilt.gdshader")
+	var m := UI.shader("gilt")
 	for x in [["grain", CutIn.grain()], ["deep", k[0]], ["pale", k[1]], ["line", k[2]], ["air", k[4]], ["haze", haze]]:
 		m.set_shader_parameter(x[0], x[1])
 	return m
@@ -94,8 +87,7 @@ static func heaven(k: Array, at: Vector2) -> TextureRect:
 	var t := UI.picture("res://art/dragon/sky.jpg", Vector2.ZERO)
 	t.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.material = ShaderMaterial.new()
-	t.material.shader = load("res://shaders/leaf.gdshader")
+	t.material = UI.shader("leaf")
 	for x in [["grain", CutIn.grain()], ["dark", k[3]], ["mid", k[4]], ["high", k[5]], ["ratio", at.y / at.x]]:
 		t.material.set_shader_parameter(x[0], x[1])
 	return t
@@ -146,8 +138,7 @@ func _ready() -> void:
 
 func _layer(haze: float) -> Control:
 	var c := Control.new()
-	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	c.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(c)
 	c.texture_repeat = TEXTURE_REPEAT_ENABLED
 	c.material = _gilt(haze)
 	c.draw.connect(_paint.bind(c))
@@ -306,7 +297,6 @@ func _strip(on: Control, spine: Array, run: Array, step := STEP, slide := 0.0) -
 	var v := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
-	var idx := PackedInt32Array()
 	for j in run.size():
 		var x: Array = spine[run[j]]
 		var k: float = x[4]
@@ -320,10 +310,7 @@ func _strip(on: Control, spine: Array, run: Array, step := STEP, slide := 0.0) -
 		var lit := 1.12 + 0.3 * clampf(-x[1].y, -0.7, 0.6)
 		col.append(Color(lit, lit, lit))
 		col.append(Color(lit * 0.94, lit * 0.94, lit * 0.94))
-		if j:
-			var b := j * 2
-			idx.append_array([b - 2, b - 1, b, b, b - 1, b + 1])
-	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, v, col, uv, PackedInt32Array(), PackedFloat32Array(), pic("body").get_rid())
+	ribbon(on, v, col, uv, pic("body"))
 
 ## 首尾爪皆以朝左、背在上为正；hand 为负则上下翻转。
 func _part(on: Control, id: String, at: Vector2, angle: float, width: float, pin: Vector2, hand: float, dim: float) -> void:
@@ -335,23 +322,24 @@ func _part(on: Control, id: String, at: Vector2, angle: float, width: float, pin
 
 ## 长须：根粗梢细，拖在身后起伏。
 func _whisker(on: Control, from: Vector2, back: Vector2, up: Vector2, z: float, s: int, wide: float) -> void:
+	_hair(on, 22, -back, wide * z, 0.92, func(k): return from + back * k * 560 * z + up * (sin(_clock * 4.4 - k * 6.5 + s * 1.1) * 74 * k + (60 - s * 130) * sin(k * PI) - 30 * k) * z)
+
+## 一根须：way 给出 k（0 至 1）处的位置，lead 为根上的朝向，愈往梢愈细。
+func _hair(on: Control, parts: int, lead: Vector2, wide: float, thin: float, way: Callable) -> void:
 	var v := PackedVector2Array()
 	var col := PackedColorArray()
-	var idx := PackedInt32Array()
-	var last := from
-	for i in 22:
-		var k := i / 21.0
-		var p := from + back * k * 560 * z + up * (sin(_clock * 4.4 - k * 6.5 + s * 1.1) * 74 * k + (60 - s * 130) * sin(k * PI) - 30 * k) * z
-		var t := (p - last).normalized() if i else -back
-		var n := Vector2(-t.y, t.x) * wide * z * (1.0 - k * 0.92) * 0.5
+	var last := Vector2.ZERO
+	for i in parts:
+		var k := i / (parts - 1.0)
+		var p: Vector2 = way.call(k)
+		var t := (p - last).normalized() if i else lead
+		var n := Vector2(-t.y, t.x) * wide * (1.0 - k * thin) * 0.5
 		v.append(p + n)
 		v.append(p - n)
 		col.append(Color.WHITE)
 		col.append(Color.WHITE)
-		if i:
-			idx.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
 		last = p
-	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, v, col, PackedVector2Array(), PackedInt32Array(), PackedFloat32Array(), _teal().get_rid())
+	ribbon(on, v, col, PackedVector2Array(), _teal())
 
 static var _dot: Texture2D
 ## 须子无贴图，给它一小块青绿，走同一着色。
@@ -362,26 +350,14 @@ static func _teal() -> Texture2D:
 		_dot = ImageTexture.create_from_image(i)
 	return _dot
 
-func skip() -> void:
-	_rush = true
-
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and _clock > 0.5:
-		_rush = true
-
-func _pause(t: float) -> void:
-	var left := t
-	while left > 0 and not _rush and is_inside_tree():
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-
-func _ramp(m: ShaderMaterial, what: String, a: float, b: float, t: float, trans := Tween.TRANS_CUBIC, ease_ := Tween.EASE_OUT) -> void:
-	create_tween().tween_method(func(v): m.set_shader_parameter(what, v), a, b, t).set_trans(trans).set_ease(ease_)
+		rush = true
 
 func run() -> void:
 	Sfx.play("dragon", 0.0)
-	_ramp(_sky.material, "show", 0.0, 1.0, 0.6, Tween.TRANS_SINE)
-	_ramp(_sky.material, "zoom", 1.25, 1.0, 2.6, Tween.TRANS_SINE)
+	_drive("show", 0.0, 1.0, 0.6, Tween.TRANS_SINE, Tween.EASE_OUT, _sky.material)
+	_drive("zoom", 1.25, 1.0, 2.6, Tween.TRANS_SINE, Tween.EASE_OUT, _sky.material)
 	# 群峰拔地而起
 	for i in _hills.size():
 		var x: Array = _hills[i]
@@ -395,16 +371,13 @@ func run() -> void:
 	await _pause(2.35 if quality == "绝" else 2.6)
 	if not is_inside_tree():
 		return
-	if not _rush:
+	if not rush:
 		await _stare()
 
 ## 迎面一瞥：龙首自深处推到眼前，长须飘摆，目中金光一闪，而后化云。
 func _stare() -> void:
 	Sfx.buzz(90)
-	_face = Control.new()
-	_face.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_face.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_face)
+	_face = _layer_of(self)
 	var t := pic("face")
 	var p := UI.picture("", Vector2.ZERO)
 	p.texture = t
@@ -416,8 +389,7 @@ func _stare() -> void:
 	m.set_shader_parameter("sway", 0.02)
 	p.material = m
 	var beard := Control.new()
-	beard.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	beard.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(beard)
 	var bm := _gilt()
 	beard.material = bm
 	var coil := _layer(0.18)
@@ -460,13 +432,14 @@ func _stare() -> void:
 	for x in _banks.slice(_banks.size() - 3):
 		x[0].create_tween().tween_property(x[0], "modulate:a", 0.45, 0.3)
 	await _pause(0.42)
-	_ramp(m, "gleam", 0.0, 1.0, 0.18)
-	_ramp(m, "sweep", -0.3, 1.7, 0.8, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+	_drive("gleam", 0.0, 1.0, 0.18, Tween.TRANS_CUBIC, Tween.EASE_OUT, m)
+	_drive("sweep", -0.3, 1.7, 0.8, Tween.TRANS_SINE, Tween.EASE_IN_OUT, m)
 	Sfx.play("legend", 0.0, -4.0)
 	await _pause(0.75)
 	if not is_inside_tree():
 		return
-	_ramp(m, "melt", 0.0, 1.0, 0.75, Tween.TRANS_SINE, Tween.EASE_IN)
+	rush = false # 略过时也要化云而去，不可骤然消失
+	_drive("melt", 0.0, 1.0, 0.75, Tween.TRANS_SINE, Tween.EASE_IN, m)
 	for x in [beard, coil, _sky] + _banks.map(func(b): return b[0]):
 		x.create_tween().tween_property(x, "modulate:a", 0.0, 0.6)
 	await _pause(0.08)
@@ -486,21 +459,5 @@ func _coil(on: Control) -> void:
 
 ## 正面的两根长须：自吻侧垂出，向外扬起再落下。
 func _feeler(on: Control, from: Vector2, s: float, z: float) -> void:
-	var v := PackedVector2Array()
-	var col := PackedColorArray()
-	var idx := PackedInt32Array()
-	var last := from
-	for i in 34:
-		var k := i / 33.0
-		var u := size.x / 1080.0 * z
-		var p := from + Vector2(s * (sin(k * 2.5) * 430 + sin(_clock * 2.6 - k * 5) * 34 * k), -330 * sin(k * PI * 0.9) + 620 * k * k * k + cos(_clock * 2.2 - k * 6 + s) * 40 * k) * u
-		var t := (p - last).normalized() if i else Vector2(s, -0.6).normalized()
-		var n := Vector2(-t.y, t.x) * 30 * u * (1.0 - k * 0.93) * 0.5
-		v.append(p + n)
-		v.append(p - n)
-		col.append(Color.WHITE)
-		col.append(Color.WHITE)
-		if i:
-			idx.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
-		last = p
-	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, v, col, PackedVector2Array(), PackedInt32Array(), PackedFloat32Array(), _teal().get_rid())
+	var u := size.x / 1080.0 * z
+	_hair(on, 34, Vector2(s, -0.6).normalized(), 30 * u, 0.93, func(k): return from + Vector2(s * (sin(k * 2.5) * 430 + sin(_clock * 2.6 - k * 5) * 34 * k), -330 * sin(k * PI * 0.9) + 620 * k * k * k + cos(_clock * 2.2 - k * 6 + s) * 40 * k) * u)

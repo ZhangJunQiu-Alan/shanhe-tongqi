@@ -1,34 +1,17 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--strip 每招匀取十帧拼成一条，并报绘制次数；--act 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
-var main
-var out := ""
-
-func _shot(n: String) -> void:
-	RenderingServer.force_draw(false)
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
-	print("SHOT ", n)
-
-func _wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
 
 func _ready() -> void:
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await _wait(0.2)
-	await _wait(0.8)
-	UI.close_all()
-	var only := []
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--only="):
-			only = Array(a.trim_prefix("--only=").split(","))
+	await ready_up(0.8)
+	var only := Array(arg("only").split(",", false))
 	var b = load("res://scripts/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.rounds = []
-	if "--act" in OS.get_cmdline_user_args():
+	if has("act"):
 		await _show(b)
 		return
 	main.add_child(b)
-	await _wait(2.4)
+	await wait(2.4)
 	b.set_process(false)
 	for c in b.get_children():
 		if c is ColorRect and c.z_index == 5:
@@ -36,7 +19,7 @@ func _ready() -> void:
 	var us: Array = b.units.values()
 	var mine: Dictionary = us.filter(func(u): return not u.top)[0]
 	var foes: Array = us.filter(func(u): return u.top)
-	var top := "--top" in OS.get_cmdline_user_args()
+	var top := has("top")
 	var doer: Dictionary = foes[0] if top else mine
 	var theirs: Array = us.filter(func(u): return u.top != top)
 	for id in Signature.BEAT:
@@ -51,7 +34,7 @@ func _ready() -> void:
 			s.allies.assign(us.filter(func(u): return u.top == top).slice(0, int(t.targets)).map(func(x): return x.home))
 		else:
 			s.foes.assign(theirs.slice(0, int(t.targets)).map(func(x): return x.home))
-		var strip := "--strip" in OS.get_cmdline_user_args()
+		var strip := has("strip")
 		if not strip:
 			s.shake = b._punch
 		b.area.add_child(s)
@@ -66,23 +49,23 @@ func _ready() -> void:
 			s.set_process(false)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			_shot("%s%s-%03d" % [id, "t" if top else "", k * 100])
+			snap("%s%s-%03d" % [id, "t" if top else "", k * 100])
 			s.set_process(true)
-		await _wait(0.7)
+		await wait(0.7)
 	if only.is_empty() or "men" in only:
 		foes[0].squad.hit(true)
-		await _wait(0.16)
-		_shot("x-hit")
+		await wait(0.16)
+		snap("x-hit")
 		foes[1].squad.thin(foes[1].full * 0.5, foes[1].full)
 		foes[2].squad.thin(0, foes[2].full)
 		mine.squad.clash = true
 		mine.squad.position = foes[0].home + Vector2(0, 170)
-		await _wait(0.25)
-		_shot("x-fall")
-		await _wait(0.55)
-		_shot("x-rout")
-		await _wait(0.6)
-		_shot("x-rout2")
+		await wait(0.25)
+		snap("x-fall")
+		await wait(0.55)
+		snap("x-rout")
+		await wait(0.6)
+		snap("x-rout2")
 	print("DONE")
 	get_tree().quit()
 
@@ -128,7 +111,7 @@ func _show(b: Control) -> void:
 		{"actor": "0-0", "type": "tactic", "tacticId": "skill2", "moraleAfter": 0, "targets": [hit.call("0-0", 0, 120, 1500), hit.call("0-1", 0, 240, 1500), hit.call("0-2", 0, 0, 1500)]}]}]
 	main.add_child(b)
 	for i in 46:
-		await _wait(0.3)
-		_shot("play-%02d" % i)
+		await wait(0.3)
+		snap("play-%02d" % i)
 	print("DONE")
 	get_tree().quit()

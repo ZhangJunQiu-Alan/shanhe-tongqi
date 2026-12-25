@@ -88,8 +88,7 @@ func _light() -> void:
 	life.night = night
 
 func setup() -> void:
-	mat = ShaderMaterial.new()
-	mat.shader = preload("res://shaders/city.gdshader")
+	mat = UI.shader("city")
 	mat.set_shader_parameter("low", UI.tex("res://art/scenes/city_low.jpg"))
 	mat.set_shader_parameter("high", UI.tex("res://art/scenes/city_high.jpg"))
 	main.bg.material = mat

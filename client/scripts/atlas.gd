@@ -258,10 +258,7 @@ func tools(b: Node) -> void:
 			UI.refresh_modal(true))
 		UI.juice(k, "tab")
 		inks.add_child(k)
-	var e := LineEdit.new()
-	e.placeholder_text = "写明用意，如：先取关口"
-	e.max_length = 24
-	e.custom_minimum_size.y = 84
+	var e := UI.field("写明用意，如：先取关口", 24, 84)
 	b.add_child(e)
 	b.add_child(UI.button("传示全盟", func():
 		if s.draw.size() < 2:

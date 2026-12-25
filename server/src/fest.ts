@@ -8,7 +8,6 @@ import type {Context} from './context.ts'
 import type {Player,Team} from './model.ts'
 
 const F=cfg.fest
-export const cycle=(day:number,days:number)=>Math.floor((day-1)/days)
 const pick=<T>(list:T[],n:number)=>list[n%list.length]
 export function foe(x:{heroIds:string[],formation:string},level:number,troops:number){
  const n=Math.round(troops)

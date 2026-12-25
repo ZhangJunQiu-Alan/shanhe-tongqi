@@ -35,28 +35,21 @@ func ready(which: String) -> bool:
 				return true
 			if G.keep() < 4:
 				return false
-			for t in G.cfg.daily.tasks:
-				if not t.id in p.claimed and int(p.daily.get(t.metric, 0)) >= int(t.target):
-					return true
-			for c in G.cfg.daily.chests:
-				if not c.id in p.claimed and int(p.daily.get("points", 0)) >= int(c.points):
-					return true
+			return _day_due()
 		"week":
-			if main.panels.trend.ready():
-				return true
-			for t in G.cfg.weekly:
-				if G.keep() >= 4 and not t.id in p.weekClaimed and int(p.weekly.get(t.metric, 0)) >= int(t.target):
-					return true
+			return main.panels.trend.ready() or (G.keep() >= 4 and G.cfg.weekly.any(_ripe.bind("weekClaimed", "weekly")))
 		"event":
 			var ev := _now()
 			return int(p.eventClaimed) < ev.tiers.size() and int(p.eventStats.get(ev.metric, 0)) >= int(ev.tiers[int(p.eventClaimed)].target)
 		"pass":
 			return int(p["pass"].claimed) < G.cfg["pass"].levels.size() and int(p["pass"].points) >= (int(p["pass"].claimed) + 1) * int(G.cfg["pass"].step)
 		"feat":
-			for a in G.cfg.achievements:
-				if not a.id in p.achievements and int(p.lifetime.get(a.metric, 0)) >= int(a.target):
-					return true
+			return G.cfg.achievements.any(_ripe.bind("achievements", "lifetime"))
 	return false
+
+## 此项已达成而未领。got 为已领名册，stats 为所据的计数；活跃宝箱无指标，以活跃计。
+func _ripe(x: Dictionary, got: String, stats: String) -> bool:
+	return not x.id in G.player[got] and int(G.player[stats].get(x.get("metric", "points"), 0)) >= int(x.get("target", x.get("points", 0)))
 
 ## 今日诸事：可领者在前，待办者居中，已毕者沉底。每项为 {name, note, state, act, art, go, warn}，warn 为真是虚耗或将过期。
 func agenda() -> Array:
@@ -111,8 +104,7 @@ func agenda() -> Array:
 	return out
 
 func _day_due() -> bool:
-	var p := G.player
-	return G.cfg.daily.tasks.any(func(t): return not t.id in p.claimed and int(p.daily.get(t.metric, 0)) >= int(t.target)) or G.cfg.daily.chests.any(func(c): return not c.id in p.claimed and int(p.daily.get("points", 0)) >= int(c.points))
+	return (G.cfg.daily.tasks + G.cfg.daily.chests).any(_ripe.bind("claimed", "daily"))
 
 func _turn(to: String) -> Callable:
 	return func():
@@ -166,13 +158,13 @@ func _sweep() -> void:
 			break
 	if G.keep() >= 4:
 		for t in G.cfg.daily.tasks:
-			if not t.id in G.player.claimed and int(G.player.daily.get(t.metric, 0)) >= int(t.target):
+			if _ripe(t, "claimed", "daily"):
 				await take.call("daily.claim", {"dailyId": t.id})
 		for c in G.cfg.daily.chests:
-			if not c.id in G.player.claimed and int(G.player.daily.get("points", 0)) >= int(c.points):
+			if _ripe(c, "claimed", "daily"):
 				await take.call("daily.chest", {"chestId": c.id})
 		for t in G.cfg.weekly:
-			if not t.id in G.player.weekClaimed and int(G.player.weekly.get(t.metric, 0)) >= int(t.target):
+			if _ripe(t, "weekClaimed", "weekly"):
 				await take.call("week.claim", {"id": t.id})
 	if G.keep() >= int(G.cfg.fest.unlock):
 		while ready("event"):
@@ -182,7 +174,7 @@ func _sweep() -> void:
 		if not await take.call("pass.claim", {}):
 			break
 	for a in G.cfg.achievements:
-		if not a.id in G.player.achievements and int(G.player.lifetime.get(a.metric, 0)) >= int(a.target):
+		if _ripe(a, "achievements", "lifetime"):
 			await take.call("achv.claim", {"achievementId": a.id})
 	UI.reward_toast(sum)
 

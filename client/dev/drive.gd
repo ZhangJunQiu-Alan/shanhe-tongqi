@@ -1,25 +1,12 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 自动试玩：真连服务器走流程并截图。不打进安装包。
-var main
-var out := ""
-var n := 0
-
-func shot(name_: String) -> void:
-	await get_tree().create_timer(0.3).timeout
-	RenderingServer.force_draw(false)
-	n += 1
-	get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [out, n, name_])
-	print("SHOT ", name_)
-
-func wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
 
 func reveal_skip() -> void:
 	for c in main.get_children():
 		if c.get("results") != null:
 			c._skip = true
 			if is_instance_valid(c._omen):
-				c._omen.skip = true
+				c._omen.rush = true
 
 func reveal_close() -> void:
 	for c in main.get_children():
@@ -36,11 +23,13 @@ func claim_all() -> void:
 			return
 
 func _ready() -> void:
+	numbered = true
+	delay = 0.3
 	while not G.online:
 		await wait(0.2)
 	await wait(1.0)
 	await shot("开场")
-	Sfx.guide = "--guide" in OS.get_cmdline_user_args()
+	Sfx.guide = has("guide")
 	UI.close_all()
 	await shot("城池")
 	await main.goto_quest(G.quest())
@@ -106,7 +95,7 @@ func _ready() -> void:
 			c._cut_in(c.units["0-0"], G.cfg.tactics[0])
 			await wait(1.0)
 			await shot("战法特写")
-			c._cut.halt = true
+			c._cut.rush = true
 			for k in 3:
 				c._slash(c.units["1-%d" % k], true, false)
 			await wait(0.06)

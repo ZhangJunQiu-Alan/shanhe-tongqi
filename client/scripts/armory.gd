@@ -4,7 +4,6 @@ var main
 var tab := "make"
 var slot := 0
 var pick := ""
-var chosen := ""
 
 func open(which := "make") -> void:
 	if G.keep() < 5:
@@ -166,12 +165,9 @@ func item(id: String) -> void:
 			if await G.req("equip.reforge", {"itemId": id}) != null:
 				Sfx.play("build")
 				UI.sparks(UI.root.size * Vector2(0.24, 0.36), Color("8fb0c4"), 40), false, UI.affordable(rules.reforge)))
-		var f := UI.row(b)
-		for k in [UI.button("解锁" if x.get("locked", false) else "上锁", func(): await G.req("equip.lock", {"itemId": id})), UI.button("熔炼", func():
+		UI.share(b, [UI.button("解锁" if x.get("locked", false) else "上锁", func(): await G.req("equip.lock", {"itemId": id})), UI.button("熔炼", func():
 			await _melt([x])
-			UI.close_modal(), false, who == "" and not x.get("locked", false))]:
-			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			f.add_child(k), 0.8)
+			UI.close_modal(), false, who == "" and not x.get("locked", false))]), 0.8)
 
 func _suit(b: Node, s: Dictionary, who := "") -> void:
 	var n := 0

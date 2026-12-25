@@ -1,22 +1,16 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 舆图巡览：几处地貌各截一张。不打进安装包。
-var main
-var out := ""
 func shot(name_: String, t := 1.0) -> void:
-	await get_tree().create_timer(t).timeout
+	await wait(t)
 	UI.close_all()
 	await get_tree().process_frame
-	RenderingServer.force_draw(false)
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name_])
-	print("SHOT ", name_)
+	snap(name_)
 
 func _ready() -> void:
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await get_tree().create_timer(0.2).timeout
+	await ready_up()
 	await G.req("dev.skipChapter", {"chapter": 10})
 	await main.go("world")
-	await get_tree().create_timer(1.5).timeout
+	await wait(1.5)
 	UI.close_all()
 	var w: Node = main.screen
 	w._center(G.player.home)

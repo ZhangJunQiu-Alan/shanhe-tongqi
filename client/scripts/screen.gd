@@ -5,8 +5,7 @@ var body: VBoxContainer
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	m.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(m)
 	var i: Vector2 = main.insets()
 	m.add_theme_constant_override("margin_top", int(i.x) + 20)
 	m.add_theme_constant_override("margin_bottom", int(i.y) - 110)

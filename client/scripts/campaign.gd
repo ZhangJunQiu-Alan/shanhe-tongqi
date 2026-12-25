@@ -76,8 +76,7 @@ func refresh() -> void:
 		stars += int(G.player.stages.get(stages[(chapter - 1) * 8 + n].id, 0))
 	for l in [UI.title("第%s章 · %s" % [main.panels.NUMERALS[chapter - 1], c.name], 40, Color("f3dfae")), UI.label("★ %d / 24" % stars, 28, UI.QUALITY["绝"])]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
-		l.add_theme_constant_override("outline_size", 12)
+		UI.outline(l, 12)
 		hv.add_child(UI.fit(l, 720))
 	head.add_child(UI.button("›", func(): turn.call(1)))
 	for k in [head.get_child(0), head.get_child(2)]:
@@ -117,9 +116,7 @@ func refresh() -> void:
 			t.add_theme_constant_override("line_spacing", -4)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(t)
-		var l := UI.label("★".repeat(got) + "☆".repeat(3 - got) if open else "未至", 28, UI.QUALITY["绝"] if open else UI.DIM)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
+		v.add_child(UI.mid(UI.label("★".repeat(got) + "☆".repeat(3 - got) if open else "未至", 28, UI.QUALITY["绝"] if open else UI.DIM)))
 		if open and got == 0:
 			var tw := b.create_tween().set_loops()
 			tw.tween_property(b, "modulate", Color(1.3, 1.22, 1.1), 0.8).set_trans(Tween.TRANS_SINE)

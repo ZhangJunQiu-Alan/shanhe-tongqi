@@ -22,7 +22,6 @@ var screen: Control
 var current := ""
 var panels := preload("res://scripts/panels.gd").new()
 var seen_chapter := 0
-var _mail_time := 0.0
 
 func _ready() -> void:
 	theme = UI.theme
@@ -43,15 +42,12 @@ func _ready() -> void:
 	UI.motes(fx, Color(1, 0.72, 0.4, 0.55), 26, 46)
 	dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0)
-	dim.mouse_filter = MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	UI.cover(dim)
 	add_child(dim)
 	wipe = ColorRect.new()
-	wipe.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	UI.cover(wipe)
 	wipe.z_index = 90
-	wipe.mouse_filter = MOUSE_FILTER_IGNORE
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/ink_wipe.gdshader")
+	var mat := UI.shader("ink_wipe")
 	var noise := NoiseTexture2D.new()
 	noise.seamless = true
 	noise.noise = FastNoiseLite.new()
@@ -116,12 +112,8 @@ func _login() -> void:
 	var top := Control.new()
 	top.custom_minimum_size.y = 170
 	box.add_child(top)
-	var t := UI.title("山河同契", 132)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	var sub := UI.label("一城初立，群英来会", 38, UI.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
+	box.add_child(UI.mid(UI.title("山河同契", 132)))
+	box.add_child(UI.mid(UI.label("一城初立，群英来会", 38, UI.DIM)))
 	UI.spacer(box)
 	var p := UI.card(box)
 	p.add_child(UI.label("服务器地址", 28, UI.DIM))
@@ -146,9 +138,7 @@ func _login() -> void:
 	var foot := UI.row(p)
 	for x in [["凭迁移码登录", func(): _redeem(edit.text, box)], ["中文 / English", func():
 		Lang.use("zh" if Lang.en else "en")]]:
-		var fb := UI.button(x[0], x[1])
-		fb.size_flags_horizontal = SIZE_EXPAND_FILL
-		foot.add_child(fb)
+		foot.add_child(UI.wide(UI.button(x[0], x[1])))
 	if "--auto" in OS.get_cmdline_user_args():
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--host="):
@@ -167,10 +157,7 @@ func _login() -> void:
 func _redeem(address: String, box: Control) -> void:
 	UI.modal("凭迁移码登录", func(b):
 		b.add_child(UI.label("在旧设备的「更多」里取得迁移码，填在这里。登录后旧设备会自动退出。", 28, UI.DIM, true))
-		var e := LineEdit.new()
-		e.placeholder_text = "XXXX-XXXX-XXXX"
-		e.max_length = 14
-		e.custom_minimum_size.y = 88
+		var e := UI.field("XXXX-XXXX-XXXX", 14, 88)
 		b.add_child(e)
 		b.add_child(UI.button("登录", func():
 			var r := await G.login(address, e.text.strip_edges())
@@ -183,13 +170,11 @@ func _redeem(address: String, box: Control) -> void:
 
 func _build() -> void:
 	content = Control.new()
-	content.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	content.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(content)
 	add_child(content)
 	hud = VBoxContainer.new()
-	hud.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	UI.cover(hud)
 	hud.add_theme_constant_override("separation", 0)
-	hud.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(hud)
 
 	var top := PanelContainer.new()
@@ -205,8 +190,7 @@ func _build() -> void:
 	crest.custom_minimum_size = Vector2(118, 118)
 	line.add_child(crest)
 	level_label = UI.title("", 56, Color("f0ddb2"))
-	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.center(level_label)
 	crest.add_child(level_label)
 	var tv := UI.col(line, 8)
 	var nr := UI.row(tv)
@@ -445,6 +429,12 @@ func _quest() -> void:
 			get_tree().create_timer(0.1 if seen_chapter == 1 else 1.7).timeout.connect(func():
 				if G.quest().get("id", "") == q.id and not UI.has_modal():
 					panels.chapter(q))
+
+## 收起各页，到大地图上某一格。
+func visit(at: Dictionary) -> void:
+	UI.close_all()
+	await go("world")
+	screen.focus(Vector2i(int(at.q), int(at.r)))
 
 func goto_quest(q: Dictionary) -> void:
 	var m: String = q.metric

@@ -1,27 +1,13 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 加速令、在线礼、时令与地块半页巡览。不打进安装包。
-var main
-var out := ""
-var n := 0
-func wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
-func shot(name_: String, t := 0.7) -> void:
-	await wait(t)
-	RenderingServer.force_draw(false)
-	n += 1
-	get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [out, n, name_])
-	print("SHOT ", name_)
-
 func _ready() -> void:
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await wait(0.2)
-	await G.req("dev.skipChapter", {"chapter": 10})
-	for i in 3:
-		await G.req("dev.grant")
+	numbered = true
+	delay = 0.7
+	await ready_up()
+	await rich(10, 3)
 	await wait(0.6)
 	UI.close_all()
-	await G.save_team("1", main.panels._best("1", int(G.effect("drill").command)), "wedge")
+	await enlist()
 	await G.req("city.upgrade", {"building": "store"})
 	await G.req("city.upgrade", {"building": "hall"})
 	await G.req("troop.train", {"troop": "bow", "count": 1000})

@@ -27,9 +27,7 @@ func refresh() -> void:
 			list.add_child(UI.label("已结识 %d / %d 位名将。全部武将都可通过招贤获得。" % [G.player.heroes.size(), ids.size()], 28, UI.DIM, true))
 			var r := UI.row(list)
 			for k in [["战法图鉴", main.panels._learn], ["羁绊图鉴", main.panels.bonds]]:
-				var kb := UI.button(k[0], func(): k[1].call())
-				kb.size_flags_horizontal = SIZE_EXPAND_FILL
-				r.add_child(kb)
+				r.add_child(UI.wide(UI.button(k[0], func(): k[1].call())))
 			_grid(ids, false)
 		"teams": _teams()
 

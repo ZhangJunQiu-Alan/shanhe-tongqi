@@ -1,25 +1,12 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 全部页面巡览：截图，并自动找出越界、截字与漏译。--part=a|b|c 选段。不打进安装包。
-var main
-var out := ""
-var n := 0
 var part := ""
 var han := RegEx.create_from_string("[\u3400-\u9fff]")
 var told := {}
 
-func wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
-
 func snap(name_: String) -> void:
-	RenderingServer.force_draw(false)
-	n += 1
-	get_viewport().get_texture().get_image().save_png("%s/%s%03d-%s.png" % [out, part, n, name_])
-	print("SHOT ", name_)
+	super("%s%03d-%s" % [part, n + 1, name_])
 	_lint(UI._modals.back() if UI.has_modal() else main, name_, Rect2(Vector2.ZERO, main.size))
-
-func shot(name_: String, t := 0.75) -> void:
-	await wait(t)
-	snap(name_)
 
 ## 长页逐屏拍下，至多 most 屏。
 func pages(name_: String, most := 3, s: ScrollContainer = null) -> void:
@@ -74,12 +61,9 @@ func _lint(c: Node, name_: String, view: Rect2) -> void:
 		_lint(x, name_, view)
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--part="):
-			part = a.substr(7)
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await wait(0.2)
+	delay = 0.75
+	part = arg("part")
+	await ready_up()
 	await wait(0.6)
 	if part in ["", "a"]:
 		snap("开场")
@@ -89,12 +73,10 @@ func _ready() -> void:
 		main.panels.barracks()
 		await shot("锁定提示", 0.4)
 		await wait(2.5)
-	await G.req("dev.skipChapter", {"chapter": 10})
-	for i in 4:
-		await G.req("dev.grant")
+	await rich(10, 4)
 	for i in 4:
 		await G.req("recruit.draw", {"count": 10})
-	await G.save_team("1", main.panels._best("1", int(G.effect("drill").command)), "wedge")
+	await enlist()
 	await wait(0.5)
 	UI.close_all()
 	if part in ["", "a"]:
@@ -180,7 +162,7 @@ func _town() -> void:
 		if c.get("results") != null:
 			c._skip = true
 			if is_instance_valid(c._omen):
-				c._omen.skip = true
+				c._omen.rush = true
 	await shot("十连", 6.0)
 	for c in main.get_children():
 		if c.get("results") != null:

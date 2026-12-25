@@ -1,27 +1,25 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 只按军师指引点按，从新号一路走下去；卡住即报告。不打进安装包。
-var main
-var out := ""
-var n := 0
 
 func _ready() -> void:
+	numbered = true
 	while not G.online or main.current == "":
-		await get_tree().create_timer(0.2).timeout
+		await wait(0.2)
 	var guide
 	for c in main.get_children():
 		if c.get("LINES") != null:
 			guide = c
-	if "--from5" in OS.get_cmdline_user_args():
+	if has("from5"):
 		await G.req("dev.skipChapter", {"chapter": 4})
 		await G.req("dev.grant")
 		main.panels.team("1")
-		await G.save_team("1", main.panels._best("1", int(G.effect("drill").command)), "wedge")
+		await enlist()
 		UI.close_all()
 	var stuck := 0
 	var last := ""
 	var began := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < 100000:
-		await get_tree().create_timer(0.35).timeout
+		await wait(0.35)
 		var q := G.quest()
 		if not guide.LINES.has(q.get("id", "")):
 			# 无引导的任务：直接推进，继续验证后面的
@@ -36,7 +34,7 @@ func _ready() -> void:
 				await G.req("quest.claim", {"questId": q.id}, true)
 			continue
 		if guide.speaking and guide.target != null:
-			await get_tree().create_timer(0.5).timeout
+			await wait(0.5)
 			RenderingServer.force_draw(false)
 			n += 1
 			get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [out, n, q.id])

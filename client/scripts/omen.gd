@@ -1,4 +1,4 @@
-class_name Omen extends Control
+class_name Omen extends Show
 ## 引弓问天：下拉挽弓，松手放箭。天色预示此番最高的品第，仙鹤预示有新人。
 
 # 深、浅、线、天之暗中亮
@@ -9,9 +9,6 @@ const SKY := {
 }
 var best := "良"
 var fresh := false
-var skip := false
-var _mat := ShaderMaterial.new()
-var _clock := 0.0
 var _pull := 0.0
 var _drag := -1.0
 var _loosed := false
@@ -42,23 +39,13 @@ func _ready() -> void:
 		var it := Dragon.scenery(x, _now, size)
 		add_child(it[0])
 		_scene.append(it)
-	var sheet := ColorRect.new()
-	sheet.material = _mat
-	sheet.mouse_filter = MOUSE_FILTER_IGNORE
-	sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(sheet)
-	_bow = Control.new()
-	_bow.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_bow.mouse_filter = MOUSE_FILTER_IGNORE
+	_sheet()
+	_bow = _layer_of(self)
 	_bow.draw.connect(_paint)
-	add_child(_bow)
-
-func _rgb(c: Color) -> Vector3:
-	return Vector3(c.r, c.g, c.b)
 
 func _sky(s: Array) -> void:
 	_now = s
-	_mat.set_shader_parameter("orb", _rgb(s[5]))
+	_mat.set_shader_parameter("orb", rgb(s[5]))
 	if _heaven == null:
 		return
 	for i in 3:
@@ -66,9 +53,6 @@ func _sky(s: Array) -> void:
 	for it in _scene:
 		for x in [["deep", 0], ["pale", 1], ["line", 2], ["air", 4]]:
 			it[0].material.set_shader_parameter(x[0], s[x[1]])
-
-func _drive(what: String, a: float, b: float, t: float, trans := Tween.TRANS_QUART, ease_ := Tween.EASE_OUT) -> void:
-	create_tween().tween_method(func(v): _mat.set_shader_parameter(what, v), a, b, t).set_trans(trans).set_ease(ease_)
 
 func _process(d: float) -> void:
 	_clock += d
@@ -102,16 +86,9 @@ func _gui_input(e: InputEvent) -> void:
 		if was < 0.98 and _pull >= 0.98:
 			Sfx.buzz(20)
 
-func _pause(t: float) -> void:
-	var left := t
-	while left > 0 and not skip and is_inside_tree():
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-
 func run() -> void:
 	var tip := UI.title("下拉引弓", 46, Color("f3e3bd"))
-	tip.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.9))
-	tip.add_theme_constant_override("outline_size", 14)
+	UI.outline(tip, 14, Color(0.04, 0.03, 0.02, 0.9))
 	tip.size = Vector2(size.x, 70)
 	tip.position = Vector2(0, size.y * 0.915)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -119,7 +96,7 @@ func run() -> void:
 	tip.create_tween().set_loops().tween_property(tip, "modulate:a", 0.35, 0.7).from(1.0).set_trans(Tween.TRANS_SINE)
 	# 三秒无人引弓，便自行放箭
 	var idle := 3.0
-	while not _loosed and not skip and is_inside_tree():
+	while not _loosed and not rush and is_inside_tree():
 		await get_tree().process_frame
 		tip.self_modulate.a = clampf(1.0 - _pull * 5, 0, 1)
 		if _drag < 0:
@@ -130,7 +107,7 @@ func run() -> void:
 			create_tween().tween_property(self, "_pull", 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			await _pause(0.85)
 			_loosed = true
-	if skip or not is_inside_tree():
+	if rush or not is_inside_tree():
 		return
 	tip.queue_free()
 	Sfx.play("loose", 0.04)
@@ -141,7 +118,7 @@ func run() -> void:
 	create_tween().tween_property(self, "_fly", 1.0, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	create_tween().tween_property(self, "_rise", 1.0, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await _pause(0.98)
-	if skip or not is_inside_tree():
+	if rush or not is_inside_tree():
 		return
 	# 箭中天心
 	Sfx.buzz(50 if best in ["良", "优"] else 100)
@@ -179,7 +156,6 @@ func _paint() -> void:
 		return o + Vector2(k * w / 2 * (1 - 0.13 * _pull * absf(k)), v * h + _pull * 150 * pow(absf(k), 1.8))
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
-	var idx := PackedInt32Array()
 	var col := PackedColorArray()
 	for i in 33:
 		var u := i / 32.0
@@ -187,14 +163,12 @@ func _paint() -> void:
 			pts.append(bend.call(u, v))
 			uvs.append(Vector2(u, v))
 			col.append(Color.WHITE)
-		if i:
-			idx.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
 	var nock := Vector2(o.x, bend.call(0.07, 0.96).y + 6 + _pull * 290)
 	for u in [0.07, 0.93]:
 		var t: Vector2 = bend.call(u, 0.96)
 		_bow.draw_line(t, nock, Color(0.04, 0.03, 0.02, 0.6), 9, true)
 		_bow.draw_line(t, nock, Color("f0d9a0"), 4, true)
-	RenderingServer.canvas_item_add_triangle_array(_bow.get_canvas_item(), idx, pts, col, uvs, PackedInt32Array(), PackedFloat32Array(), bow.get_rid())
+	ribbon(_bow, pts, col, uvs, bow)
 	if _fly < 1:
 		# 箭直取天心
 		var k := 1.0 - _fly * 0.72

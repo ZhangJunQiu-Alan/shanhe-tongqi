@@ -159,9 +159,7 @@ func _drills(b: Node) -> void:
 			var d = await G.req("fest.drill", {"tier": tier})
 			if d != null:
 				UI.reward_toast(d.rewards), false, left > 0))
-	var go := UI.button("点将迎战", func(): _go(x.name, "fest.drill", {"tier": tier}), true, left > 0)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	a.add_child(go)
+	a.add_child(UI.wide(UI.button("点将迎战", func(): _go(x.name, "fest.drill", {"tier": tier}), true, left > 0)))
 	b.add_child(UI.title("七日轮换", 42))
 	var at: int = (int(G.player.day) - 1) % c.list.size()
 	var g := UI.grid(b, 4, 10)

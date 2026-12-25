@@ -45,11 +45,9 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	z_index = 75
 	shade = ColorRect.new()
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(shade)
 	shade.show_behind_parent = true
-	shade.material = ShaderMaterial.new()
-	shade.material.shader = preload("res://shaders/spot.gdshader")
+	shade.material = UI.shader("spot")
 	shade.material.set_shader_parameter("dark", 0.0)
 	add_child(shade)
 	talk = PanelContainer.new()

@@ -1,18 +1,5 @@
-extends Node
+extends "res://dev/tour.gd"
 ## 战争与经营新界面巡览：逐一打开并截图。不打进安装包。
-var main
-var out := ""
-var n := 0
-
-func wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
-
-func shot(name_: String, t := 0.6) -> void:
-	await wait(t)
-	RenderingServer.force_draw(false)
-	n += 1
-	get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [out, n, name_])
-	print("SHOT ", name_)
 
 func down() -> void:
 	var b: Node = UI._modals.back().get_meta("body")
@@ -23,21 +10,19 @@ func down() -> void:
 		s.scroll_vertical = 100000
 
 func _ready() -> void:
-	Sfx.guide = false
-	while not G.online or main.current == "":
-		await wait(0.2)
+	numbered = true
+	delay = 0.6
+	await ready_up()
 	await G.req("player.rename", {"name": "巡览%d" % (randi() % 999)})
-	await G.req("dev.skipChapter", {"chapter": 7})
-	for i in 3:
-		await G.req("dev.grant")
-	await G.save_team("1", main.panels._best("1", int(G.effect("drill").command)), "wedge")
+	await rich(7, 3)
+	await enlist()
 	await main.go("world")
 	await wait(2.0)
 	UI.close_all()
 	await G.req("alliance.create", {"name": "巡山%d" % (randi() % 999)})
 	await main.panels.guild._load()
 	var w: Node = main.screen
-	if "--quick" in OS.get_cmdline_user_args():
+	if has("quick"):
 		w.focus(Vector2i(int(G.player.home.q), int(G.player.home.r)))
 		print("HOME ", await G.req("map.home", G.player.home))
 		await shot("主城", 1.0)
