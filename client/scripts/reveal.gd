@@ -6,6 +6,7 @@ var _skip := false
 var _tapped := false
 var _omen: Omen
 var _dragon: Dragon
+var _back: Control
 var _button: Button
 
 func _ready() -> void:
@@ -18,6 +19,8 @@ func _ready() -> void:
 	back.mouse_filter = MOUSE_FILTER_IGNORE
 	back.modulate = Color(0.62, 0.62, 0.66)
 	add_child(back)
+	_back = back
+	back.visible = false # 天象盖着时不必画
 	var dusk: Array = Omen.SKY.plain.duplicate()
 	dusk[4] = Color("143c49")
 	dusk[5] = Color("8f9c8c")
@@ -68,10 +71,15 @@ func _run() -> void:
 		_dragon = Dragon.new()
 		_dragon.quality = top.quality
 		add_child(_dragon)
+		# 金天铺满之后，底下的夜天便不再画
+		get_tree().create_timer(0.75).timeout.connect(func():
+			if is_instance_valid(_omen):
+				_omen.visible = false)
 		await _dragon.run()
 		if not is_inside_tree():
 			return
 		# 龙化云气，来者在其后现身
+		_back.visible = true
 		var mist := _dragon
 		mist.z_index = 4
 		mist.mouse_filter = MOUSE_FILTER_IGNORE
@@ -79,6 +87,7 @@ func _run() -> void:
 		var fade := mist.create_tween()
 		fade.tween_property(mist, "modulate:a", 0.0, 0.2).set_delay(0.0 if _skip else 0.6)
 		fade.tween_callback(mist.queue_free)
+	_back.visible = true
 	var veil := _omen
 	veil.create_tween().tween_property(veil, "modulate:a", 0.0, 0.25)
 	get_tree().create_timer(0.3).timeout.connect(func():
