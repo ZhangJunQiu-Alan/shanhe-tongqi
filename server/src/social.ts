@@ -1,11 +1,13 @@
-import {cfg,check,own,byId,str,values,integer,object,type Data} from './config.ts'
-import {uid,newAlliance,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
+import {cfg,check,own,byId,str,sum,values,integer,object,type Data} from './config.ts'
+import {uid,newAlliance,type Job,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
 import {need,pay,earn,accelerate,record,effect} from './economy.ts'
 import {N,index} from './hex.ts'
 import type {Context} from './context.ts'
 import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
+// 盟友可助之事：营造与兵种进阶
+const aided=(j:Job)=>j.kind==='build'||j.kind==='corps'
 export function coordinate(d:Data){
  const pt={q:integer(d.q,-N,N),r:integer(d.r,0,N-1)}
  check(index(pt)>=0,'坐标超出地图')
@@ -67,7 +69,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   const level=rank(a,p.id)
   switch(type){
   case 'alliance.info':tally(w,a,c.now);return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
-   requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(j=>j.kind==='build').map(j=>({playerId:id,queueId:j.id,end:j.end})))}
+   requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(aided).map(j=>({playerId:id,queueId:j.id,kind:j.kind,target:j.target,end:j.end})))}
   case 'alliance.approve':case 'alliance.reject':{
    const id=str(d.playerId)
    check(level<=2&&a.applications.includes(id),'无权审批或申请已失效')
@@ -104,7 +106,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
    const id=str(d.playerId)
    check(id!==p.id&&Object.hasOwn(a.roles,id),'只能帮助其他盟友')
    const target=c.player(id),j=byId(target.queues,d.queueId)
-   check(j.kind==='build'&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
+   check(aided(j)&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
    j.helpers.push(p.id);accelerate(target,w,j,c.now,Math.max(cfg.rules.helpSeconds,(j.end-j.start)*w.scale/1000*cfg.rules.helpShare));break
   }
   case 'alliance.mark':{
@@ -169,11 +171,11 @@ export function social(c:Context,p:Player,type:string,d:Data){
  case 'friend.list':{
   // 好友与近来通信之人
   const ids=[...new Set([...Object.keys(p.peers).sort((a,b)=>p.peers[b].at-p.peers[a].at),...p.friends])].filter(id=>Object.hasOwn(w.roster,id))
-  return {rows:ids.map(id=>({id,name:w.roster[id].name,merit:w.roster[id].merit,alliance:w.alliances[w.roster[id].allianceId??'']?.name??null,friend:p.friends.includes(id),unread:p.peers[id]?.unread??0}))}
+  return {rows:ids.map(id=>({id,name:w.roster[id].name,merit:w.roster[id].merit,power:c.might(id),alliance:w.alliances[w.roster[id].allianceId??'']?.name??null,friend:p.friends.includes(id),unread:p.peers[id]?.unread??0}))}
  }
  case 'player.find':{
   const q=str(d.name,16)
-  return {rows:Object.entries(w.roster).filter(([id,r])=>id!==p.id&&r.name.includes(q)).slice(0,20).map(([id,r])=>({id,name:r.name,merit:r.merit,alliance:w.alliances[r.allianceId??'']?.name??null}))}
+  return {rows:Object.entries(w.roster).filter(([id,r])=>id!==p.id&&r.name.includes(q)).slice(0,20).map(([id,r])=>({id,name:r.name,merit:r.merit,power:c.might(id),alliance:w.alliances[r.allianceId??'']?.name??null}))}
  }
  case 'chat.history':case 'chat.send':case 'chat.report':{
   const channel=str(d.channel)
@@ -236,8 +238,10 @@ export function social(c:Context,p:Player,type:string,d:Data){
   return {report:c.db.get('report:'+p.id+':'+meta.id)}
  }
  case 'rank.list':{
-  check(d.kind==='player'||d.kind==='alliance')
-  const rows=d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
+  check(['player','alliance','power','might'].includes(d.kind as string))
+  const rows=d.kind==='power'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:c.might(id)})):
+   d.kind==='might'?values(w.alliances).map(a=>({id:a.id,name:a.name,score:sum(Object.keys(a.roles).map(id=>c.might(id))),cities:a.cities.length})):
+   d.kind==='player'?Object.entries(w.roster).map(([id,r])=>({id,name:r.name,score:r.merit})):
    values(w.alliances).map(a=>{tally(w,a,c.now);return {id:a.id,name:a.name,score:Math.floor(a.points),cities:a.cities.length}})
   return {rows:rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,100)}
  }

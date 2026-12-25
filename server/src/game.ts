@@ -11,6 +11,7 @@ import {world,arrivals} from './world.ts'
 import {strategy} from './war.ts'
 import {trends} from './trend.ts'
 import {lab} from './lab.ts'
+import {power} from './power.ts'
 import {distance,key,type Point} from './hex.ts'
 import {clean} from './moderation.ts'
 import {phase} from './season.ts'
@@ -21,14 +22,14 @@ export type Session={id:string,realmId:string}
 const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','auth.redeem':'code deviceId','account.code':'','account.erase':'name','player.rename':'name','state.get':'',
  'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'',
- 'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
+ 'troop.train':'troop count','corps.promote':'troop branch','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
- 'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
+ 'team.save':'teamId heroIds formation troops branches','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
  'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
- 'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'',
+ 'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation branches',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
@@ -53,8 +54,9 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
  case 'lab':return lab(c,p,type,d)
+ case 'power':return power(p,c.w,type,d)
  case 'fest':return fest(c,p,type,d)
- case 'city':case 'troop':case 'tech':case 'queue':
+ case 'city':case 'troop':case 'corps':case 'tech':case 'queue':
   if(type==='city.brace'||type==='troop.muster')return world(c,p,type,d)
   return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
@@ -213,7 +215,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|(march|pave)\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|pave)\.plan|lab\.|power\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
   for(const e of result.pushes)if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }

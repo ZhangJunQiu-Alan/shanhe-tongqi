@@ -3,6 +3,7 @@ extends Node
 var main
 var tab := "tale"
 var tier := 2
+var foes := {} ## 三处敌军的战力，随主城而变，开页时问来
 
 func _cfg() -> Dictionary:
 	return G.cfg.fest
@@ -46,12 +47,18 @@ func open(which := "") -> void:
 			"trial": _trials(b)
 			"event": main.panels.ledger._event(b)
 		pass, 0.16)
+	var page := UI.top_modal()
+	var d = await G.req("power.fest", {}, true)
+	if d != null:
+		foes = d
+		if UI.top_modal() == page:
+			UI.refresh_modal(true)
 
 func _art(n: int) -> String:
 	return "t_%d" % n if ResourceLoader.exists("res://art/scenes/t_%d.jpg" % n) else "story%d" % (n * 2)
 
 ## 出战：选队、开战、回看，胜后若得武将则揭晓。
-func _go(heading: String, type: String, args: Dictionary, before := [], after := [], scene := "", boss := "") -> void:
+func _go(heading: String, type: String, args: Dictionary, foe := 0, before := [], after := [], scene := "", boss := "") -> void:
 	main.panels.pick_team(heading, func(team):
 		var d = await G.req(type, args.merged({"teamId": team}))
 		if d == null:
@@ -64,7 +71,7 @@ func _go(heading: String, type: String, args: Dictionary, before := [], after :=
 			await Story.play(main, after, scene, boss, heading)
 		_welcome(d)
 		if not UI.has_modal():
-			open())
+			open(), {}, foe, true)
 
 func _spoils(d: Dictionary) -> Dictionary:
 	return d.rewards
@@ -103,6 +110,12 @@ func _tales(b: Node) -> void:
 		var w := UI.col(r, 4)
 		w.add_child(UI.title(s.name, 38, Color("f3dfae") if open_ else UI.DIM))
 		w.add_child(UI.label("敌军 %d 级   得%s ×%d" % [strength(s.share), x.relic, int(s.drop)], 28, UI.DIM, true))
+		var foe := int(foes.tale[i]) if foes.has("tale") else 0
+		if open_ and foe:
+			var line := UI.row(w, 14)
+			line.add_child(Power.chip(foe, 28))
+			if not Power.best(true).is_empty():
+				line.add_child(Power.seal(Power.best(true).n, foe, 28))
 		if won:
 			var k := UI.button("扫荡", func():
 				var d = await G.req("fest.tale", {"stage": i + 1})
@@ -110,7 +123,7 @@ func _tales(b: Node) -> void:
 					UI.reward_toast(d.rewards)
 					UI.toast("得%s ×%d" % [x.relic, int(d.relics)]))
 			r.add_child(k)
-		r.add_child(UI.button("再战" if won else "迎战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
+		r.add_child(UI.button("再战" if won else "迎战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, foe, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
 	b.add_child(UI.label("每战耗体力 %d，不折兵马。敌军强弱随主城等级而定。" % int(c.stamina), 28, UI.DIM, true))
 	var top := UI.row(b)
 	top.add_child(UI.title("以物易物", 42))
@@ -149,6 +162,8 @@ func _drills(b: Node) -> void:
 		faces.add_child(UI.hero_card(id, Vector2(230, 320)))
 	UI.tabs(v, range(1, 4).map(func(i): return [str(i), ["初阵", "中阵", "上阵"][i - 1]]), str(tier), func(k): tier = int(k))
 	v.add_child(UI.label("敌军 %d 级，不耗体力，不折兵马。败了不计次数。" % strength(c.shares[tier - 1]), 28, UI.DIM, true))
+	var foe := int(foes.drill[tier - 1]) if foes.has("drill") else 0
+	Power.facing(v, foe, true)
 	var gain := {}
 	for k in x.gives:
 		gain[k] = maxi(1, roundi(float(x.gives[k]) * G.keep() * float(c.times[tier - 1])))
@@ -159,7 +174,7 @@ func _drills(b: Node) -> void:
 			var d = await G.req("fest.drill", {"tier": tier})
 			if d != null:
 				UI.reward_toast(d.rewards), false, left > 0))
-	a.add_child(UI.wide(UI.button("点将迎战", func(): _go(x.name, "fest.drill", {"tier": tier}), true, left > 0)))
+	a.add_child(UI.wide(UI.button("点将迎战", func(): _go(x.name, "fest.drill", {"tier": tier}, foe), true, left > 0)))
 	b.add_child(UI.title("七日轮换", 42))
 	var at: int = (int(G.player.day) - 1) % c.list.size()
 	var g := UI.grid(b, 4, 10)
@@ -186,8 +201,10 @@ func _trials(b: Node) -> void:
 		w.add_child(UI.label("此期已登顶", 32, UI.GREEN.lightened(0.2)))
 	else:
 		v.add_child(UI.label("第 %d 阶   敌军 %d 级   耗体力 %d，不折兵马" % [at + 1, roundi(float(c.base) + (at + 1) * float(c.step)), int(c.stamina)], 28, UI.DIM, true))
+		var foe := int(foes.get("trial", 0))
+		Power.facing(v, foe, true)
 		v.add_child(UI.amounts(c.reward[at]))
-		var go := UI.button("登阶", func(): _go("第 %d 阶" % (at + 1), "fest.trial", {}), true)
+		var go := UI.button("登阶", func(): _go("第 %d 阶" % (at + 1), "fest.trial", {}, foe), true)
 		go.custom_minimum_size.y = 108
 		v.add_child(go)
 	var g := UI.grid(b, 5, 8)

@@ -1,7 +1,11 @@
 import {readFileSync,readdirSync} from 'node:fs'
 import type {catalog} from '../scripts/catalog.ts'
+// 战力系数，由 scripts/power.ts 拟合而得，不经 catalog
+// 战力 = unit × 合力^exponent；soldier、works、study 为兵、屋、学的 [系数, 随等级增长的次方]；verdicts 按战力比由高到低
+type Scale={reserve:number,slope:number,exponent:number,unit:number,heroes:number,soldier:number[],rank:number,works:number[],keep:number,study:number[],
+ verdicts:{id:string,name:string,ratio:number}[],stats:Record<string,number>,mods:Record<string,number>,tactics:Record<string,number>}
 const root=new URL('../../shared/',import.meta.url)
-export const cfg=Object.fromEntries(readdirSync(root).filter(n=>n.endsWith('.json')).map(n=>[n.slice(0,-5),JSON.parse(readFileSync(new URL(n,root),'utf8'))])) as typeof catalog
+export const cfg=Object.fromEntries(readdirSync(root).filter(n=>n.endsWith('.json')).map(n=>[n.slice(0,-5),JSON.parse(readFileSync(new URL(n,root),'utf8'))])) as typeof catalog&{power:Scale}
 export type Amounts=Record<string,number>
 export const sum=(a:number[])=>a.reduce((n,v)=>n+v,0)
 export const resources=['food','wood','stone','iron','coin']

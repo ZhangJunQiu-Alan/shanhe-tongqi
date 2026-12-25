@@ -32,7 +32,7 @@ func _process(_d: float) -> void:
 func refresh() -> void:
 	# 与本页有关的数据没变就不重排；兵力、资源时时在动，多数与武将无关
 	var p: Dictionary = G.player
-	var mark := hash([tab, Lang.en, p.heroes, p.teams, G.quest().get("id", ""), [p.buildings, p.get("caps")] if tab == "teams" else []])
+	var mark := hash([tab, Lang.en, p.heroes, p.get("power", {}).get("heroes"), p.teams if tab == "teams" else p.teams.values().map(func(t): return t.heroIds), G.quest().get("id", ""), [p.buildings, p.get("caps")] if tab == "teams" else []])
 	if mark == _mark:
 		return
 	_mark = mark
@@ -81,7 +81,13 @@ static func hero_tile(id: String, action: Callable, size := Vector2(326, 470), l
 		var h: Dictionary = G.player.heroes[id]
 		var team := G.hero_team(id)
 		note = "%d级%s%s" % [int(h.level), "  " + "★".repeat(int(h.stars)) if int(h.stars) else "", "  第%s队" % team if team != "" else ""]
-	var fill := func(): b.add_child(UI.hero_card(id, b.custom_minimum_size, note, not has))
+	var fill := func():
+		b.add_child(UI.hero_card(id, b.custom_minimum_size, note, not has))
+		if has:
+			var c := Power.chip(G.hero_power(id), int(size.x * 0.09))
+			UI.outline(c.get_child(1), 10)
+			c.position = Vector2(size.x * 0.25, 14)
+			b.add_child(c)
 	if later:
 		b.set_meta("fill", fill)
 	else:
@@ -103,12 +109,14 @@ func _teams() -> void:
 		if t.is_empty():
 			v.add_child(UI.label("尚未编成", 30, UI.DIM))
 		else:
+			h.add_child(Power.chip(t.get("power", 0), 36))
 			h.add_child(UI.label("%s阵" % G.get_cfg("formations", t.formation).name, 30, UI.BRONZE))
 			var r := UI.row(v)
 			for k in 3:
 				var hc := G.get_cfg("heroes", t.heroIds[k])
 				var c := UI.col(r, 4)
 				c.add_child(UI.hero_card(t.heroIds[k], Vector2(300, 420), "主将" if k == 0 else "副将"))
+				c.add_child(UI.fit(UI.label(Corps.title_of(t.heroIds[k], t.get("branches", [null, null, null])[k]), 26, UI.BRONZE), 300))
 				c.add_child(UI.label("%s %d" % [G.get_cfg("troops", hc.troop).name, int(t.troops[k])], 26, UI.DIM))
 		var a := UI.row(v)
 		a.add_child(UI.button("调整", func(): main.panels.team(id), t.is_empty()))

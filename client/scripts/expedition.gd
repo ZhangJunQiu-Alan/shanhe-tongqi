@@ -62,6 +62,7 @@ func legend(x: Dictionary) -> void:
 		for id in x.heroIds:
 			r.add_child(UI.hero_card(id, Vector2(276, 390), "%d级" % int(x.level)))
 		b.add_child(UI.label(x.rule, 30, UI.BRONZE, true))
+		Power.facing(b, int(x.enemy.power))
 		b.add_child(UI.label("附加条件：%s" % goal_text(x.goal), 30, UI.TEXT, true))
 		var stars := int(G.player.legends.get(x.id, 0))
 		var gain: Dictionary = x.rewards.duplicate()
@@ -70,7 +71,7 @@ func legend(x: Dictionary) -> void:
 				gain[k] = gain.get(k, 0) + x.first[k]
 		b.add_child(UI.amounts(gain))
 		insight(b, "l" + x.id.trim_prefix("legend"))
-		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t)), true)
+		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t), {}, int(x.enemy.power)), true)
 		go.custom_minimum_size.y = 110
 		b.add_child(go), 0.86)
 
@@ -113,10 +114,12 @@ func _tower(b: Node) -> void:
 			r.add_child(UI.face(id, Vector2(120, 136)))
 		var c := UI.col(r, 4)
 		c.add_child(UI.label("守台 %d 级" % int(f.enemy.level), 28, UI.DIM))
+		c.add_child(Power.chip(f.enemy.power, 28))
 		c.add_child(UI.amounts(f.rewards))
 		if now:
+			Power.facing(v, int(f.enemy.power), true)
 			insight(v, "t%d" % (i + 1))
-			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb), true)
+			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb, {}, int(f.enemy.power), true), true)
 			go.custom_minimum_size.y = 104
 			v.add_child(go)
 	var gifts: Array = G.cfg.tactics.filter(func(t): return t.source.begins_with("t") and int(t.source.substr(1)) > at)
@@ -167,7 +170,7 @@ func _arena(b: Node) -> void:
 				main.screen.refresh()
 				return
 			UI.close_all()
-			await main.panels.play(f.report, f.rewards, true)), int(d.left) > 0)
+			await main.panels.play(f.report, f.rewards, true), {}, int(x.power), true), int(d.left) > 0)
 	b.add_child(UI.title("擂台十杰", 40))
 	for x in d.top:
 		_rival(b, x, Callable(), false)
@@ -182,6 +185,12 @@ func _rival(b: Node, x: Dictionary, act: Callable, ok: bool) -> void:
 		r.add_child(UI.face(id, Vector2(104, 118)))
 	var v := UI.col(r, 2)
 	v.add_child(UI.label(x.name if x.name != null else "守擂武士", 32, UI.BRONZE if x.id == G.player.id else UI.TEXT))
-	v.add_child(UI.label("%d级" % int(x.level), 26, UI.DIM))
+	var h := UI.row(v, 14)
+	h.add_child(Power.chip(x.power, 28))
+	var mine := Power.best(true)
+	if act.is_valid() and not mine.is_empty():
+		h.add_child(Power.seal(mine.n, x.power, 28))
+	else:
+		h.add_child(UI.label("%d级" % int(x.level), 26, UI.DIM))
 	if act.is_valid():
 		r.add_child(UI.button("切磋", act, true, ok))

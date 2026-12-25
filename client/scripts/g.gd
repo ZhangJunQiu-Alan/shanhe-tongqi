@@ -339,9 +339,7 @@ func map_open() -> bool:
 	return player.quests.size() >= n
 
 func hero_power(id: String) -> int:
-	var h: Dictionary = player.heroes[id]
-	var c := get_cfg("heroes", id)
-	return int(c.force + c.mind + c.guard + c.speed + int(h.level) * 8 + int(h.stars) * 24 + int(h.cultivation) * 4)
+	return int(player.get("power", {}).get("heroes", {}).get(id, 0))
 
 func sorted_heroes() -> Array:
 	var ids: Array = player.heroes.keys()
@@ -370,12 +368,16 @@ func fill_troops(team_id: String, ids: Array) -> Array:
 		var k: String = get_cfg("heroes", id).troop
 		return clampi(int(free[k]) / int(share[k]), 0, cap))
 
-func save_team(team_id: String, ids: Array, formation: String) -> bool:
+## branches 为各将所选分支；不给则沿用原先所选。
+func save_team(team_id: String, ids: Array, formation: String, branches = null) -> bool:
 	var troops := fill_troops(team_id, ids)
 	if troops.min() < 1:
 		UI.toast("兵力不足，请先征兵或治疗伤兵")
 		return false
-	return await req("team.save", {"teamId": team_id, "heroIds": ids, "formation": formation, "troops": troops}) != null
+	var d := {"teamId": team_id, "heroIds": ids, "formation": formation, "troops": troops}
+	if branches != null:
+		d.branches = branches
+	return await req("team.save", d) != null
 
 ## 武将体力：服务器只记何时恢复满，当前值由此推算。
 func vigor(id: String) -> int:

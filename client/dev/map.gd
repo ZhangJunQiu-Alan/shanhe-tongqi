@@ -36,5 +36,47 @@ func _ready() -> void:
 		await shot(x[0])
 	w.zoom = 1.6
 	await shot("j近")
+	w.zoom = 1.0
+	await w._find_land()
+	await wait(1.0)
+	snap("k点选")
+	UI.close_all()
+	await wait(0.5)
+	snap("l家近旁")
+	await w._seek()
+	await wait(1.0)
+	snap("m寻地")
+	UI.close_all()
+	w._want = {"kind": "iron", "lv": 6}
+	await w._seek()
+	await wait(0.8)
+	snap("n寻六级铁")
+	UI.close_all()
+	w.focus(w._lands(await w._held())[0][1])
+	await wait(1.0)
+	snap("o六级铁")
+	UI.close_all()
+	# 编一队占下三处，看强弱评语、自家领地与可占之地的淡边
+	await rich(8)
+	await enlist()
+	w._want = {"kind": "", "lv": 0}
+	for i in 3:
+		var h: Vector2i = w._lands(await w._held())[0][1]
+		print("占 ", h, await G.req("march.start", {"teamId": "1", "q": h.x, "r": h.y, "action": "occupy"}) != null)
+		await wait(6.0)
+		UI.close_all()
+	await w._find_land()
+	await wait(1.0)
+	snap("p自家")
+	for x in [["q三级", 3], ["r五级", 5]]:
+		w._want = {"kind": "", "lv": x[1]}
+		UI.close_all()
+		w.focus(w._lands(await w._held())[0][1])
+		await wait(1.0)
+		snap(x[0])
+	UI.close_all()
+	w._center(G.player.home)
+	await wait(6.0)
+	snap("s领地")
 	print("DONE")
 	get_tree().quit()

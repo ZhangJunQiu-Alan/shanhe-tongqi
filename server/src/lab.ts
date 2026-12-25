@@ -1,6 +1,7 @@
 // 沙盘：阵容推演与全区对战统计。
 import {byId,cfg,check,integer,object,own,str,type Data} from './config.ts'
 import {army,battle,terrain,type Army,type Ground,type Report} from './battle.ts'
+import {foeRank} from './corps.ts'
 import {effect,need} from './economy.ts'
 import type {Player,Team} from './model.ts'
 import type {Context} from './context.ts'
@@ -35,7 +36,7 @@ function side(c:Context,p:Player,x:unknown){
  check(new Set(heroIds).size===3,'武将不可重复上阵')
  // mine 为真则用自己养成的武将，否则按给定等级的白板推演
  if(x.mine===true){for(const id of heroIds)own(p.heroes,id);return army({heroIds,formation,troops:[n,n,n],teamId:''} as Team,c.w,p)}
- return army({heroIds,formation,troops:[n,n,n],level:integer(x.level??30,1,cfg.rules.levelCap)} as Army)
+ return army({heroIds,formation,troops:[n,n,n],rank:foeRank(n),level:integer(x.level??30,1,cfg.rules.levelCap)} as Army)
 }
 export function lab(c:Context,p:Player,type:string,d:Data){
  need(p,5)

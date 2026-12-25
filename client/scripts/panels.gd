@@ -13,6 +13,7 @@ var lab
 var fest
 var haste
 var academy
+var corps
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "引渠灌田，供养军民。", "forest": "依山取材，营造所需。", "quarry": "开山采石，筑城之本。", "mine": "掘矿炼铁，甲兵所系。", "store": "囤积物资，库满则产出停止。", "houses": "百姓安居，赋税自来。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
 const EFFECTS := {"landCap": "领地上限", "unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造省费%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
@@ -114,56 +115,7 @@ func building(id: String) -> void:
 				open[id].call())), 0.6)
 
 func barracks() -> void:
-	if G.keep() < 4:
-		UI.toast("主城 4 级后可征兵。此前收取物资时会自动补充少量乡勇")
-		return
-	var pick := {"id": "shield"}
-	UI.page("兵营", "barracks", func(b):
-		var p := G.player
-		var e := G.effect("barracks")
-		var total := 0
-		var hurt := 0
-		for k in p.troops:
-			total += int(p.troops[k]) + int(p.wounded[k])
-			hurt += int(p.wounded[k])
-		var head := UI.row(b)
-		head.add_child(UI.label("兵员 %s / %s" % [UI.num(total), UI.num(e.reserveCap)], 32))
-		var full := UI.bar(total, e.reserveCap, 22)
-		full.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(full)
-		head.add_child(UI.label("每秒征 %d" % int(e.trainRate), 28, UI.DIM))
-		var training := false
-		var pending := 0
-		for j in p.queues:
-			if j.kind in ["train", "heal"]:
-				pending += int(j.count)
-				training = training or j.kind == "train"
-				haste.line(b, j, "%s %s %d  " % ["征募" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
-		var g := UI.grid(b, 4)
-		for t in G.cfg.troops:
-			g.add_child(UI.cell("res://art/troops/%s.png" % t.id, "%s %s" % [t.name, UI.num(p.troops[t.id])], Vector2(0, 300), pick.id == t.id, "", func():
-				pick.id = t.id
-				UI.refresh_modal(true)))
-		var t := G.get_cfg("troops", pick.id)
-		var v := UI.card(b, UI.BRONZE)
-		var h := UI.row(v)
-		h.add_child(UI.title(t.name, 48, Color("f3dfae")))
-		UI.spacer(h)
-		h.add_child(UI.label("伤兵 %s" % UI.num(p.wounded[t.id]), 28, Color("d2705c") if int(p.wounded[t.id]) else UI.DIM))
-		v.add_child(UI.label("克制%s，伤害 +%d%%。被%s所克。" % [G.get_cfg("troops", t.counter).name, int(t.bonus), G.cfg.troops.filter(func(x): return x.counter == t.id)[0].name], 28, UI.DIM, true))
-		var most := int(e.reserveCap) - total - pending
-		for k in t.cost:
-			most = mini(most, G.have(k) / int(t.cost[k]))
-		most = maxi(most, 0)
-		var cost := {}
-		for k in t.cost:
-			cost[k] = int(t.cost[k]) * 100
-		v.add_child(UI.label("每征百人", 26, UI.BRONZE))
-		v.add_child(UI.amounts(cost, true))
-		var r := UI.row(v)
-		for n in [100, 500, most]:
-			r.add_child(UI.wide(UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": t.id, "count": n}), n == most, not training and n > 0 and n <= most)))
-		b.add_child(UI.button("医馆 · 治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)), func(): await G.req("troop.heal"), true, hurt > 0)), 0.4)
+	corps.open()
 
 func forge() -> void:
 	armory.open("make")
@@ -175,6 +127,11 @@ func hero(id: String) -> void:
 		var own: bool = G.player.heroes.has(id)
 		var h: Dictionary = G.player.heroes.get(id, {})
 		b.add_child(UI.label("%s  %s  统御 %d" % [G.rank(c.quality), G.get_cfg("troops", c.troop).name, int(c.command)], 32, UI.QUALITY[c.quality]))
+		b.add_child(UI.label("所带 %s" % Corps.title_of(id), 28, UI.BRONZE))
+		if own:
+			var force := UI.row(b, 12)
+			force.add_child(UI.title("战力", 34, UI.BRONZE))
+			force.add_child(Power.chip(G.hero_power(id), 52))
 		var r := UI.row(b)
 		for k in UI.STATS:
 			var grow := 0
@@ -372,7 +329,10 @@ func bonds() -> void:
 # ---- 编队 ----
 func team(id: String) -> void:
 	var t: Dictionary = G.player.teams.get(id, {})
-	var s := {"ids": t.get("heroIds", []).duplicate(), "f": t.get("formation", "wedge")}
+	var s := {"ids": t.get("heroIds", []).duplicate(), "f": t.get("formation", "wedge"), "b": {}}
+	var old: Array = t.get("branches", [null, null, null])
+	for i in s.ids.size():
+		s.b[s.ids[i]] = old[i]
 	UI.modal("编成第%s队" % id, func(b):
 		var limit := int(G.effect("drill").command)
 		var used := 0
@@ -383,7 +343,8 @@ func team(id: String) -> void:
 				var c := G.get_cfg("heroes", s.ids[i])
 				used += int(c.command)
 				v.add_child(UI.hero_card(s.ids[i], Vector2(290, 400), "主将" if i == 0 else ""))
-				v.add_child(UI.label("%s · %s" % [c.name, G.get_cfg("troops", c.troop).name], 25))
+				v.add_child(UI.fit(UI.label(c.name, 26), 290))
+				_arm(v, s, s.ids[i])
 				v.add_child(UI.button("撤下", func():
 					s.ids.remove_at(i)
 					UI.refresh_modal(true)))
@@ -393,6 +354,10 @@ func team(id: String) -> void:
 				e.add_theme_stylebox_override("panel", UI.skin("tab"))
 				v.add_child(e)
 		b.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
+		if s.ids.size() == 3 and used <= limit:
+			var force := UI.row(b)
+			force.add_child(UI.label("战力", 30, UI.BRONZE))
+			_gauge(force, id, s)
 		for x in G.cfg.bonds:
 			if s.ids.filter(func(i): return i in x.heroIds).size() >= int(x.need):
 				b.add_child(UI.label("羁绊「%s」已成：全队%s +%d%%" % [x.name, UI.nm(x.stat), int(x.bonus)], 28, UI.GREEN))
@@ -409,7 +374,7 @@ func team(id: String) -> void:
 			s.ids = _best(id, limit)
 			UI.refresh_modal(true)))
 		a.add_child(UI.button("保存编队", func():
-			if await G.save_team(id, s.ids, s.f):
+			if await G.save_team(id, s.ids, s.f, s.ids.map(func(h): return s.b.get(h))):
 				UI.close_modal(), true, s.ids.size() == 3 and used <= limit))
 		if G.player.teams.has(id):
 			b.add_child(UI.button("沙盘推演", func(): lab.open(id)))
@@ -426,6 +391,44 @@ func team(id: String) -> void:
 					s.ids.append(hid)
 					UI.refresh_modal(true), Vector2(290, 418))
 			g.add_child(tile), 0.9)
+
+## 该将所带之兵：两支俱开时是一枚可换的按钮，否则只写名号。
+func _arm(v: Node, s: Dictionary, hero: String) -> void:
+	var troop: String = G.get_cfg("heroes", hero).troop
+	var c := Corps.of(troop)
+	if not c.get("both", false):
+		var l := UI.fit(UI.label(Corps.title_of(hero), 25, UI.BRONZE), 290)
+		# 与旁边可换支的按钮同高，下面的「撤下」方能齐平
+		if G.player.corps.values().any(func(x): return x.get("both", false)):
+			l.custom_minimum_size.y = 104
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		return
+	var now := Corps.fielded(hero, s.b.get(hero))
+	var b := UI.button("%s ⇄" % Corps.card(troop, int(c.rank), now).name, func():
+		s.b[hero] = "b" if now == "a" else "a"
+		var x := Corps.branch_of(troop, s.b[hero])
+		UI.toast("%s：%s" % [x.name, x.trait])
+		UI.refresh_modal(true))
+	b.custom_minimum_size = Vector2(290, 104)
+	b.icon = UI.tex(Corps.art(troop, int(c.rank), now))
+	b.add_theme_constant_override("icon_max_width", 56)
+	b.add_theme_font_size_override("font_size", 20 if Lang.en else 28)
+	b.clip_text = true
+	v.add_child(b)
+
+## 试排的阵容由服务器估量；同一阵容只问一次。
+func _gauge(r: Node, id: String, s: Dictionary) -> void:
+	var arms: Array = s.ids.map(func(h): return s.b.get(h))
+	var key := str(s.ids, s.f, arms)
+	if s.get("asked", "") != key:
+		var d = await G.req("power.team", {"teamId": id, "heroIds": s.ids.duplicate(), "formation": s.f, "branches": arms}, true)
+		if d == null:
+			return
+		s.asked = key
+		s.power = d.power
+	if is_instance_valid(r) and s.asked == key:
+		r.add_child(Power.chip(s.power, 40))
 
 func _best(id: String, limit: int) -> Array:
 	var pool := G.sorted_heroes().filter(func(h): return G.hero_team(h) in ["", id])
@@ -447,7 +450,8 @@ func _best(id: String, limit: int) -> Array:
 
 ## 选一队行事。field 为空时只选队伍（战役等）；为 {at, action, times} 时是大地图出征，
 ## action 收到（队伍，{stay, arrive}），并可由野外驻地接着出发。
-func pick_team(heading: String, action: Callable, field := {}) -> void:
+## foe 为敌军战力，full 为真则按满编演武计；大地图上由所指地块自行查得。
+func pick_team(heading: String, action: Callable, field := {}, foe := 0, full := false) -> void:
 	var s := {"arrive": 0.0, "stay": false}
 	var away := {}
 	var strikes := []
@@ -455,6 +459,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 		var d = await G.req("map.view", {"q": field.at.q, "r": field.at.r, "radius": 0}, true)
 		if d == null:
 			return
+		foe = Power.guard(d, field)
 		for m in d.marches:
 			if m.playerId == G.player.id:
 				away[m.teamId] = m
@@ -478,7 +483,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 					UI.refresh_modal(true))
 				b.add_child(k)
 		for t in G.player.teams.values():
-			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]))
+			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]), foe, full)
 		b.add_child(UI.label("由主城或营地出征前，会自动补满兵员。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
 	if field.is_empty():
 		return
@@ -494,7 +499,7 @@ func pick_team(heading: String, action: Callable, field := {}) -> void:
 	G.pushed.connect(heard)
 	sheet.tree_exiting.connect(func(): G.pushed.disconnect(heard))
 
-func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable) -> void:
+func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false) -> void:
 	var v := UI.card(b)
 	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
 	var cost := int(G.cfg.rules.vigor.rookie if float(G.player.protectedUntil) > G.now() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
@@ -510,6 +515,12 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 			_eta(eta, UI.col(v, 0), t, field)
 		elif m.status in ["outbound", "returning"]:
 			h.add_child(UI.countdown(m.start, m.end, "归营 " if m.status == "returning" else "抵达 "))
+	var based: bool = m.is_empty() or m.get("base") != null
+	var mine := int(t.get("full" if full else "ready" if based else "power", 0))
+	if foe > 0:
+		Power.versus(v, mine, foe)
+	else:
+		v.add_child(Power.chip(mine, 34))
 	var r := UI.row(v)
 	for i in 3:
 		var c := UI.col(r, 2)
@@ -609,6 +620,8 @@ func reports() -> void:
 			v.add_child(UI.label(x.title, 34, UI.TEXT if won != "loss" else Color("d9a297")))
 			if x.has("lost"):
 				v.add_child(UI.label("折损 %s   杀敌 %s" % [UI.num(x.lost), UI.num(x.killed)], 28, UI.BRONZE))
+			if x.has("arms"):
+				v.add_child(UI.label("敌军 %s" % Corps.roll(x.arms[1]), 25, UI.DIM, true))
 			v.add_child(UI.label(_when(x.at), 25, UI.DIM))
 			var two := UI.col(r, 8)
 			two.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -625,15 +638,15 @@ func _when(at: float) -> String:
 	return ("%d/%d %02d:%02d" if Lang.en else "%d月%d日 %02d:%02d") % [t.month, t.day, t.hour, t.minute]
 
 func ranks() -> void:
-	await _ranks("player")
+	await _ranks("power")
 
 func _ranks(kind: String) -> void:
 	var d = await G.req("rank.list", {"kind": kind})
 	if d == null:
 		return
 	UI.page("榜单", "p_rank", func(b):
-		var h := UI.row(b)
-		for k in [["player", "个人功勋"], ["alliance", "州郡积分"]]:
+		var h := UI.grid(b, 3, 10)
+		for k in [["power", "个人战力"], ["might", "同盟战力"], ["player", "个人功勋"], ["alliance", "州郡积分"]]:
 			h.add_child(UI.button(k[1], func():
 				UI.close_modal()
 				await _ranks(k[0]), k[0] == kind))
