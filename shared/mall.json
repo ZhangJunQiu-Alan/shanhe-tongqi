@@ -1,0 +1,190 @@
+{
+  "daily": 500,
+  "couponsPerYuan": 10,
+  "tiers": [
+    {
+      "id": "6",
+      "yuan": 6,
+      "coupon": 60,
+      "enabled": false
+    },
+    {
+      "id": "30",
+      "yuan": 30,
+      "coupon": 300,
+      "enabled": false
+    },
+    {
+      "id": "68",
+      "yuan": 68,
+      "coupon": 680,
+      "enabled": false
+    },
+    {
+      "id": "128",
+      "yuan": 128,
+      "coupon": 1280,
+      "enabled": false
+    },
+    {
+      "id": "328",
+      "yuan": 328,
+      "coupon": 3280,
+      "enabled": false
+    },
+    {
+      "id": "648",
+      "yuan": 648,
+      "coupon": 6480,
+      "enabled": false
+    }
+  ],
+  "packs": [
+    {
+      "id": "day_tokens",
+      "name": "每日招募礼包",
+      "period": "day",
+      "price": 60,
+      "limit": 1,
+      "gives": {
+        "tokens": 2,
+        "shards": 4
+      }
+    },
+    {
+      "id": "day_crates",
+      "name": "每日物资礼包",
+      "period": "day",
+      "price": 120,
+      "limit": 1,
+      "gives": {
+        "chest_food": 4,
+        "chest_wood": 4,
+        "chest_stone": 4,
+        "chest_iron": 3
+      }
+    },
+    {
+      "id": "day_training",
+      "name": "每日养成礼包",
+      "period": "day",
+      "price": 180,
+      "limit": 1,
+      "gives": {
+        "shards": 28,
+        "elixir": 24,
+        "manual": 14
+      }
+    },
+    {
+      "id": "day_forge",
+      "name": "每日锻造礼包",
+      "period": "day",
+      "price": 300,
+      "limit": 1,
+      "gives": {
+        "ore": 28,
+        "steel": 20,
+        "whet": 15
+      }
+    },
+    {
+      "id": "week_tokens",
+      "name": "每周招募礼包",
+      "period": "week",
+      "price": 480,
+      "limit": 2,
+      "gives": {
+        "tokens": 20,
+        "shards": 35
+      }
+    },
+    {
+      "id": "week_crates",
+      "name": "每周物资礼包",
+      "period": "week",
+      "price": 680,
+      "limit": 2,
+      "gives": {
+        "chest_food": 24,
+        "chest_wood": 24,
+        "chest_stone": 24,
+        "chest_iron": 24,
+        "chest_coin": 18
+      }
+    },
+    {
+      "id": "week_training",
+      "name": "每周养成礼包",
+      "period": "week",
+      "price": 880,
+      "limit": 2,
+      "gives": {
+        "shards": 220,
+        "elixir": 125,
+        "manual": 80
+      }
+    },
+    {
+      "id": "week_forge",
+      "name": "每周锻造礼包",
+      "period": "week",
+      "price": 980,
+      "limit": 2,
+      "gives": {
+        "ore": 104,
+        "steel": 92,
+        "whet": 65
+      }
+    },
+    {
+      "id": "season_crates",
+      "name": "赛季物资礼包",
+      "period": "season",
+      "price": 1280,
+      "limit": 1,
+      "gives": {
+        "chest_food": 50,
+        "chest_wood": 50,
+        "chest_stone": 50,
+        "chest_iron": 50,
+        "chest_coin": 40
+      }
+    },
+    {
+      "id": "season_tokens",
+      "name": "赛季招募礼包",
+      "period": "season",
+      "price": 1680,
+      "limit": 1,
+      "gives": {
+        "tokens": 85,
+        "shards": 200
+      }
+    },
+    {
+      "id": "season_training",
+      "name": "赛季养成礼包",
+      "period": "season",
+      "price": 2280,
+      "limit": 1,
+      "gives": {
+        "shards": 660,
+        "elixir": 425,
+        "manual": 235
+      }
+    },
+    {
+      "id": "season_forge",
+      "name": "赛季锻造礼包",
+      "period": "season",
+      "price": 3280,
+      "limit": 1,
+      "gives": {
+        "ore": 440,
+        "steel": 370,
+        "whet": 295
+      }
+    }
+  ]
+}

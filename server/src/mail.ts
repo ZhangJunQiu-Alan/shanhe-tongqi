@@ -1,4 +1,4 @@
-import {byId,cfg,check,DAY,resources,str,type Amounts,type Data} from './config.ts'
+import {beijingDay,byId,cfg,check,resources,str,type Amounts,type Data} from './config.ts'
 import {capacity,earn} from './economy.ts'
 import type {Context} from './context.ts'
 import type {Mail,MailKind,Player,Realm} from './model.ts'
@@ -23,8 +23,8 @@ export const mailHeader=(m:Mail)=>({id:m.id,at:m.at,title:m.title,kind:mailKind(
 const unread=(mail:Mail[])=>mail.filter(m=>!m.read).length
 const badge=(mail:Mail[],reserve:Amounts)=>mail.filter(m=>!m.read||pending(m)).length+Number(has(reserve))
 export const mailBadge=(p:Player)=>badge(p.mail,p.mailReserve)
-export function publicPlayer({mail,mailReserve,supplyDay,...p}:Player){
- return {...p,mailUnread:unread(mail),mailBadge:badge(mail,mailReserve)}
+export function publicPlayer({mail,mailReserve,supplyDay,mallDailyDay,mallBought,...p}:Player,now:number){
+ return {...p,mallDaily:mallDailyDay>=beijingDay(now),mailUnread:unread(mail),mailBadge:badge(mail,mailReserve)}
 }
 function claimPart(p:Player,w:Realm,left:Amounts){
  const got:Amounts={},cap=capacity(p,w)
@@ -69,7 +69,7 @@ export function mailAction(c:Context,p:Player,type:string,d:Data){
 }
 export function supplies(c:Context,p:Player,born:boolean){
  if(born)c.mail(p,'欢迎补给','领取求贤令、物资箱和养成材料。',cfg.logistics.supply.welcome)
- const day=Math.floor((c.now+8*3600000)/DAY)
+ const day=beijingDay(c.now)
  if(day<=p.supplyDay)return
  p.supplyDay=day
  c.mail(p,'每日补给','领取今天的求贤令、物资箱和养成材料。',cfg.logistics.supply.daily)

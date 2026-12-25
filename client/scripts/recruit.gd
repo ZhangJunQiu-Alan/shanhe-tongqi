@@ -113,7 +113,7 @@ func _next() -> void:
 func _open(c: Dictionary) -> bool:
 	return c.window == null or (G.now() >= float(c.window.start) and G.now() < float(c.window.end))
 
-func _odds(c: Dictionary) -> void:
+static func _odds(c: Dictionary) -> void:
 	UI.modal("概率", func(b):
 		var pity: Dictionary = G.player.pity if c.id == "normal" else G.player.poolPity.get(c.id, {})
 		b.add_child(UI.label("以下为基础概率。达到保底时，品质只会提高。", 28, UI.DIM, true))
@@ -130,7 +130,7 @@ func _odds(c: Dictionary) -> void:
 				b.add_child(UI.bar(pity.get(q, 0), c.pity[q], 12))
 		b.add_child(UI.label("各池独立累计保底，跨赛季保留。", 28, UI.DIM, true)))
 
-func _names(ids: Array) -> String:
+static func _names(ids: Array) -> String:
 	return (", " if Lang.en else "、").join(ids.map(func(id): return Lang.say(G.get_cfg("heroes", id).name)))
 
 func refresh() -> void:

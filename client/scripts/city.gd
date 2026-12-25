@@ -91,10 +91,90 @@ func _light() -> void:
 	mat.set_shader_parameter("noon", smoothstep(7.5, 9.5, h) * (1.0 - smoothstep(15.8, 17.6, h)))
 	life.night = night
 
+## 换上所穿的外观：整幅城内画一并更换。
+var _skin := "?"
+func _wear() -> void:
+	var skin: String = str(G.player.get("skin", ""))
+	if skin == _skin:
+		return
+	_skin = skin
+	var of := func(name_: String) -> Texture2D:
+		var fresh := UI.tex("res://art/scenes/city2%s.jpg" % name_)
+		return fresh if fresh != null else UI.tex("res://art/scenes/city%s.jpg" % name_)
+	var flow: Texture2D = UI.tex("res://art/scenes/city2_%s_mask.png" % skin) if skin != "" else null
+	mat.set_shader_parameter("low", of.call("_low"))
+	mat.set_shader_parameter("high", of.call("_high"))
+	mat.set_shader_parameter("mid", of.call(""))
+	mat.set_shader_parameter("skin", 1.0 if flow != null else 0.0)
+	if flow != null:
+		mat.set_shader_parameter("dress", UI.tex("res://art/scenes/city2_%s.jpg" % skin))
+		mat.set_shader_parameter("flow", flow)
+	if is_instance_valid(petals):
+		petals.queue_free()
+		petals = null
+	if flow != null:
+		petals = _petals()
+		add_child(petals)
+		move_child(petals, 1)
+
+## 花瓣自右上飘落。
+var petals: CPUParticles2D
+func _petals() -> CPUParticles2D:
+	var c := CPUParticles2D.new()
+	c.amount = 46
+	c.lifetime = 11.0
+	c.preprocess = 11.0
+	c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	c.emission_rect_extents = Vector2(900, 60)
+	c.position = Vector2(760, -40)
+	c.direction = Vector2(-0.5, 1)
+	c.spread = 18
+	c.gravity = Vector2(-6, 10)
+	c.initial_velocity_min = 110
+	c.initial_velocity_max = 210
+	c.angular_velocity_min = -140
+	c.angular_velocity_max = 140
+	c.angle_max = 360
+	c.scale_amount_min = 0.5
+	c.scale_amount_max = 1.15
+	var im := Image.create(28, 20, false, Image.FORMAT_RGBA8)
+	for y in 20:
+		for x in 28:
+			var u := Vector2((x - 13.5) / 13.0, (y - 9.5) / 8.0)
+			var a := 1.0 - smoothstep(0.8, 1.0, u.length() + 0.25 * maxf(0, u.x))
+			im.set_pixel(x, y, Color(1.0, 0.82 - 0.16 * u.x, 0.88 - 0.1 * u.x, a))
+	c.texture = ImageTexture.create_from_image(im)
+	return c
+
+## 建筑上的铜圈图标：圈内是用途，下缘是名称，右下菱牌是等级。
+const PINS := {"keep": "nav/city", "academy": "icons/book", "store": "icons/box", "barracks": "nav/drill", "hall": "nav/recruit", "drill": "icons/war", "forge": "icons/whet", "houses": "icons/coin", "clinic": "icons/elixir", "embassy": "nav/alliance", "wall": "icons/shield", "forest": "icons/wood", "farm": "icons/food", "quarry": "icons/stone", "mine": "icons/iron"}
+func _pin(id: String) -> Button:
+	var b := Hud.medal(id, G.get_cfg("buildings", id).name, func(): main.panels.building(id), UI.tex("res://art/%s.png" % PINS[id]))
+	b.size = b.custom_minimum_size
+	b.pivot_offset = b.size / 2
+	b.draw.connect(func():
+		var c := Vector2(100, 84)
+		var next: bool = b.get_meta("next", false)
+		var target: bool = b.get_meta("target", false)
+		if target:
+			b.draw_arc(Vector2(61, 54), 55, 0, TAU, 48, Color("ffcf6a"), 5.0, true)
+		if b.get_meta("open", true):
+			for r in [[23.0, Color(0.06, 0.04, 0.03, 0.9)], [20.0, Color("d9bd84")], [17.0, Color("4d6b35") if next else Color("5a2f1f")]]:
+				b.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r[0]), c + Vector2(r[0], 0), c + Vector2(0, r[0]), c + Vector2(-r[0], 0)]), r[1]))
+	var l := UI.title("", 24, Color("fff3d6"))
+	l.name = "level"
+	l.position = Vector2(70, 66)
+	l.size = Vector2(60, 36)
+	UI.center(l)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.outline(l, 5)
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	b.add_child(l)
+	return b
+
 func setup() -> void:
 	mat = UI.shader("city")
-	mat.set_shader_parameter("low", UI.tex("res://art/scenes/city_low.jpg"))
-	mat.set_shader_parameter("high", UI.tex("res://art/scenes/city_high.jpg"))
+	_wear()
 	main.bg.material = mat
 	life = CityLife.new()
 	add_child(life)
@@ -102,10 +182,7 @@ func setup() -> void:
 	_light()
 	mouse_filter = MOUSE_FILTER_PASS
 	for id in SPOTS:
-		var b := UI.button("", func(): main.panels.building(id))
-		b.custom_minimum_size = Vector2(196, 76)
-		b.add_theme_font_override("font", UI.title_font)
-		b.add_theme_font_size_override("font_size", 31)
+		var b := _pin(id)
 		add_child(b)
 		move_child(b, 1)
 		plates[id] = b
@@ -321,7 +398,7 @@ func step(delta: float) -> void:
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
 		# 出画的木牌渐隐，不在屏边留半截字
 		var out: float = maxf(-b.position.x, b.position.x + b.size.x - size.x)
-		b.self_modulate.a = 1.0 - clampf(out / 70.0, 0, 1)
+		b.modulate.a = (1.0 if b.get_meta("open", true) else 0.6) * (1.0 - clampf(out / 70.0, 0, 1))
 		if Lang.en and spot.x > 0 and spot.x < size.x:
 			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
 	_float_bubbles(delta)
@@ -343,6 +420,7 @@ func refresh() -> void:
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		main.panels.haste.line(p, j, main.panels.haste.title_of(j) + "  ")
 		queue_box.add_child(p)
+	_wear()
 	_look()
 	for id in bubbles:
 		var b: Dictionary = bubbles[id]
@@ -358,20 +436,20 @@ func refresh() -> void:
 		var lv := int(G.player.buildings[id])
 		var b: Button = plates[id]
 		var open: bool = G.keep() >= int(c.unlock)
-		b.text = "%s %d" % [c.name, lv] if open else "%s 未开" % c.name
-		b.modulate.a = 1.0 if open else 0.78
+		b.set_meta("open", open)
+		b.get_node("level").text = str(lv) if open else ""
 		# 远未开放的不挂牌，免得满城都是「未开」
 		b.visible = open or G.keep() + 1 >= int(c.unlock)
 		var next: bool = open and lv < c.levels.size() and (lv < G.keep() if id != "keep" else lv + 1 < int(G.cfg.rules.wallFrom) or int(G.player.buildings.wall) >= lv) and not working.has(id) and UI.affordable(c.levels[lv].cost)
 		var target: bool = G.quest().get("metric", "") == id and G.quest_value(G.quest()) < int(G.quest().target)
-		b.add_theme_color_override("font_color", UI.BRONZE if working.has(id) else UI.TEXT)
-		for k in ["normal", "hover"]:
-			b.add_theme_stylebox_override(k, UI.skin("red" if target else "slab_hot" if next else "tab", 14))
+		b.set_meta("next", next)
+		b.set_meta("target", target)
+		b.queue_redraw()
 		if target and not b.has_meta("pulse"):
 			b.set_meta("pulse", b.create_tween().set_loops())
-			b.get_meta("pulse").tween_property(b, "modulate", Color(1.35, 1.25, 1.1), 0.7).set_trans(Tween.TRANS_SINE)
-			b.get_meta("pulse").tween_property(b, "modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE)
+			b.get_meta("pulse").tween_property(b, "scale", Vector2.ONE * 1.1, 0.7).set_trans(Tween.TRANS_SINE)
+			b.get_meta("pulse").tween_property(b, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 		elif not target and b.has_meta("pulse"):
 			b.get_meta("pulse").kill()
 			b.remove_meta("pulse")
-			b.modulate = Color.WHITE
+			b.scale = Vector2.ONE

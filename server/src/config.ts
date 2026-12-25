@@ -10,6 +10,8 @@ export type Amounts=Record<string,number>
 export const sum=(a:number[])=>a.reduce((n,v)=>n+v,0)
 export const resources=['food','wood','stone','iron','coin']
 export const DAY=86400000
+export const BEIJING_OFFSET=8*3600000
+export const beijingDay=(t:number)=>Math.floor((t+BEIJING_OFFSET)/DAY)
 export class Failure extends Error {
   code:string
   constructor(message:string,code='INVALID'){super(message);this.code=code}
