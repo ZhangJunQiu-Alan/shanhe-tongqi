@@ -410,6 +410,9 @@ func _camp(m: Dictionary, o: Vector2, room: float) -> void:
 	var far: bool = world.zoom < 0.74 or room < 0.4
 	if m.status == "waiting" or m.get("hush", false):
 		_muster(m, o + Vector2(150, 56), o, tone, arms, mark, far)
+		var h := Vector2i(int(m.from.q), int(m.from.r))
+		if world.homes.get(h) != null:
+			_text.append([o + Vector2(0, 66), _name(h, "home"), tone, true])
 		return
 	if far:
 		_put("tent", o + Vector2(38, 22), 52, tone)
@@ -512,6 +515,12 @@ func clash(d: Dictionary) -> void:
 	var h := Vector2i(int(d.q), int(d.r))
 	var m: Dictionary = world.marches.get(d.marchId, {})
 	var o: Vector2 = world.pos(h.x, h.y)
+	if d.kind in ["land", "camp"]:
+		# 紧挨着城池的野战让开几步，免得压住城楼
+		for e in world.EDGE:
+			var x: Vector2i = h + e
+			if world.homes.get(x) != null or world.cities.has(x):
+				o += (o - world.pos(x.x, x.y)).normalized() * 34
 	var from := o + Vector2(-S, S * 0.6)
 	if m.has("from"):
 		var pts: PackedVector2Array = _run(m).pts
@@ -559,6 +568,14 @@ func after(h: Vector2i, act: Callable) -> void:
 			f.then.append(act)
 			return
 	act.call()
+
+## 战报与大事不可抢在图上分出胜负之前：眼前刚开打的一场，尚余几秒。
+func left(any: bool) -> float:
+	var s := 0.0
+	for f in fights:
+		if _t - f.at < 2.0 and (any or f.mine) and _view.has_point(f.o):
+			s = maxf(s, f.last * 0.88 - (_t - f.at))
+	return s
 
 ## 城名压在兵马之上，免得被遮住。
 func _name(h: Vector2i, kind: String) -> String:
