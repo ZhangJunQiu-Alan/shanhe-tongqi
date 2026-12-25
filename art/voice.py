@@ -9,7 +9,7 @@ CAST={
 'h6':'青年男性，嗓音清亮有力、干净挺拔，语气坚定昂扬，临阵不乱，英气勃勃',
 'h7':'中年男性，嗓音温润清朗、音调中等，语气从容睿智，不疾不徐，含一丝笑意与笃定',
 'h8':'青年男性，嗓音明亮华丽、富有磁性，语气自信潇洒，带音乐般的起伏与锋芒',
-'h14':'壮年男性，嗓音粗犷狂放、爆发力极强，语气桀骜凶悍，近乎咆哮，目中无人',
+'h14':'壮年男性，嗓音低沉粗犷、胸腔共鸣极强，压着嗓子怒吼而不尖利，语气桀骜凶悍，目中无人',
 'h25':'中年男性，嗓音冷硬锐利、略哑，语气冷酷果决，带着讥诮和不容置疑的狂气',
 'h26':'青年男性，嗓音热烈高昂、充满激情，语气无畏奔放，像在阵前振臂高呼',
 'h27':'中年男性，嗓音沉稳圆熟，像元老院里的演说家，语气自信优雅，抑扬有度',
@@ -37,6 +37,14 @@ def audio(it):
 def trim(x,sr):
     f=sr//100; e=np.array([np.sqrt((x[i:i+f]**2).mean()) for i in range(0,len(x)-f,f)]); k=np.where(e>max(e.max()*0.02,1e-4))[0]
     return x[max(0,k[0]*f-f*3):min(len(x),k[-1]*f+f*12)]
+def pitch(x,sr):
+    f=[]; n=int(sr*.04)
+    for i in range(0,len(x)-2*n,n//2):
+        w=x[i:i+2*n]
+        if np.sqrt((w**2).mean())<.03: continue
+        w=w-w.mean(); a=np.correlate(w,w,'full')[len(w)-1:]; lo,hi=int(sr/450),int(sr/65); k=lo+a[lo:hi].argmax()
+        if a[k]>.45*a[0]: f.append(sr/k)
+    return float(np.median(f)) if f else 0
 def norm(t): return re.sub(r'[\W_]+','',t.lower())
 BAD=f'{W}/bad.json'
 if __name__=='__main__':
@@ -64,8 +72,10 @@ if __name__=='__main__':
             g=m.generate(p,language=l).text; x,sr=sf.read(p); d=len(x)/sr; u=len(norm(t)) if l=='zh' else len(t.split())*1.6
             s=difflib.SequenceMatcher(None,norm(t),norm(g)).ratio(); rate=u/d
             if not 1.6<rate<9: s*=.5
-            c=tries.get(n,{'n':0}); tries[n]={'score':round(s,2),'n':c['n']+1,'at':os.path.getmtime(p),'heard':g,'rate':round(rate,1)}
-            if s<.8: bad[n]=tries[n]['n']; print('×',n,round(s,2),round(rate,1),t,'→',g,flush=True)
+            f0=pitch(x,sr); top=250 if k in('cast','again') else 205  # 皆是男将，音高过此便失了声口
+            if f0>top: s*=.7
+            c=tries.get(n,{'n':0}); tries[n]={'score':round(s,2),'n':c['n']+1,'at':os.path.getmtime(p),'heard':g,'rate':round(rate,1),'f0':round(f0)}
+            if s<.8: bad[n]=tries[n]['n']; print('×',n,round(s,2),round(rate,1),round(f0),t,'→',g,flush=True)
         json.dump(tries,open(f'{W}/tries.json','w'),ensure_ascii=False,indent=1); json.dump(bad,open(BAD,'w')); print('不合格',len(bad))
     if what=='pack':  # 齐响度，压成 ogg
         for h,k,l,t in lines():

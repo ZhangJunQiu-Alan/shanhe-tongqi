@@ -20,7 +20,10 @@ var _hit := -9999.0
 var _hard := false
 var _rout := -1.0
 var _fleeing := 0
+## 倒地与奔逃的单人画，未备时以列阵图拆开代替
+var _fall: Texture2D
 var _down: Texture2D
+var _run: Texture2D
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -29,7 +32,13 @@ func _ready() -> void:
 	_idle = UI.tex("res://art/battle/%s_%s.png" % [troop, side])
 	_act = UI.tex("res://art/battle/%s_%s_act.png" % [troop, side])
 	_turn = UI.tex("res://art/battle/%s_%s_act.png" % [troop, "back" if foe else "front"])
-	_down = UI.tex("res://art/battle/%s_down.png" % troop) if ResourceLoader.exists("res://art/battle/%s_down.png" % troop) else null
+	_fall = _spare("fall")
+	_down = _spare("down")
+	_run = _spare("run_back" if foe else "run_front")
+
+func _spare(kind: String) -> Texture2D:
+	var p := "res://art/battle/%s_%s.png" % [troop, kind]
+	return UI.tex(p) if ResourceLoader.exists(p) else null
 
 ## 按剩余兵力减员；倒下处留下残兵断戟。
 func thin(left: float, full: float) -> void:
@@ -68,7 +77,7 @@ func _figure(t: Texture2D, at: Vector2, angle: float, tint: Color, tall := 128.0
 	draw_set_transform(Vector2.ZERO)
 
 ## 一格画了三名士卒；倒地、受创与溃逃须各自动作，故拆开来画。
-func _each(t: Texture2D, at: Vector2, tint: Color, pose: Callable) -> void:
+func _each(t: Texture2D, at: Vector2, tint: Color, pose: Callable, solo: Texture2D = null, tall := 128.0) -> void:
 	var w := t.get_width() / 3.0
 	var h := float(t.get_height())
 	var k := 128.0 / h
@@ -77,6 +86,10 @@ func _each(t: Texture2D, at: Vector2, tint: Color, pose: Callable) -> void:
 		if p[2] <= 0.0:
 			continue
 		draw_set_transform(at + Vector2((m - 1) * w * k, 30) + p[0], p[1])
+		if solo != null:
+			var s := Vector2(tall * solo.get_width() / solo.get_height(), tall)
+			draw_texture_rect(solo, Rect2(Vector2(-s.x / 2, -s.y), s), false, Color(tint, tint.a * p[2]))
+			continue
 		draw_texture_rect_region(t, Rect2(-w * k / 2, -128, w * k, 128), Rect2(m * w, 0, w, h), Color(tint, tint.a * p[2]))
 	draw_set_transform(Vector2.ZERO)
 
@@ -92,12 +105,12 @@ func _drop(f: Dictionary, now: float) -> void:
 	var fade := clampf(1.0 - (age - 1.6) / 1.2, 0, 1)
 	if fade > 0:
 		if k >= 1 and _down != null:
-			_figure(_down, at, 0, Color(_tint(false), fade), 84)
+			_each(_idle, f.at, Color(_tint(false) * 0.8, fade), func(m): return [Vector2(f.spin * 26 * (1.0 if (m + int(f.far)) % 2 else -1.0), back * f.far * (0.6 + m * 0.3)), 0.0, 1.0], _down, 70.0)
 		else:
 			_each(_act if _act != null else _idle, f.at, Color(_tint(false) * lerpf(1.0, 0.7, k), fade), func(m):
 				var q := clampf(age / 0.42 - m * 0.16, 0, 1)
 				var way: float = f.spin * (1.0 if (m + int(f.far)) % 2 else -1.0)
-				return [Vector2(way * 26 * q, back * f.far * q * (0.6 + m * 0.3) - sin(q * PI) * 52), way * 1.5 * q * q, 1.0])
+				return [Vector2(way * 26 * q, back * f.far * q * (0.6 + m * 0.3) - sin(q * PI) * 52), way * (0.35 if _fall != null else 1.5) * q * q, 1.0], _fall, 122.0)
 	if k >= 1 and age < 0.9:
 		var z := (age - 0.42) / 0.48
 		for i in 5:
@@ -127,7 +140,7 @@ func _flee(now: float) -> void:
 		for j in 3:
 			var z := fmod(run * 2.6 + j * 0.33, 1.0)
 			draw_circle(p + Vector2(sin(j * 9.0) * 24, 24 - back * z * 50), 9 + z * 20, Color(0.62, 0.52, 0.4, 0.36 * (1 - z) * a))
-		_each(_turn, p, Color(_tint(false), a), func(m): return [Vector2((m - 1) * run * 60, back * run * (m * 37 % 50) - absf(sin(run * 17 + i + m * 2)) * 15), sin(run * 13 + i + m) * 0.16, 1.0])
+		_each(_turn, p, Color(_tint(false), a), func(m): return [Vector2((m - 1) * run * 60, back * run * (m * 37 % 50) - absf(sin(run * 17 + i + m * 2)) * 15), sin(run * 13 + i + m) * (0.06 if _run != null else 0.16), 1.0], _run, 118.0)
 
 func _draw() -> void:
 	var now := Time.get_ticks_msec()

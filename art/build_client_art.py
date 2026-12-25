@@ -58,6 +58,8 @@ grid('w_town',2,[f'town{i}' for i in range(1,5)],'map',620)
 grid('w_peak',3,[f'peak{i}' for i in range(1,10)],'map',420)
 grid('w_deco',4,[f'deco{i}' for i in range(1,17)],'map',300)
 grid('w_res',4,[f'{r}{i}' for r in('food','wood','stone','iron') for i in range(1,5)],'map',310)
+grid('w_folk',4,[f'folk{i}' for i in range(1,17)],'map',120)
+grid('w_down',4,[f'{t}_{k}' for k in('fall','down','run_front','run_back') for t in('spear','shield','bow','horse')],'battle',190)
 grid('i_nav',4,'city heroes recruit campaign world daily alliance reports mail chat ranks more compass find atlas trend'.split(),'nav',160)
 grid('i_act',4,'occupy garrison farm drill sweep scout raise move abandon order share build hour speedups writ1 writ8'.split(),'nav',160)
 f=R/'scenes/appicon.png'

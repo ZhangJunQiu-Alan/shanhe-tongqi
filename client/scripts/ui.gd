@@ -317,6 +317,24 @@ func icon(k: String, size := 40) -> Control:
 	s.add_child(l)
 	return s
 
+## 按人脸位置裁立绘，任何长宽比都不切掉头。wide 为所取宽度占全图之比，lean 为脸心落在画框横向何处。
+var _heads := {}
+func portrait(id: String, size: Vector2, wide := 1.0, lean := 0.5) -> Texture2D:
+	var source := tex("res://art/heroes/%s.jpg" % id)
+	if source == null:
+		return null
+	if _heads.is_empty():
+		_heads = JSON.parse_string(FileAccess.get_file_as_string("res://heads.json"))
+	var head: Array = _heads.get(id, [0.4, 0.11, 0.2, 0.13])
+	var full := source.get_size()
+	var w := minf(full.x * wide, full.y * size.x / size.y)
+	var h := w * size.y / size.x
+	var a := AtlasTexture.new()
+	a.atlas = source
+	# 冠髻约高半张脸，再留一线天
+	a.region = Rect2(clampf((head[0] + head[2] / 2) * full.x - w * lean, 0, full.x - w), clampf((head[1] - head[3] * 0.72) * full.y, 0, full.y - h), w, h)
+	return a
+
 ## 竖幅武将卡：画满卡面，名字竖排压在左侧墨带上。
 func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	var c := G.get_cfg("heroes", id)
@@ -332,6 +350,8 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	var path := "res://art/heroes/%s.jpg" % id
 	if ResourceLoader.exists(path):
 		var t := picture(path, Vector2.ZERO)
+		# 矮卡取景更近，脸不至于太小
+		t.texture = portrait(id, size - Vector2(16, 16), clampf(size.y / size.x * 0.72, 0.72, 1.0), 0.5 if Lang.en else 0.57)
 		t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 		if c.quality in ["绝", "天", "神"] and not dim:
 			t.material = ShaderMaterial.new()
@@ -487,14 +507,10 @@ func face(id: String, size := Vector2(150, 170)) -> Control:
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_theme_stylebox_override("panel", skin("card_" + QKEY[q], 7))
-	var source := tex("res://art/heroes/%s.jpg" % id)
-	if source != null:
-		var a := AtlasTexture.new()
-		a.atlas = source
-		var w := source.get_width() * 0.62
-		a.region = Rect2((source.get_width() - w) / 2, source.get_height() * 0.02, w, minf(w * size.y / size.x, source.get_height() * 0.6))
+	var shown := portrait(id, size - Vector2(14, 14), 0.52)
+	if shown != null:
 		var t := TextureRect.new()
-		t.texture = a
+		t.texture = shown
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
