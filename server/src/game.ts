@@ -21,7 +21,7 @@ import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccou
 export type Session={id:string,realmId:string,accountId:string,tokenHash:string}
 const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','auth.register':'username password','auth.login':'username password','account.bind':'username password','account.password':'current password','account.logout':'','net.ping':'','realm.list':'','realm.enter':'realmId name','account.erase':'name','player.rename':'name','state.get':'',
- 'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'',
+ 'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'building','city.station':'building heroId',
  'troop.train':'troop count','corps.promote':'troop branch','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',

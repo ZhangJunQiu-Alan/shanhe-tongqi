@@ -21,6 +21,13 @@ var side: VBoxContainer
 var season_gate: Button
 var gift: Button
 var life: CityLife
+var bubbles := {}
+var collect_all: Button
+var collect_fx: Control
+var _collecting := {}
+var _swipe := {}
+var _swiping := false
+var _swipe_at := Vector2.ZERO
 static var hour := -1.0 ## 摆拍时指定时辰
 
 ## 建筑年景：0 草创，1 成城，2 鼎盛。一至五级、五至十六级之间，新屋自院心一片片向外铺开。
@@ -127,6 +134,27 @@ func setup() -> void:
 	for k in [season_gate, gift]:
 		k.custom_minimum_size = Vector2(150, 150)
 		side.add_child(k)
+	collect_all = UI.button("全部收取", func(): collect(), true)
+	collect_all.hide()
+	side.add_child(collect_all)
+	collect_fx = Control.new()
+	collect_fx.mouse_filter = MOUSE_FILTER_IGNORE
+	collect_fx.z_index = 12
+	add_child(collect_fx)
+	for b in G.cfg.rules.get("station", {}).get("buildings", []):
+		var bubble := CityLife.Bubble.new()
+		bubble.build(b.resource)
+		bubble.hide()
+		bubble.mouse_filter = MOUSE_FILTER_STOP
+		bubble.gui_input.connect(_start_collect.bind(b.id))
+		add_child(bubble)
+		move_child(bubble, side.get_index())
+		var badge := UI.picture("", Vector2(50, 56))
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		badge.hide()
+		add_child(badge)
+		move_child(badge, side.get_index())
+		bubbles[b.id] = {"resource": b.resource, "view": bubble, "badge": badge, "hero": "", "phase": randf() * TAU, "pop_until": 0.0}
 	var t := Timer.new()
 	t.wait_time = 1.0
 	t.autostart = true
@@ -143,6 +171,141 @@ func _on_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _drag:
 		_goal -= e.relative.x
 		_speed = -e.velocity.x * 0.5
+
+func _start_collect(e: InputEvent, id: String) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		_swiping = true
+		_swipe = {id: true}
+		_swipe_at = bubbles[id].view.get_global_transform() * e.position
+		_drag = false
+		_goal = pan
+		_speed = 0
+		get_viewport().set_input_as_handled()
+		collect(id)
+
+func _input(e: InputEvent) -> void:
+	if not is_visible_in_tree() or UI.top_modal() != null:
+		_swiping = false
+		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed and is_instance_valid(collect_fx):
+			UI.clear(collect_fx)
+		elif _swiping:
+			_swiping = false
+			get_viewport().set_input_as_handled()
+	elif _swiping and e is InputEventMouseMotion:
+		var at: Vector2 = get_canvas_transform().affine_inverse() * e.position
+		for id in bubbles:
+			var view: Control = bubbles[id].view
+			if not view.visible or _swipe.has(id):
+				continue
+			var center := view.get_global_transform() * view.pivot_offset
+			if Geometry2D.get_closest_point_to_segment(center, _swipe_at, at).distance_to(center) <= 49 * view.scale.x:
+				_swipe[id] = true
+				collect(id)
+		_swipe_at = at
+		get_viewport().set_input_as_handled()
+
+func _float_bubbles(delta: float) -> void:
+	if bubbles.is_empty():
+		return
+	var city: Dictionary = G.player.get("city", {})
+	var rates: Dictionary = city.get("rates", {})
+	var cap := float(G.player.get("caps", {}).get("store", 1))
+	var scale_ := float(G.season.get("timeScale", 1))
+	var limits: Dictionary = G.cfg.rules.station.bubble
+	var t := G.now()
+	var until := float(city.get("rateUntil", 0))
+	var hours := maxf(0, (minf(t, until) if until > 0 else t) - float(G.player.updatedAt)) * scale_ / 3600000.0
+	var count := 0
+	for id in bubbles:
+		var b: Dictionary = bubbles[id]
+		var view: CityLife.Bubble = b.view
+		var rate := float(rates.get(id, 0))
+		var stored := float(G.player.get("pending", {}).get(id, 0))
+		var amount := minf(cap, stored + rate * hours)
+		var moving: bool = _collecting.has(id) or _collecting.has("")
+		var threshold := maxf(1, rate * minf(limits.realSeconds * scale_, limits.gameSeconds) / 3600.0)
+		var was_visible := view.visible
+		view.visible = amount >= minf(cap, threshold) and t >= b.pop_until
+		var at: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
+		b.badge.position = at + Vector2(84, -62)
+		if not view.visible:
+			continue
+		count += 1
+		var ratio := clampf(amount / cap, 0, 1)
+		var full: bool = ratio >= limits.nearFull
+		b.phase = fmod(b.phase + delta * (6.0 if full else 2.5), TAU)
+		var need := lerpf(0.68, 1.16, sqrt(ratio))
+		view.scale = view.scale.lerp(Vector2.ONE * need, minf(delta * 12, 1)) if was_visible else Vector2.ONE * 0.42
+		var x := -70.0 if id == "quarry" else -20.0 if id == "mine" else 0.0
+		view.position = at + Vector2(x + sin(b.phase) * (6 if full else 3), -103 + cos(b.phase) * 5) - view.size / 2
+		view.modulate.a = 0.55 if moving else 1.0
+		view.fill(amount, full)
+	collect_all.visible = count >= int(limits.collectAll)
+	collect_all.disabled = not _collecting.is_empty()
+
+func collect(id := "") -> void:
+	if _collecting.has("") or _collecting.has(id) or (id == "" and not _collecting.is_empty()):
+		return
+	_collecting[id] = true
+	var d = await G.req("city.collect", {} if id == "" else {"building": id})
+	_collecting.erase(id)
+	if d == null or not is_visible_in_tree() or main.current != "city":
+		return
+	var taken: Dictionary = d.get("collected", {})
+	if taken.is_empty():
+		var cap := int(G.player.get("caps", {}).get("store", G.effect("store").capacity))
+		for k in bubbles:
+			if (id == "" or id == k) and int(G.player.get("pending", {}).get(k, 0)) > 0 and G.have(bubbles[k].resource) >= cap:
+				UI.toast("仓库已满")
+				return
+		if id == "":
+			UI.toast("暂无物资可收取")
+		return
+	Sfx.play("coin")
+	Sfx.buzz()
+	main.refresh_stock()
+	for k in taken:
+		var b: Dictionary = bubbles[k]
+		var bubble: Control = b.view
+		var at := bubble.get_global_transform() * bubble.pivot_offset
+		if not bubble.visible or not get_viewport_rect().has_point(at):
+			at = collect_all.global_position + collect_all.size / 2 if collect_all.visible else Vector2(size.x * 0.5, main.insets().x + 80)
+		b.pop_until = G.now() + 160
+		_collect_effect(b.resource, at - global_position, int(taken[k]))
+
+func _collect_effect(resource: String, at: Vector2, count: int) -> void:
+	var chip := CityLife.Bubble.new()
+	chip.build(resource, false)
+	collect_fx.add_child(chip)
+	chip.position = at - chip.size / 2
+	var pop := chip.create_tween().set_parallel()
+	pop.tween_property(chip, "scale", Vector2.ONE * 1.4, 0.16).set_ease(Tween.EASE_OUT)
+	pop.tween_property(chip, "modulate:a", 0.0, 0.16)
+	pop.chain().tween_callback(chip.queue_free)
+	var label := UI.label("+%s" % UI.num(count), 36, Color("f4db92"))
+	UI.outline(label, 5, Color("2b1b10"))
+	collect_fx.add_child(label)
+	label.position = at - Vector2(label.size.x / 2, 22)
+	var rise := label.create_tween().set_parallel()
+	rise.tween_property(label, "position:y", label.position.y - 72, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	rise.tween_property(label, "modulate:a", 0.0, 0.25).set_delay(0.30)
+	rise.chain().tween_callback(label.queue_free)
+	var target: Control = main.res_labels[resource].get_parent().get_child(0)
+	var end := target.global_position + target.size / 2 - global_position
+	for i in 4:
+		var icon := UI.icon(resource, 34)
+		collect_fx.add_child(icon)
+		var start := at + Vector2((i - 1.5) * 15, -absf(i - 1.5) * 9)
+		var bend := (start + end) / 2 + Vector2((i - 1.5) * 45, -110)
+		icon.position = start - Vector2(17, 17)
+		var fly := icon.create_tween()
+		fly.tween_method(func(f: float):
+			icon.position = start.lerp(bend, f).lerp(bend.lerp(end, f), f) - Vector2(17, 17)
+			icon.scale = Vector2.ONE * lerpf(1.0, 0.55, f)
+			icon.modulate.a = 1.0 - smoothstep(0.85, 1.0, f), 0.0, 1.0, 0.36 + 0.025 * i).set_delay(0.045 * i)
+		fly.tween_callback(icon.queue_free)
 
 ## 镜头移到某座建筑，指引与换页时使用。
 func focus(id: String) -> void:
@@ -172,6 +335,7 @@ func step(delta: float) -> void:
 		b.self_modulate.a = 1.0 - clampf(out / 70.0, 0, 1)
 		if Lang.en and spot.x > 0 and spot.x < size.x:
 			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
+	_float_bubbles(delta)
 
 func _guide() -> String:
 	var q := G.quest()
@@ -194,6 +358,14 @@ func refresh() -> void:
 	season_gate.modulate = Color(1.2, 1.12, 1.0) if main.panels.fest.ready() else Color.WHITE
 	_gift()
 	_look()
+	for id in bubbles:
+		var b: Dictionary = bubbles[id]
+		var hero: String = G.player.get("stations", {}).get(id, "")
+		if hero != b.hero:
+			b.hero = hero
+			b.badge.visible = hero != ""
+			if hero != "":
+				b.badge.texture = UI.portrait(hero, Vector2(50, 56), 0.55)
 	for id in plates:
 		works[id].visible = working.has(id)
 		var c := G.get_cfg("buildings", id)

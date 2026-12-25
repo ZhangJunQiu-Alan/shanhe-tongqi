@@ -12,7 +12,8 @@ export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',branch
 export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number}
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
- resources:Amounts,fractions:Amounts,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
+ resources:Amounts,fractions:Amounts,pending:Amounts,stations:Record<string,string>,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
+ city?:{rates:Amounts,rateUntil:number,candidates:Record<string,{output:number,city:number}>,bonuses:Amounts,wallMax:number},
  troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
@@ -86,6 +87,17 @@ export function refit(p:Player,w:Realm){
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  // 老城主补一份见面礼；更名帖抵往后的改名
  p.bag??={...cfg.war.parting,rename:1};p.buffs??={};p.shield??=null;p.truceAt??=0
+ if(!p.pending){
+  p.pending={}
+  for(const {id,resource} of cfg.rules.station.buildings)if(p.fractions[resource])p.pending[id]=p.fractions[resource]
+  p.fractions={}
+ }
+ p.stations??={}
+ const stationed=new Set(values(p.teams).flatMap(team=>team.heroIds))
+ for(const [id,hero] of Object.entries(p.stations)){
+  if(!cfg.rules.station.buildings.some(b=>b.id===id)||!Object.hasOwn(p.heroes,hero)||stationed.has(hero))delete p.stations[id]
+  else stationed.add(hero)
+ }
  // 舆图重绘后，旧城址与旧领地不复存在
  if(p.home&&w.homes[key(p.home)]!==p.id)p.home=null
  if(p.lands.some(x=>w.owners[key(x)]!==p.id))p.lands=p.lands.filter(x=>w.owners[key(x)]===p.id)
@@ -129,7 +141,7 @@ export function seasonInfo(w:Realm,t:number){
 export function newPlayer(w:Realm,t:number):Player{
  const id=uid()
  return {id,name:'城主'+id.slice(0,6),realmId:w.id,season:w.season,createdAt:t,updatedAt:t,
- resources:{wood:3100,food:3100,iron:3100,stone:3100,coin:3100},fractions:{},
+ resources:{wood:3100,food:3100,iron:3100,stone:3100,coin:3100},fractions:{},pending:{},stations:{},
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),corps:freshCorps(),

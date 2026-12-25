@@ -23,7 +23,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | queue.speed / queue.finish | queueId, items{speedups,writ1,writ8} / queueId（余工五分钟内免费） | player |
 | online.claim | — | player, rewards |
 | fest.drill / fest.trial / fest.tale / fest.buy | tier,teamId? / teamId / stage,teamId? / wareId（省 teamId 为扫荡） | player, report?, rewards, relics?, hero? |
-| city.collect | - | player |
+| city.collect | building?（farm/forest/quarry/mine/houses；省略为全部收取，并沿用主线收取流程） | player，collected{建筑编号:实际入库量}，仅列入库量大于 0 的建筑 |
+| city.station | building（同 city.collect），heroId（已拥有且未编队、未在别处驻守，null 为撤下） | player |
 | troop.train | troop, count | player |
 | corps.promote | troop, branch?（a/b；升五阶时必给，五阶后给另一支为另开；旧档补来的品阶尚无 branch 时，给一支即刻选定，不费物资、不占队列，未选定前不可再进） | player（corps{系:{rank,branch?,both?}}；队列 kind=corps, target=系, count=目标阶, branch?） |
 | troop.heal | - | player |
@@ -83,6 +84,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
+
+城内资源：`player.pending{建筑编号:存量}` 可含小数，收取只入库整数；`player.stations{建筑编号:武将编号}` 缺键表示空置。`player.city` 含 `rates{建筑编号:每游戏小时产量}`、`rateUntil`（下一处可能改变产速的时刻，0 为无）、`candidates{武将编号:{output,city}}`（未编队武将的两项百分比，客户端从中排除其他建筑已驻守的武将）、`bonuses{build,train,clinic,wall,forge}`（建造、征兵、疗伤的合计速度加成，以及驻守的城防上限与锻造减免百分比）、`wallMax`。气泡从 `player.updatedAt` 快照估算，最多推算到 `rateUntil`，实际收取以回复为准。`team.save` 拒绝尚未撤下驻守的武将。配置见 `rules.station`。
 
 聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
 

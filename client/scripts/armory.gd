@@ -42,13 +42,18 @@ func _make(b: Node) -> void:
 		pick = list[0].id
 	var r := G.get_cfg("equipment", pick)
 	var ok: bool = level >= int(r.level)
+	var cost: Dictionary = r.cost.duplicate()
+	var cut := int(G.player.get("city", {}).get("bonuses", {}).get("forge", 0))
+	for k in cost:
+		var discount := cut + (int(G.effect("forge").forgeBonus) if k == "coin" else 0)
+		cost[k] = ceili(float(cost[k]) * (100 - discount) / 100.0)
 	var v0 := UI.card(b, UI.BRONZE)
 	var h := UI.row(v0, 24)
 	h.add_child(UI.art("res://art/gear/%s.png" % r.id, 210))
 	var v := UI.col(h, 8)
 	v.add_child(UI.title(r.name, 44, UI.QUALITY[r.grade].lightened(0.3)))
 	v.add_child(UI.label("%s   %s +%d   词条 %d" % [G.cfg.gear.slots[int(r.slot)], UI.nm(r.stat), int(r.bonus), int(G.cfg.gear.rules.affixSlots[r.grade])], 30, UI.BRONZE))
-	v.add_child(UI.amounts(r.cost, true))
+	v.add_child(UI.amounts(cost, true))
 	if r.set != "":
 		var s := set_of(r)
 		v0.add_child(UI.label("套装「%s」 两件：%s；四件：%s" % [s.name, mods(s.two), mods(s.four)], 26, UI.GREEN, true))
@@ -56,7 +61,7 @@ func _make(b: Node) -> void:
 		var d = await G.req("equip.forge", {"recipeId": r.id})
 		if d != null:
 			UI.sparks(UI.root.size * Vector2(0.18, 0.36), Color("ff9a4a"), 60)
-			UI.banner(r.name, "、".join(d.item.affixes.map(affix)), "level"), true, ok and UI.affordable(r.cost)))
+			UI.banner(r.name, "、".join(d.item.affixes.map(affix)), "level"), true, ok and UI.affordable(cost)))
 	var g := UI.grid(b, 4)
 	for x in list:
 		var n: int = G.player.equipment.filter(func(y): return y.recipeId == x.id).size()

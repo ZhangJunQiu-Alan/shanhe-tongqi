@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {byId,cfg,check,integer,str,sum,values,type Amounts,type Data} from './config.ts'
 import {uid,type Gear,type Hero,type Player} from './model.ts'
-import {effect,earn,need,pay,record} from './economy.ts'
+import {effect,earn,need,pay,record,stationBonus} from './economy.ts'
 import type {Realm} from './model.ts'
 
 const PERCENT=(id:string)=>!byId(cfg.gear.affixes,id).flat
@@ -40,10 +40,10 @@ export const enhanceCost=(g:Gear)=>({ore:cfg.gear.rules.enhance.ore*(g.level+1),
 export function gear(p:Player,w:Realm,type:string,d:Data){
  need(p,5)
  if(type==='equip.forge'){
-  const r=byId(cfg.equipment,d.recipeId),{coin,...rest}=r.cost as Amounts
+  const r=byId(cfg.equipment,d.recipeId),cut=stationBonus(p,'forge'),coinCut=effect(p,'forge').forgeBonus
   check(p.buildings.forge>=r.level,'铁匠铺等级不足')
   check(p.equipment.length<300,'装备库已满，请先熔炼')
-  pay(p,{...rest,coin:Math.ceil(coin*(100-effect(p,'forge').forgeBonus)/100)})
+  pay(p,Object.fromEntries(Object.entries(r.cost).map(([id,n])=>[id,Math.ceil(n*(100-cut-(id==='coin'?coinCut:0))/100)])))
   const item=forged(r.id)
   p.equipment.push(item);record(p,'forgeCount')
   return {player:p,item}

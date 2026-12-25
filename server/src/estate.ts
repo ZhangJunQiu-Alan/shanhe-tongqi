@@ -3,7 +3,8 @@ import {byId,cfg,check,own,str,values,resources,type Data} from './config.ts'
 import {randomInt} from 'node:crypto'
 import {N,disc,distance,index,key,neighbors,type Point} from './hex.ts'
 import {ms,uid,type Hold,type Player,type Realm} from './model.ts'
-import {earn,landCap,need,pay,record} from './economy.ts'
+import {earn,landCap,need,pay,record,regrow,wallMax} from './economy.ts'
+export {wallMax,wallNow} from './economy.ts'
 import {clean} from './moderation.ts'
 import {returnHome} from './world.ts'
 import {warOf} from './war.ts'
@@ -13,10 +14,6 @@ const W=cfg.war,HOUR=3600
 export const holdKind=(id:string)=>byId(W.holds,id)
 export const mineHolds=(w:Realm,id:string)=>values(w.holds).filter(h=>h.playerId===id)
 export const built=(h:Hold|undefined):h is Hold=>!!h&&!h.end
-const regrow=(w:Realm,hp:number,at:number,max:number,percent:number,now:number)=>Math.min(max,hp+Math.floor((now-at)*w.scale/3600000*max*percent/100))
-// ---- 城防：随时间自行修复 ----
-export const wallMax=(p:Player)=>W.home.base+p.buildings.wall*W.home.perLevel
-export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regrow(w,p.wall.hp,p.wall.at,wallMax(p),W.home.regen,now)
 export const holdMax=(h:Hold)=>holdKind(h.kind).hp*h.level
 export const holdNow=(w:Realm,h:Hold,now:number)=>regrow(w,h.hp,h.at,holdMax(h),W.home.regen,now)
 export function townNow(w:Realm,id:string,now:number){

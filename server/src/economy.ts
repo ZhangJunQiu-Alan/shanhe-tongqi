@@ -1,4 +1,4 @@
-import {cfg,check,byId,resources,values,integer,object,sum,type Amounts,type Data} from './config.ts'
+import {cfg,check,byId,resources,values,integer,object,own,str,sum,type Amounts,type Data} from './config.ts'
 import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
 import {index} from './hex.ts'
 import {promoted,promotion,settled} from './corps.ts'
@@ -7,9 +7,22 @@ export function need(p:Player,n:number){
  check(p.buildings.keep>=n,`主城达到${n}级后开放`,'LOCKED')
 }
 export const effect=(p:Player,id:string)=>byId(cfg.buildings,id).levels[p.buildings[id]-1].effect
+const S=cfg.rules.station
+const stationByStat=new Map(S.buildings.map(b=>[b.stat,b.id]))
+const qualities=new Map(cfg.gacha.ranks.map((r,i)=>[r.id,i]))
+const heroQuality=new Map(cfg.heroes.map(h=>[h.id,qualities.get(h.quality)??0]))
+function stationScore(p:Player,id:string){
+ const h=p.heroes[id],o=S.output,c=S.city
+ const output=Math.min(o.max,o.base+(heroQuality.get(id)??0)*o.qualityStep+Math.floor((h.level-1)/o.levelsPerPoint)+h.stars*o.starStep)
+ return {output,city:c.base+Math.floor((output-o.base)*(c.max-c.base)/(o.max-o.base))}
+}
+export function stationBonus(p:Player,stat:string){
+ const b=stationByStat.get(stat),id=b&&p.stations[b]
+ return id?stationScore(p,id).city:0
+}
 export function bonus(p:Player,w:Realm,stat:string){
  const a=p.allianceId?w.alliances[p.allianceId]:null
- const local=sum(p.techs.map(id=>byId(cfg.techs,id)).filter(t=>t.stat===stat).map(t=>t.bonus))
+ const local=stationBonus(p,stat)+sum(p.techs.map(id=>byId(cfg.techs,id)).filter(t=>t.stat===stat).map(t=>t.bonus))
  if(!a)return local
  const shared=cfg.season.allianceTechs.find(t=>t.id===stat)
  return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
@@ -20,6 +33,10 @@ const branch=byId(cfg.war.holds,'branch')
 export const landCap=(p:Player,w:Realm)=>effect(p,'keep').landCap+sum(branches(p,w).map(h=>h.level*branch.land))
 export const teamCap=(p:Player,w:Realm)=>effect(p,'drill').teams+branches(p,w).length
 export const capacity=(p:Player,w:Realm)=>Math.floor(effect(p,'store').capacity*(1+bonus(p,w,'capacity')/100))
+const home=cfg.war.home
+export const regrow=(w:Realm,hp:number,at:number,max:number,percent:number,now:number)=>Math.min(max,hp+Math.floor((now-at)*w.scale/3600000*max*percent/100))
+export const wallMax=(p:Player)=>Math.floor((home.base+p.buildings.wall*home.perLevel)*(100+stationBonus(p,'wall'))/100)
+export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regrow(w,p.wall.hp,p.wall.at,wallMax(p),home.regen,now)
 export function earn(p:Player,w:Realm,rewards:Amounts){
  const cap=capacity(p,w)
  for(const [id,n] of Object.entries(rewards)){
@@ -58,26 +75,43 @@ function calendar(p:Player,w:Realm,t:number){
 // 道具增益，某一时刻是否在效
 const boost=(p:Player,id:'yield'|'drill',t:number)=>(p.buffs[id]??0)>t?byId(cfg.items,id).percent!:0
 export function production(p:Player,w:Realm){
- const rates:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
- for(const id of resources){
-  const base=sum(cfg.buildings.map(b=>effect(p,b.id)[id]??0))
-  const land=sum(p.lands.map(pt=>cfg.map.tiles[index(pt)]).map(t=>t.resource===id?cfg.map.guards[t.level-1].hourly:0))
-  rates[id]=Math.floor((base+land+(id==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0))*levy*(1+(bonus(p,w,id)+bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt))/100))
+ const pending:Amounts={},direct:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
+ const lands=p.lands.map(pt=>cfg.map.tiles[index(pt)])
+ const harvest=bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt)
+ for(const {id,resource} of S.buildings){
+  const hero=p.stations[id],base=effect(p,id)[resource]*(1+(hero?stationScore(p,hero).output:0)/100)
+  const land=sum(lands.map(t=>t.resource===resource?cfg.map.guards[t.level-1].hourly:0))+(resource==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0)
+  const factor=levy*(1+(bonus(p,w,resource)+harvest)/100)
+  direct[resource]=Math.floor(land*factor)
+  pending[id]=Math.floor((base+land)*factor)-direct[resource]
  }
- return rates
+ return {pending,direct}
+}
+function rateUntil(p:Player){
+ const times=[p.buffs.yield??0,p.vassal?.until??0,...p.queues.filter(j=>j.kind==='build'||j.kind==='research').map(j=>j.end)]
+ return Math.min(...times.filter(t=>t>p.updatedAt),Infinity)
+}
+export function cityView(p:Player,w:Realm){
+ const used=new Set(values(p.teams).flatMap(team=>team.heroIds))
+ const until=rateUntil(p)
+ return {rates:production(p,w).pending,rateUntil:Number.isFinite(until)?until:0,
+  candidates:Object.fromEntries(Object.keys(p.heroes).filter(id=>!used.has(id)).map(id=>[id,stationScore(p,id)])),
+  bonuses:{build:bonus(p,w,'build'),train:bonus(p,w,'train')+boost(p,'drill',p.updatedAt),clinic:bonus(p,w,'clinic'),wall:stationBonus(p,'wall'),forge:stationBonus(p,'forge')},
+  wallMax:wallMax(p)}
 }
 function accrue(p:Player,w:Realm,t:number){
  if(t<=p.updatedAt)return
- // 增产若在途中到期，分两段计
- const ends=p.buffs.yield??0
- if(ends>p.updatedAt&&ends<t)accrue(p,w,ends)
+ const ends=Math.max(...[p.buffs.yield??0,p.vassal?.until??0].filter(at=>at>p.updatedAt&&at<t),-Infinity)
+ if(ends>p.updatedAt)accrue(p,w,ends)
  calendar(p,w,t)
  const cap=capacity(p,w),hours=(t-p.updatedAt)*w.scale/3600000
- for(const [id,rate] of Object.entries(production(p,w))){
+ const rates=production(p,w)
+ for(const [id,rate] of Object.entries(rates.direct)){
   const gain=hours*rate+(p.fractions[id]??0)
   p.resources[id]=Math.min(cap,p.resources[id]+Math.floor(gain))
   p.fractions[id]=p.resources[id]>=cap?0:gain-Math.floor(gain)
  }
+ for(const [id,rate] of Object.entries(rates.pending))p.pending[id]=Math.min(cap,(p.pending[id]??0)+hours*rate)
  p.updatedAt=t
 }
 export function finish(p:Player,w:Realm,j:Job){
@@ -109,7 +143,7 @@ export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,branch?:string){
-  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])+(kind==='train'?boost(p,'drill',t):0)
+  const haste=bonus(p,w,{build:'build',train:'train',heal:'clinic',research:'',corps:'train'}[kind])+(kind==='train'?boost(p,'drill',t):0)-(kind==='corps'?stationBonus(p,'train'):0)
   seconds=Math.ceil(seconds*100/(100+haste))
   const jobs=p.queues.filter(j=>j.kind===kind)
   check(jobs.length<(kind==='build'?cfg.rules.queues:kind==='heal'?4:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
@@ -118,14 +152,37 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  }
  switch(type){
  case 'city.collect':{
-  if(p.buildings.keep<4){
+  const all=d.building===undefined,buildings=all?S.buildings:[byId(S.buildings,d.building)]
+  const cap=capacity(p,w),collected:Amounts={}
+  for(const {id,resource} of buildings){
+   const pending=p.pending[id]??0,n=Math.min(Math.floor(pending+1e-9),Math.max(0,cap-p.resources[resource]))
+   if(n){p.resources[resource]+=n;p.pending[id]=Math.max(0,pending-n);collected[id]=n}
+  }
+  if(all&&p.buildings.keep<4){
    let room=effect(p,'barracks').reserveCap-sum(values(p.troops))-sum(values(p.wounded))
    for(const id of Object.keys(p.troops)){
     const recruits=Math.min(room,Math.max(0,cfg.rules.militiaFloor-p.troops[id]))
     p.troops[id]+=recruits;room-=recruits
    }
   }
-  record(p,'collect');break
+  if(all||Object.keys(collected).length)record(p,'collect')
+  return {player:p,collected}
+ }
+ case 'city.station':{
+  const b=byId(S.buildings,d.building)
+  need(p,byId(cfg.buildings,b.id).unlock)
+  const id=d.heroId===null?null:str(d.heroId)
+  if(id!==null){
+   own(p.heroes,id)
+   check(!values(p.teams).some(team=>team.heroIds.includes(id)),'请先将该武将移出编队')
+   check(!Object.entries(p.stations).some(([at,hero])=>at!==b.id&&hero===id),'请先撤下该武将的原驻守')
+  }
+  if((p.stations[b.id]??null)===id)break
+  const hp=b.stat==='wall'&&p.wall.hp>=0?wallNow(w,p,t):null,max=hp===null?0:wallMax(p)
+  if(id===null)delete p.stations[b.id]
+  else p.stations[b.id]=id
+  if(hp!==null)p.wall={hp:Math.floor(hp*wallMax(p)/max),at:t}
+  break
  }
  case 'city.upgrade':{
   const b=byId(cfg.buildings,d.building),next=b.levels[p.buildings[b.id]]

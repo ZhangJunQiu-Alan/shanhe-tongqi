@@ -50,6 +50,52 @@
   "donation": 300,
   "helpSeconds": 60,
   "helpLimit": 10,
+  "station": {
+    "buildings": [
+      {
+        "id": "farm",
+        "resource": "food",
+        "stat": "train"
+      },
+      {
+        "id": "forest",
+        "resource": "wood",
+        "stat": "build"
+      },
+      {
+        "id": "quarry",
+        "resource": "stone",
+        "stat": "wall"
+      },
+      {
+        "id": "mine",
+        "resource": "iron",
+        "stat": "forge"
+      },
+      {
+        "id": "houses",
+        "resource": "coin",
+        "stat": "clinic"
+      }
+    ],
+    "output": {
+      "base": 5,
+      "max": 40,
+      "qualityStep": 3,
+      "levelsPerPoint": 4,
+      "starStep": 2
+    },
+    "city": {
+      "base": 2,
+      "max": 10
+    },
+    "bubble": {
+      "realSeconds": 20,
+      "gameSeconds": 1200,
+      "nearFull": 0.85,
+      "collectAll": 3
+    }
+  },
   "vigor": {
     "cap": 100,
     "seconds": 150,

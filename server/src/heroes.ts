@@ -80,6 +80,7 @@ export function saveTeam(p:Player,w:Realm,d:Data){
  check(new Set(heroIds).size===3&&!others.some(t=>t.heroIds.some(h=>heroIds.includes(h))),'武将不可重复上阵')
  check(!busy(p,w,teamId)||heroIds.join()===p.teams[teamId].heroIds.join(),'在外的队伍不可更换武将')
  const heroes=heroIds.map(id=>{own(p.heroes,id);return byId(cfg.heroes,id)})
+ check(!values(p.stations).some(id=>heroIds.includes(id)),'请先在城内撤下驻守武将')
  check(sum(heroes.map(h=>h.command))<=drill.command,'超出统御上限')
  const troops=d.troops.map(n=>integer(n,1,effect(p,'keep').unitCap))
  const branches=choose(p,heroIds,d.branches,p.teams[teamId]),team:Team={teamId,heroIds,formation,troops,...(branches?{branches}:{})}

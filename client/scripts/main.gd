@@ -357,12 +357,7 @@ func _refresh() -> void:
 	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	level_label.text = str(G.keep())
 	panels.bag.badges(boons)
-	var cap := int(G.effect("store").capacity)
-	for k in res_labels:
-		var v := int(p.resources[k])
-		UI.roll(res_labels[k], shown.get(k, v), v)
-		shown[k] = v
-		res_labels[k].add_theme_color_override("font_color", Color("e0a552") if v >= cap else UI.TEXT)
+	refresh_stock()
 	for id in p.buildings:
 		var lv := int(p.buildings[id])
 		if last_levels.has(id) and lv > last_levels[id]:
@@ -388,6 +383,15 @@ func _refresh() -> void:
 		if b.get_meta("name") == "日常":
 			UI.badge(b, -1 if panels.daily_ready() else 0)
 	_quest()
+
+func refresh_stock() -> void:
+	var cap := int(G.player.get("caps", {}).get("store", G.effect("store").capacity))
+	for k in res_labels:
+		var v := int(G.player.resources[k])
+		if res_labels[k].text == "" or shown.get(k, v) != v:
+			UI.roll(res_labels[k], shown.get(k, v), v)
+		shown[k] = v
+		res_labels[k].add_theme_color_override("font_color", Color("e0a552") if v >= cap else UI.TEXT)
 
 ## 建筑落成：题字、火星，并写明具体提升。
 func _celebrate(id: String, lv: int) -> void:
@@ -478,9 +482,9 @@ func goto_quest(q: Dictionary) -> void:
 		return
 	match m:
 		"collect":
-			go("city")
-			if await G.req("city.collect") != null:
-				UI.toast("农官已将今日产出登记入库")
+			await go("city")
+			if screen.has_method("collect"):
+				screen.collect()
 		"draw": go("recruit")
 		"team":
 			await go("heroes")
