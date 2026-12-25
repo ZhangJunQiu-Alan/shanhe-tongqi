@@ -60,17 +60,17 @@ const curve=([k,e]:number[],level:number)=>k*level**e
 const works=(p:Player)=>sum(Object.entries(p.buildings).map(([id,n])=>curve(P.works,n)*(id==='keep'?P.keep:1)))
 const soldier=(p:Player,troop:string)=>curve(P.soldier,p.buildings.keep)*(1+P.rank*(p.corps[troop].rank-1))
 // 武将只取最强的若干位，多养无益
-const best=(p:Player,w:Realm)=>{const who=alone(p);return Object.keys(p.heroes).map(id=>({id,n:single(who,w,id)})).sort((a,b)=>b.n-a.n)}
+export const strongest=(p:Player,w:Realm)=>{const who=alone(p);return Object.keys(p.heroes).map(id=>({id,n:single(who,w,id)})).sort((a,b)=>b.n-a.n)}
 function assess(p:Player,w:Realm,rows:{id:string,n:number}[]):Power{
  const top=rows.slice(0,P.heroes),who=alone(p),bare=sum(top.map(x=>p.heroes[x.id].equipment.some(Boolean)?Math.min(x.n,single(who,w,x.id,true)):x.n))
  const parts={heroes:bare,troops:Math.round(sum(Object.entries(p.troops).map(([k,n])=>Math.max(0,n)*soldier(p,k)))),buildings:Math.round(works(p)),
   techs:Math.round(sum(p.techs.map(id=>curve(P.study,byId(cfg.techs,id).level)))),gear:sum(top.map(x=>x.n))-bare}
  return {total:sum(values(parts)),parts}
 }
-export const playerPower=(p:Player,w:Realm)=>assess(p,w,best(p,w))
+export const playerPower=(p:Player,w:Realm)=>assess(p,w,strongest(p,w))
 // 随推送带给本人：总数、各将、各队
 export function appraise(p:Player,w:Realm){
- const rows=best(p,w)
+ const rows=strongest(p,w)
  p.power={...assess(p,w,rows),heroes:Object.fromEntries(rows.map(x=>[x.id,x.n]))}
  for(const t of values(p.teams))Object.assign(t,teamPowers(p,w,t))
 }
@@ -79,7 +79,7 @@ export function appraise(p:Player,w:Realm){
 // 所费按库存的占比论：同样涨战力，占用家底越少越靠前。每类只举一例
 type Advice={kind:string,id:string,gain:number,ok:boolean,hero?:string,slot?:number}
 export function advise(p:Player,w:Realm):Advice[]{
- const R=cfg.rules,keep=p.buildings.keep,rows=best(p,w),top=rows.slice(0,P.heroes),who=alone(p),pick=new Map<string,Advice&{worth:number}>()
+ const R=cfg.rules,keep=p.buildings.keep,rows=strongest(p,w),top=rows.slice(0,P.heroes),who=alone(p),pick=new Map<string,Advice&{worth:number}>()
  const offer=(a:Omit<Advice,'ok'>,cost:Amounts,free=true)=>{
   const price=Math.max(.01,...Object.entries(cost).map(([k,n])=>n/Math.max(1,resources.includes(k)?p.resources[k]:p.items[k]??0))),ok=free&&price<=1,worth=a.gain/price,old=pick.get(a.kind)
   if(a.gain>0&&(!old||(ok===old.ok?worth>old.worth:ok)))pick.set(a.kind,{...a,ok,worth})

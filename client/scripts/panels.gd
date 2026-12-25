@@ -911,7 +911,10 @@ func _ranks(kind: String) -> void:
 			UI.center(n)
 			UI.outline(n, 10, Color(0.1, 0.06, 0.03))
 			medal.add_child(n)
-			r.add_child(UI.label(x.name, 34, UI.BRONZE if x.id == G.player.id else UI.TEXT))
+			if kind in ["power", "player"]:
+				r.add_child(letters.card.name_button(x.id, x.name))
+			else:
+				r.add_child(UI.label(x.name, 34))
 			UI.spacer(r)
 			r.add_child(UI.title(UI.num(x.score), 38)), 0.16)
 

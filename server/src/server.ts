@@ -25,7 +25,10 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=
   if(ws.bufferedAmount>2**21){ws.terminate();return}
   ws.send(typeof msg==='string'?msg:JSON.stringify(msg))
  }
- const game=new Game(db,{scale,dev,guests,now,send:e=>{
+ const game=new Game(db,{scale,dev,guests,now,online:(realmId,id)=>{
+  for(const [ws,s] of sockets)if(s?.id===id&&s.realmId===realmId&&ws.readyState===WebSocket.OPEN)return true
+  return false
+ },send:e=>{
   const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
   for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})

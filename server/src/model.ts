@@ -11,7 +11,8 @@ export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,valu
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
 export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',branch?:string,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
 export type MailKind='war'|'scout'|'system'
-export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number,attached?:boolean,kind?:MailKind,payload?:ScoutReport}
+export type AllianceInvite={allianceId:string,until:number}
+export type Mail={invite?:AllianceInvite,id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number,attached?:boolean,kind?:MailKind,payload?:ScoutReport}
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,pending:Amounts,stations:Record<string,string>,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
@@ -23,7 +24,7 @@ export type Player={
  eventIndex:number,eventStats:Amounts,eventClaimed:number,
  library:string[],tower:number,legends:Amounts,week:number,weekly:Amounts,weekClaimed:string[],pass:{points:number,claimed:number},bought:Record<string,{at:number,n:number}>,
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
- blocked?:string[],mutedUntil?:number,
+ blocked?:string[],mutedUntil?:number,inviteQuota?:{day:number,count:number},skin?:string,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
  muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number,store:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
  mail:Mail[],mailReserve:Amounts,supplyDay:number,reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
@@ -39,7 +40,7 @@ export type March={id:string,playerId:string,teamId:string,action:string,rank?:n
 export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[],foeRank?:number,foeBranch?:string}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}|{kind:'scout',id:string,title:string}
-export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
+export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link,keep?:number,alliance?:string|null,role?:string|null,hero?:string|null}
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number,
  groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string,routes:Route[],open?:boolean}
 export type Route={id:string,by:string,name:string,text:string,color:number,points:Point[],at:number,until:number}
@@ -53,7 +54,7 @@ export type Camp={kind:string,level:number}
 export type Town={allianceId:string|null,hp:number,at:number,broken:number,brokenAt:number}
 export type Realm={
  id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null,shield?:number,power?:number,seen?:number}>,
- alliances:Record<string,Alliance>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
+ alliances:Record<string,Alliance>,invites?:Record<string,AllianceInvite&{from:string,to:string}>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
  marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,Town>,
  builds:Record<string,Build>,pacts:Pact[],wars:War[],camps:Record<string,Camp>,campsAt:number,arena:string[],chronicle:{at:number,text:string}[],
  atlas:string,holds:Record<string,Hold>,trend:{i:number,done:Record<string,{at:number,ok:boolean}>},tally:Amounts
@@ -86,7 +87,7 @@ export function refit(p:Player,w:Realm){
  // 兵种进阶之前的旧档：按主城等级一次补到应有的品阶，分支留待自选
  if(!p.corps){p.corps=freshCorps();for(const c of values(p.corps))c.rank=dueRank(p.buildings.keep)}
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
- p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
+ p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.inviteQuota??={day:-1,count:0};p.valorClaimed??=0;p.trends??=[]
  p.mail??=[];p.mailReserve??={};p.supplyDay??=-1
  // 老城主补一份见面礼；更名帖抵往后的改名
  p.bag??={...cfg.war.parting,rename:1};p.buffs??={};p.shield??=null;p.truceAt??=0
@@ -122,7 +123,7 @@ export function refit(p:Player,w:Realm){
  return p
 }
 export function refitRealm(w:Realm){
- w.holds??={};w.trend??={i:0,done:{}};w.tally??={}
+ w.invites??={};w.holds??={};w.trend??={i:0,done:{}};w.tally??={}
  for(const a of values(w.alliances))a.routes??=[]
  if(w.atlas!==ATLAS){
   w.atlas=ATLAS;w.homes={};w.owners={};w.truce={};w.marches={};w.rallies={};w.camps={};w.campsAt=w.start;w.cities=freshTowns();if(w.builds)w.builds={}

@@ -798,7 +798,7 @@ func _tile_panel() -> void:
 		if got == null or selected != h:
 			return
 		seat = got
-	var heading: String = seat.name if not seat.is_empty() else city.name if not city.is_empty() else "%s · %s" % [region, terrain]
+	var heading: String = "主城" if not seat.is_empty() else city.name if not city.is_empty() else "%s · %s" % [region, terrain]
 	var here := {"q": h.x, "r": h.y}
 	var s := {}
 	_reveal(h)
@@ -808,7 +808,9 @@ func _tile_panel() -> void:
 		var rel := _rel(h)
 		var top := UI.row(b, 20)
 		top.add_child(UI.label("（%d，%d）  %s州" % [h.x, h.y, region], 28, UI.DIM))
-		if rel != "":
+		if not seat.is_empty():
+			top.add_child(main.panels.letters.card.name_button(seat.id, seat.name))
+		elif rel != "":
 			top.add_child(UI.label({"mine": "归属：我方", "ally": "归属：盟友", "enemy": "归属：%s" % (names[h] if names.get(h) != null else "其他城主")}[rel], 30, REL[rel].lightened(0.35)))
 		if t.terrain == "mountain":
 			b.add_child(UI.label("此处为山地，部队无法通行。", 32, UI.TEXT))

@@ -96,3 +96,96 @@ test('门户洞开之盟来者即入，关门后须批复',t=>{
  a.call('alliance.door',{open:false});c.call('alliance.apply',{allianceId:id});assert.equal(c.state().allianceId,null)
  a.call('alliance.approve',{playerId:c.id});assert.equal(c.state().allianceId,id)
 })
+
+test('player cards show public values and chat captures the sender at send time',t=>{
+ const {join,game,db}=setup(t,true),a=join('a'),b=join('b')
+ a.high()
+ const saved=a.state()
+ game.online=(realm,id)=>realm===a.session.realmId&&id===a.id
+ const card=b.call('player.card',{playerId:a.id})
+ assert.deepEqual(Object.keys(card).sort(),['id','name','keep','power','merit','alliance','skin','online','seen','home','heroes','friend','blocked','sameAlliance','canInvite'].sort())
+ assert.equal(card.online,true)
+ assert.equal(card.seen,saved.seen)
+ assert.equal(card.power,saved.power!.total)
+ assert.equal(card.keep,saved.buildings.keep)
+ assert.deepEqual(card.home,saved.home)
+ assert.deepEqual(card.heroes.map((h:{id:string})=>h.id),Object.keys(saved.power!.heroes).slice(0,3))
+ assert.equal(b.call('player.card',{playerId:b.id}).online,false)
+ assert.throws(()=>b.call('player.card',{playerId:'__proto__'}),/未找到/)
+ assert.throws(()=>b.call('player.card',{playerId:a.id,keep:20}))
+ b.call('friend.add',{playerId:a.id})
+ b.call('player.block',{playerId:a.id})
+ const flags=b.call('player.card',{playerId:a.id})
+ assert.equal(flags.friend,true);assert.equal(flags.blocked,true)
+ const {id,name}=a.call('alliance.create',{name:'长风'}).alliance
+ const message=a.call('chat.send',{channel:'world',text:'来聊天'}).message
+ assert.deepEqual([message.keep,message.alliance,message.role,message.hero],[card.keep,name,'leader',card.heroes[0].id])
+ assert.deepEqual(a.call('player.card',{playerId:a.id}).alliance,{id,name,role:'leader'})
+ assert.equal(b.call('chat.history',{channel:'world'}).messages.length,0)
+ b.call('player.unblock',{playerId:a.id})
+ const w=a.realm(),legacy={id:'legacy',channel:'world',playerId:a.id,name:saved.name,text:'旧消息',at:saved.seen}
+ w.chat.world.unshift(legacy);db.put('realm:'+w.id,w)
+ assert.deepEqual(b.call('chat.history',{channel:'world'}).messages,[legacy,message])
+})
+
+test('direct history clears unread while honoring a subsequent block',t=>{
+ const {join}=setup(t,true),a=join('a'),b=join('b')
+ a.call('chat.send',{channel:'private',to:b.id,text:'你好'})
+ b.call('player.block',{playerId:a.id})
+ const history=b.call('chat.history',{channel:'private',to:a.id})
+ assert.deepEqual(history.messages,[])
+ assert.equal(history.player.peers[a.id].unread,0)
+})
+
+test('alliance invitations use mail, permissions, blocking and live capacity',t=>{
+ const env=setup(t,true),[a,officer,member,target]=['a','officer','member','target'].map(env.join)
+ for(const p of [a,officer,member,target])p.call('dev.skipChapter',{chapter:7})
+ const allianceId=a.call('alliance.create',{name:'长风盟',open:true}).alliance.id
+ const to={playerId:target.id}
+ for(const p of [officer,member])p.call('alliance.apply',{allianceId})
+ a.call('alliance.setRole',{playerId:officer.id,role:'officer'})
+ assert.throws(()=>member.call('alliance.invite',to),/无权/)
+ target.call('player.block',{playerId:officer.id})
+ assert.equal(officer.call('player.card',to).canInvite,false)
+ assert.throws(()=>officer.call('alliance.invite',to),/无法邀请/)
+ target.call('player.unblock',{playerId:officer.id})
+ assert.equal(officer.call('player.card',to).canInvite,true)
+ const pushes:Push[]=[]
+ env.game.send=x=>pushes.push(x)
+ const {invite}=officer.call('alliance.invite',to)
+ assert.deepEqual(invite,{allianceId,until:env.now()+3*86400000})
+ assert.ok(pushes.some(x=>x.push==='mail.new'&&x.to.includes(target.id)))
+ const note=target.call('mail.list').mails.find((x:{title:string})=>x.title==='入盟邀请')
+ assert.deepEqual(target.call('mail.read',{mailId:note.id}).mail.invite,invite)
+ assert.throws(()=>officer.call('alliance.invite',to),/已发送/)
+ target.call('player.block',{playerId:officer.id})
+ assert.throws(()=>target.call('alliance.accept',{allianceId}),/失效/)
+ target.call('player.unblock',{playerId:officer.id})
+ const w=a.realm(),capacity=w.alliances[allianceId].capacity
+ w.alliances[allianceId].capacity=3;env.db.put('realm:'+w.id,w)
+ assert.throws(()=>target.call('alliance.accept',{allianceId}),/已满/)
+ w.alliances[allianceId].capacity=capacity;env.db.put('realm:'+w.id,w)
+ assert.equal(target.call('alliance.accept',{allianceId}).player.allianceId,allianceId)
+ assert.throws(()=>target.call('alliance.accept',{allianceId}),/已加入/)
+ target.call('alliance.leave')
+ assert.throws(()=>target.call('alliance.accept',{allianceId}),/失效/)
+ officer.call('alliance.invite',to)
+ officer.call('alliance.leave')
+ assert.throws(()=>target.call('alliance.accept',{allianceId}),/失效/)
+})
+
+test('invites expire at three real days and the quota resets at Beijing midnight',t=>{
+ const env=setup(t,true,60),a=env.join('a')
+ a.call('dev.skipChapter',{chapter:7})
+ const allianceId=a.call('alliance.create',{name:'长风盟'}).alliance.id
+ const targets=Array.from({length:31},(_,i)=>env.join('t'+i))
+ const t0=env.now(),day=86400000
+ for(const p of targets.slice(0,30))a.call('alliance.invite',{playerId:p.id})
+ assert.throws(()=>a.call('alliance.invite',{playerId:targets[30].id}),/上限/)
+ let clock=(Math.floor((t0+8*3600000)/day)+1)*day-8*3600000
+ env.game.now=()=>clock
+ a.call('alliance.invite',{playerId:targets[30].id})
+ clock=t0+3*day
+ targets[0].call('dev.skipChapter',{chapter:7})
+ assert.throws(()=>targets[0].call('alliance.accept',{allianceId}),/失效/)
+})
