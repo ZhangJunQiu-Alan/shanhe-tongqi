@@ -3,6 +3,8 @@ extends "res://dev/tour.gd"
 
 func _ready() -> void:
 	await ready_up(2.5)
+	await rich(10, 0)
+	await enlist()
 	main.go("city")
 	await wait(1.5)
 	var real: Dictionary = G.player.buildings.duplicate()
