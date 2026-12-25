@@ -5,16 +5,31 @@ var results: Array = []
 var _skip := false
 var _tapped := false
 var _omen: Omen
+var _dragon: Dragon
 var _button: Button
 
 func _ready() -> void:
 	z_index = 50
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var back := UI.picture("res://art/scenes/hall.jpg", Vector2.ZERO)
+	# 与引弓同一片夜天，压暗以托出名将
+	var back := Control.new()
 	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	back.modulate = Color(0.36, 0.31, 0.27)
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	back.modulate = Color(0.62, 0.62, 0.66)
 	add_child(back)
+	var dusk: Array = Omen.SKY.plain.duplicate()
+	dusk[4] = Color("143c49")
+	dusk[5] = Color("8f9c8c")
+	back.add_child(Dragon.heaven(dusk, size))
+	for x in [["peak4", 0.2, 0.7, 0.44, 0.55], ["peak2", 0.84, 0.74, 0.56, 0.45], ["cloud1", 0.4, 0.74, 1.1, 0.5], ["cloud3", 0.8, 0.84, 1.0, 0.3], ["cloud1", 0.1, 0.92, 1.2, 0.2], ["cloud4", 0.95, 1.03, 0.9, 0.0], ["cloud2", 0.04, 1.03, 0.95, 0.0]]:
+		var it := Dragon.scenery(x, Omen.SKY.plain, size)
+		back.add_child(it[0])
+		var drift: float = (30.0 if back.get_child_count() % 2 else -30.0) * it[2]
+		if x[0].begins_with("cloud"):
+			var t: Tween = it[0].create_tween().set_loops()
+			t.tween_property(it[0], "position:x", it[1].x + drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			t.tween_property(it[0], "position:x", it[1].x - drift, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_run()
 
 func _gui_input(e: InputEvent) -> void:
@@ -39,7 +54,9 @@ func _run() -> void:
 	_button = UI.button("跳过", func():
 		_skip = true
 		if is_instance_valid(_omen):
-			_omen.skip = true)
+			_omen.skip = true
+		if is_instance_valid(_dragon):
+			_dragon.skip())
 	_button.custom_minimum_size = Vector2(150, 76)
 	_button.position = Vector2(size.x - 186, get_parent().insets().x + 30 if get_parent().has_method("insets") else 60.0)
 	_button.z_index = 5
@@ -47,6 +64,21 @@ func _run() -> void:
 	await _omen.run()
 	if not is_inside_tree():
 		return
+	if not _skip and Dragon.LOOK.has(top.quality):
+		_dragon = Dragon.new()
+		_dragon.quality = top.quality
+		add_child(_dragon)
+		await _dragon.run()
+		if not is_inside_tree():
+			return
+		# 龙化云气，来者在其后现身
+		var mist := _dragon
+		mist.z_index = 4
+		mist.mouse_filter = MOUSE_FILTER_IGNORE
+		_omen.visible = false
+		var fade := mist.create_tween()
+		fade.tween_property(mist, "modulate:a", 0.0, 0.2).set_delay(0.0 if _skip else 0.6)
+		fade.tween_callback(mist.queue_free)
 	var veil := _omen
 	veil.create_tween().tween_property(veil, "modulate:a", 0.0, 0.25)
 	get_tree().create_timer(0.3).timeout.connect(func():

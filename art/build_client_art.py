@@ -5,7 +5,7 @@ R=Path(__file__).parent; C=R.parent/'client/art'
 def done(f,p): return p.exists() and p.stat().st_mtime>f.stat().st_mtime  # 原图没变就不重做
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
 for f in (R/'scenes').glob('*.png'):
-    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2','gear_a','gear_b','gear_c','mapwar','icons2') and f.stem[:2] not in ('g_','w_','i_','x_') and not done(f,C/'scenes'/f'{f.stem}.jpg'):
+    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2','gear_a','gear_b','gear_c','mapwar','icons2') and f.stem[:2] not in ('g_','w_','i_','x_','d_') and not done(f,C/'scenes'/f'{f.stem}.jpg'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
     if done(f,C/'heroes'/f'{f.stem}.jpg'): continue
@@ -105,6 +105,33 @@ def glow(name,ids,out):
         rgb=np.clip(c/np.maximum(c.max(2)/255,.04)[...,None],0,255)
         o=Image.fromarray(np.dstack([rgb,a*255]).astype('uint8'),'RGBA'); p=C/out/f'{id_}.png'; p.parent.mkdir(parents=True,exist_ok=True); o.save(p)
 glow('x_glow',['slash','boom','muzzle','spray','dustring','eyes','thrust','burst','bolt'],'fx')
+grid('d_cloud',2,['cloud1','cloud2','cloud3','cloud4'],'dragon',760)
+grid('d_peak',2,['peak1','peak2','peak3','peak4'],'dragon',760)
+grid('d_crane',2,['crane1','crane2','crane3','arrow'],'dragon',620)
+grid('d_bow',1,['bow'],'dragon',1080)
+grid('d_face',1,['face'],'dragon',1400)
+def neck():
+    """侧面龙首的颈根淡去，好与身躯相接。"""
+    import numpy as np
+    f=R/'scenes/d_side.png'; o=C/'dragon/head.png'
+    if not f.exists() or done(f,o): return
+    grid('d_side',2,['head','head2','claw','tail'],'dragon',760)
+    a=np.asarray(Image.open(o)).astype(float); h,w=a.shape[:2]; y,x=np.mgrid[0:h,0:w]; x=x/w; y=y/h; S=lambda v:np.clip(v,0,1)**2*(3-2*np.clip(v,0,1))
+    a[...,3]*=(1-S((y-.62)/.16)*S((x-.66)/.05))*(1-S((x-.86)/.13)*S((y-.42)/.1)); Image.fromarray(a.astype('uint8'),'RGBA').save(o)
+neck()
+def body():
+    """龙身：抠洋红、裁上下，两端交叠淡化使左右无缝。"""
+    import numpy as np
+    f=R/'scenes/d_body.png'; o=C/'dragon/body.png'
+    if not f.exists() or done(f,o): return
+    im=np.asarray(Image.open(f).convert('RGB')).astype(float); m=np.minimum(im[...,0],im[...,2])-im[...,1]; al=np.clip(1-(m-40)/90,0,1)
+    sp=np.maximum(m,0)*(al>0); im[...,0]-=sp*.9; im[...,2]-=sp*.9
+    px=np.dstack([im.clip(0,255),al*255]); ys=np.nonzero(al.mean(1)>.04)[0]; px=px[ys[0]:ys[-1]+1,8:-8]; w=px.shape[1]; k=w//8
+    t=np.linspace(0,1,k)[None,:,None]; px[:,:k]=px[:,:k]*t+px[:,w-k:]*(1-t); px=px[:,:w-k]
+    Image.fromarray(px.astype('uint8'),'RGBA').resize((1024,round(1024*px.shape[0]/px.shape[1])),Image.LANCZOS).save(o)
+body()
+f=R/'scenes/d_sky.png'
+if f.exists(): save(Image.open(f).convert('RGB').resize((1080,1620),Image.LANCZOS),C/'dragon/sky.jpg')
 f=R/'scenes/appicon.png'
 if f.exists(): (C/'icon').mkdir(exist_ok=True); Image.open(f).convert('RGB').resize((192,192),Image.LANCZOS).save(C/'icon/192.png')
 def boot():

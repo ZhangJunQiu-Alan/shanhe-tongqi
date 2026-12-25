@@ -11,7 +11,13 @@
       "coin": 180,
       "wood": 215,
       "iron": 95
-    }
+    },
+    "branch": "farm",
+    "at": [
+      1.5,
+      0
+    ],
+    "needs": []
   },
   {
     "id": "tech2",
@@ -25,7 +31,13 @@
       "coin": 290,
       "wood": 345,
       "iron": 195
-    }
+    },
+    "branch": "works",
+    "at": [
+      1.5,
+      0
+    ],
+    "needs": []
   },
   {
     "id": "tech3",
@@ -39,7 +51,15 @@
       "coin": 400,
       "wood": 475,
       "iron": 295
-    }
+    },
+    "branch": "works",
+    "at": [
+      0,
+      1
+    ],
+    "needs": [
+      "tech2"
+    ]
   },
   {
     "id": "tech4",
@@ -53,7 +73,15 @@
       "coin": 510,
       "wood": 605,
       "iron": 395
-    }
+    },
+    "branch": "works",
+    "at": [
+      3,
+      1
+    ],
+    "needs": [
+      "tech2"
+    ]
   },
   {
     "id": "tech5",
@@ -67,7 +95,15 @@
       "coin": 620,
       "wood": 735,
       "iron": 495
-    }
+    },
+    "branch": "farm",
+    "at": [
+      0,
+      0.8
+    ],
+    "needs": [
+      "tech1"
+    ]
   },
   {
     "id": "tech6",
@@ -81,7 +117,15 @@
       "coin": 730,
       "wood": 865,
       "iron": 595
-    }
+    },
+    "branch": "farm",
+    "at": [
+      3,
+      0.8
+    ],
+    "needs": [
+      "tech1"
+    ]
   },
   {
     "id": "tech7",
@@ -95,7 +139,13 @@
       "coin": 840,
       "wood": 995,
       "iron": 695
-    }
+    },
+    "branch": "arts",
+    "at": [
+      1.5,
+      0
+    ],
+    "needs": []
   },
   {
     "id": "tech8",
@@ -109,7 +159,15 @@
       "coin": 950,
       "wood": 1125,
       "iron": 795
-    }
+    },
+    "branch": "arts",
+    "at": [
+      0,
+      0.8
+    ],
+    "needs": [
+      "tech7"
+    ]
   },
   {
     "id": "tech9",
@@ -123,7 +181,15 @@
       "coin": 1060,
       "wood": 1255,
       "iron": 895
-    }
+    },
+    "branch": "arts",
+    "at": [
+      3,
+      0.8
+    ],
+    "needs": [
+      "tech7"
+    ]
   },
   {
     "id": "tech10",
@@ -137,7 +203,13 @@
       "coin": 1170,
       "wood": 1385,
       "iron": 995
-    }
+    },
+    "branch": "field",
+    "at": [
+      1.5,
+      0
+    ],
+    "needs": []
   },
   {
     "id": "tech11",
@@ -151,7 +223,15 @@
       "coin": 1280,
       "wood": 1515,
       "iron": 1095
-    }
+    },
+    "branch": "farm",
+    "at": [
+      1.5,
+      1.6
+    ],
+    "needs": [
+      "tech1"
+    ]
   },
   {
     "id": "tech12",
@@ -165,7 +245,15 @@
       "coin": 1390,
       "wood": 1645,
       "iron": 1195
-    }
+    },
+    "branch": "works",
+    "at": [
+      1.5,
+      1.4
+    ],
+    "needs": [
+      "tech2"
+    ]
   },
   {
     "id": "tech13",
@@ -179,7 +267,15 @@
       "coin": 1500,
       "wood": 1775,
       "iron": 1295
-    }
+    },
+    "branch": "works",
+    "at": [
+      0,
+      2.4
+    ],
+    "needs": [
+      "tech3"
+    ]
   },
   {
     "id": "tech14",
@@ -193,7 +289,15 @@
       "coin": 1610,
       "wood": 1905,
       "iron": 1395
-    }
+    },
+    "branch": "works",
+    "at": [
+      3,
+      2.4
+    ],
+    "needs": [
+      "tech4"
+    ]
   },
   {
     "id": "tech15",
@@ -207,7 +311,15 @@
       "coin": 1720,
       "wood": 2035,
       "iron": 1495
-    }
+    },
+    "branch": "farm",
+    "at": [
+      0,
+      2.4
+    ],
+    "needs": [
+      "tech5"
+    ]
   },
   {
     "id": "tech16",
@@ -221,7 +333,15 @@
       "coin": 1830,
       "wood": 2165,
       "iron": 1595
-    }
+    },
+    "branch": "farm",
+    "at": [
+      3,
+      2.4
+    ],
+    "needs": [
+      "tech6"
+    ]
   },
   {
     "id": "tech17",
@@ -235,7 +355,15 @@
       "coin": 1940,
       "wood": 2295,
       "iron": 1695
-    }
+    },
+    "branch": "arts",
+    "at": [
+      1.5,
+      1.6
+    ],
+    "needs": [
+      "tech7"
+    ]
   },
   {
     "id": "tech18",
@@ -249,7 +377,16 @@
       "coin": 2050,
       "wood": 2425,
       "iron": 1795
-    }
+    },
+    "branch": "arts",
+    "at": [
+      0,
+      2.4
+    ],
+    "needs": [
+      "tech8",
+      "tech17"
+    ]
   },
   {
     "id": "tech19",
@@ -263,7 +400,15 @@
       "coin": 2160,
       "wood": 2555,
       "iron": 1895
-    }
+    },
+    "branch": "arts",
+    "at": [
+      3,
+      2.4
+    ],
+    "needs": [
+      "tech9"
+    ]
   },
   {
     "id": "tech20",
@@ -277,7 +422,15 @@
       "coin": 2270,
       "wood": 2685,
       "iron": 1995
-    }
+    },
+    "branch": "field",
+    "at": [
+      1.5,
+      1.1
+    ],
+    "needs": [
+      "tech10"
+    ]
   },
   {
     "id": "tech21",
@@ -291,7 +444,16 @@
       "coin": 2380,
       "wood": 2815,
       "iron": 2095
-    }
+    },
+    "branch": "farm",
+    "at": [
+      1.5,
+      3.2
+    ],
+    "needs": [
+      "tech11",
+      "tech16"
+    ]
   },
   {
     "id": "tech22",
@@ -305,7 +467,15 @@
       "coin": 2490,
       "wood": 2945,
       "iron": 2195
-    }
+    },
+    "branch": "works",
+    "at": [
+      1.5,
+      2.8
+    ],
+    "needs": [
+      "tech12"
+    ]
   },
   {
     "id": "tech23",
@@ -319,7 +489,15 @@
       "coin": 2600,
       "wood": 3075,
       "iron": 2295
-    }
+    },
+    "branch": "works",
+    "at": [
+      0,
+      3.8
+    ],
+    "needs": [
+      "tech13"
+    ]
   },
   {
     "id": "tech24",
@@ -333,7 +511,15 @@
       "coin": 2710,
       "wood": 3205,
       "iron": 2395
-    }
+    },
+    "branch": "works",
+    "at": [
+      3,
+      3.8
+    ],
+    "needs": [
+      "tech14"
+    ]
   },
   {
     "id": "tech25",
@@ -347,7 +533,16 @@
       "coin": 3600,
       "wood": 5200,
       "iron": 4300
-    }
+    },
+    "branch": "works",
+    "at": [
+      0.75,
+      4.8
+    ],
+    "needs": [
+      "tech22",
+      "tech23"
+    ]
   },
   {
     "id": "tech26",
@@ -361,7 +556,15 @@
       "coin": 4120,
       "wood": 5960,
       "iron": 4940
-    }
+    },
+    "branch": "field",
+    "at": [
+      1,
+      2.2
+    ],
+    "needs": [
+      "tech20"
+    ]
   },
   {
     "id": "tech27",
@@ -375,7 +578,15 @@
       "coin": 4640,
       "wood": 6720,
       "iron": 5580
-    }
+    },
+    "branch": "field",
+    "at": [
+      2,
+      2.2
+    ],
+    "needs": [
+      "tech20"
+    ]
   },
   {
     "id": "tech28",
@@ -389,7 +600,16 @@
       "coin": 5160,
       "wood": 7480,
       "iron": 6220
-    }
+    },
+    "branch": "field",
+    "at": [
+      3,
+      2.2
+    ],
+    "needs": [
+      "tech20",
+      "tech23"
+    ]
   },
   {
     "id": "tech29",
@@ -403,7 +623,15 @@
       "coin": 5680,
       "wood": 8240,
       "iron": 6860
-    }
+    },
+    "branch": "field",
+    "at": [
+      0,
+      2.2
+    ],
+    "needs": [
+      "tech20"
+    ]
   },
   {
     "id": "tech30",
@@ -417,7 +645,16 @@
       "coin": 6200,
       "wood": 9000,
       "iron": 7500
-    }
+    },
+    "branch": "farm",
+    "at": [
+      0,
+      4
+    ],
+    "needs": [
+      "tech15",
+      "tech17"
+    ]
   },
   {
     "id": "tech31",
@@ -431,7 +668,16 @@
       "coin": 6720,
       "wood": 9760,
       "iron": 8140
-    }
+    },
+    "branch": "arts",
+    "at": [
+      3,
+      3.8
+    ],
+    "needs": [
+      "tech19",
+      "tech14"
+    ]
   },
   {
     "id": "tech32",
@@ -445,7 +691,15 @@
       "coin": 7240,
       "wood": 10520,
       "iron": 8780
-    }
+    },
+    "branch": "arts",
+    "at": [
+      1.5,
+      3.2
+    ],
+    "needs": [
+      "tech17"
+    ]
   },
   {
     "id": "tech33",
@@ -459,7 +713,15 @@
       "coin": 7760,
       "wood": 11280,
       "iron": 9420
-    }
+    },
+    "branch": "arts",
+    "at": [
+      0,
+      3.8
+    ],
+    "needs": [
+      "tech18"
+    ]
   },
   {
     "id": "tech34",
@@ -473,7 +735,15 @@
       "coin": 8280,
       "wood": 12040,
       "iron": 10060
-    }
+    },
+    "branch": "field",
+    "at": [
+      2,
+      4.6
+    ],
+    "needs": [
+      "tech35"
+    ]
   },
   {
     "id": "tech35",
@@ -487,7 +757,16 @@
       "coin": 8800,
       "wood": 12800,
       "iron": 10700
-    }
+    },
+    "branch": "field",
+    "at": [
+      2,
+      3.5
+    ],
+    "needs": [
+      "tech27",
+      "tech13"
+    ]
   },
   {
     "id": "tech36",
@@ -501,7 +780,16 @@
       "coin": 9320,
       "wood": 13560,
       "iron": 11340
-    }
+    },
+    "branch": "works",
+    "at": [
+      2.25,
+      5.8
+    ],
+    "needs": [
+      "tech25",
+      "tech24"
+    ]
   },
   {
     "id": "tech37",
@@ -515,7 +803,15 @@
       "coin": 9840,
       "wood": 14320,
       "iron": 11980
-    }
+    },
+    "branch": "field",
+    "at": [
+      3,
+      4.6
+    ],
+    "needs": [
+      "tech28"
+    ]
   },
   {
     "id": "tech38",
@@ -529,7 +825,15 @@
       "coin": 10360,
       "wood": 15080,
       "iron": 12620
-    }
+    },
+    "branch": "field",
+    "at": [
+      1,
+      4.6
+    ],
+    "needs": [
+      "tech26"
+    ]
   },
   {
     "id": "tech39",
@@ -543,7 +847,15 @@
       "coin": 10880,
       "wood": 15840,
       "iron": 13260
-    }
+    },
+    "branch": "farm",
+    "at": [
+      3,
+      4
+    ],
+    "needs": [
+      "tech16"
+    ]
   },
   {
     "id": "tech40",
@@ -557,7 +869,16 @@
       "coin": 11400,
       "wood": 16600,
       "iron": 13900
-    }
+    },
+    "branch": "farm",
+    "at": [
+      1.5,
+      4.8
+    ],
+    "needs": [
+      "tech21",
+      "tech29"
+    ]
   },
   {
     "id": "tech41",
@@ -571,7 +892,15 @@
       "coin": 11920,
       "wood": 17360,
       "iron": 14540
-    }
+    },
+    "branch": "field",
+    "at": [
+      0,
+      4.6
+    ],
+    "needs": [
+      "tech29"
+    ]
   },
   {
     "id": "tech42",
@@ -585,7 +914,15 @@
       "coin": 12440,
       "wood": 18120,
       "iron": 15180
-    }
+    },
+    "branch": "farm",
+    "at": [
+      0,
+      5.6
+    ],
+    "needs": [
+      "tech30"
+    ]
   },
   {
     "id": "tech43",
@@ -599,7 +936,15 @@
       "coin": 12960,
       "wood": 18880,
       "iron": 15820
-    }
+    },
+    "branch": "arts",
+    "at": [
+      3,
+      5
+    ],
+    "needs": [
+      "tech31"
+    ]
   },
   {
     "id": "tech44",
@@ -613,7 +958,16 @@
       "coin": 13480,
       "wood": 19640,
       "iron": 16460
-    }
+    },
+    "branch": "arts",
+    "at": [
+      1.5,
+      5.8
+    ],
+    "needs": [
+      "tech32",
+      "tech43"
+    ]
   },
   {
     "id": "tech45",
@@ -627,7 +981,15 @@
       "coin": 14000,
       "wood": 20400,
       "iron": 17100
-    }
+    },
+    "branch": "arts",
+    "at": [
+      0,
+      5
+    ],
+    "needs": [
+      "tech33"
+    ]
   },
   {
     "id": "tech46",
@@ -641,7 +1003,16 @@
       "coin": 14520,
       "wood": 21160,
       "iron": 17740
-    }
+    },
+    "branch": "field",
+    "at": [
+      1.5,
+      5.8
+    ],
+    "needs": [
+      "tech38",
+      "tech34"
+    ]
   },
   {
     "id": "tech47",
@@ -655,7 +1026,15 @@
       "coin": 15040,
       "wood": 21920,
       "iron": 18380
-    }
+    },
+    "branch": "field",
+    "at": [
+      3,
+      5.8
+    ],
+    "needs": [
+      "tech37"
+    ]
   },
   {
     "id": "tech48",
@@ -669,6 +1048,15 @@
       "coin": 15560,
       "wood": 22680,
       "iron": 19020
-    }
+    },
+    "branch": "farm",
+    "at": [
+      1.5,
+      6
+    ],
+    "needs": [
+      "tech40",
+      "tech39"
+    ]
   }
 ]

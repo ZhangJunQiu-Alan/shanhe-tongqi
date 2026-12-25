@@ -160,3 +160,32 @@ test('武将强度：各品质分层，无人胜率失衡',()=>{
  // 良将统御消耗只有绝将一半，同等养成下胜率低是有意为之
  assert.ok(all.every(h=>h.rate>.15&&h.rate<.85))
 })
+test('研习之树：前置无环、等级不倒挂、处处可达',()=>{
+ const known=new Set<string>()
+ for(const x of cfg.techs){
+  assert.ok(x.needs.length<=2&&['farm','works','arts','field'].includes(x.branch)&&x.at[0]>=0&&x.at[0]<=3)
+  for(const id of x.needs){
+   const n=cfg.techs.find(t=>t.id===id)!
+   assert.ok(n.level<=x.level,`${n.name} 高于 ${x.name}`)
+   if(n.branch===x.branch)assert.ok(n.at[1]<x.at[1])
+  }
+ }
+ assert.deepEqual(cfg.techs[0].needs,[])
+ for(let n=-1;n!==known.size;){n=known.size;for(const x of cfg.techs)if(x.needs.every(id=>known.has(id)))known.add(x.id)}
+ assert.equal(known.size,cfg.techs.length)
+ // 枝内各节互不相叠
+ for(const a of cfg.techs)for(const b of cfg.techs)if(a.id<b.id&&a.branch===b.branch)assert.ok(Math.abs(a.at[0]-b.at[0])>=.75||Math.abs(a.at[1]-b.at[1])>=1,`${a.name} 与 ${b.name} 相叠`)
+})
+test('研习须先通晓前置，已得者不受影响',t=>{
+ const env=setup(t,true),a=env.join('a')
+ a.call('dev.skipChapter',{chapter:7})
+ let p=a.state()
+ p.buildings.academy=20;p.techs=['tech48']
+ for(const k in p.resources)p.resources[k]=100000
+ env.db.put('player:'+p.id,p)
+ assert.throws(()=>a.call('tech.research',{techId:'tech11'}),/须先通晓「深沟引水」/)
+ assert.throws(()=>a.call('tech.research',{techId:'tech21'}),/须先通晓「坡田蓄雨」、「分廪转运」/)
+ a.call('tech.research',{techId:'tech1'});env.advance(120_000)
+ assert.deepEqual(a.state().techs,['tech48','tech1'])
+ a.call('tech.research',{techId:'tech11'})
+})

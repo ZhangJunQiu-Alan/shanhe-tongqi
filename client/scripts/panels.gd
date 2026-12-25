@@ -12,6 +12,7 @@ var trend
 var lab
 var fest
 var haste
+var academy
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "引渠灌田，供养军民。", "forest": "依山取材，营造所需。", "quarry": "开山采石，筑城之本。", "mine": "掘矿炼铁，甲兵所系。", "store": "囤积物资，库满则产出停止。", "houses": "百姓安居，赋税自来。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
 const EFFECTS := {"landCap": "领地上限", "unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造省费%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
@@ -54,7 +55,7 @@ func building(id: String) -> void:
 		if lv < 10:
 			v.add_child(UI.label("%d 级时焕然一新" % (3 if lv < 3 else 10), 26, UI.BRONZE))
 		var now_e: Dictionary = c.levels[lv - 1].effect
-		var open := {"hall": func(): main.go("recruit"), "barracks": barracks, "academy": academy, "forge": forge, "clinic": barracks, "embassy": alliance, "drill": func():
+		var open := {"hall": func(): main.go("recruit"), "barracks": barracks, "academy": func(): academy.open(), "forge": forge, "clinic": barracks, "embassy": alliance, "drill": func():
 			await main.go("heroes")
 			main.screen.show_teams()}
 		if lv >= c.levels.size():
@@ -165,44 +166,6 @@ func barracks() -> void:
 			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.add_child(bt)
 		b.add_child(UI.button("医馆 · 治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)), func(): await G.req("troop.heal"), true, hurt > 0)), 0.4)
-
-func academy() -> void:
-	if G.keep() < 4:
-		UI.toast("书院需主城 4 级")
-		return
-	var pick := {"id": ""}
-	UI.page("书院", "p_academy", func(b):
-		var busy := false
-		for j in G.player.queues:
-			if j.kind == "research":
-				busy = true
-				haste.line(b, j, "研习 %s  " % G.get_cfg("techs", j.target).name)
-		var level := int(G.player.buildings.academy)
-		if pick.id == "" or pick.id in G.player.techs:
-			pick.id = G.cfg.techs[0].id
-			for t in G.cfg.techs:
-				if not t.id in G.player.techs:
-					pick.id = t.id
-					break
-		var t := G.get_cfg("techs", pick.id)
-		var done: bool = t.id in G.player.techs
-		var open: bool = level >= int(t.level)
-		var h := UI.row(UI.card(b, UI.BRONZE), 24)
-		h.add_child(UI.art("res://art/techs/%s.png" % t.icon, 190))
-		var v := UI.col(h, 8)
-		v.add_child(UI.title(t.name, 44, Color("f3dfae")))
-		v.add_child(UI.label("%s +%d%%" % [EFFECTS.get(t.stat, UI.nm(t.stat)), int(t.bonus)], 32, UI.BRONZE))
-		if not done:
-			v.add_child(UI.amounts(t.cost, true))
-			v.add_child(UI.label("工期 %s" % UI.duration(t.seconds * 100000.0 / (100 + int(G.effect("academy").researchBonus)) / G.season.get("timeScale", 1)), 26, UI.DIM))
-		h.add_child(UI.button("已通晓" if done else "研习" if open else "书院%d级" % int(t.level), func(): await G.req("tech.research", {"techId": t.id}), true, open and not done and not busy and UI.affordable(t.cost)))
-		b.add_child(UI.label("书院 %d 级，已通晓 %d / %d 项。自上而下，由浅入深。" % [level, G.player.techs.size(), G.cfg.techs.size()], 28, UI.DIM))
-		var g := UI.grid(b, 6, 8)
-		for x in G.cfg.techs:
-			var got: bool = x.id in G.player.techs
-			g.add_child(UI.cell("res://art/techs/%s.png" % x.icon, x.name, Vector2(150, 196), x.id == pick.id, "成" if got else "" if level >= int(x.level) else "locked", func():
-				pick.id = x.id
-				UI.refresh_modal(true))))
 
 func forge() -> void:
 	armory.open("make")

@@ -121,7 +121,7 @@ func _town() -> void:
 	main.panels.barracks()
 	await pages("兵营")
 	UI.close_all()
-	main.panels.academy()
+	main.panels.academy.open()
 	await pages("书院")
 	UI.close_all()
 	G.player.queues.append({"id": "x", "kind": "build", "target": "store", "start": G.now(), "end": G.now() + G.ms(36000000)})

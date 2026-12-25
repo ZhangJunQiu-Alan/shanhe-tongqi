@@ -66,11 +66,60 @@ const later=`三班营造=Three-Shift Building|build|24
 昼夜兼程=Day and Night March|march|20
 地道攻城=Sapping|siege|3
 万石之储=Reserve of the State|harvest|6`.split('\n').map(l=>{const [name,stat,icon]=l.split('|');return {name:pair(name),stat,icon:'tech'+icon}})
+// 研习之树：枝、横位（0–3，可在两列之间）、行、前置。行自上而下，前置等级不高于所启
+const tree=new Map(`farm|1|1.5|0|
+farm|5|0|.8|1
+farm|6|3|.8|1
+farm|11|1.5|1.6|1
+farm|15|0|2.4|5
+farm|16|3|2.4|6
+farm|21|1.5|3.2|11 16
+farm|30|0|4|15 17
+farm|39|3|4|16
+farm|40|1.5|4.8|21 29
+farm|42|0|5.6|30
+farm|48|1.5|6|40 39
+works|2|1.5|0|
+works|3|0|1|2
+works|4|3|1|2
+works|12|1.5|1.4|2
+works|13|0|2.4|3
+works|14|3|2.4|4
+works|22|1.5|2.8|12
+works|23|0|3.8|13
+works|24|3|3.8|14
+works|25|.75|4.8|22 23
+works|36|2.25|5.8|25 24
+arts|7|1.5|0|
+arts|8|0|.8|7
+arts|9|3|.8|7
+arts|17|1.5|1.6|7
+arts|18|0|2.4|8 17
+arts|19|3|2.4|9
+arts|32|1.5|3.2|17
+arts|33|0|3.8|18
+arts|31|3|3.8|19 14
+arts|45|0|5|33
+arts|43|3|5|31
+arts|44|1.5|5.8|32 43
+field|10|1.5|0|
+field|20|1.5|1.1|10
+field|29|0|2.2|20
+field|26|1|2.2|20
+field|27|2|2.2|20
+field|28|3|2.2|20 23
+field|35|2|3.5|27 13
+field|41|0|4.6|29
+field|38|1|4.6|26
+field|34|2|4.6|35
+field|37|3|4.6|28
+field|46|1.5|5.8|38 34
+field|47|3|5.8|37`.split('\n').map(l=>{const [branch,n,x,y,needs]=l.split('|');return ['tech'+n,{branch,at:[+x,+y],needs:needs.split(' ').filter(Boolean).map(k=>'tech'+k)}]}))
 const techs=[...early.map((name,i)=>({
   id:'tech'+(i+1),name,stat:[...resources,'capacity','force','mind','guard','speed'][i%10],bonus:6+i%3,level:1+Math.floor(i/2),icon:'tech'+(i+1),
   seconds:60+i*i*34,cost:{coin:180+110*i,wood:215+130*i,iron:95+i*100}
 })),...later.map((x,k)=>({id:'tech'+(k+25),name:x.name,stat:x.stat,bonus:x.stat==='siege'||x.stat==='train'||x.stat==='clinic'?12:x.stat==='build'||x.stat==='march'||x.stat==='gather'?10:7,level:12+Math.floor(k/3),icon:x.icon,
-  seconds:21600+k*6*3600,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))]
+  seconds:21600+k*6*3600,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))].map(x=>({...x,...tree.get(x.id)!}))
 const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良'&&+x.id.slice(5)<=165)
 function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
   const extra=level>=80?2:level>=40?1:0

@@ -168,6 +168,8 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   need(p,4)
   const tech=byId(cfg.techs,d.techId)
   check(!p.techs.includes(tech.id)&&p.buildings.academy>=tech.level,'请检查书院等级与研究进度')
+  const lack=tech.needs.filter(id=>!p.techs.includes(id)).map(id=>`「${byId(cfg.techs,id).name}」`)
+  check(!lack.length,`须先通晓${lack.join('、')}`)
   queue('research',tech.id,1,tech.cost,Math.ceil(tech.seconds*100/(100+effect(p,'academy').researchBonus)))
   break
  }

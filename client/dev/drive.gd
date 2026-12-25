@@ -147,10 +147,13 @@ func _ready() -> void:
 		await shot("据点")
 		break
 	UI.close_all()
-	for p in ["barracks", "academy", "mail", "reports", "ranks", "more", "chronicle", "bonds", "_learn"]:
+	for p in ["barracks", "mail", "reports", "ranks", "more", "chronicle", "bonds", "_learn"]:
 		await main.panels.call(p)
 		await shot(p)
 		UI.close_all()
+	main.panels.academy.open()
+	await shot("academy")
+	UI.close_all()
 	for p in ["day", "week", "event", "pass", "feat", "shop"]:
 		await main.panels.ledger.open(p)
 		await shot("账-" + p)

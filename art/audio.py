@@ -60,3 +60,5 @@ save('star',room(mix(1.7,(0,swish(.22,900,5200,.5)),(.2,drum(84,.5,.8)),(.2,bell
 save('march',room(mix(1.4,(0,drum(80,.5)),(.28,drum(80,.5,.7)),(.42,drum(80,.5,.7)),(.7,drum(64,.7)))),.7)
 save('win',room(mix(3.2,*[(i*.16,drum(70+i*4,.6,.8)) for i in range(4)],(.66,bell(294,2.4,.7)),*[(.66+i*.1,pluck(N(5+k),2.2,.9,.6)) for i,k in enumerate([0,3,5,7])])),.8)
 save('lose',room(mix(2.8,(0,drum(48,1.5)),(.1,pluck(N(3),2.4,.3)),(.7,pluck(N(1),2.2,.3,.9)),(1.3,pluck(N(0)/2,1.5,.2)))),.7)
+def roar(d): t=T(d); f=62+46*np.sin(np.pi*t/d)**.7+5*np.sin(2*np.pi*23*t); p=2*np.pi*np.cumsum(f)/SR; b=sum(np.sin(p*k)/k**.7 for k in range(1,14))+R.normal(size=len(t))*1.2; return filt(b,[90,1500],'band')*np.sin(np.pi*t/d)**.8*.5
+save('dragon',room(mix(5.0,(0,drum(40,1.8,1)),(0,swish(1.1,250,3600,.7)),(.1,roar(1.7)*.55),(.9,swish(1.0,400,2600,.55)),(1.7,swish(.9,300,4200,.6)),*[(.3+i*.26,pluck(N(k),2.2,.7,.4)) for i,k in enumerate([0,3,5,7,8,10])],(2.35,drum(38,2.0,1.2)),(2.35,roar(2.0)),(2.4,bell(98,2.6,.7))),.4),.88)
