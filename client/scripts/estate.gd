@@ -3,25 +3,10 @@ extends Node
 var world
 var main
 
-func work(here: Dictionary, action: String) -> void:
-	var s := {"n": "1"}
-	var w: Dictionary = G.cfg.war.work[action]
-	UI.modal("屯田" if action == "farm" else "练兵", func(b):
-		var n := int(s.n)
-		var t: Dictionary = world.tile(Vector2i(int(here.q), int(here.r)))
-		b.add_child(UI.art("res://art/map/%s.png" % ("cart" if action == "farm" else "b_drum"), 200))
-		if action == "farm":
-			b.add_child(UI.label("屯田可获得本地 %d 个时辰的产量，相邻己方领地额外增加 40%。" % (int(w.hours) * n), 30, UI.TEXT, true))
-		else:
-			b.add_child(UI.label("练兵可获得 %d 阅历。领地等级越高，阅历越多。" % (int(t.level) * int(w.xp) * n), 30, UI.TEXT, true))
-		UI.tabs(b, range(1, int(G.cfg.war.work.maxTimes) + 1).map(func(i): return [str(i), "%d 次" % i]), s.n, func(k): s.n = k)
-		var cost: Dictionary = G.cfg.rules.vigor
-		b.add_child(UI.label("耗时 %s，每名武将消耗体力 %d。" % [UI.duration(G.ms(w.seconds) * n), n * int(cost.rookie if G.rookie() else cost.cost)], 28, UI.DIM, true))
-		b.add_child(UI.button("选择队伍", func(): world._march(here, action, n), true)), 0.6)
-
 # ---- 分城与营寨 ----
-func raise(here: Dictionary, level: int) -> void:
+func raise(here: Dictionary) -> void:
 	UI.modal("筑城", func(b):
+		b.add_child(UI.label("可建在离主城、本盟要塞或城池 %d 格以内的空地。" % int(G.cfg.war.get("buildRange", 12)), 28, UI.DIM, true))
 		var mine: Array = world.holds.values().filter(func(x): return x.playerId == G.player.id)
 		for k in G.cfg.war.holds:
 			var n := mine.filter(func(x): return x.kind == k.id).size()
@@ -32,7 +17,7 @@ func raise(here: Dictionary, level: int) -> void:
 			var c := UI.col(r, 4)
 			c.add_child(UI.label("%s   可建 %d 处" % [k.name, limit], 36))
 			c.add_child(UI.label(k.note, 27, UI.DIM, true))
-			c.add_child(UI.label("工期 %s   城防 %s   需 %d 级地" % [UI.duration(G.ms(k.seconds)), UI.num(k.hp), int(k.level)], 25, UI.BRONZE, true))
+			c.add_child(UI.label("工期 %s   城防 %s" % [UI.duration(G.ms(k.seconds)), UI.num(k.hp)], 25, UI.BRONZE, true))
 			v.add_child(UI.amounts(k.cost, true))
 			var next: Array = k.keep.filter(func(x): return int(x) > G.keep())
 			if limit == 0:
@@ -40,7 +25,7 @@ func raise(here: Dictionary, level: int) -> void:
 			v.add_child(UI.button("建造", func():
 				if await G.req("hold.raise", here.merged({"kind": k.id})) != null:
 					UI.close_all()
-					UI.toast("工队已出发"), true, n < limit and level >= int(k.level) and UI.affordable(k.cost))), 0.8)
+					UI.toast("工队已出发"), true, n < limit and UI.affordable(k.cost))), 0.8)
 
 func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> Array:
 	var k := G.find(G.cfg.war.holds, x.kind)
@@ -77,14 +62,11 @@ func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> Array:
 
 ## 攻打城寨：独自出征，或召集盟友。
 func _assault(b: Node, here: Dictionary, title_: String) -> Array:
-	var near: bool = world._adjacent(Vector2i(int(here.q), int(here.r)))
-	if not near:
-		b.add_child(UI.label("须先占领相邻领地。", 28, Color("d2705c"), true))
 	if G.keep() < 8:
 		b.add_child(UI.label("主城 8 级后可攻打他人城寨。", 28, Color("d2705c"), true))
-	var out := [["occupy", "攻城", func(): world._march(here, "siege"), true, near and G.keep() >= 8]]
+	var out := [["occupy", "攻城", func(): world._march(here, "siege"), true, G.keep() >= 8]]
 	if world._officer():
-		out.append(["order", "发起集结", func(): world._engine(here, title_), false, near])
+		out.append(["order", "发起集结", func(): world._engine(here, title_), false, G.keep() >= 8])
 	return out
 
 # ---- 主城 ----
@@ -98,7 +80,7 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 	else:
 		v.add_child(UI.label("城防 %s / %s" % [UI.num(d.hp), UI.num(d.max)], 32, UI.BRONZE))
 		v.add_child(UI.bar(float(d.hp), float(d.max), 14))
-	v.add_child(UI.label("城防每小时自动恢复 %d%%。归零即失守：损失10%%库存，臣服24小时，领地保留。" % int(G.cfg.war.home.regen), 27, UI.DIM, true))
+	v.add_child(UI.label("城防每小时自动恢复 %d%%。归零即失守：损失10%%库存，臣服24小时。" % int(G.cfg.war.home.regen), 27, UI.DIM, true))
 	var lord = d.vassal
 	if lord != null:
 		v.add_child(UI.label("臣服于 %s" % Lang.say(lord.name), 30, Color("d2705c")))
@@ -167,7 +149,7 @@ func move(here: Dictionary) -> void:
 	var next := float(G.player.get("moved", 0)) + G.ms(m.hours * 3600)
 	UI.modal("迁城", func(b):
 		b.add_child(UI.art("res://art/map/home2.png", 200))
-		b.add_child(UI.label("将主城迁往（%d，%d）。原址保留为领地，城内建筑与部队不变。须先召回全部队伍，每日限1次。" % [int(here.q), int(here.r)], 30, UI.TEXT, true))
+		b.add_child(UI.label("将主城迁往 %s。城内建筑与部队不变。须先召回全部队伍，每日限1次。" % G.xy(here.q, here.r), 30, UI.TEXT, true))
 		b.add_child(UI.amounts(cost, true))
 		if next > G.now() and float(G.player.get("moved", 0)) > 0:
 			b.add_child(UI.countdown(next - G.ms(m.hours * 3600), next, "迁城冷却剩余 "))
@@ -179,7 +161,7 @@ func move(here: Dictionary) -> void:
 
 func _wander() -> void:
 	UI.modal("弃城流浪", func(b):
-		b.add_child(UI.label("放弃全部领地、分城与营寨，在出生州重新选址。建筑、武将、兵力与库存全部保留。", 31, UI.TEXT, true))
+		b.add_child(UI.label("放弃全部分城与营寨，在出生州重新选址。建筑、武将、兵力与库存全部保留。", 31, UI.TEXT, true))
 		b.add_child(UI.label("落脚后获得 %d 小时保护，并获赠补给资源。每7天限用1次。" % int(G.cfg.map.protectionHours), 28, UI.BRONZE, true))
 		b.add_child(UI.button("确认流浪", func():
 			if await G.req("map.wander") != null:

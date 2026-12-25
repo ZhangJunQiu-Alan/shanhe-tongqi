@@ -215,7 +215,7 @@ func _marches(v: Node, id: String) -> void:
 		if m.status in ["outbound", "returning"]:
 			r.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "行军"]))
 		else:
-			r.add_child(UI.wide(UI.label("%s队 驻守于（%d，%d）" % [m.teamId, int(m.to.q), int(m.to.r)], 28)))
+			r.add_child(UI.wide(UI.label("%s队 驻守于 %s" % [m.teamId, G.xy(m.to.q, m.to.r)], 28)))
 		var b := UI.button("行军加速" if id == "haste" else "立即回城", func(): await order(id, m), true)
 		b.custom_minimum_size.x = 190
 		r.add_child(b)
@@ -276,15 +276,15 @@ func _travel(id: String) -> void:
 		UI.close_all()
 		if main.current != "world":
 			await main.go("world")
-		UI.toast("点击一处3级以下的空闲平地，选择「迁城至此」")
+		UI.toast("点一处空地，选「迁城」")
 		return
 	await preview(id)
 
 ## 客户端先粗筛一遍，合适的地块才给出「迁城至此」；准信仍以服务器为凭。
 func fits(world: Node, h: Vector2i) -> bool:
 	var t: Dictionary = world.tile(h)
-	var free: bool = world.owners.get(h) == null and world.homes.get(h) == null and not world.builds.has(h) and not world.holds.has(h)
-	return has("move_any") > 0 and free and t.get("cityId") == null and t.get("suburb") == null and t.get("terrain", "") == "plain" and int(t.get("level", 0)) in range(1, int(G.cfg.war.relocate.level) + 1)
+	var free: bool = not world._something(h)
+	return has("move_any") > 0 and free and t.get("terrain", "") in ["plain", "forest"]
 
 func preview(id: String, at := {}) -> void:
 	if G.player.home == null:
@@ -304,11 +304,11 @@ func preview(id: String, at := {}) -> void:
 		else:
 			var h := Vector2i(int(to.q), int(to.r))
 			var t: Dictionary = _spot(h)
-			c.add_child(UI.label("迁城至（%d，%d）" % [h.x, h.y], 36, Color("f3dfae")))
-			c.add_child(UI.label("%s州 · %d 级%s地" % [G.find(G.cfg.map.regions, t.region).get("name", ""), int(t.level), UI.nm(t.resource)], 28, UI.DIM))
+			c.add_child(UI.label("迁城至 %s" % G.xy(h.x, h.y), 36, Color("f3dfae")))
+			c.add_child(UI.label("%s州" % G.find(G.cfg.map.regions, t.region).get("name", ""), 28, UI.DIM))
 			var old := Vector2i(int(G.player.home.q), int(G.player.home.r)) - h
 			c.add_child(UI.label("距旧城 %d 格" % maxi(maxi(absi(old.x), absi(old.y)), absi(old.x + old.y)), 28, UI.DIM))
-		b.add_child(UI.label("建筑、兵力与资源将一并迁移；原有领地、分城与营寨保留，原址转为领地（领地已满则放弃）。免战与增益效果保留。", 27, UI.DIM, true))
+		b.add_child(UI.label("建筑、兵力与资源将一并迁移；原有分城与营寨保留。免战与增益效果保留。", 27, UI.DIM, true))
 		if bar != null:
 			b.add_child(UI.label(bar, 31, Color("e08a72"), true))
 		b.add_child(UI.button("确认迁城", func(): await _leave(id, at), true, bar == null)), 0.5)

@@ -13,7 +13,7 @@ const PLAIN := 1
 const GLOW := 2
 const WAVE := 4
 const PLAINEST := [1, ""]
-const MARKS := {"scout": "斥", "siege": "攻", "garrison": "守", "occupy": "拓", "contest": "夺", "sweep": "肃", "raid": "剿", "raze": "拔", "farm": "屯", "drill": "练", "relieve": "援"}
+const MARKS := {"scout": "斥", "siege": "攻", "garrison": "守", "gather": "采", "raid": "剿", "raze": "拔", "relieve": "援"}
 const LAST := {"land": 6.5, "camp": 5.5, "hold": 11.0, "home": 13.0, "city": 14.5} ## 各类交锋演多久（秒）
 var world
 var fights := []
@@ -375,7 +375,7 @@ func _march(m: Dictionary, r: Dictionary, room: float) -> void:
 	var gear := []
 	if m.action in ["siege", "raze"] and m.status == "outbound":
 		gear = ["ram", "cat0"]
-	elif m.status == "returning" and m.action in ["occupy", "contest", "sweep", "raid", "farm"]:
+	elif m.status == "returning" and m.action in ["gather", "raid"]:
 		gear = ["cart"]
 	var n := maxi(3, int(_heads(float(m.get("size", 2400))) * room))
 	var files := 2 if n < 9 else 3
@@ -457,7 +457,7 @@ func _camp(m: Dictionary, o: Vector2, room: float) -> void:
 			var p := o + Vector2(cos(a) * 88, 16 + sin(a) * 44)
 			_man(arms[i % arms.size()], "w", Vector2(-sin(a), cos(a) * 0.5), int(_t * 4 + i) % 2, p, tone, absf(sin(_t * 12 + i)), i)
 		_put("sentry", o + Vector2(28, 30), FOOT, tone)
-	elif m.action == "farm":
+	elif m.action == "gather":
 		_put("cart", o + Vector2(66, -8), 62, tone)
 		for i in 3:
 			var beat := fposmod(_t * 0.62 + i * 0.36, 1.0)
@@ -571,9 +571,9 @@ func clash(d: Dictionary) -> void:
 				ids.append(x.id)
 				strong += float(x.get("size", 2400))
 	var foe: Color = NEUTRAL
-	var owner_ = world.homes.get(h) if world.homes.get(h) != null else world.owners.get(h)
+	var owner_ = world.homes.get(h) if world.homes.get(h) != null else world.nodes.get(h, {}).get("playerId")
 	if owner_ != null:
-		foe = _hue(world._rel(h))
+		foe = _hue(world.relation(owner_))
 	elif world.cities.get(h, {}).get("allianceId") != null:
 		foe = _hue("ally" if world.cities[h].allianceId == G.player.allianceId else "enemy")
 	var mine := {"playerId": d.playerId}

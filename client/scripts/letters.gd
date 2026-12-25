@@ -87,7 +87,7 @@ func _message(b: Node, here: String, x: Dictionary) -> void:
 	var link = x.get("link")
 	if link != null:
 		if link.kind == "pos":
-			v.add_child(UI.button("前往（%d，%d）" % [int(link.q), int(link.r)], func():
+			v.add_child(UI.button("前往 %s" % G.xy(link.q, link.r), func():
 				if not G.map_open():
 					UI.toast("尚未出城，不能前往")
 					return

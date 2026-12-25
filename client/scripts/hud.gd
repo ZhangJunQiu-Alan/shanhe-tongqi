@@ -183,22 +183,24 @@ func _bottom() -> void:
 
 static func emblem(id: String, side: float) -> TextureRect:
 	var t := UI.tex("res://art/ui2/%s.png" % id)
-	var p := UI.image(t if t != null else UI.nav_art({"event": "trend", "welfare": "daily", "mall": "ranks", "gift": "hour", "goworld": "world", "gohome": "city", "bag": "more", "coupon": "ranks", "gather": "farm", "attack": "campaign", "info": "reports", "search": "find"}.get(id, id)), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	var p := UI.image(t if t != null else UI.nav_art({"event": "trend", "welfare": "daily", "mall": "ranks", "gift": "hour", "goworld": "world", "gohome": "city", "bag": "more", "coupon": "ranks", "gather": "farm", "attack": "campaign", "info": "reports", "search": "find", "raise": "build"}.get(id, id)), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	p.custom_minimum_size = Vector2(side, side)
 	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	return p
 
 ## 右侧一枚圆章：图标在上，小字压在下缘。
-func medal(id: String, text: String, action: Callable) -> Button:
+static func medal(id: String, text: String, action: Callable, art: Texture2D = null, on := false) -> Button:
 	var b := _bare(Vector2(122, 128), action)
 	b.draw.connect(func():
 		var c := Vector2(b.size.x / 2, 54)
 		b.draw_circle(c + Vector2(0, 3), 53, Color(0.03, 0.02, 0.01, 0.5), true, -1, true)
-		b.draw_circle(c, 51, Color("241912"), true, -1, true)
-		b.draw_arc(c, 50, 0, TAU, 48, Color("8a6a3c"), 3.0, true)
+		b.draw_circle(c, 51, Color("6e2418") if on else Color("241912"), true, -1, true)
+		b.draw_arc(c, 50, 0, TAU, 48, Color("e6c98a") if on else Color("8a6a3c"), 3.0, true)
 		b.draw_arc(c, 44, PI * 1.1, PI * 1.8, 20, Color("d8b878", 0.6), 1.6, true))
 	var i := emblem(id, 78)
+	if art != null:
+		i.texture = art
 	i.position = Vector2(22, 14)
 	i.size = Vector2(78, 78)
 	b.add_child(i)
@@ -217,16 +219,15 @@ func entry(id: String, text: String) -> Button:
 	_caption(b, text, 30, 102, NAV - 10)
 	return b
 
-func _bare(least: Vector2, action: Callable) -> Button:
+static func _bare(least: Vector2, action: Callable) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = least
 	for k in ["normal", "hover", "pressed", "focus", "disabled"]:
 		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	UI.juice(b)
-	b.pressed.connect(action)
+	UI._wire(b, "", action)
 	return b
 
-func _caption(b: Button, text: String, px: int, from: float, to: float) -> void:
+static func _caption(b: Button, text: String, px: int, from: float, to: float) -> void:
 	var l := UI.title(text, px if not Lang.en else int(px * 0.8), Color("f0ddb2"))
 	l.name = "text"
 	l.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)

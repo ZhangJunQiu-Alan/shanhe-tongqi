@@ -723,10 +723,10 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 	var world: Node = main.screen if main.current == "world" else null
 	# 与人为敌之举会摘下自家的免战牌，点将时先说明白
 	var hostile := false
-	if world != null and kind in ["contest", "siege", "raze", "scout", "rally"]:
+	if world != null and kind in ["gather", "siege", "raze", "scout", "rally"]:
 		var h := Vector2i(int(field.at.q), int(field.at.r))
 		var holder = world.cities.get(h, {}).get("allianceId")
-		hostile = world._rel(h) == "enemy" or holder != null and holder != G.player.allianceId
+		hostile = world._rel(h) == "enemy" or world.nodes.get(h, {}).get("playerId") != null and world.nodes[h].playerId != G.player.id or holder != null and holder != G.player.allianceId
 	var sheet := UI.modal(heading, func(b):
 		if kind == "scout":
 			mailbox.scout_levels(b)
@@ -740,11 +740,6 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 		if world != null and not kind in ["", "rally"] and G.keep() >= 5:
 			b.add_child(UI.label("抵达时间", 28, UI.BRONZE))
 			world._times(b, s, "arrive", "立即", strikes)
-			if kind in ["occupy", "contest", "sweep", "farm", "drill"]:
-				var k := UI.button("完成后：原地驻守" if s.stay else "完成后：返回营地", func():
-					s.stay = not s.stay
-					UI.refresh_modal(true))
-				b.add_child(k)
 		for t in G.player.teams.values():
 			_team_card(b, t, away.get(t.teamId, {}), field, func(): await action.callv([t.teamId, s] if not field.is_empty() else [t.teamId]), foe, full, rank)
 		b.add_child(UI.label("从主城或营地出征时，会自动补满兵力。", 26, UI.DIM)), 0.55 if field.is_empty() else 0.86)
@@ -768,7 +763,7 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 	var cost := int(G.cfg.rules.vigor.rookie if G.rookie() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
 	var idle: bool = m.is_empty() or m.status == "stationed"
 	if not field.is_empty():
-		var where: String = "在主城" if m.is_empty() else "驻于（%d，%d）" % [int(m.to.q), int(m.to.r)] if m.status == "stationed" else "行军中或忙碌中"
+		var where: String = "在主城" if m.is_empty() else "驻于 %s" % G.xy(m.to.q, m.to.r) if m.status == "stationed" else "行军中或忙碌中"
 		var h := UI.row(v)
 		h.add_child(UI.label(where, 28, UI.DIM if m.is_empty() else UI.BRONZE))
 		UI.spacer(h)
@@ -808,7 +803,7 @@ func _eta(l: Label, geo: Node, t: Dictionary, field: Dictionary) -> void:
 	var d = await G.req("march.plan", {"teamId": t.teamId, "q": field.at.q, "r": field.at.r}, true)
 	if d != null and is_instance_valid(l):
 		l.text = "无法通行" if d.seconds == null else "行军 %s" % UI.duration(G.ms(d.seconds))
-		if main.current == "world" and not field.action in ["scout", "farm", "drill"]:
+		if main.current == "world" and not field.action in ["scout", "gather"]:
 			main.screen._edges(geo, d.ground, 1 if field.action == "garrison" else 0, t.heroIds)
 
 ## 播放战报，至玩家返回为止。drill 为演武，不计伤亡。

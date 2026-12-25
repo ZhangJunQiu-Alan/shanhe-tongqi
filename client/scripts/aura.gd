@@ -241,10 +241,8 @@ func _wake() -> void:
 func _tend() -> void:
 	var on: bool = float(G.player.get("buffs", {}).get("yield", 0)) > G.now()
 	var list := []
-	if on:
-		for l in G.player.get("lands", []):
-			if int(world.tile(Vector2i(int(l.q), int(l.r))).get("level", 0)) > 0:
-				list.append(Vector2i(int(l.q), int(l.r)))
+	if on and G.player.get("home") != null:
+		list.append(Vector2i(int(G.player.home.q), int(G.player.home.r)))
 	if list == _farms:
 		return
 	if _farms.is_empty() and _seen.size():
@@ -386,7 +384,7 @@ func _paint(on: Node2D, part: int) -> void:
 		draw_shield(on, _at(h), 1.0, t, Color(world.REL.get(world._rel(h), GOLD).lightened(0.25), force), part, 1.62 if mine else 1.32, rise)
 
 func _city(on: CanvasItem, a: Dictionary, high: float, fade: float) -> void:
-	var img: Texture2D = world._pic("home%d" % (clampi(ceili(G.keep() / 5.0), 1, 4) if a.mine else 2))
+	var img: Texture2D = world._pic(world.home_art(G.keep() if a.mine else 7))
 	var w := S * (2.7 if a.mine else 2.1)
 	var s := Vector2(w, w * img.get_height() / img.get_width())
 	# 脚跟不动，自地里长起

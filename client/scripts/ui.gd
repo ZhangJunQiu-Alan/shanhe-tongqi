@@ -102,7 +102,7 @@ func title(text: String, size := 44, color := TEXT) -> Label:
 	return l
 
 ## 按钮文字对应的引导标记，见 guide.gd。
-const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研究": "tech", "锻造": "forge", "今日免费": "draw", "招募一次": "draw", "确认收下": "reveal", "升级": "level", "占领": "occupy", "侦察": "scout", "寻地": "find", "返回": "back", "知道了": "ok", "关闭": "close", "一键选择": "fill", "使用": "use", "立即入盟": "enlist"}
+const GUIDE := {"升至": "upgrade", "一键上阵": "auto", "保存编队": "save", "前往编队": "team", "调整": "team", "点将出战": "fight", "出征": "march", "征 100": "train", "研究": "tech", "锻造": "forge", "今日免费": "draw", "招募一次": "draw", "确认收下": "reveal", "升级": "level", "采集": "gather", "攻击": "attack", "侦察": "scout", "返回": "back", "知道了": "ok", "关闭": "close", "一键选择": "fill", "使用": "use", "立即入盟": "enlist"}
 
 func button(text: String, action: Callable, primary := false, enabled := true) -> Button:
 	var b := Button.new()
@@ -137,6 +137,12 @@ func cover(c: Control) -> void:
 func outline(l: Control, px: int, color := Color(0.05, 0.03, 0.02)) -> void:
 	l.add_theme_color_override("font_outline_color", color)
 	l.add_theme_constant_override("outline_size", px)
+
+func image_of(texture: Texture2D, side: float) -> TextureRect:
+	var t := image(texture, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	t.custom_minimum_size = Vector2(side, side)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return t
 
 func image(texture: Texture2D, stretch := TextureRect.STRETCH_SCALE) -> TextureRect:
 	var t := TextureRect.new()

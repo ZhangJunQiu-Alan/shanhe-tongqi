@@ -13,6 +13,7 @@ static var _rows := 0
 static var _cols := 0
 static var _box: Array[Rect2] = []
 static var _yards := {}
+static var _plots := {} ## 旧时各级田庄的画件号，改作散点资源后不再画
 static var _tone: Array[Color] = []
 static var _bridge: Rect2
 static var _bridges := []
@@ -29,6 +30,8 @@ static func _open() -> void:
 	for t in d.tone:
 		_tone.append(Color8(int(t[0]), int(t[1]), int(t[2])))
 	_yards = d.yards
+	for k in _yards:
+		_plots[int(_yards[k])] = true
 	var b: Array = d.bridge
 	_bridge = Rect2(b[0], b[1], b[2], b[3])
 	_bridges = d.bridges
@@ -52,7 +55,6 @@ static func paint(on: CanvasItem, cam: Vector2, zoom: float, view: Vector2, half
 	var left := cam.x - half.x + OFF
 	var right := cam.x + half.x + OFF
 	var held := {}
-	var whole := {}
 	for r in range(r0, r1 + 1):
 		for c in range(c0, c1 + 1):
 			var k := (r * _cols + c) * 4
@@ -67,11 +69,8 @@ static func paint(on: CanvasItem, cam: Vector2, zoom: float, view: Vector2, half
 					if not held.has(cell):
 						held[cell] = cell.x < 255 and taken.call(cell)
 					var show: bool = not held[cell]
-					if lod & 12: # 大庄：各格皆空才画整座，否则画各自的小样
-						var g := Vector3i(_data[p + 11], _data[p + 12], _data[p + 10])
-						if not whole.has(g):
-							whole[g] = not yard(g).any(taken)
-						show = whole[g] if lod & 4 else show and not whole[g]
+					if lod & 12 or _plots.has(int(_data[p + 4])):
+						show = false
 					if show:
 						var box := _box[_data[p + 4]]
 						var tone := _tone[_data[p + 6]]
@@ -80,15 +79,6 @@ static func paint(on: CanvasItem, cam: Vector2, zoom: float, view: Vector2, half
 						var s := Vector2(w, w * box.size.y / box.size.x) * zoom
 						on.draw_texture_rect_region(_sheet, Rect2(Vector2(x - OFF, _data.decode_u16(p + 2) - OFF) * zoom + from - Vector2(s.x / 2, s.y), s), box, tone)
 				p += SIZE
-
-## 一座大庄所占的格子（列、行）；第三位是形状：上二下一、上一下二、横连、右斜、左斜。
-static func yard(g: Vector3i) -> Array:
-	var a := Vector2i(g.x, g.y)
-	var d := g.y & 1
-	var e := a + Vector2i(1, 0)
-	var se := a + Vector2i(d, 1)
-	var sw := a + Vector2i(d - 1, 1)
-	return [[a], [a, e, se], [a, se, sw], [a, e], [a, se], [a, sw]][g.z]
 
 ## 某物产某级的小样，供面板陈列。
 static func sample(kind: String, level: int, size: float) -> TextureRect:

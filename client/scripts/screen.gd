@@ -8,7 +8,7 @@ func _ready() -> void:
 	UI.cover(m)
 	var i: Vector2 = main.insets()
 	m.add_theme_constant_override("margin_top", int(i.x) + 20)
-	m.add_theme_constant_override("margin_bottom", int(i.y) - 110)
+	m.add_theme_constant_override("margin_bottom", int(i.y))
 	m.add_theme_constant_override("margin_left", 28)
 	m.add_theme_constant_override("margin_right", 28)
 	add_child(m)

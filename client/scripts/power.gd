@@ -115,16 +115,7 @@ static func guard(view: Dictionary, field: Dictionary) -> Dictionary:
 		return waves[int(c.broken)] if c.get("allianceId") == null and int(c.broken) < waves.size() else {}
 	for c in view.get("camps", []):
 		if field.action == "raid":
-			return G.cfg.map.guards[int(c.level) - 1].enemy
-	var here: Dictionary = view.tiles[0] if view.get("tiles", []).size() else {}
-	if here.is_empty() or here.home != null or not (field.action == "sweep" or field.action == "occupy" and here.owner == null):
-		return {}
-	for t in G.cfg.map.tiles:
-		if int(t.q) == q and int(t.r) == r:
-			if int(t.level) < 1:
-				return {}
-			var foes: Array = G.cfg.map.guards[int(t.level) - 1].foes
-			return foes[absi(q * 7 + r * 13) % foes.size()]
+			return c.get("enemy", G.cfg.map.guards[clampi(int(c.level), 1, 8) - 1].enemy)
 	return {}
 
 # ---- 顶栏与增幅 ----

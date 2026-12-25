@@ -45,6 +45,10 @@ var _in_game := false
 var _ping_at := 0
 var _syncing := false
 
+## 对人说的坐标：横、竖。
+func xy(q, r) -> String:
+	return "(%d, %d)" % [int(q) + floori(int(r) / 2.0), int(r)]
+
 func now() -> float:
 	return Time.get_unix_time_from_system() * 1000.0 + offset
 

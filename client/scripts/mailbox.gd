@@ -149,7 +149,7 @@ func report(r: Dictionary, id := "") -> void:
 
 func _report_body(b: Node, r: Dictionary, id: String) -> void:
 	b.add_child(UI.title(r.target, 50, UI.BRONZE))
-	b.add_child(UI.label("地点（%d，%d）  %s" % [int(r.q), int(r.r), main.panels._when(r.at)], 28, UI.DIM))
+	b.add_child(UI.label("地点 %s  %s" % [G.xy(r.q, r.r), main.panels._when(r.at)], 28, UI.DIM))
 	b.add_child(UI.label("归属：%s" % (r.owner if r.owner != null else "无归属"), 30, UI.TEXT, true))
 	var acts := [UI.button("前往", func(): await main.visit(r, false), false, G.map_open()),
 		UI.button("出征", func(): await main.visit(r), true, G.map_open())]

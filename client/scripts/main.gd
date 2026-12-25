@@ -156,7 +156,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "chat"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "pave", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -359,9 +359,14 @@ func goto_quest(q: Dictionary) -> void:
 		"corps": await go("city"); panels.corps.open(true)
 		"research": await go("city"); panels.academy.open()
 		"forgeCount": await go("city"); panels.forge()
-		"enter", "scout", "occupy", "garrison", "farm", "drill": go("world")
+		"gather", "gatherHigh":
+			await go("world")
+			screen.find("food", 4 if m == "gatherHigh" else 1)
+		"camp", "campHigh", "raid":
+			await go("world")
+			screen.find("mob", 4 if m == "campHigh" else 1)
+		"enter", "scout", "garrison": go("world")
 		"join", "donate", "rally", "heed": panels.alliance()
-		"camp": go("world")
 		"talent": go("heroes")
 		"enhance", "reforge":
 			await go("city")
@@ -383,18 +388,18 @@ func _on_push(kind: String, data) -> void:
 			UI.toast(data.get("text", "新邮件：%s" % data.title))
 	elif kind == "scout.alert":
 		Sfx.buzz(60)
-		UI.toast("%s侦察了%s（%d，%d）" % [data.name, data.target, int(data.q), int(data.r)])
-	elif kind == "report.new" and current != "campaign" and not (current == "world" and screen.paving()):
+		UI.toast("%s侦察了%s %s" % [data.name, data.target, G.xy(data.q, data.r)])
+	elif kind == "report.new" and current != "campaign":
 		UI.toast("%s：见战报" % data.title)
 	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:
 		if data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
 			UI.toast("盟中发起集结，请到同盟界面加入")
 	elif kind == "beacon":
 		Sfx.buzz(60)
-		UI.toast("烽燧示警：%s的军队正逼近（%d，%d）" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], int(data.march.to.q), int(data.march.to.r)])
+		UI.toast("烽燧示警：%s的军队正逼近 %s" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], G.xy(data.march.to.q, data.march.to.r)])
 	elif kind == "order":
 		panels.guild._load()
-		UI.toast("新军令：%s（%d，%d）" % [G.find(G.cfg.war.orders, data.order.type).name, int(data.order.q), int(data.order.r)])
+		UI.toast("新军令：%s %s" % [G.find(G.cfg.war.orders, data.order.type).name, G.xy(data.order.q, data.order.r)])
 	elif kind == "chronicle":
 		UI.toast(data.text)
 	elif kind == "season.update":

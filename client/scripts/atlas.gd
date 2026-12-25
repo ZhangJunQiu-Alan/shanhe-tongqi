@@ -5,12 +5,11 @@ var powers := {}
 var s := {}
 static var _paper: ImageTexture
 static var _centers := {}
-var _tint: ImageTexture
 var _down := Vector2.ZERO
 var _moved := false
 var _pinch := 0.0
 var _touches := {}
-const RAMP := ["55603d", "66693f", "7d7443", "957b43", "a87742", "b0683a", "ab5332", "a13e2b"]
+const RAMP := ["6f8a4a", "7f9450", "959d56", "ad9f58", "bd9250", "c17e48", "bb6540", "ad4b38"]
 const INK := [Color("d2452f"), Color("e6b25a"), Color("7fa66b"), Color("6fa3b5"), Color("c58bb0")]
 const CLANS := [Color("a13a2e"), Color("41708a"), Color("8a5a9c"), Color("b5652c"), Color("4d8a7c"), Color("9c4766"), Color("6a6fb0"), Color("8c8c3e")]
 
@@ -44,16 +43,6 @@ func _ready() -> void:
 		# 放大后柔化，像绢本设色而非色块
 		im.resize(n * 10, roundi(n * 8.7), Image.INTERPOLATE_CUBIC)
 		_paper = ImageTexture.create_from_image(im)
-	if s.mode == "power":
-		var im := Image.create(n * 2 + 1, n, false, Image.FORMAT_RGBA8)
-		for id in powers.lands:
-			var c := clan(id)
-			for i in powers.lands[id]:
-				var y := int(i) / n
-				var x := (int(i) % n) * 2 + (y & 1)
-				im.set_pixel(x, y, c)
-				im.set_pixel(x + 1, y, c)
-		_tint = ImageTexture.create_from_image(im)
 
 ## 我盟金、友盟绿、散人灰，其余各取一色。
 func clan(id: String) -> Color:
@@ -68,7 +57,7 @@ func clan(id: String) -> Color:
 
 func legend(b: Node) -> void:
 	var rows: Array = powers.alliances.duplicate()
-	rows.sort_custom(func(x, y): return powers.lands.get(x.id, []).size() > powers.lands.get(y.id, []).size())
+	rows.sort_custom(func(x, y): return powers.cities.values().count(x.id) > powers.cities.values().count(y.id))
 	if rows.is_empty():
 		b.add_child(UI.label("当前暂无同盟。", 30, UI.DIM))
 	for x in rows:
@@ -81,7 +70,7 @@ func legend(b: Node) -> void:
 		r.add_child(UI.label(x.name, 32))
 		UI.spacer(r)
 		var towns: int = powers.cities.values().count(x.id)
-		r.add_child(UI.label("领地 %d   城关 %d" % [powers.lands.get(x.id, []).size(), towns], 28, UI.DIM))
+		r.add_child(UI.label("城关 %d" % towns, 28, UI.DIM))
 
 func _full() -> Vector2:
 	return size * float(s.zoom)
@@ -119,8 +108,6 @@ func _line(points: Array, color: Color) -> void:
 func _draw() -> void:
 	var box := Rect2(-s.off, _full())
 	draw_texture_rect(_paper, box, false, Color(0.62, 0.6, 0.58) if s.mode == "power" else Color.WHITE)
-	if _tint != null:
-		draw_texture_rect(_tint, box, false, Color(1, 1, 1, 0.8))
 	for g in G.cfg.map.regions:
 		var m: Array = _centers.get(int(g.id), [Vector2.ZERO, 1])
 		_word(m[0] / m[1] * _full() - s.off - Vector2(0, (28 if Lang.en else 46) if g.kind == "heart" else 0), Lang.say(g.name), 36 if Lang.en else 46, Color(0.94, 0.89, 0.75, 0.9))
@@ -138,8 +125,6 @@ func _draw() -> void:
 			draw_rect(Rect2(o - Vector2(k, k) * 0.68, Vector2(k, k) * 1.36), tone)
 		if s.zoom >= 2 or int(c.tier) == 5:
 			_word(o + Vector2(0, k + 28), Lang.say(c.name), 25, tone.lightened(0.35))
-	for p in G.player.lands:
-		draw_circle(_at(p.q, p.r), 4 + s.zoom, Color("ffd37a"))
 	var a: Dictionary = world.main.panels.guild.info.get("alliance", {}) if G.player.allianceId != null else {}
 	for x in a.get("routes", []):
 		if float(x.until) > G.now():
@@ -203,6 +188,7 @@ func _gui_input(e: InputEvent) -> void:
 					queue_redraw()
 			else:
 				UI.close_all()
+				world._drop_menu()
 				world._center({"q": h.x, "r": h.y})
 	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and _touches.size() < 2:
 		if e.position.distance_to(_down) > 14:

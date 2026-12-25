@@ -281,7 +281,7 @@ func _collect_effect(resource: String, at: Vector2, count: int) -> void:
 	rise.tween_property(label, "position:y", label.position.y - 72, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	rise.tween_property(label, "modulate:a", 0.0, 0.25).set_delay(0.30)
 	rise.chain().tween_callback(label.queue_free)
-	var target: Control = main.res_labels[resource].get_parent().get_child(0)
+	var target: Control = main.hud.res_labels[resource].get_parent().get_child(0)
 	var end := target.global_position + target.size / 2 - global_position
 	for i in 4:
 		var icon := UI.icon(resource, 34)

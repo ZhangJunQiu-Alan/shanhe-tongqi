@@ -175,7 +175,7 @@ func _orders(b: Node) -> void:
 		h.add_child(UI.art("res://art/icons/arrows.png", 84))
 		var c := UI.col(h, 4)
 		var g: Dictionary = G.find(a.groups, o.group) if o.group != null else {}
-		c.add_child(UI.label("%s（%d，%d）" % [G.find(G.cfg.war.orders, o.type).name, int(o.q), int(o.r)], 36, Color("f3dfae")))
+		c.add_child(UI.label("%s %s" % [G.find(G.cfg.war.orders, o.type).name, G.xy(o.q, o.r)], 36, Color("f3dfae")))
 		c.add_child(UI.label("%s 下令 · %s · 领命 %d 人，已成 %d 人" % [who(o.by), "全盟" if g.is_empty() else g.name, o.heeded.size(), o.done.size()], 26, UI.DIM, true))
 		if o.text != "":
 			c.add_child(UI.label("“%s”" % o.text, 30, UI.TEXT, true))
@@ -301,9 +301,9 @@ func _builds(b: Node) -> void:
 		for x in mine:
 			var r := UI.row(v, 10)
 			if x.end:
-				r.add_child(UI.countdown(x.start, x.end, "（%d，%d）建造中 " % [int(x.q), int(x.r)]))
+				r.add_child(UI.countdown(x.start, x.end, "%s 建造中 " % G.xy(x.q, x.r)))
 			else:
-				r.add_child(UI.label("（%d，%d） 耐久 %s" % [int(x.q), int(x.r), UI.num(x.hp)], 28, UI.TEXT, true))
+				r.add_child(UI.label("%s 耐久 %s" % [G.xy(x.q, x.r), UI.num(x.hp)], 28, UI.TEXT, true))
 				if rank() <= 2 and x.hp < k.hp:
 					r.add_child(UI.button("修缮 %s" % UI.num(ceili((k.hp - x.hp) * k.cost / k.hp / 2)), func(): await act("build.repair", {"q": x.q, "r": x.r})))
 			r.add_child(UI.button("前往", func(): main.visit(x)))
