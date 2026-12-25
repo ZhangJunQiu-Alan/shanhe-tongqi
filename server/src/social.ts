@@ -44,20 +44,23 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
  switch(type){
  case 'alliance.search':{
   const query=d.query===undefined?'':str(d.query,24,0)
-  return {alliances:values(w.alliances).filter(a=>a.name.includes(query)||a.id===query).slice(0,50).map(({id,name,roles,cities,capacity})=>({id,name,count:Object.keys(roles).length,cities,capacity}))}
+  return {alliances:values(w.alliances).filter(a=>a.name.includes(query)||a.id===query).slice(0,50).map(({id,name,roles,cities,capacity,open})=>({id,name,count:Object.keys(roles).length,cities,capacity,open:!!open}))}
  }
  case 'alliance.create':{
   const name=clean(str(d.name,16))
   check(!p.allianceId&&!values(w.alliances).some(a=>a.name===name),'已有同盟或名称已使用')
   pay(p,{coin:cfg.rules.allianceCost})
   a=newAlliance(uid(),name,effect(p,'embassy').members,c.now)
+  a.open=d.open===true
   w.alliances[a.id]=a;applyMembership(c,p,a,'leader')
   break
  }
  case 'alliance.apply':{
   a=own(w.alliances,str(d.allianceId))
   check(!p.allianceId&&!a.applications.includes(p.id)&&Object.keys(a.roles).length<a.capacity,'无法重复申请或同盟已满')
-  a.applications.push(p.id);break
+  // 门户洞开之盟，来者即入，不必等人批复
+  if(a.open)applyMembership(c,p,a,'member');else a.applications.push(p.id)
+  break
  }
  default:{
   a=guild(w,p)
@@ -76,6 +79,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
    break
   }
   case 'alliance.leave':leave(c,a,p.id);break
+  case 'alliance.door':check(level<=1,'无权调整职位');a.open=d.open===true;break
   case 'alliance.kick':{
    const id=str(d.playerId)
    check(level<=1&&level<rank(a,id),'无权移除此人')

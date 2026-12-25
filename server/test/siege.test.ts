@@ -83,7 +83,8 @@ test('主城：城防归零才算失守，臣服、赎回与解围，领地不�
  const order={action:'siege',...home}
  assert.throws(()=>march(e,a,order),/开荒/)
  change(w=>{w.phase=1;w.start=now()-8*DAY})
- edit(e,c,s=>{s.teams={}})
+ // 将领练足，免得偶尔输给登城的乡勇
+ edit(e,c,s=>{s.teams={}});edit(e,a,s=>{for(const h of values(s.heroes))h.level=80})
  march(e,a,order)
  const hp=c.state().wall.hp
  assert.ok(hp>0&&!c.state().vassal);advance(HOUR)

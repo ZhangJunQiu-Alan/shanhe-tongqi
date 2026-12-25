@@ -1,5 +1,5 @@
 extends Node
-## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--strip 每招匀取十帧拼成一条，并报绘制次数；--play 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
+## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--strip 每招匀取十帧拼成一条，并报绘制次数；--act 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
 var main
 var out := ""
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 	var b = load("res://scripts/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.rounds = []
-	if "--play" in OS.get_cmdline_user_args():
+	if "--act" in OS.get_cmdline_user_args():
 		await _show(b)
 		return
 	main.add_child(b)

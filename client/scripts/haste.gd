@@ -21,7 +21,9 @@ func line(parent: Node, j: Dictionary, prefix: String) -> Control:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(UI.countdown(j.start, j.end, prefix))
 	var b := UI.button("加速", func():
-		if due(j):
+		if left(j) <= 0:
+			await G.sync()
+		elif due(j):
 			await G.req("queue.finish", {"queueId": j.id})
 		else:
 			open(j.id))

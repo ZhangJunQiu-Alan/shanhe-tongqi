@@ -65,22 +65,31 @@ func _seek() -> void:
 		var e := LineEdit.new()
 		e.placeholder_text = "为同盟取名"
 		e.max_length = 16
+		# 先拟好一个名字，不愿费神的径直可立
+		e.text = "%s%d" % [Lang.say(["长风盟", "临江社", "同契会", "青崖盟", "归鸿社", "听涛会"][hash(G.player.id) % 6]), hash(G.player.id) % 900 + 100]
 		e.custom_minimum_size.y = 88
 		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(e)
-		r.add_child(UI.button("创建（铜钱 %d）" % int(G.cfg.rules.allianceCost), func():
-			if await G.req("alliance.create", {"name": e.text.strip_edges()}) != null:
+		var make := UI.button("创建（铜钱 %d）" % int(G.cfg.rules.allianceCost), func():
+			if await G.req("alliance.create", {"name": e.text.strip_edges(), "open": true}) != null:
 				UI.close_all()
-				await open(), true))
+				await open(), true)
+		make.add_to_group("g_found")
+		r.add_child(make)
 		b.add_child(UI.label("或申请加入", 28, UI.DIM))
 		for a in found.alliances:
 			var h := UI.row(UI.card(b))
 			var v := UI.col(h, 4)
 			v.add_child(UI.label(a.name, 34))
 			v.add_child(UI.label("成员 %d/%d   城池 %d" % [int(a.count), int(a.capacity), a.cities.size()], 27, UI.DIM))
-			h.add_child(UI.button("申请", func():
+			var free: bool = a.get("open", false) and int(a.count) < int(a.capacity)
+			h.add_child(UI.button("即刻入盟" if free else "申请", func():
 				if await G.req("alliance.apply", {"allianceId": a.id}) != null:
-					UI.toast("申请已递交，等候盟中官员批复"), true))
+					if G.player.allianceId != null:
+						UI.close_all()
+						await open()
+					else:
+						UI.toast("申请已递交，等候盟中官员批复"), true, int(a.count) < int(a.capacity)))
 		if found.alliances.is_empty():
 			b.add_child(UI.label("本区尚无同盟，何不先立一面旗？", 30, UI.DIM)))
 
@@ -109,6 +118,7 @@ func _home(b: Node) -> void:
 	for k in [UI.button("捐献铜钱 %d（今日 %d/%d）" % [int(G.cfg.rules.donation), used, int(G.cfg.rules.donationLimit)], func(): await act("alliance.donate"), true, used < int(G.cfg.rules.donationLimit)), UI.button("同盟军需", func(): main.panels.ledger.open("guild"))]:
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		two.add_child(k)
+	two.get_child(0).add_to_group("g_donate")
 	if info.rallies.size():
 		b.add_child(UI.title("集结", 38))
 	for r in info.rallies:
@@ -131,6 +141,9 @@ func _home(b: Node) -> void:
 			h.add_child(UI.label("%s正在营建" % who(q.playerId), 30))
 			UI.spacer(h)
 			h.add_child(UI.button("援手", func(): await act("alliance.help", {"playerId": q.playerId, "queueId": q.queueId})))
+	if rank() <= 1:
+		var wide: bool = a.get("open", false)
+		b.add_child(UI.button("入盟：来者即入" if wide else "入盟：须经批复", func(): await act("alliance.door", {"open": not wide})))
 	if rank() <= 2 and a.applications.size():
 		b.add_child(UI.title("入盟申请", 38))
 		for id in a.applications:

@@ -34,7 +34,7 @@ export type Rally={id:string,leader:string,allianceId:string,target:Point,depart
 export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number,
- groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string,routes:Route[]}
+ groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string,routes:Route[],open?:boolean}
 export type Route={id:string,by:string,name:string,text:string,color:number,points:Point[],at:number,until:number}
 export type Hold=Point&{id:string,kind:string,playerId:string,name:string,level:number,start:number,end:number,hp:number,at:number,calm:number}
 export type Order=Point&{strike?:number,id:string,type:string,group:string|null,text:string,by:string,at:number,until:number,heeded:string[],done:string[]}

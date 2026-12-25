@@ -26,6 +26,7 @@ const PATHS := {
 	"team": ["save", "auto", "team", "quest"],
 	"stage": ["back", "march", "fight", "save", "auto", "team", "stage", "quest"],
 	"level": ["level", "hero", "quest"],
+	"join": ["enlist", "found", "quest"], "donate": ["donate", "quest"],
 	"train": ["train", "quest"], "research": ["tech", "quest"], "forgeCount": ["forge", "quest"],
 	"scout": ["march", "scout", "find", "quest"], "occupy": ["march", "occupy", "find", "quest"]}
 var main
@@ -107,14 +108,12 @@ func _hasten(j: Dictionary) -> Control:
 	var due: bool = main.panels.haste.due(j)
 	if not due and G.have("speedups") < 1:
 		return null
-	if _layer() == null:
-		for n in get_tree().get_nodes_in_group("g_finish"):
-			if n.is_visible_in_tree() and not n.is_queued_for_deletion() and n.get_meta("job").id == j.id:
-				return n
-		return null
-	for k in ["use", "fill"]:
+	var layer := _layer()
+	for k in ["use", "fill", "finish"]:
 		for n in get_tree().get_nodes_in_group("g_" + k):
-			if n.is_visible_in_tree() and not n.is_queued_for_deletion() and not n.disabled and _layer().is_ancestor_of(n):
+			if not n.is_visible_in_tree() or n.is_queued_for_deletion() or n.disabled or layer != null and not layer.is_ancestor_of(n):
+				continue
+			if k != "finish" or n.get_meta("job").id == j.id:
 				return n
 	return null
 

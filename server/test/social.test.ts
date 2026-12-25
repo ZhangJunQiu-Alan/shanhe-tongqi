@@ -102,3 +102,12 @@ test('注销：让出盟主与土地，角色与战报一并抹去',t=>{
  assert.notEqual(env.join('a').id,a.id)
  b.call('rank.list',{kind:'player'});b.call('alliance.info')
 })
+test('门户洞开之盟来者即入，关门后须批复',t=>{
+ const {join}=setup(t,true),[a,b,c]=['a','b','c'].map(join)
+ for(const p of [a,b,c])p.high()
+ const id=a.call('alliance.create',{name:'长风盟',open:true}).alliance.id
+ b.call('alliance.apply',{allianceId:id});assert.equal(b.state().allianceId,id)
+ assert.throws(()=>b.call('alliance.door',{open:false}))
+ a.call('alliance.door',{open:false});c.call('alliance.apply',{allianceId:id});assert.equal(c.state().allianceId,null)
+ a.call('alliance.approve',{playerId:c.id});assert.equal(c.state().allianceId,id)
+})
