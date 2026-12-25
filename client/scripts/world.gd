@@ -1011,6 +1011,7 @@ func _march(here: Dictionary, action: String, times := 1) -> void:
 		var d = await G.req("march.start", args)
 		if d != null:
 			UI.close_all()
+			_drop_menu()
 			marches[d.march.id] = d.march
 			_march_list(), {"at": here, "action": action, "times": times})
 
@@ -1241,7 +1242,7 @@ func _acts(h: Vector2i) -> Array:
 			return [more, ["gather", "采集", func(): _march(here, "gather"), true]]
 		var card := ["alliance", "名片", func(): main.panels.letters.card.open(who)]
 		if who == G.player.id:
-			return [more, ["abandon", "召回", func():
+			return [more, ["gohome", "召回", func():
 				for m in marches.values():
 					if m.playerId == who and m.status == "working" and int(m.to.q) == h.x and int(m.to.r) == h.y:
 						var d = await G.req("march.recall", {"marchId": m.id})

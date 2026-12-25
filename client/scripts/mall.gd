@@ -18,13 +18,16 @@ func _ready() -> void:
 			_load(_page))
 
 func _entry_daily() -> void:
-	if G.player.get("mallDaily", true):
+	# 初入游戏的头几件任务不打断
+	if G.player.get("mallDaily", true) or G.player.quests.size() < 6:
 		return
 	UI.modal("每日点券", func(b):
-		var line := UI.row(b, 14)
-		line.add_child(_coupon(54))
-		line.add_child(UI.title("%s 点券" % UI.num(G.cfg.mall.daily), 42, UI.BRONZE))
-		b.add_child(UI.wide(UI.button("领取", func(): await _claim(UI.top_modal(), true), true, not G.player.mallDaily))), 0.44)
+		var seal := CenterContainer.new()
+		seal.add_child(_coupon(170))
+		b.add_child(seal)
+		b.add_child(UI.mid(UI.title("%s 点券" % UI.num(G.cfg.mall.daily), 56, UI.BRONZE)))
+		b.add_child(UI.mid(UI.label("每天可领一次，零点刷新。可在商城购买礼包。", 28, UI.DIM, true)))
+		b.add_child(UI.wide(UI.button("领取", func(): await _claim(UI.top_modal(), true), true, not G.player.mallDaily))), 0.5)
 
 func _coupon(size: int) -> Control:
 	return UI.art(COUPON, size) if ResourceLoader.exists(COUPON) else UI.icon("coupon", size)

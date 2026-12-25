@@ -136,12 +136,15 @@ func _find() -> Control:
 				return _hasten(j)
 		if main.current == "world" and main.screen != null and main.screen.get("marches") != null:
 			for m in main.screen.marches.values():
-				if m.playerId == G.player.id and m.action == q.metric and m.status == "outbound":
+				if m.playerId == G.player.id and m.action == q.metric and m.status in (["outbound", "working", "returning"] if q.metric == "gather" else ["outbound"]):
 					return null
 		# 已有队伍便不再指向编队，否则「调整」与「保存」会来回指个没完
 		keys += PATHS.get(q.metric, ["quest"]).filter(func(k): return q.metric != "stage" or G.player.teams.is_empty() or not k in ["save", "auto", "team"])
 	if done:
 		keys.append("close")
+	# 任务条只在城内与大地图；在别的页面便先指回城
+	if main.current not in ["city", "world"]:
+		keys.append("home")
 	var layer := _layer()
 	for k in keys:
 		for n in get_tree().get_nodes_in_group("g_" + k):

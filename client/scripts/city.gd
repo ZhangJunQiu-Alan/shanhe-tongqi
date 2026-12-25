@@ -99,8 +99,7 @@ func _wear() -> void:
 		return
 	_skin = skin
 	var of := func(name_: String) -> Texture2D:
-		var fresh := UI.tex("res://art/scenes/city2%s.jpg" % name_)
-		return fresh if fresh != null else UI.tex("res://art/scenes/city%s.jpg" % name_)
+		return UI.tex("res://art/scenes/city2%s.jpg" % name_)
 	var flow: Texture2D = UI.tex("res://art/scenes/city2_%s_mask.png" % skin) if skin != "" else null
 	mat.set_shader_parameter("low", of.call("_low"))
 	mat.set_shader_parameter("high", of.call("_high"))

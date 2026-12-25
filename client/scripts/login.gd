@@ -359,7 +359,7 @@ func _arrive(d: Dictionary) -> void:
 	_cinema.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_cinema.mouse_filter = MOUSE_FILTER_STOP
 	add_child(_cinema)
-	var city := UI.picture("res://art/scenes/city_low.jpg", Vector2.ZERO)
+	var city := UI.picture("res://art/scenes/city2_low.jpg", Vector2.ZERO)
 	UI.cover(city)
 	_cinema.add_child(city)
 	city.pivot_offset = size / 2.0

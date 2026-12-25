@@ -37,7 +37,7 @@ func chapter(q: Dictionary) -> void:
 func _view(id: String) -> TextureRect:
 	var t := AtlasTexture.new()
 	var look: int = preload("res://scripts/city.gd").look(int(G.player.buildings[id]))
-	t.atlas = UI.tex("res://art/scenes/%s.jpg" % ["city_low", "city", "city_high"][look])
+	t.atlas = UI.tex("res://art/scenes/%s.jpg" % ["city2_low", "city2", "city2_high"][look])
 	var full := t.atlas.get_size()
 	var s := Vector2(290, 290)
 	var at: Vector2 = preload("res://scripts/city.gd").SPOTS[id] * full - Vector2(s.x / 2, s.y * 0.62)

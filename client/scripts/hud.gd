@@ -164,6 +164,7 @@ func _bottom() -> void:
 		var b := entry(x[0], x[1])
 		nav[x[0]] = b
 		bar.add_child(b)
+	nav.home.add_to_group("g_home")
 	chat_box = main.panels.letters.ticker() if main.panels.letters.has_method("ticker") else Control.new()
 	chat_box.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	chat_box.offset_top = -NAV - CHAT

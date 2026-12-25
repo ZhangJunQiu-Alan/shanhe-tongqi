@@ -18,7 +18,7 @@ func _ready() -> void:
 	var stuck := 0
 	var last := ""
 	var began := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 100000:
+	while Time.get_ticks_msec() - began < 170000:
 		await wait(0.35)
 		var q := G.quest()
 		if not guide.LINES.has(q.get("id", "")):
@@ -45,6 +45,8 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/90-march%d.png" % [out, Time.get_ticks_msec() % 4])
 		var b = guide.target
 		if guide.said != q.id and is_instance_valid(b) and not UI.has_modal():
+			continue
+		if not is_instance_valid(b) and main.current == "world" and main.screen.marches.values().any(func(m): return m.playerId == G.player.id and m.action == "gather"):
 			continue
 		if not is_instance_valid(b):
 			stuck += 1
