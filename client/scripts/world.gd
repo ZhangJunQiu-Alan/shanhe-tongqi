@@ -545,7 +545,7 @@ func _level(o: Vector2, h: Vector2i, t: Dictionary) -> void:
 	var mine: bool = h == selected or owners.get(h) != null or _near_mine.has(h)
 	if not mine and (lv < 3 or t.terrain == "river"):
 		return
-	var show := 1.0 if h == selected else clampf((zoom - 0.68) / 0.12, 0, 1) if mine else clampf((zoom - 0.8) / 0.12, 0, 1) * (0.75 if lv >= 6 else 0.36)
+	var show := 1.0 if h == selected else clampf((zoom - 0.68) / 0.12, 0, 1) if mine else clampf((zoom - 0.8) / 0.12, 0, 1) * (0.34 if lv < 6 or t.terrain == "forest" else 0.62)
 	if show > 0:
 		_seals.append([o, lv, SEAL.get(t.resource, REL["mine"]), show, mine])
 
@@ -554,7 +554,7 @@ var _seals := []
 func _stamp() -> void:
 	if _disc == null:
 		_disc = _bake(func(d): return Color(0.06, 0.04, 0.03, 0.5 * smoothstep(21.0, 6.0, d)))
-		_rim = _bake(func(d): return Color(1, 1, 1, clampf(1.7 - absf(d - 15.5), 0, 1)))
+		_rim = _bake(func(d): return Color(1, 1, 1, clampf(2.3 - absf(d - 15.5), 0, 1)))
 	for t in [_disc, _rim]:
 		for x in _seals:
 			if t == _disc or x[4]:

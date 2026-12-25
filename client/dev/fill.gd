@@ -1,14 +1,17 @@
 extends "res://dev/tour.gd"
-## 大地图填充代价：逐层开关，量每帧耗时。不打进安装包。
+## 大地图填充代价：逐层开关，连画三十帧再取回画面，量每帧耗时。不打进安装包。
 func _span(name_: String, w: Node, zoom: float) -> void:
 	w.zoom = zoom
 	await wait(0.5)
 	var best := 1e9
 	for k in 6:
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image()
 		var t := Time.get_ticks_usec()
-		for i in 60:
-			await get_tree().process_frame
-		best = minf(best, (Time.get_ticks_usec() - t) / 60000.0)
+		for i in 30:
+			RenderingServer.force_draw(false)
+		get_viewport().get_texture().get_image() # 取回画面，逼显卡全部画完
+		best = minf(best, (Time.get_ticks_usec() - t) / 30000.0)
 	print("FILL %-10s 缩放 %.2f 每帧 %.2fms" % [name_, zoom, best])
 
 func _ready() -> void:
