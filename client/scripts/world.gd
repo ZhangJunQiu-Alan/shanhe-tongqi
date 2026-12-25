@@ -350,6 +350,9 @@ func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE) -> bool:
 	canvas.draw_texture_rect(t, Rect2(o - Vector2(s.x / 2, s.y * 0.72), s), false, tone)
 	return true
 
+## 名牌压在地块、地级与选框之上，最后一并画出。
+var _tags := []
+
 func _paint() -> void:
 	var half := size / 2 / zoom
 	for k in [["cam", cam], ["zoom", zoom], ["view", size]]:
@@ -404,6 +407,7 @@ func _paint() -> void:
 				_near_mine[Vector2i(int(l.q) + q, int(l.r) + r)] = true
 	# 城池最后画，城名不被邻格遮住
 	var towns := cells.filter(func(x): return x[1].cityId != null or homes.get(x[0]) != null)
+	_tags.clear()
 	for x in cells.filter(func(x): return x[1].cityId == null and homes.get(x[0]) == null) + towns:
 		var h: Vector2i = x[0]
 		var t: Dictionary = x[1]
@@ -414,7 +418,7 @@ func _paint() -> void:
 			var mine: bool = homes[h] == G.player.id
 			_ring(o, 1.25 if mine else 1.0, REL[_rel(h)])
 			_sprite("home%d" % (clampi(ceili(G.keep() / 5.0), 1, 4) if mine else 2), o, S * (2.7 if mine else 2.1))
-			_plaque(o + Vector2(0, 62) * zoom, G.player.name if mine else names[h] if names.get(h) != null else "主城", REL[_rel(h)])
+			_tags.append([o + Vector2(0, 62) * zoom, G.player.name if mine else names[h] if names.get(h) != null else "主城", REL[_rel(h)]])
 		elif t.cityId != null:
 			var ct: Dictionary = cities.get(h, {})
 			var info_: Dictionary = _city(t.cityId)
@@ -425,7 +429,7 @@ func _paint() -> void:
 				_ring(o, 1.5, tone)
 			var gate: bool = info_.kind == "gate"
 			_sprite("pass" if gate else _any("town%d" % clampi(int(info_.tier) - 1, 1, 4), "city%d" % mini(int(info_.tier), 3)), o, S * (2.7 if gate else 2.5 + 0.42 * int(info_.tier)))
-			_plaque(o + Vector2(0, 66) * zoom, info_.name + (" · 我盟" if ours else " · " + ct.holder if ct.get("holder") != null else ""), tone)
+			_tags.append([o + Vector2(0, 66) * zoom, info_.name + (" · 我盟" if ours else " · " + ct.holder if ct.get("holder") != null else ""), tone])
 			if ct.get("allianceId") != null or float(ct.get("hp", info_.hp)) < float(info_.hp):
 				_gauge(o + Vector2(0, 74) * zoom, float(ct.get("hp", info_.hp)) / float(info_.hp), tone)
 		elif t.terrain == "mountain":
@@ -456,6 +460,8 @@ func _paint() -> void:
 		s.append(s[0])
 		canvas.draw_polyline(s, Color(0.1, 0.06, 0.03, 0.6), 9, true)
 		canvas.draw_polyline(s, Color("ffe6a6"), 5, true)
+	for x in _tags:
+		_plaque(x[0], x[1], x[2])
 
 func _rel(h: Vector2i) -> String:
 	if friends.get(h, false) and relation(homes.get(h) if homes.get(h) != null else owners.get(h)) == "enemy":
@@ -477,7 +483,7 @@ func _works(h: Vector2i, o: Vector2) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 	_sprite("scaffold" if raising else art, o + Vector2(0, 8) * zoom, S * (1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
 	var full := float(G.find(G.cfg.war.structures, x.kind).hp)
-	_plaque(o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone)
+	_tags.append([o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone])
 	if x.hp < full:
 		_gauge(o + Vector2(0, 64) * zoom, x.hp / full, tone)
 
@@ -495,7 +501,7 @@ func _hold(h: Vector2i, o: Vector2) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 	var branch: bool = x.kind == "branch"
 	_sprite("scaffold" if float(x.end) > G.now() else "b_keep" if branch else "camp", o + Vector2(0, 8) * zoom, S * (1.7 if branch else 1.35))
-	_plaque(o + Vector2(0, 58) * zoom, x.name, tone)
+	_tags.append([o + Vector2(0, 58) * zoom, x.name, tone])
 	var full: float = float(G.find(G.cfg.war.holds, x.kind).hp) * int(x.level)
 	if float(x.hp) < full:
 		_gauge(o + Vector2(0, 64) * zoom, float(x.hp) / full, tone)

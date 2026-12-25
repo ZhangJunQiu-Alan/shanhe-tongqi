@@ -123,7 +123,7 @@ func _draw() -> void:
 		draw_texture_rect(_tint, box, false, Color(1, 1, 1, 0.8))
 	for g in G.cfg.map.regions:
 		var m: Array = _centers.get(int(g.id), [Vector2.ZERO, 1])
-		_word(m[0] / m[1] * _full() - s.off - Vector2(0, 46 if g.kind == "heart" else 0), Lang.say(g.name), 46, Color(0.94, 0.89, 0.75, 0.9))
+		_word(m[0] / m[1] * _full() - s.off - Vector2(0, (28 if Lang.en else 46) if g.kind == "heart" else 0), Lang.say(g.name), 36 if Lang.en else 46, Color(0.94, 0.89, 0.75, 0.9))
 	for c in G.cfg.map.cities:
 		var o := _at(c.q, c.r)
 		var own = powers.cities.get(c.id)

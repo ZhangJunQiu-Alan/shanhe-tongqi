@@ -39,13 +39,13 @@ func open(which := "") -> void:
 	if which != "":
 		tab = which
 	UI.page("时令", "p_event", func(b):
-		UI.tabs(b, [["tale", "外传"], ["drill", "演武"], ["trial", "极境"], ["event", "限时"]].map(func(t): return [t[0], t[1] + (" ●" if ready(t[0]) else "")]), tab, func(k): tab = k)
+		UI.tabs(b, [["tale", "外传"], ["drill", "演武"], ["trial", "极境"], ["event", "限时"]].map(func(t): return t + [ready(t[0])]), tab, func(k): tab = k)
 		match tab:
 			"tale": _tales(b)
 			"drill": _drills(b)
 			"trial": _trials(b)
 			"event": main.panels.ledger._event(b)
-		pass)
+		pass, 0.16)
 
 func _art(n: int) -> String:
 	return "t_%d" % n if ResourceLoader.exists("res://art/scenes/t_%d.jpg" % n) else "story%d" % (n * 2)
@@ -82,6 +82,12 @@ func _tales(b: Node) -> void:
 	var n: int = c.list.find(x) + 1
 	var v := UI.card(b, UI.BRONZE)
 	var pic := UI.picture("res://art/scenes/%s.jpg" % _art(n), Vector2(0, 430))
+	# 景在画的上半，下半多为留白
+	var view := AtlasTexture.new()
+	view.atlas = pic.texture
+	var full: Vector2 = view.atlas.get_size()
+	view.region = Rect2(0, full.y * 0.08, full.x, full.x * 0.46)
+	pic.texture = view
 	v.add_child(pic)
 	var h := UI.row(v)
 	h.add_child(UI.title(x.name, 52, Color("f3dfae")))
@@ -192,6 +198,8 @@ func _trials(b: Node) -> void:
 		var gift: bool = c.gift.any(func(n): return int(n) == i + 1)
 		var art: String = r.keys()[0]
 		var cell := UI.cell("res://art/heroes/%s.jpg" % x.hero if gift else "res://art/icons/%s.png" % art, "%d阶" % (i + 1), Vector2(0, 164), i == at, "成" if i < at else "", func(): UI.toast("、".join(r.keys().map(func(k): return "%s ×%s" % [UI.nm(k), UI.num(r[k])]))))
+		if gift:
+			cell.get_child(0).texture = UI.portrait(x.hero, Vector2(100, 100), 0.6)
 		cell.modulate = Color(0.6, 0.58, 0.55) if i < at else Color.WHITE
 		g.add_child(cell)
 	b.add_child(UI.title("后来者", 42))
@@ -202,5 +210,4 @@ func _trials(b: Node) -> void:
 		col.add_child(UI.face(y.hero, Vector2(150, 170)))
 		var l := UI.label(G.get_cfg("heroes", y.hero).name, 26, UI.DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.clip_text = true
-		col.add_child(l)
+		col.add_child(UI.fit(l, 170))

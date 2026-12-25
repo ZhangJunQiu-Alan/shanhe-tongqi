@@ -71,11 +71,13 @@ func unread() -> int:
 func _head(b: Node) -> void:
 	var n := unread()
 	var h := UI.row(b, 6)
-	for x in [["world", "世界"], ["alliance", "同盟"], ["friends", "私信 %d" % n if n else "私信"]]:
+	for x in [["world", "世界"], ["alliance", "同盟"], ["friends", "私信"]]:
 		var k := UI.button(x[1], func():
 			UI.close_modal()
 			await open(x[0]), channel == x[0] or (channel == "private" and x[0] == "friends"))
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if x[0] == "friends":
+			UI.badge(k, n)
 		h.add_child(k)
 
 func _message(b: Node, here: String, x: Dictionary) -> void:
@@ -184,11 +186,10 @@ func _card(b: Node, x: Dictionary) -> void:
 	var v := UI.card(b, UI.BRONZE if n else UI.EDGE)
 	var h := UI.row(v)
 	h.add_child(UI.label(x.name, 34, UI.BRONZE if n else UI.TEXT))
-	if n:
-		h.add_child(UI.label("未读 %d" % n, 26, Color("e0a552")))
 	UI.spacer(h)
 	h.add_child(UI.label("%s   功勋 %s" % [x.alliance if x.alliance != null else "未入盟", UI.num(x.merit)], 26, UI.DIM))
 	person(v, x)
+	UI.badge(v.get_child(1).get_child(0), n)
 
 ## 把坐标或战报发到某处。
 func share(link: Dictionary) -> void:

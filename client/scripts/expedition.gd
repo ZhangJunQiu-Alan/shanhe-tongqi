@@ -115,9 +115,13 @@ func _tower(b: Node) -> void:
 			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb), true)
 			go.custom_minimum_size.y = 104
 			v.add_child(go)
-	for t in G.cfg.tactics:
-		if t.source.begins_with("t") and int(t.source.substr(1)) > at:
-			b.add_child(UI.label("第 %d 层可悟得「%s」" % [int(t.source.substr(1)), t.name], 26, UI.BRONZE))
+	var gifts: Array = G.cfg.tactics.filter(func(t): return t.source.begins_with("t") and int(t.source.substr(1)) > at)
+	gifts.sort_custom(func(x, y): return int(x.source.substr(1)) < int(y.source.substr(1)))
+	var g := UI.grid(UI.card(b), 1 if Lang.en else 2)
+	for t in gifts:
+		var l := UI.label("第 %d 层可悟得「%s」" % [int(t.source.substr(1)), t.name], 28, UI.BRONZE)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(l)
 
 func _climb(team: String) -> void:
 	var d = await G.req("tower.fight", {"teamId": team})

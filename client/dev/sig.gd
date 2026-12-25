@@ -1,5 +1,5 @@
 extends Node
-## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个。不打进安装包。
+## 名将专属战法的战场演出，与受击、倒地、溃退。--only=skill4,skill7 只看几个；--top 换作上方出手；--play 照实演一小段战斗，看救治、掉血与战果。不打进安装包。
 var main
 var out := ""
 
@@ -24,6 +24,9 @@ func _ready() -> void:
 	var b = load("res://scripts/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.rounds = []
+	if "--play" in OS.get_cmdline_user_args():
+		await _show(b)
+		return
 	main.add_child(b)
 	await _wait(2.4)
 	b.set_process(false)
@@ -33,19 +36,28 @@ func _ready() -> void:
 	var us: Array = b.units.values()
 	var mine: Dictionary = us.filter(func(u): return not u.top)[0]
 	var foes: Array = us.filter(func(u): return u.top)
+	var top := "--top" in OS.get_cmdline_user_args()
+	var doer: Dictionary = foes[0] if top else mine
+	var theirs: Array = us.filter(func(u): return u.top != top)
 	for id in Signature.BEAT:
 		if only.size() and not id in only:
 			continue
 		var s := Signature.new()
 		s.tactic = id
-		s.from = mine.home
-		s.foes.assign((foes if not id in ["skill4", "skill14"] else [foes[0]]).map(func(x): return x.home))
+		s.from = doer.home
+		s.top = top
+		var t := G.get_cfg("tactics", id)
+		if t.kind == "heal":
+			s.allies.assign(us.filter(func(u): return u.top == top).slice(0, int(t.targets)).map(func(x): return x.home))
+		else:
+			s.foes.assign(theirs.slice(0, int(t.targets)).map(func(x): return x.home))
 		s.shake = b._punch
 		b.area.add_child(s)
+		b.area.move_child(s, b.field.get_index() + 1)
 		for k in [0.4, 0.75, 1.0]:
 			while is_instance_valid(s) and s._t < Signature.BEAT[id] * k:
 				await get_tree().process_frame
-			_shot("%s-%d" % [id, k * 100])
+			_shot("%s%s-%03d" % [id, "t" if top else "", k * 100])
 		await _wait(0.7)
 	if only.is_empty() or "men" in only:
 		foes[0].squad.hit(true)
@@ -61,5 +73,23 @@ func _ready() -> void:
 		_shot("x-rout")
 		await _wait(0.6)
 		_shot("x-rout2")
+	print("DONE")
+	get_tree().quit()
+
+## 救治满员与残部各一次，再一次兼伤兼救，接战果。
+func _show(b: Control) -> void:
+	b.report.sides[0][0].heroId = "h2"
+	b.report.sides[0][1].heroId = "h31"
+	b.report.sides[1][0].heroId = "h29"
+	var hit := func(id: String, damage: int, heal: int, left: int) -> Dictionary:
+		return {"id": id, "damage": damage, "heal": heal, "shield": 0, "troopsLeft": left, "morale": 60, "fx": []}
+	b.report.rounds = [{"actions": [
+		{"actor": "1-0", "type": "tactic", "tacticId": "skill29", "moraleAfter": 0, "targets": [hit.call("1-0", 0, 0, 1500), hit.call("1-1", 0, 0, 1500)]},
+		{"actor": "0-1", "type": "tactic", "tacticId": "skill31", "moraleAfter": 0, "targets": [hit.call("0-1", 0, 0, 1500), hit.call("1-0", 700, 0, 800), hit.call("1-2", 500, 0, 1000), hit.call("0-2", 0, 90, 1500)]},
+		{"actor": "0-0", "type": "tactic", "tacticId": "skill2", "moraleAfter": 0, "targets": [hit.call("0-0", 0, 120, 1500), hit.call("0-1", 0, 240, 1500), hit.call("0-2", 0, 0, 1500)]}]}]
+	main.add_child(b)
+	for i in 46:
+		await _wait(0.3)
+		_shot("play-%02d" % i)
 	print("DONE")
 	get_tree().quit()

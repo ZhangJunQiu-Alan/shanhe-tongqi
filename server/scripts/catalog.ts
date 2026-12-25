@@ -56,12 +56,12 @@ const later=`三班营造=Three-Shift Building|build|24
 木作标准=Standard Timbers|build|12
 配重抛石=Counterweights|siege|13
 金疮新方=New Wound Salve|clinic|21
-千仓万箱=Ten Thousand Bins|capacity|16
+千仓万箱=Countless Bins|capacity|16
 屯田军户=Soldier-Farmers|harvest|11
 新兵速成=Quick Recruits|train|7
 搜山检海=Search Hill and Shore|gather|18
 连环锁甲=Linked Mail|guard|9
-破阵枪诀=Line-Breaking Spear|force|17
+破阵枪诀=Breaker Spear|force|17
 奇正相生=Regular and Surprise|mind|8
 昼夜兼程=Day and Night March|march|20
 地道攻城=Sapping|siege|3

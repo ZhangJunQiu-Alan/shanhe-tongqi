@@ -16,7 +16,7 @@ func open(team := "") -> void:
 	if m == null:
 		return
 	s.meta = m
-	UI.page("沙盘推演", "council", _build, 0.2)
+	UI.page("沙盘推演", "council", _build, 0.13)
 
 func _build(b: Node) -> void:
 	UI.tabs(b, [["run", "推演"], ["hero", "武将胜率"], ["squad", "热门阵容"]], s.tab, func(k): s.tab = k)
@@ -41,7 +41,7 @@ func _line(b: Node, ids: Array, tap := Callable()) -> void:
 			e.custom_minimum_size = Vector2(150, 168)
 			e.add_theme_stylebox_override("panel", UI.skin("tab"))
 			r.add_child(e)
-	r.add_child(UI.label("、".join(ids.map(func(i): return Lang.say(G.get_cfg("heroes", i).name))), 27, UI.DIM, true))
+	r.add_child(UI.label((", " if Lang.en else "、").join(ids.map(func(i): return Lang.say(G.get_cfg("heroes", i).name))), 27, UI.DIM, true))
 
 func _run(b: Node) -> void:
 	b.add_child(UI.label("两军皆按你的带兵上限满编，连演六十场，不伤一兵一卒。", 28, UI.DIM, true))
@@ -95,11 +95,16 @@ func _run(b: Node) -> void:
 			k.add_child(f)
 			var l := UI.label(h.name, 25)
 			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			l.offset_top = -36
-			l.clip_text = true
-			if Lang.en:
-				l.add_theme_font_size_override("font_size", 21)
+			l.offset_top = -58 if Lang.en else -36
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if Lang.en:
+				# 英文名折两行，字号齐一
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.add_theme_font_size_override("font_size", 23)
+				l.add_theme_constant_override("line_spacing", -6)
+				k.custom_minimum_size.y = 228
+			else:
+				UI.fit(l, 160)
 			k.add_child(l)
 			UI.juice(k, "tab")
 			k.pressed.connect(func():

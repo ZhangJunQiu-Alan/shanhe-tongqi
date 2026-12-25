@@ -96,7 +96,7 @@ func _store(b: Node) -> void:
 	UI.spacer(h)
 	h.add_child(UI.button("熔炼凡良闲置（%d）" % junk.size(), func(): await _melt(junk), false, junk.size() > 0))
 	if list.is_empty():
-		b.add_child(UI.label("暂无此类装备，可在锻造处打造。", 30, UI.DIM))
+		UI.empty(b, "res://art/gear/%s.png" % ["gear1", "gear3", "gear17", "gear27"][slot], "暂无此类装备，可在锻造处打造。")
 	var g := UI.grid(b, 4)
 	for x in list:
 		g.add_child(tile(x, func(): item(x.id)))
@@ -212,7 +212,11 @@ func equip(hero: String, at: int) -> void:
 					UI.close_modal()))
 		var list := sorted(at).filter(func(x): return x.id != now)
 		if list.is_empty():
-			b.add_child(UI.label("暂无此类装备，可去铁匠铺锻造。", 30, UI.DIM))
+			b.add_child(UI.label("暂无此类装备，可去铁匠铺锻造。", 30, UI.DIM, true))
+			b.add_child(UI.button("前往铁匠铺", func():
+				UI.close_all()
+				slot = at
+				open("make"), true))
 		for x in list:
 			var r := G.get_cfg("equipment", x.recipeId)
 			var row := UI.row(UI.card(b), 18)

@@ -155,7 +155,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -366,12 +366,11 @@ func _refresh() -> void:
 			unread += 1
 	for b in side.get_children():
 		if b.get_meta("name") == "邮件":
-			b.text = "邮件 %d" % unread if unread else "邮件"
+			UI.badge(b, unread)
 		if b.get_meta("name") == "聊天":
-			var n: int = panels.letters.unread()
-			b.text = "聊天 %d" % n if n else "聊天"
+			UI.badge(b, panels.letters.unread())
 		if b.get_meta("name") == "日常":
-			b.add_theme_color_override("font_color", UI.BRONZE if panels.daily_ready() else UI.TEXT)
+			UI.badge(b, -1 if panels.daily_ready() else 0)
 	_quest()
 
 ## 建筑落成：题字、火星，并写明具体提升。
@@ -425,7 +424,7 @@ func _quest() -> void:
 	var v := UI.col(h, 2)
 	v.add_child(UI.label("第%s章 · %s" % [panels.NUMERALS[int(q.chapter) - 1], q.chapterName], 27, Color("8a3a26")))
 	var n := mini(G.quest_value(q), int(q.target))
-	v.add_child(UI.label("%s（%d/%d）" % [q.name, n, int(q.target)], 34, Color("2e2118")))
+	v.add_child(UI.label(("%s (%d/%d)" if Lang.en else "%s（%d/%d）") % [Lang.say(q.name), n, int(q.target)], 34, Color("2e2118")))
 	var done := n >= int(q.target)
 	var b := UI.button("领取" if done else "前往", func():
 		if done:

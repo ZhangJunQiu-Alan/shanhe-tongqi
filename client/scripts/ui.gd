@@ -114,6 +114,78 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 	_wire(b, text, action)
 	return b
 
+## 右上角标：n 大于零写数，为 -1 只点红点，为零撤去。
+func badge(host: Control, n: int) -> void:
+	var b: Control = host.get_node_or_null("badge")
+	if n == 0:
+		if b != null:
+			b.free()
+		return
+	if b == null:
+		b = Control.new()
+		b.name = "badge"
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		b.draw.connect(func():
+			var v: int = b.get_meta("n")
+			var text := "99+" if v > 99 else str(v)
+			var r := 10.0 if v < 0 else 20.0
+			var w := 0.0 if v < 0 else maxf(0, body_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x - 20)
+			var at := Vector2(-r - 4 - w, r + 2)
+			for x in [[3.0, Color("2a0d08")], [0.0, Color("c93a26")]]:
+				for side in [0.0, w]:
+					b.draw_circle(at + Vector2(side, 0), r + x[0], x[1], true, -1, true)
+				b.draw_rect(Rect2(at - Vector2(0, r + x[0]), Vector2(w, (r + x[0]) * 2)), x[1])
+			if v > 0:
+				b.draw_string(body_font, at + Vector2(-r, 10), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + w, 26, Color("fff0d8")))
+		host.add_child(b)
+	b.set_meta("n", n)
+	b.queue_redraw()
+
+## 单行字过长时缩小字号，使其不出 width。
+func fit(l: Label, width: float) -> Label:
+	var fs := l.get_theme_font_size("font_size")
+	var w := l.get_theme_font("font").get_string_size(Lang.say(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if w > width:
+		l.add_theme_font_size_override("font_size", maxi(int(fs * width / w), 16))
+	return l
+
+## 空页：一件器物，一句话，不留一片漆黑。
+func empty(parent: Node, path: String, text: String) -> VBoxContainer:
+	var v := col(parent, 22)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 70
+	v.add_child(gap)
+	var t := art(path, 220)
+	t.modulate = Color(0.78, 0.74, 0.68)
+	v.add_child(t)
+	var l := title(text, 40, DIM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	return v
+
+## 已领之格：压暗，盖一方朱印。
+func stamp(c: Control, text: String) -> void:
+	var veil := ColorRect.new()
+	veil.color = Color(0.04, 0.03, 0.02, 0.66)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(veil)
+	var s := picture("res://art/ui/seal.png", Vector2(84, 84))
+	s.set_anchors_preset(Control.PRESET_CENTER)
+	for k in [["left", -42], ["right", 42], ["top", -52], ["bottom", 32]]:
+		s.set("offset_" + k[0], k[1])
+	s.rotation = -0.12
+	s.pivot_offset = Vector2(42, 42)
+	c.add_child(s)
+	var l := title(text, 40, Color("ffeccb"))
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	s.add_child(l)
+	fit(l, 74)
+
 ## 引导标记、按压手感与防连点，按钮与图标格共用。
 func _wire(b: Button, text: String, action: Callable) -> void:
 	for k in GUIDE:
@@ -342,6 +414,9 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	p.custom_minimum_size = size
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.clip_contents = false
+	# 按定尺取景，不随容器拉宽，免得又把头裁掉
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var back := Panel.new()
 	back.add_theme_stylebox_override("panel", skin("card_" + QKEY[c.quality], 0))
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -375,7 +450,9 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 		strip.position = Vector2(10, size.y - tall - 10)
 		strip.size = Vector2(size.x - 20, tall)
 		var said := Lang.say(c.name)
-		var n := title(said, int(minf(size.x * 0.12, size.x * 1.62 / said.length())), Color("f0e2c2"))
+		var n := title(said, 32, Color("f0e2c2"))
+		n.add_theme_font_size_override("font_size", int(size.x * 0.12))
+		fit(n, strip.size.x - 12)
 		n.position = strip.position
 		n.size = Vector2(strip.size.x, size.x * 0.22)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -387,8 +464,9 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 	else:
 		strip.position = Vector2(10, 10)
 		strip.size = Vector2(size.x * 0.2, size.y - 20)
-		var fs := int(minf(size.x * 0.135, (size.y - 90) / c.name.length() * 0.85))
+		var fs := int(minf(size.x * 0.135, (size.y - size.x * 0.13 - 56) / c.name.length() * 0.84))
 		var v := vertical(c.name, fs, Color("f0e2c2"))
+		v.add_theme_font_size_override("font_size", fs)
 		v.position = Vector2(10, 18)
 		v.size.x = strip.size.x
 		p.add_child(v)
@@ -399,6 +477,7 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 		var n := label(note, int(size.x * 0.098), Color("f0e2c2"))
 		n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
 		n.add_theme_constant_override("outline_size", 8)
+		fit(n, size.x * (0.94 if Lang.en else 0.71))
 		n.position = Vector2(size.x * 0.26, size.y - size.x * 0.098 - 32)
 		if Lang.en:
 			n.position = Vector2(10, size.y - size.x * 0.098 - 30)
@@ -413,10 +492,10 @@ func hero_card(id: String, size: Vector2, note := "", dim := false) -> Control:
 var _knob: Texture2D
 func knob() -> Texture2D:
 	if _knob == null:
-		var im: Image = load("res://art/ui/chip.png").get_image()
+		var im: Image = load("res://art/orn/boss.png").get_image()
 		if im.is_compressed():
 			im.decompress()
-		im.resize(52, 52)
+		im.resize(56, 56, Image.INTERPOLATE_LANCZOS)
 		_knob = ImageTexture.create_from_image(im)
 	return _knob
 
@@ -543,6 +622,7 @@ func amounts(d: Dictionary, check := false) -> HFlowContainer:
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 24)
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in d:
 		if int(d[k]) > 0:
@@ -554,6 +634,24 @@ func amounts(d: Dictionary, check := false) -> HFlowContainer:
 			c.add_child(label("%s %s" % [nm(k), num(d[k])], 28, Color("d2705c") if short else DIM))
 			f.add_child(c)
 	return f
+
+## 窄处的奖励：只列图与数，占一行；轻点可看全名。
+func gains(d: Dictionary) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	for k in d:
+		var c := row(h, 6)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(icon(k, 50))
+		# 加速令图样相同，须写明时长
+		var span := nm(k).get_slice("·", 1) if nm(k).contains("·") else ""
+		c.add_child(label(("%s ×%s" % [Lang.say(span), num(d[k])]).strip_edges(), 28, DIM))
+	h.gui_input.connect(func(e):
+		if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			toast("、".join(d.keys().map(func(k): return "%s ×%s" % [nm(k), num(d[k])]))))
+	return h
 
 func affordable(d: Dictionary) -> bool:
 	for k in d:
@@ -732,7 +830,7 @@ func page(text: String, scene: String, builder: Callable, top := 0.27) -> Contro
 	var veil := TextureRect.new()
 	var g := Gradient.new()
 	g.colors = [Color(0.06, 0.042, 0.03, 0), Color(0.06, 0.042, 0.03, 0.62), Color(0.06, 0.042, 0.03, 0.74)]
-	g.offsets = [0.0, 0.22, 1.0]
+	g.offsets = [0.0, 0.17, 1.0]
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(0, 1)
@@ -780,7 +878,7 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 	l.offset_top = -48
 	l.offset_bottom = -10
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if Lang.en and size.y > 0 and Lang.say(text).length() > 9:
+	if Lang.en and size.y > 0 and Lang.say(text).length() > 6:
 		# 英文名长，压小一号并折成两行
 		l.clip_text = false
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -788,6 +886,11 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 		l.add_theme_constant_override("line_spacing", -6)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		l.max_lines_visible = 2
+		for w in Lang.say(text).replace("-", " ").split(" "):
+			# 单词不拆，长词再缩
+			var wide := l.get_theme_font("font").get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			if size.x > 0 and wide > size.x - 18:
+				l.add_theme_font_size_override("font_size", int(22 * (size.x - 18) / wide))
 		l.offset_left = 8
 		l.offset_right = -8
 		l.offset_top = -64
@@ -853,7 +956,7 @@ func close_all() -> void:
 func has_modal() -> bool:
 	return not _modals.is_empty()
 
-## 弹窗内的分页签；点选后重建内容。
+## 弹窗内的分页签；点选后重建内容。每项 [标识, 名]，第三位为真则点红点。
 func tabs(parent: Node, list: Array, now: String, choose: Callable) -> Container:
 	var r: Container = row(parent, 4) if list.size() < 7 else GridContainer.new()
 	if r is GridContainer:
@@ -874,5 +977,7 @@ func tabs(parent: Node, list: Array, now: String, choose: Callable) -> Container
 			b.add_theme_font_size_override("font_size", 27 if not Lang.en else 28 if list.size() < 5 else 24)
 		for k in ["normal", "hover"]:
 			b.add_theme_stylebox_override(k, skin("tab_on" if t[0] == now else "tab", 8))
+		if t.size() > 2 and t[2]:
+			badge(b, -1)
 		r.add_child(b)
 	return r

@@ -78,8 +78,10 @@ func refresh() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
 		l.add_theme_constant_override("outline_size", 12)
-		hv.add_child(l)
+		hv.add_child(UI.fit(l, 720))
 	head.add_child(UI.button("›", func(): turn.call(1)))
+	for k in [head.get_child(0), head.get_child(2)]:
+		k.add_theme_font_size_override("font_size", 64)
 	UI.clear(route)
 	route.queue_redraw()
 	for n in 8:

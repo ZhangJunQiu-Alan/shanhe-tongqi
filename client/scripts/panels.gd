@@ -62,6 +62,8 @@ func building(id: String) -> void:
 		else:
 			var n: Dictionary = c.levels[lv]
 			for k in now_e:
+				if now_e[k] == n.effect[k]:
+					continue
 				b.add_child(UI.label("%s  %s → %s" % [EFFECTS.get(k, "%s时产" % UI.nm(k)), UI.num(now_e[k]), UI.num(n.effect[k])], 32))
 			var job := {}
 			var busy := 0
@@ -162,7 +164,7 @@ func barracks() -> void:
 			var bt := UI.button("征 %d" % n if n != most else "最多 %d" % n, func(): await G.req("troop.train", {"troop": t.id, "count": n}), n == most, not training and n > 0 and n <= most)
 			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.add_child(bt)
-		b.add_child(UI.button("医馆 · 治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)), func(): await G.req("troop.heal"), true, hurt > 0)))
+		b.add_child(UI.button("医馆 · 治疗全部伤兵（粮食 %d）" % (hurt * int(G.cfg.rules.healFood)), func(): await G.req("troop.heal"), true, hurt > 0)), 0.4)
 
 func academy() -> void:
 	if G.keep() < 4:
@@ -198,7 +200,7 @@ func academy() -> void:
 		var g := UI.grid(b, 6, 8)
 		for x in G.cfg.techs:
 			var got: bool = x.id in G.player.techs
-			g.add_child(UI.cell("res://art/techs/%s.png" % x.icon, x.name, Vector2(0, 196), x.id == pick.id, "成" if got else "" if level >= int(x.level) else "locked", func():
+			g.add_child(UI.cell("res://art/techs/%s.png" % x.icon, x.name, Vector2(150, 196), x.id == pick.id, "成" if got else "" if level >= int(x.level) else "locked", func():
 				pick.id = x.id
 				UI.refresh_modal(true))))
 
@@ -267,7 +269,10 @@ func hero(id: String) -> void:
 			for at in 4:
 				var x := G.gear(h.equipment[at])
 				if x.is_empty():
-					g.add_child(UI.cell("res://art/gear/%s.png" % ["gear1", "gear3", "gear17", "gear27"][at], G.cfg.gear.slots[at], Vector2(0, 224), false, "locked", func(): armory.equip(id, at)))
+					# 空位可点，只压暗，不上锁
+					var slot := UI.cell("res://art/gear/%s.png" % ["gear1", "gear3", "gear17", "gear27"][at], G.cfg.gear.slots[at], Vector2(0, 224), false, "+", func(): armory.equip(id, at))
+					slot.get_child(0).modulate = Color(0.42, 0.39, 0.36)
+					g.add_child(slot)
 				else:
 					g.add_child(armory.tile(x, func(): armory.equip(id, at))), 0.86)
 	_portrait_page(page, c)
@@ -276,7 +281,8 @@ func hero(id: String) -> void:
 func _portrait_page(page: ColorRect, c: Dictionary) -> void:
 	page.set_meta("fit", false)
 	page.color = Color(0.04, 0.03, 0.022, 1)
-	var pic := UI.picture("res://art/heroes/%s.jpg" % c.id, Vector2.ZERO)
+	var pic := UI.picture("", Vector2.ZERO)
+	pic.texture = UI.portrait(c.id, main.size * Vector2(1, 0.72), 1.0, 0.5 if Lang.en else 0.56)
 	pic.anchor_right = 1
 	pic.anchor_bottom = 0.72
 	pic.material = ShaderMaterial.new()
@@ -311,7 +317,7 @@ func _portrait_page(page: ColorRect, c: Dictionary) -> void:
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	panel.anchor_top = 0.46
 	panel.anchor_bottom = 0.985
-	panel.get_child(0).get_child(0).get_child(0).visible = false
+	panel.get_child(0).get_child(0).get_child(0).text = ""
 
 func _grow(b: Node, head: String, desc: String, act: String, type: String, id: String, ok: bool) -> void:
 	var r := UI.row(UI.card(b))
@@ -428,14 +434,14 @@ func team(id: String) -> void:
 			if i < s.ids.size():
 				var c := G.get_cfg("heroes", s.ids[i])
 				used += int(c.command)
-				v.add_child(UI.hero_card(s.ids[i], Vector2(252, 356), "主将" if i == 0 else ""))
+				v.add_child(UI.hero_card(s.ids[i], Vector2(290, 400), "主将" if i == 0 else ""))
 				v.add_child(UI.label("%s · %s" % [c.name, G.get_cfg("troops", c.troop).name], 25))
 				v.add_child(UI.button("撤下", func():
 					s.ids.remove_at(i)
 					UI.refresh_modal(true)))
 			else:
 				var e := Panel.new()
-				e.custom_minimum_size = Vector2(252, 356)
+				e.custom_minimum_size = Vector2(290, 400)
 				e.add_theme_stylebox_override("panel", UI.skin("tab"))
 				v.add_child(e)
 		b.add_child(UI.label("统御 %d / %d" % [used, limit], 30, UI.TEXT if used <= limit else Color("d2705c")))
@@ -470,7 +476,7 @@ func team(id: String) -> void:
 			var tile = preload("res://scripts/heroes.gd").hero_tile(hid, func():
 				if s.ids.size() < 3:
 					s.ids.append(hid)
-					UI.refresh_modal(true), Vector2(276, 398))
+					UI.refresh_modal(true), Vector2(290, 418))
 			g.add_child(tile), 0.9)
 
 func _best(id: String, limit: int) -> Array:
@@ -543,7 +549,7 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 	var r := UI.row(v)
 	for i in 3:
 		var c := UI.col(r, 2)
-		c.add_child(UI.hero_card(t.heroIds[i], Vector2(190, 268)))
+		c.add_child(UI.hero_card(t.heroIds[i], Vector2(216, 268)))
 		var stock := G.vigor(t.heroIds[i])
 		c.add_child(UI.label("兵 %d" % int(t.troops[i]), 25, UI.DIM))
 		if not field.is_empty():
@@ -585,16 +591,16 @@ func chronicle() -> void:
 		return
 	UI.page("天下大事", "p_trend", func(b):
 		if d.rows.is_empty():
-			b.add_child(UI.label("四方无事。", 32, UI.DIM))
+			UI.empty(b, "res://art/map/b_beacon.png", "四方无事。")
 		for x in d.rows:
 			var v := UI.card(b)
 			v.add_child(UI.label(x.text, 31, UI.TEXT, true))
-			v.add_child(UI.label(_when(x.at), 25, UI.DIM)), 0.24)
+			v.add_child(UI.label(_when(x.at), 25, UI.DIM)), 0.16)
 
 func mail() -> void:
 	UI.page("邮件", "p_letter", func(b):
 		if G.player.mail.is_empty():
-			b.add_child(UI.label("暂无来信", 30, UI.DIM))
+			UI.empty(b, "res://art/techs/letter.png", "暂无来信")
 		for m in G.player.mail.slice(0, 50):
 			var h := UI.row(UI.card(b, UI.EDGE if m.read else UI.BRONZE), 18)
 			var letter := UI.art("res://art/techs/letter.png", 96)
@@ -611,12 +617,12 @@ func mail() -> void:
 					if d != null:
 						UI.reward_toast(m.rewards), true))
 			elif not m.read:
-				v.add_child(UI.button("标为已读", func(): await G.req("mail.read", {"mailId": m.id}))))
+				v.add_child(UI.button("标为已读", func(): await G.req("mail.read", {"mailId": m.id}))), 0.18)
 
 func reports() -> void:
 	UI.page("战报", "council", func(b):
 		if G.player.reports.is_empty():
-			b.add_child(UI.label("帐中尚无战报。", 32, UI.DIM))
+			UI.empty(b, "res://art/icons/spear.png", "帐中尚无战报。")
 		for x in G.player.reports.slice(0, 40):
 			var won: String = x.get("won", x.result)
 			var r := UI.row(UI.card(b), 20)
@@ -638,7 +644,7 @@ func reports() -> void:
 				if d != null and d.get("report") != null:
 					UI.close_all()
 					play(d.report)))
-			two.add_child(UI.button("传阅", func(): letters.share({"kind": "report", "id": x.id}))), 0.24)
+			two.add_child(UI.button("传阅", func(): letters.share({"kind": "report", "id": x.id}))), 0.16)
 
 func _when(at: float) -> String:
 	var z := int(Time.get_time_zone_from_system().bias) * 60
@@ -659,8 +665,10 @@ func _ranks(kind: String) -> void:
 				UI.close_modal()
 				await _ranks(k[0]), k[0] == kind))
 		if d.rows.is_empty():
-			b.add_child(UI.label("暂无上榜者", 30, UI.DIM))
+			UI.empty(b, "res://art/icons/laurel.png", "暂无上榜者")
 		h.add_child(UI.button("天下大事", chronicle))
+		for k in h.get_children():
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for i in d.rows.size():
 			var x: Dictionary = d.rows[i]
 			var r := UI.row(UI.card(b, UI.BRONZE if i < 3 else UI.EDGE), 22)
@@ -676,7 +684,7 @@ func _ranks(kind: String) -> void:
 			medal.add_child(n)
 			r.add_child(UI.label(x.name, 34, UI.BRONZE if x.id == G.player.id else UI.TEXT))
 			UI.spacer(r)
-			r.add_child(UI.title(UI.num(x.score), 38)), 0.26)
+			r.add_child(UI.title(UI.num(x.score), 38)), 0.16)
 
 func chat() -> void:
 	await letters.open()

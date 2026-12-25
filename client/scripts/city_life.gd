@@ -75,6 +75,9 @@ func _lamps() -> void:
 		var spot: Vector2 = LAMPS[id][0] * size
 		var wide: float = LAMPS[id][1] * size.x
 		var big := 1.0 + maxf(lv - 12, 0) * 0.09
+		if night > 0.05:
+			var pool := Vector2(wide * (0.5 + n / 16.0), size.y * 0.075)
+			draw_texture_rect(_glow, Rect2(spot - pool / 2 + Vector2(0, pool.y * 0.2), pool), false, Color(1, 0.52, 0.18, 0.5 * night * minf(n / 6.0, 1)))
 		for i in n:
 			var x := (i + 0.5) / n - 0.5
 			var p := spot + Vector2(x * wide, x * x * 4 * -16 + sin(_t * 1.3 + i * 1.7) * 1.2)
@@ -85,8 +88,11 @@ func _lamps() -> void:
 			var a := lerpf(0.14, 0.5, night) * (0.9 + 0.1 * sin(_t * 6 + i * 2.3))
 			var g := r * lerpf(7, 13, night)
 			draw_texture_rect(_glow, Rect2(p - Vector2(g, g) / 2, Vector2(g, g)), false, Color(1, 0.6, 0.24, a))
-			draw_set_transform(p, 0, Vector2(1, 1.2))
-			draw_circle(Vector2.ZERO, r, Color("c2331c").lerp(Color("ff8a3a"), night * 0.8), true, -1, true)
+			draw_set_transform(p, 0, Vector2(1, 1.15))
+			draw_circle(Vector2.ZERO, r, Color("b52c18").lerp(Color("e2521e"), night), true, -1, true)
+			draw_circle(Vector2.ZERO, r * 0.55, Color("d9552e").lerp(Color("ffd27a"), night), true, -1, true)
+			draw_rect(Rect2(-r * 0.5, -r * 1.12, r, r * 0.26), Color("3a2415"))
+			draw_rect(Rect2(-r * 0.5, r * 0.86, r, r * 0.26), Color("3a2415"))
 			draw_set_transform(Vector2.ZERO)
 			draw_line(p + Vector2(0, r * 1.2), p + Vector2(0, r * 2.3), Color("e0a552"), 1.6)
 

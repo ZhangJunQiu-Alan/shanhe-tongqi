@@ -23,8 +23,8 @@ void fragment() {
 	vec3 dark = mix(vec3(l), c, 0.45) * vec3(0.4, 0.52, 0.86);
 	float flick = 0.92 + 0.08 * sin(clock * 5.0 + floor(UV.x * 60.0) * 3.7 + floor(UV.y * 90.0) * 5.1);
 	dark = mix(dark, c * vec3(1.9, 1.5, 1.0) * flick, lamp);
-	vec3 rise = mix(c, vec3(l), 0.42) * vec3(1.42, 1.32, 1.4) + vec3(0.05, 0.03, 0.045);
-	rise = mix(rise, vec3(0.86, 0.74, 0.72), 0.3 * (1.0 - smoothstep(0.05, 0.45, UV.y)));
+	vec3 rise = mix(c, vec3(l), 0.42) * vec3(1.42, 1.3, 1.32) + vec3(0.02, 0.008, 0.016);
+	rise = mix(rise, vec3(0.86, 0.74, 0.72), 0.34 * (1.0 - smoothstep(0.05, 0.26, UV.y)));
 	c = mix(c, day, noon);
 	c = mix(c, rise, dawn);
 	c = mix(c, dark, night);

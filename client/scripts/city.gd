@@ -168,6 +168,9 @@ func step(delta: float) -> void:
 		var spot: Vector2 = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position
 		works[id].position = spot - Vector2(115, 225)
 		b.position = SPOTS[id] * main.bg.size - Vector2(pan, 0) - global_position - b.size / 2
+		# 出画的木牌渐隐，不在屏边留半截字
+		var out: float = maxf(-b.position.x, b.position.x + b.size.x - size.x)
+		b.self_modulate.a = 1.0 - clampf(out / 70.0, 0, 1)
 		if Lang.en and spot.x > 0 and spot.x < size.x:
 			b.position.x = clampf(b.position.x, 6, size.x - b.size.x - 6)
 

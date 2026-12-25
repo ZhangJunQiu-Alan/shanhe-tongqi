@@ -38,15 +38,18 @@ func _next() -> void:
 	slide.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	slide.mouse_filter = MOUSE_FILTER_IGNORE
 	stage.add_child(slide)
-	var pic := UI.picture("res://art/heroes/%s.jpg" % c.id, Vector2.ZERO)
+	var left := _at % 2 == 0
+	var pic := UI.picture("", Vector2.ZERO)
+	pic.texture = UI.portrait(c.id, main.size * Vector2(1, 0.76), 1.0, 0.56 if left else 0.44)
 	pic.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	pic.anchor_top = 0.04
-	pic.anchor_bottom = 0.8
+	# 冠顶须露在顶栏之下
+	pic.anchor_top = 0.065
+	pic.anchor_bottom = 0.825
 	pic.material = ShaderMaterial.new()
 	pic.material.shader = load("res://shaders/emerge.gdshader")
+	pic.material.set_shader_parameter("top", 0.04)
 	slide.add_child(pic)
 	var i: Vector2 = main.insets()
-	var left := _at % 2 == 0
 	var n := UI.vertical(c.name, 104 if c.name.length() < 5 else 66, Color("f3dfae"))
 	n.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
 	n.add_theme_constant_override("outline_size", 18)
@@ -88,7 +91,10 @@ func refresh() -> void:
 	h.add_child(UI.title(str(G.have("tokens")), 52, Color("8a3a26")))
 	box.add_child(UI.label("本周天命：%s" % "、".join(_fated().map(func(i): return G.get_cfg("heroes", i).name)), 32, Color("8a3a26")))
 	box.add_child(UI.label("%d 次内必得神话，%d 次内必得绝世以上，%d 次内必得优才以上。保底跨赛季保留。" % ["神", "绝", "优"].map(func(q): return int(g.pity[q]) - int(p.pity.get(q, 0))), 28, Color("5a4632"), true))
-	box.add_child(UI.label("概率公示  神话 %s%%  ·  天命 %s%%  ·  绝世 %s%%  ·  优才 %s%%  ·  良才 %s%%" % ["神", "天", "绝", "优", "良"].map(func(q): return String.num(float(g.rates[q]))), 24, Color("7a6448"), true))
+	var odds := UI.label("概率公示  神话 %s%%  ·  天命 %s%%  ·  绝世 %s%%  ·  优才 %s%%  ·  良才 %s%%" % ["神", "天", "绝", "优", "良"].map(func(q): return String.num(float(g.rates[q]))), 24, Color("7a6448"), true)
+	odds.add_theme_font_size_override("font_size", 25)
+	UI.fit(odds, 900)
+	box.add_child(odds)
 	box.add_child(UI.label("初次招到展海报，再次招到直接升一星，满星后化为将魂。", 24, Color("7a6448"), true))
 	var r := UI.row(box)
 	var one := UI.button("再访一人" if p.freeUsed else "今日免费", func(): await _recruit(1, not p.freeUsed), not p.freeUsed, not p.freeUsed or G.have("tokens") >= int(g.single))

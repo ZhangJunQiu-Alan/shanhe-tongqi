@@ -10,6 +10,7 @@ var _at := -1
 var _text: Label
 var _name: Label
 var _face: TextureRect
+var _bg: TextureRect
 var _plate: Control
 var _who := ""
 var _typing: Tween
@@ -21,6 +22,7 @@ func _ready() -> void:
 	var bg := UI.picture("res://art/scenes/%s.jpg" % scene, Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
+	_bg = bg
 	bg.pivot_offset = get_parent().size / 2
 	bg.create_tween().tween_property(bg, "scale", Vector2.ONE * 1.06, 24.0)
 	_face = UI.picture("", Vector2.ZERO)
@@ -69,8 +71,8 @@ func _ready() -> void:
 	v.add_child(_text)
 	var skip := UI.button("略过", _end)
 	skip.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	skip.position = Vector2(get_parent().size.x - 220, 120)
 	add_child(skip)
+	skip.position = Vector2(get_parent().size.x - 220, 120)
 	modulate.a = 0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.3)
 	_next()
@@ -104,7 +106,9 @@ func _speaker(who: String) -> void:
 	if who == _who:
 		return
 	_who = who
-	var pic := UI.tex("res://art/heroes/%s.jpg" % (boss if who == "b" else "npc_" + who)) if who != "n" else null
+	var pic := UI.portrait(boss if who == "b" else "npc_" + who, get_parent().size * Vector2(1, 0.64)) if who != "n" else null
+	# 有人说话时景色退暗，立绘的暗底才不成方块
+	_bg.create_tween().tween_property(_bg, "modulate", Color.WHITE if pic == null else Color(0.36, 0.33, 0.31), 0.4)
 	var t := create_tween()
 	t.tween_property(_face, "modulate:a", 0.0, 0.12)
 	t.tween_callback(func(): _face.texture = pic)

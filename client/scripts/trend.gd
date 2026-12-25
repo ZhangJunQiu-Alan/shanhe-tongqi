@@ -17,7 +17,7 @@ const UNIT := {"lands": "全区领地", "camps": "清剿据点", "cities": "同�
 func open() -> void:
 	if not await load_():
 		return
-	UI.page("天下大势", "p_trend", _build, 0.24)
+	UI.page("天下大势", "p_trend", _build, 0.16)
 
 func _build(b: Node) -> void:
 	b.add_child(UI.label("大势由全区共推，逐一揭晓。功成则人人有赏，有的还会提前开放更高档的城池。眼下可攻 %d 档以下的城关。" % tier, 28, UI.DIM, true))

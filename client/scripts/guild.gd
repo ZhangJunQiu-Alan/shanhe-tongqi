@@ -16,7 +16,7 @@ func open(which := "") -> void:
 		tab = which
 	if not await _load():
 		return
-	UI.page(info.alliance.name, "p_guild", _build, 0.2)
+	UI.page(info.alliance.name, "p_guild", _build, 0.13)
 
 func _load() -> bool:
 	var a = await G.req("alliance.info")

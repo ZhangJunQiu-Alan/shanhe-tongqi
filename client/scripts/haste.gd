@@ -137,7 +137,7 @@ func gifts() -> void:
 			var x: Dictionary = G.cfg.daily.online[i]
 			var c := UI.card(g, UI.BRONZE if i == n else UI.EDGE)
 			c.add_child(UI.label("%d 分钟" % int(x.minutes), 32, UI.DIM if i < n else UI.BRONZE))
-			c.add_child(UI.amounts(x.rewards))
+			c.add_child(UI.gains(x.rewards))
 			if i < n:
 				c.add_child(UI.label("已领", 28, UI.GREEN))
 		if gift().is_empty():

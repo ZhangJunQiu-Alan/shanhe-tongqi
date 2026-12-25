@@ -15,7 +15,7 @@ func open(which := "") -> void:
 	UI.page("日常", "desk", func(b):
 		var list := []
 		for t in [["now", "今日"], ["day", "日课"], ["week", "本周"], ["pass", "岁功"], ["feat", "成就"], ["shop", "商店"]]:
-			list.append([t[0], t[1] + (" ●" if ready(t[0]) else "")])
+			list.append(t + [ready(t[0])])
 		UI.tabs(b, list, tab, func(k): tab = k)
 		match tab:
 			"now": _now_page(b)
@@ -25,7 +25,7 @@ func open(which := "") -> void:
 			"pass": _pass(b)
 			"feat": _feat(b)
 			"shop": _shop(b)
-		pass, 0.2)
+		pass, 0.1)
 
 func ready(which: String) -> bool:
 	var p := G.player
@@ -58,12 +58,12 @@ func ready(which: String) -> bool:
 					return true
 	return false
 
-## 今日诸事：可领者在前，待办者居中，已毕者沉底。每项为 {name, note, state, act, art, go}。
+## 今日诸事：可领者在前，待办者居中，已毕者沉底。每项为 {name, note, state, act, art, go, warn}，warn 为真是虚耗或将过期。
 func agenda() -> Array:
 	var p := G.player
 	var out := []
-	var add := func(name_: String, note: String, state: int, art: String, act: String, go: Callable) -> void:
-		out.append({"name": name_, "note": note, "state": state, "art": art, "act": act, "go": go})
+	var add := func(name_: String, note: String, state: int, art: String, act: String, go: Callable, warn := false) -> void:
+		out.append({"name": name_, "note": note, "state": state, "art": art, "act": act, "go": go, "warn": warn})
 	var full := G.keep() >= 4
 	add.call("七日签到", "今日已签" if p.lastSign == p.day else "第 %d 日" % (int(p.signDays) % 7 + 1), 2 if p.lastSign == p.day else 0, "icons/box", "领取", func(): await _claim("sign.claim", {}))
 	var haste = main.panels.haste
@@ -71,22 +71,22 @@ func agenda() -> Array:
 		add.call("在线礼", "今日已领完", 2, "icons/hourglass", "", Callable())
 	else:
 		var wait: float = haste.gift_left()
-		add.call("在线礼", "可领取" if wait <= 0 else "再过 %s" % UI.duration(wait), 0 if wait <= 0 else 3, "icons/hourglass", "领取" if wait <= 0 else "查看", haste.claim if wait <= 0 else haste.gifts)
+		add.call("在线礼", "可领取" if wait <= 0 else "再过 %s" % UI.duration(wait), 0 if wait <= 0 else 3, "icons/hourglass", "领取" if wait <= 0 else "前往", haste.claim if wait <= 0 else haste.gifts)
 	if full:
 		var pts := int(p.daily.get("points", 0))
 		var due := ready("day") and _day_due()
-		add.call("日课", "活跃 %d / 100" % mini(pts, 100), 0 if due else 1 if pts < 100 else 2, "icons/chart", "领取" if due else "去做", _turn("day"))
+		add.call("日课", "活跃 %d / 100" % mini(pts, 100), 0 if due else 1 if pts < 100 else 2, "icons/chart", "前往", _turn("day"))
 	var fest = main.panels.fest
 	if G.keep() >= int(G.cfg.fest.unlock):
 		var left: int = int(G.cfg.fest.drill.entries) - int(p.daily.get("drillStage", 0))
 		add.call("演武", "今日余 %d 次   %s" % [left, fest._drill().name], 1 if left > 0 else 2, "icons/arrows", "前往", func(): _leave(func(): fest.open("drill")))
 		var at := int(p.fest.tale)
 		var tale: Dictionary = fest._tale()
-		add.call("外传", "%s   %d / %d   %s" % [tale.name, at, tale.stages.size(), fest._left(int(G.cfg.fest.tale.days))], 1 if at < tale.stages.size() else 2, "icons/book", "前往", func(): _leave(func(): fest.open("tale")))
+		add.call("外传", "%s   %d / %d   %s" % [tale.name, at, tale.stages.size(), fest._left(int(G.cfg.fest.tale.days))], 1 if at < tale.stages.size() else 2, "icons/book", "前往", func(): _leave(func(): fest.open("tale")), true)
 		var ev := _now()
 		var step := int(p.eventClaimed)
 		if step < ev.tiers.size():
-			add.call("限时 · %s" % ev.name, "%s %s / %s" % [WHAT[ev.metric], UI.num(mini(int(p.eventStats.get(ev.metric, 0)), int(ev.tiers[step].target))), UI.num(ev.tiers[step].target)], 0 if ready("event") else 1, "icons/token", "领取" if ready("event") else "前往", (func(): await _claim("event.claim", {"eventId": ev.id})) if ready("event") else func(): _leave(func(): main.goto_quest({"metric": ev.metric})))
+			add.call("限时 · %s" % ev.name, "%s %s / %s   %s" % [WHAT[ev.metric], UI.num(mini(int(p.eventStats.get(ev.metric, 0)), int(ev.tiers[step].target))), UI.num(ev.tiers[step].target), fest._left(int(ev.days))], 0 if ready("event") else 1, "icons/token", "领取" if ready("event") else "前往", (func(): await _claim("event.claim", {"eventId": ev.id})) if ready("event") else func(): _leave(func(): main.goto_quest({"metric": ev.metric})), true)
 		else:
 			add.call("限时 · %s" % ev.name, "各档已领完", 2, "icons/token", "", Callable())
 	if G.keep() >= 6:
@@ -97,17 +97,17 @@ func agenda() -> Array:
 		add.call("同盟捐献", "今日余 %d 次" % give, 1 if give > 0 else 2, "icons/coin", "前往", func(): _leave(main.panels.alliance))
 	if full:
 		var done: int = G.cfg.weekly.filter(func(x): return x.id in p.weekClaimed).size()
-		add.call("周务", "已成 %d / %d" % [done, G.cfg.weekly.size()], 0 if ready("week") else 1 if done < G.cfg.weekly.size() else 2, "icons/cup", "领取" if ready("week") else "查看", _turn("week"))
+		add.call("周务", "已成 %d / %d" % [done, G.cfg.weekly.size()], 0 if ready("week") else 1 if done < G.cfg.weekly.size() else 2, "icons/cup", "前往", _turn("week"))
 	if ready("pass"):
-		add.call("岁功", "有新的一级可领", 0, "icons/honor", "领取", _turn("pass"))
+		add.call("岁功", "有新的一级可领", 0, "icons/honor", "前往", _turn("pass"))
 	if ready("feat"):
-		add.call("成就", "有成就可领", 0, "icons/ring", "领取", _turn("feat"))
+		add.call("成就", "有成就可领", 0, "icons/ring", "前往", _turn("feat"))
 	if int(p.stamina) >= 60:
-		add.call("体力", "%d / %d，满了便不再恢复" % [int(p.stamina), int(G.cfg.rules.staminaCap)], 1, "icons/war", "出战", func(): _leave(func(): main.go("campaign")))
+		add.call("体力", "%d / %d，满了便不再恢复" % [int(p.stamina), int(G.cfg.rules.staminaCap)], 1, "icons/war", "前往", func(): _leave(func(): main.go("campaign")), int(p.stamina) >= int(G.cfg.rules.staminaCap))
 	if not p.queues.any(func(j): return j.kind == "build"):
-		add.call("营造", "工匠正闲着", 1, "icons/plan", "前往", func(): _leave(func(): main.go("city")))
+		add.call("营造", "工匠正闲着", 1, "icons/plan", "前往", func(): _leave(func(): main.go("city")), true)
 	if full and not p.queues.any(func(j): return j.kind == "research"):
-		add.call("研习", "书院正闲着", 1, "icons/manual", "前往", func(): _leave(func(): main.goto_quest({"metric": "research"})))
+		add.call("研习", "书院正闲着", 1, "icons/manual", "前往", func(): _leave(func(): main.goto_quest({"metric": "research"})), true)
 	return out
 
 func _day_due() -> bool:
@@ -129,7 +129,8 @@ func _now_page(b: Node) -> void:
 	var top := UI.row(b)
 	top.add_child(UI.title("已毕 %d / %d" % [n, list.size()], 44, Color("f3dfae")))
 	UI.spacer(top)
-	top.add_child(UI.button("一键领取", _sweep, true, list.any(func(x): return x.state == 0)))
+	if list.any(func(x): return x.state == 0):
+		top.add_child(UI.button("一键领取", _sweep, true))
 	b.add_child(UI.bar(n, list.size(), 16))
 	for state in [0, 1, 3, 2]:
 		for x in list:
@@ -140,7 +141,7 @@ func _now_page(b: Node) -> void:
 			var v := UI.col(r, 2)
 			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			v.add_child(UI.label(x.name, 34, UI.DIM if state == 2 else UI.TEXT))
-			v.add_child(UI.label(x.note, 28, UI.DIM if state != 0 else UI.BRONZE, true))
+			v.add_child(UI.label(x.note, 28, UI.BRONZE if state == 0 else Color("f0a63c") if x.warn and state == 1 else UI.DIM, true))
 			if state == 2:
 				r.add_child(UI.label("已毕", 30, UI.GREEN))
 				r.modulate = Color(0.75, 0.73, 0.7)
@@ -205,12 +206,11 @@ func _goal(b: Node, name_: String, n: int, goal: int, rewards: Dictionary, claim
 	var v := UI.col(r, 4)
 	var h := UI.row(v, 8)
 	h.add_child(UI.label(name_, 30, UI.TEXT, true))
+	if extra != "":
+		h.add_child(UI.label(extra + "  ", 25, UI.GREEN))
 	h.add_child(UI.label("%s / %s" % [UI.num(mini(n, goal)), UI.num(goal)], 27, UI.BRONZE))
 	v.add_child(UI.bar(mini(n, goal), goal, 12))
-	var g := UI.row(v, 8)
-	g.add_child(UI.amounts(rewards))
-	if extra != "":
-		g.add_child(UI.label(extra, 25, UI.GREEN))
+	v.add_child(UI.gains(rewards))
 	if go != "" and not claimed and n < goal:
 		r.add_child(UI.button("前往", func(): _leave(func(): main.goto_quest({"metric": go}))))
 	else:
@@ -225,17 +225,24 @@ func _todo(list: Array, claimed: Callable, done: Callable) -> Array:
 
 func _day(b: Node) -> void:
 	var p := G.player
-	# 七日签到：一排七格，今日描金
+	# 七日签到：上四下三，末日独占两格，今日描金
 	var today := int(p.signDays) % 7
 	var signed: bool = p.lastSign == p.day
-	var g := UI.grid(b, 7, 8)
+	var rows := UI.col(b, 8)
+	var g := UI.row(rows, 8)
 	for i in 7:
+		if i == 4:
+			g = UI.row(rows, 8)
 		var gift: Dictionary = G.cfg.daily.sign[i].rewards
 		var past: bool = i < today or (signed and today == 0)
-		var c := UI.cell("res://art/icons/%s.png" % gift.keys()[0], "第%d日" % (i + 1), Vector2(0, 178), i == today and not signed, "成" if past else "", func():
+		var c := UI.cell("res://art/icons/%s.png" % gift.keys()[0], "第%d日" % (i + 1), Vector2(0, 178), i == today and not signed, "", func():
 			if i == today and not signed:
 				await _claim("sign.claim", {}))
 		c.disabled = i != today or signed
+		if i == 6:
+			c.size_flags_stretch_ratio = 2.034
+		if past:
+			UI.stamp(c, "已领")
 		g.add_child(c)
 	var gift: Dictionary = G.cfg.daily.sign[today].rewards
 	var line := UI.row(b)
@@ -372,3 +379,4 @@ func _shop(b: Node) -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_END
 		c.add_child(UI.amounts(x.cost, true))
 		c.add_child(UI.button("已习得" if known else "兑换", func(): await _claim("shop.buy", {"wareId": x.id}), true, left > 0 and not known and UI.affordable(x.cost)))
+		c.get_child(-1).size_flags_horizontal = Control.SIZE_SHRINK_END

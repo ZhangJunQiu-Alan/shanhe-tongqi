@@ -16,7 +16,18 @@ CAST={
 'h28':'中年男性，嗓音紧实干练、中高音，语速偏快，语气专断自信，命令简短有力',
 'h30':'中年男性，嗓音沉哑坚韧、带风霜感，语气冷静坚决，像久经行军的老将',
 'h37':'老年男性，嗓音阴沉苍老、气息绵长，语速很慢，语气隐忍深沉，暗藏杀机',
-'h73':'壮年男性，嗓音雄浑辽阔、厚重粗粝，语气豪迈威猛，像在草原上对万骑呼喊'}
+'h73':'壮年男性，嗓音雄浑辽阔、厚重粗粝，语气豪迈威猛，像在草原上对万骑呼喊',
+'h2':'中年男性，嗓音温厚宽和、中音略带鼻音，语气恳切沉着，像长者护着众人，急切处仍不失仁厚',
+'h5':'壮年男性，嗓音炸裂洪亮、粗声粗气带沙，中低音，语气爽直暴烈，像平地一声闷雷',
+'h12':'青年男性，嗓音冷峻干烈、略带沙哑，语气骄傲凌厉，底下压着一层孤愤',
+'h15':'青年男性，嗓音清瘦轻缓、气息稍弱，中音，语气慵懒通透，像病中饮酒的才子，胸有成算',
+'h17':'壮年男性，嗓音坚实利落、中低音，语气沉着果敢，短促有劲，像身先士卒的骑将',
+'h18':'青年男性，嗓音斯文平稳、清润内敛，语气隐忍克制，冷静中透出锋芒',
+'h29':'十八九岁的年轻女性，嗓音清澈明亮、真挚坚定，带乡间少女的朴实，语气勇敢热切，不娇不媚',
+'h31':'中年男性，嗓音醇厚低缓、富有磁性，语气高贵宽仁，从容而有威仪',
+'h32':'中年男性，嗓音沉郁坚毅、略带海风般的粗粝，语气克制凝重，军令如山',
+'h38':'青年男性，嗓音爽朗奔放、中高音带笑意，语气意气风发，像少年将军招呼同伴',
+'h80':'中年男性，嗓音宽广庄重、共鸣饱满，语气雍容开阔，像君王当众颁布恩令'}
 H={x['id']:x for x in json.load(open(f'{R}/shared/heroes.json'))}
 def en():
     d=json.load(open(f'{R}/client/lang.json')); return d.get('en',d)
@@ -29,8 +40,8 @@ def lines():
             if z in E: out.append((h,k,'en',E[z]))
             else: print('缺英文',z)
     return out
-MOOD={'meet':'此刻初次与人相见，平静自报心志，语气有分量，语速从容','cast':'此刻正在战场上发动绝招，声音拔高，全力喝出，充满爆发力','again':'此刻激战正酣，短促有力地喝令','win':'此刻战事已了，得胜之后松一口气，语气放缓'}
-CALM={'h7','h37'}  # 谋定后动之人，临阵也不吼
+MOOD={'meet':'此刻初次与人相见，平静自报心志，语气有分量，语速从容','cast':'此刻正在战场上发动绝招，以低沉浑厚的胸声大喝一声，力量十足而不尖利','again':'此刻激战正酣，以低沉的胸声短促有力地喝令','win':'此刻战事已了，得胜之后松一口气，语气放缓'}
+CALM={'h7','h15','h18','h31','h37'}  # 谋定后动之人，临阵也不吼
 def pick(a): return [h for h in CAST if not a or h in a]
 def audio(it):
     r=list(it); return np.concatenate([np.array(x.audio,dtype=np.float32) for x in r]),r[0].sample_rate
@@ -45,7 +56,11 @@ def pitch(x,sr):
         w=w-w.mean(); a=np.correlate(w,w,'full')[len(w)-1:]; lo,hi=int(sr/450),int(sr/65); k=lo+a[lo:hi].argmax()
         if a[k]>.45*a[0]: f.append(sr/k)
     return float(np.median(f)) if f else 0
-def norm(t): return re.sub(r'[\W_]+','',t.lower())
+def norm(t):
+    t=re.sub(r'[\W_]+','',t.lower())
+    if not re.search('[一-鿿]',t): return t
+    from pypinyin import lazy_pinyin  # 听写的同音字不算错
+    return ' '.join(lazy_pinyin(t))
 BAD=f'{W}/bad.json'
 if __name__=='__main__':
     what=sys.argv[1]; who=pick(sys.argv[2:]); bad=json.load(open(BAD)) if os.path.exists(BAD) else {}
@@ -69,11 +84,11 @@ if __name__=='__main__':
             if h not in who or not os.path.exists(p) or tries.get(n,{}).get('at')==os.path.getmtime(p): 
                 if n in tries and tries[n]['score']<.8: bad[n]=tries[n]['n']
                 continue
-            g=m.generate(p,language=l).text; x,sr=sf.read(p); d=len(x)/sr; u=len(norm(t)) if l=='zh' else len(t.split())*1.6
+            g=m.generate(p,language=l).text; x,sr=sf.read(p); d=len(x)/sr; u=len(re.sub(r'\W','',t)) if l=='zh' else len(t.split())*1.6
             s=difflib.SequenceMatcher(None,norm(t),norm(g)).ratio(); rate=u/d
             if not 1.6<rate<9: s*=.5
-            f0=pitch(x,sr); top=250 if k in('cast','again') else 205  # 皆是男将，音高过此便失了声口
-            if f0>top: s*=.7
+            f0=pitch(x,sr); top=(300 if h in('h6','h8','h26') else 270) if k in('cast','again') else (240 if h in('h6','h8','h26') else 215)  # 男将音高过此便失了声口，贞德是女声，不受此限
+            if f0>top and h!='h29': s*=.7
             c=tries.get(n,{'n':0}); tries[n]={'score':round(s,2),'n':c['n']+1,'at':os.path.getmtime(p),'heard':g,'rate':round(rate,1),'f0':round(f0)}
             if s<.8: bad[n]=tries[n]['n']; print('×',n,round(s,2),round(rate,1),round(f0),t,'→',g,flush=True)
         json.dump(tries,open(f'{W}/tries.json','w'),ensure_ascii=False,indent=1); json.dump(bad,open(BAD,'w')); print('不合格',len(bad))

@@ -32,6 +32,22 @@ static func grain() -> NoiseTexture2D:
 		_grain.noise.fractal_octaves = 6
 	return _grain
 
+## 两端渐隐的墨底，衬字用。
+static func ink() -> TextureRect:
+	var g := Gradient.new()
+	g.offsets = [0.0, 0.24, 0.76, 1.0]
+	var c := Color(0.03, 0.02, 0.015)
+	g.colors = [Color(c, 0), Color(c, 0.72), Color(c, 0.72), Color(c, 0)]
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 256
+	t.height = 4
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	return r
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP if full else MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -66,7 +82,7 @@ func _ready() -> void:
 
 ## 英文界面：书法题字下方另附译名。
 func _gloss() -> void:
-	var l := UI.title(title, 60 if full else 46, Color("fff1cf"))
+	var l := UI.title(title, 74 if full else 56, Color("ffdf94"))
 	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
 	l.add_theme_constant_override("outline_size", 20)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,17 +92,27 @@ func _gloss() -> void:
 	l.reset_size()
 	var px := 236 if title.length() <= 4 else 190
 	l.position = Vector2(size.x - 60 - 620 if foe == full else 60.0, size.y * 0.5 + (title.length() * px * 0.5 - 90 if full else 150.0))
-	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.25 / speed).from(0.0)
+	l.z_index = 1 # 不被后落的大字压住
+	var back := ink()
+	back.position = l.position - Vector2(60, 6)
+	back.size = l.size + Vector2(120, 12)
+	_words.add_child(back)
+	_words.move_child(back, 0)
 
 func _say() -> void:
 	var l := UI.label("“%s”" % words, 42 if full else 36, Color("fff1cf"), true)
 	l.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.015))
 	l.add_theme_constant_override("outline_size", 16)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size = Vector2(size.x - 160, 120)
-	l.position = Vector2(80, size.y * (0.8 if full else 0.5) + (0.0 if full else 240.0))
-	_words.add_child(l)
-	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.2 / speed).from(0.0)
+	l.position = Vector2(80, size.y * (0.8 if full else 0.5) + (0.0 if full else 320.0 if Lang.en else 240.0))
+	var back := ink()
+	back.position = l.position - Vector2(80, 12)
+	back.size = Vector2(size.x, 144)
+	for x in [back, l]:
+		_words.add_child(x)
+		x.create_tween().tween_property(x, "modulate:a", 1.0, 0.2 / speed).from(0.0)
 
 func _rgb(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)

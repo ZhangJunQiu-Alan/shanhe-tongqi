@@ -65,7 +65,7 @@ export const equipment=[
 // 词条：锻造时按品阶随机赋予，可洗练；数值区间为最高品阶时
 export const affixes=([
   ['force','武力=Might',4,12],['mind','谋略=Wit',4,12],['guard','统率=Command',4,12],['speed','速度=Speed',4,12],
-  ['normal','普攻伤害=Normal attack',3,9],['skill','战法伤害=Tactic damage',3,8],['reduce','受伤减免=Damage taken',2,6],['burn','持续伤害=Damage over time',5,14],
+  ['normal','普攻伤害=Normal attack',3,9],['skill','战法伤害=Tactic damage',3,8],['reduce','受伤减免=Damage reduction',2,6],['burn','持续伤害=Damage over time',5,14],
   ['heal','治疗与护盾=Healing and shields',4,12],['morale','初始战意=Opening Morale',4,12],['leech','攻击回复=Attack recovery',2,6],['siege','攻城值=Siege power',5,15]
 ] as [string,string,number,number][]).map(([id,name,min,max])=>({id,name:pair(name),min,max,flat:['force','mind','guard','speed','morale'].includes(id)}))
 export const gearRules={maxLevel:15,perLevel:8,affixSlots:{凡:1,良:2,优:3,绝:4} as Record<string,number>,scale:{凡:.4,良:.6,优:.8,绝:1} as Record<string,number>,enhance:{ore:3,coin:160},reforge:{whet:2,coin:400},salvage:{ore:.4,steel:.5}}
