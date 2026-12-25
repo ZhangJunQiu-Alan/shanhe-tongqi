@@ -18,7 +18,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | player.rename | name | player（已定名角色耗更名帖一张，旧档默认名首次修改免费） |
 | item.use | itemId, count?, q?, r?, marchId?, heroId?, teamId?, name? | player，另视道具带 march / home / wall / rewards |
 | item.plan | itemId（限迁城令）, q?, r? | {stuck, why, to}：此刻为何动不得身、此处为何落不得城（可行则皆为 null）、将落于何处（寻野为 null） |
-| state.get | - | player 全量 |
+| state.get | - | player（邮件单拉） |
 | city.upgrade / city.cancel | building / queueId | player |
 | queue.speed / queue.finish | queueId, items{speedups,writ1,writ8} / queueId（余工五分钟内免费） | player |
 | online.claim | — | player, rewards |
@@ -70,8 +70,12 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | pact.offer / pact.accept / pact.refuse / pact.break | allianceId / pactId | … |
 | build.raise / build.repair / build.remove | kind(fort/depot/beacon/barricade/works), q, r / q, r | … |
 | chronicle.list | - | rows |
-| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标或战报） | message(s) |
-| mail.list / mail.read / mail.claim / report.list / report.get | … | … |
+| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标、战报或侦察报告） | message(s) |
+| mail.list | kind?(all/war/scout/system，默认 all), before?（上页 next） | mails[] 摘要、next（游标，无则 null）、reset（游标失效时返回首页）、unread、reserve 转存附件 |
+| mail.read / mail.claim | mailId（兼容 id） | mail（点开即已读）、player；领取时另带 rewards 本次实领、left 是否仍有余量 |
+| mail.claimAll / mail.deleteRead | - | player；一键领取另带 rewards 本次实领、left 是否仍有余量，含转存附件；删除保留待领邮件 |
+| scout.shared | id | report（仅原分享同盟成员可查看，留存 7 个现实日） |
+| report.list / report.get | - / reportId | reports / report |
 | rank.list | kind(player 功勋/alliance 积分/power 个人战力/might 同盟战力) | rows |
 | season.info | - | season |
 | dev.grant / dev.skipChapter / dev.land | 仅 DEV=1 | player |
@@ -82,6 +86,11 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 认证响应中的 `realmId` 为上次所在区，尚未建角为空串。注册、密码登录、游客登录、绑定与改密都会签发新令牌，上一枚立即失效。认证成功后处理旧在线连接，推送 `{push:"kicked",data:{message}}` 后以 4001 关闭。错误码 `AUTH` 表示认证未通过，`RATE` 表示限流，`TAKEN` 表示用户名或区内角色名已使用，`FULL` 表示区已满。密码错误与用户名不存在共用一条提示。
 
 服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
+**邮件**：`player`（含 `player.update`）带 `mailUnread` 和 `mailBadge`。后者含未读、待领及转存提示。`mail.new` 推送 `{id,title,at,kind,read,attachment,hasReport,pending,badge,reserve?}`，铺路兼带 `text`。点开的 `mail` 包含正文 `text`、待领 `rewards`、`claimed`、`attached?` 及可选 `payload`。物资装不下时保留余量。每页至多 25 封，邮箱主体上限 200 封。
+
+**侦察报告**：`payload:{q,r,at,by,target,owner,kind,tier,blocked?}`。`kind` 为 home/hold/city/gate/camp/land。被遮烟或免战牌阻挡时 `blocked` 为 veil/shield，只含基础字段。一档起有 `strength:[min,max]` 与 `reinforced`；二档起有 `teamCount`、`composition`（四系百分比）、适用目标的 `wall:{hp,max,defense?}` 与 `odds:[{teamId,power,verdict}]`（verdict 为战力档 ID，无兵时为 null）；三档起 `strength` 改为准确整数，并有 `teams:[{units:[{heroId,troop,troops}]}]`。四档追加适用的 `loot`、`formation`，各将追加 `level,stars,rank,branch?`；五档追加援军队伍的 `owner` 和各将的 `skills,gear`。公开守军放在 `publicTeams`，照实提供完整阵容。城关的城防公开。收件人收到 `scout.alert:{name,target,q,r,at}`，同一事件另写入急报及邮件。
+
+分享时 `chat.send` 只允许 `channel:'alliance'`，并带 `link:{kind:'scout',id:mailId}`。聊天消息中的链接改为分享 ID，使用 `scout.shared` 读取原报告快照。
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 

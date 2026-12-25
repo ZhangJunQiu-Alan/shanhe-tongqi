@@ -40,7 +40,7 @@ export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regro
 export function earn(p:Player,w:Realm,rewards:Amounts){
  const cap=capacity(p,w)
  for(const [id,n] of Object.entries(rewards)){
-  if(resources.includes(id))p.resources[id]=Math.min(cap,p.resources[id]+n)
+  if(resources.includes(id))p.resources[id]=Math.max(p.resources[id],Math.min(cap,p.resources[id]+n))
   else if(cfg.items.some(x=>x.id===id))p.bag[id]=(p.bag[id]??0)+n
   else p.items[id]=(p.items[id]??0)+n
  }
@@ -108,7 +108,7 @@ function accrue(p:Player,w:Realm,t:number){
  const rates=production(p,w)
  for(const [id,rate] of Object.entries(rates.direct)){
   const gain=hours*rate+(p.fractions[id]??0)
-  p.resources[id]=Math.min(cap,p.resources[id]+Math.floor(gain))
+  p.resources[id]=Math.max(p.resources[id],Math.min(cap,p.resources[id]+Math.floor(gain)))
   p.fractions[id]=p.resources[id]>=cap?0:gain-Math.floor(gain)
  }
  for(const [id,rate] of Object.entries(rates.pending))p.pending[id]=Math.min(cap,(p.pending[id]??0)+hours*rate)

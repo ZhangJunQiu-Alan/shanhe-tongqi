@@ -12,6 +12,7 @@ import {banner,lead,swift} from './corps.ts'
 import {bonus,earn,effect,landCap,need,record} from './economy.ts'
 import {allied,beacons,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,snares,starved,tally,warOf,warTick} from './war.ts'
 import type {Context} from './context.ts'
+import {scout,scoutTier,type Defending,type ScoutReport} from './scout.ts'
 
 const tile=(pt:Point)=>cfg.map.tiles[index(pt)]
 const SIZE=N*N,beside=cfg.map.tiles.map(t=>neighbors(t).map(index)),open=cfg.map.tiles.map(t=>t.terrain!=='mountain')
@@ -506,7 +507,7 @@ export function world(c:Context,p:Player,type:string,d:Data){
   check(canContest(c,p,pt),'须连接己方或盟友领地，且领地未满')
  }
  if(action==='scout'){
-  const id=w.homes[k]??w.owners[k],o=id&&!allied(w,p,id)?c.player(id):null
+  const id=holderOf(w,k)??w.owners[k],o=id&&!allied(w,p,id)?c.player(id):null
   check(!o||!shielded(o,c.now)||!guarded(w,p,o,!!w.homes[k],c.now),'对方高悬免战牌')
  }
  if(action==='garrison')check(allied(w,p,w.owners[k]??w.homes[k])||isBase(w,p,pt),'仅可驻守己方或盟友领地')
@@ -581,6 +582,64 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,terms:Terms=
 }
 // 抵达时对方已在庇护之下：不战而返
 const rebuffed=(c:Context,p:Player,pt:Point,target:Player)=>c.mail(p,shielded(target,c.now)?'免战高悬':'无功而返',`（${pt.q}，${pt.r}）为${target.name}所有，${refusal(target,c.now)}，队伍不战而返。`)
+function landPosts(w:Realm,owner:Player,pt:Point){
+ const k=key(pt)
+ return values(w.marches).filter(g=>guards(g)&&distance(g.to,pt)<=1&&allied(w,owner,g.playerId)&&(key(g.to)===k||allied(w,owner,w.owners[key(g.to)])))
+  .sort((a,b)=>distance(a.to,pt)-distance(b.to,pt))
+}
+const castlePosts=(w:Realm,target:Player,k:string)=>values(w.marches).filter(g=>guards(g)&&key(g.to)===k&&allied(w,target,g.playerId))
+const townPosts=(w:Realm,k:string,holder:string)=>values(w.marches).filter(g=>g.status==='stationed'&&key(g.to)===k&&w.roster[g.playerId]?.allianceId===holder)
+const homeTeams=(w:Realm,target:Player)=>values(target.teams).filter(t=>sum(t.troops)>0&&!busy(target,w,t.teamId))
+const militia=(target:Player,h?:Realm['holds'][string])=>cfg.map.guards[Math.min(7,h?byId(cfg.war.holds,h.kind).guard+h.level-2:Math.floor(target.buildings.wall/3))].enemy
+function watch(c:Context,p:Player,pt:Point){
+ const w=c.w,k=key(pt),t=tile(pt),home=w.homes[k],hold=w.holds[k],site=w.camps[k]
+ const id=holderOf(w,k)??w.owners[k],o=id?c.player(id):undefined,city=t.cityId?byId(cfg.map.cities,t.cityId):undefined
+ const holder=city?w.cities[city.id].allianceId:null
+ const kind=home?'home':hold?'hold':city?city.kind as 'city'|'gate':site?'camp':'land'
+ const target=home?'主城':hold?hold.name:city?city.name:site?byId(cfg.war.camps,site.kind).name:t.level?`${t.level}级${cfg.labels[t.resource!]}地`:'空地'
+ const base=scoutTier(p.buildings.drill),wallGap=cfg.logistics.scout.wallGap
+ const tier=o&&o.id!==p.id?Math.max(0,base-Number(o.buildings.wall-p.buildings.drill>=wallGap)):base
+ const report:ScoutReport={...pt,at:c.now,by:p.name,target,owner:o?.name??(holder?w.alliances[holder]?.name:null)??null,kind,tier}
+ const leader=holder?Object.keys(w.alliances[holder]?.roles??{}).find(id=>w.alliances[holder].roles[id]==='leader'):undefined
+ const recipient=o??(leader?c.player(leader):undefined)
+ if(recipient&&recipient.id!==p.id){
+  c.mail(recipient,'侦察警报',`${p.name}侦察了${target}（${pt.q}，${pt.r}）。`,{},'scout')
+  c.alert(recipient,'{0}侦察了{1}（{2}，{3}）',p.name,target,pt.q,pt.r)
+  c.push('scout.alert',{name:p.name,target,...pt,at:c.now},[recipient.id])
+ }
+ if(o&&o.id!==p.id&&!allied(w,p,o.id)&&shielded(o,c.now)&&guarded(w,p,o,!!home,c.now)){
+  c.mail(p,'免战高悬','目标开启了免战牌，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'shield'});return
+ }
+ if(o&&o.id!==p.id&&(o.buffs.veil??0)>c.now){
+  c.mail(p,'斥候回报','目标开启了遮烟幕，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'veil'});return
+ }
+ const lines:Defending[]=[],open:Defending[]=[]
+ const posts=(marches:March[])=>{
+  for(const g of marches){
+   const defender=c.player(g.playerId),team=defender.teams[g.teamId]
+   if(team&&sum(team.troops))lines.push({team,owner:defender,wall:cfg.map.garrisonBonus})
+  }
+ }
+ if(o&&(home||hold)){
+  const wall=home?effect(o,'wall').defense:cfg.map.garrisonBonus
+  report.wall={hp:home?wallNow(w,o,c.now):holdNow(w,hold,c.now),max:home?wallMax(o):holdMax(hold),defense:wall}
+  posts(castlePosts(w,o,k))
+  const inside=home?homeTeams(w,o):[]
+  if(inside.length)lines.push(...inside.map(team=>({team,owner:o,wall})))
+  else lines.push({team:militia(o,hold),wall})
+ }else if(city){
+  const state=townNow(w,city.id,c.now)
+  report.wall={hp:state.hp,max:city.hp}
+  if(holder)posts(townPosts(w,k,holder))
+  open.push(...city.waves.slice(state.broken).map(team=>({team})))
+ }else if(site)open.push({team:cfg.map.guards[site.level-1].enemy})
+ else if(t.level){
+  if(o)posts(landPosts(w,o,pt))
+  open.push({team:guardOf(cfg.map.guards[t.level-1],pt),wall:o?cfg.map.garrisonBonus:0})
+ }
+ const loot=home&&o?Object.fromEntries(Object.entries(o.resources).map(([id,n])=>[id,Math.floor(n*cfg.war.home.loot/100)])):undefined
+ c.mail(p,'斥候回报','打开报告查看侦察结果。',{},'scout',scout(c,p,report,lines,open,o?.id,loot))
+}
 // 驻军守本地，也策应相邻的友方领地；守得住便继续驻扎
 function contest(c:Context,p:Player,team:Team,pt:Point){
  const w=c.w,k=key(pt)
@@ -591,8 +650,7 @@ function contest(c:Context,p:Player,team:Team,pt:Point){
  }
  const owner=c.player(w.owners[k]),level=tile(pt).level
  const place=`${cfg.map.regions[tile(pt).region-1].name}（${pt.q}，${pt.r}）`
- const line_=values(w.marches).filter(g=>guards(g)&&distance(g.to,pt)<=1&&allied(w,owner,g.playerId)&&(key(g.to)===k||allied(w,owner,w.owners[key(g.to)])))
-  .sort((a,b)=>distance(a.to,pt)-distance(b.to,pt))
+ const line_=landPosts(w,owner,pt)
  for(const g of line_){
   const defender=c.player(g.playerId),line=defender.teams[g.teamId]
   if(!sum(line.troops)){retire(c,g);continue}
@@ -626,8 +684,7 @@ function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>
  if(guarded(w,p,target,home,c.now)){rebuffed(c,p,m.to,target);return}
  if(braced(target,c.now)||(home?target.calm:h.calm)>c.now){c.mail(p,'城门紧闭','对方正在坚守或休养，队伍无功而返。');return}
  const terms={own:engine,foe:(engine.crack?{guard:-engine.crack}:{}) as Record<string,number>,at:m.to}
- for(const g of values(w.marches)){
-  if(!guards(g)||key(g.to)!==k||!allied(w,target,g.playerId))continue
+ for(const g of castlePosts(w,target,k)){
   const defender=c.player(g.playerId),line=defender.teams[g.teamId]
   if(!sum(line.troops)){retire(c,g);continue}
   const win=fight(c,p,team,line,'城外遭遇战',{...terms,defender,wall:cfg.map.garrisonBonus})
@@ -635,10 +692,10 @@ function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>
   if(!win)return
  }
  const wall=home?effect(target,'wall').defense:cfg.map.garrisonBonus
- const inside=home?values(target.teams).filter(t=>sum(t.troops)>0&&!busy(target,w,t.teamId)):[]
+ const inside=home?homeTeams(w,target):[]
  for(const t of inside)if(!fight(c,p,team,t,'城门攻防',{...terms,defender:target,wall}))return
  // 城中无兵，则由乡勇登城
- if(!inside.length&&!fight(c,p,team,cfg.map.guards[home?Math.min(7,Math.floor(target.buildings.wall/3)):Math.min(7,byId(cfg.war.holds,h.kind).guard+h.level-2)].enemy,'城门攻防',{...terms,wall}))return
+ if(!inside.length&&!fight(c,p,team,militia(target,home?undefined:h),'城门攻防',{...terms,wall}))return
  const blow=Math.round(sum(team.troops)*power(c,p,team,m.to,engine)),seen=flare(c,m)
  record(p,'batter')
  if(home){
@@ -721,17 +778,7 @@ function arrival(c:Context,m:March){
  if(m.status==='working'){harvest(c,p,m);return}
  fulfil(c,p,m)
  switch(m.action){
- case 'scout':{
-  const id=w.homes[k]??w.owners[k],o=id&&!allied(w,p,id)?c.player(id):null
-  record(p,'scout')
-  if(o&&shielded(o,c.now)&&guarded(w,p,o,!!w.homes[k],c.now)){rebuffed(c,p,pt,o);break}
-  if(o&&(o.buffs.veil??0)>c.now){
-   c.mail(p,'斥候回报',`（${pt.q}，${pt.r}）烟幕四合，看不出虚实。`);c.alert(o,'{0}的斥候为烟幕所阻，空手而回',p.name);break
-  }
-  const info=id?`守方为${w.roster[id].name}，驻军${values(w.marches).filter(g=>guards(g)&&key(g.to)===k).length}队。`:
-   t.cityId?`${byId(cfg.map.cities,t.cityId).name}，城防尚余${townNow(w,t.cityId,c.now).hp}。`:`资源地等级为${t.level}。`
-  c.mail(p,'斥候回报',`（${pt.q}，${pt.r}）${info}`);break
- }
+ case 'scout':record(p,'scout');watch(c,p,pt);break
  case 'garrison':
   if(atHome(p,pt)){remove(c,m);return}
   if(allied(w,p,w.owners[k]??w.homes[k])||isBase(w,p,pt)){record(p,'garrison');settle(c,m);return}
@@ -835,7 +882,7 @@ function storm(c:Context,r:Rally,group:March[],engine:Record<string,number>){
  const w=c.w,city=byId(cfg.map.cities,tile(r.target).cityId),state=w.cities[city.id],a=w.alliances[r.allianceId],holder=state.allianceId
  if(holder===a.id||holder&&pactOf(w,holder,a.id))return
  Object.assign(state,townNow(w,city.id,c.now),{at:c.now})
- const posts=()=>values(w.marches).filter(g=>g.status==='stationed'&&key(g.to)===key(r.target)&&w.roster[g.playerId]?.allianceId===holder)
+ const posts=()=>townPosts(w,key(r.target),holder!)
  for(const m of group){
   const p=c.player(m.playerId),team=p.teams[m.teamId],terms={own:engine,foe:(engine.crack?{guard:-engine.crack}:{}) as Record<string,number>,at:r.target}
   fulfil(c,p,m);honor(p,cfg.war.honor.rally)

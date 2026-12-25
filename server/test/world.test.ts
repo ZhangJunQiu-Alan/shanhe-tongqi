@@ -115,7 +115,7 @@ test('phase gates and season reset, keep list, newcomers still join',t=>{
  assert.equal(next.troops.bow,1250)
  assert.equal(next.resources.wood,3100)
  assert.equal(next.home,null)
- assert.equal(next.mail[0].rewards.tokens,67)
+ assert.equal(next.mail.find(m=>m.title==='第1赛季战功簿')?.rewards.tokens,67)
  assert.equal(a.realm().cities[city.id].allianceId,null)
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)

@@ -50,7 +50,7 @@ test('选区、满员、同区名字唯一，过开荒仍可加入并领取补�
  const player=(a.data as any).player
  assert.equal(player.bag.rename,undefined)
  assert.equal(player.protectedUntil-now(),48*3600000/60)
- assert.equal(player.mail.find((m:any)=>m.title==='新手补给').rewards.speedups,2)
+ assert.equal(db.get<any>('player:'+player.id).mail.find((m:any)=>m.title==='新手补给').rewards.speedups,2)
  const other=game.request(null,'auth.guest',{deviceId:'other'})
  assert.throws(()=>enter(game,other.session,realmId,'青山'),matches('TAKEN'))
  assert.throws(()=>game.request(first.session,'player.rename',{name:'青山'}),matches('TAKEN'))

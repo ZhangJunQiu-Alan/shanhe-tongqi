@@ -92,6 +92,11 @@ func _message(b: Node, here: String, x: Dictionary) -> void:
 					UI.toast("尚未出城，不能前往")
 					return
 				main.visit(link)))
+		elif link.kind == "scout":
+			v.add_child(UI.button("查看侦察报告", func():
+				var d = await G.req("scout.shared", {"id": link.id})
+				if d != null:
+					main.panels.mailbox.report(d.report)))
 		else:
 			v.add_child(UI.button("观战：%s · %s" % [Lang.say(link.title), Lang.say({"win": "胜", "loss": "败", "draw": "平"}[link.won])], func():
 				var d = await G.req("report.shared", {"id": link.id})

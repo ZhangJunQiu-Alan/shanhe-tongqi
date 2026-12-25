@@ -604,6 +604,16 @@ func focus(h: Vector2i) -> void:
 	_center({"q": h.x, "r": h.y})
 	_tile_panel()
 
+func focus_report(h: Vector2i, orders: bool) -> void:
+	selected = h
+	_center({"q": h.x, "r": h.y})
+	_last_center = h
+	await _load(h)
+	if is_inside_tree() and selected == h:
+		_center({"q": h.x, "r": h.y})
+		if orders:
+			_tile_panel()
+
 ## 此格有主城、工事、营寨或野营，草木田舍让位。
 func _taken(c: Vector2i) -> bool:
 	var h := Vector2i(c.x - floori(c.y / 2.0), c.y)

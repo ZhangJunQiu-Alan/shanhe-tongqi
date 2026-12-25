@@ -38,14 +38,14 @@ test('行囊：旧档补齐，新人有礼，所得入囊，换季不失',t=>{
  const old=JSON.parse(JSON.stringify(s));for(const k of ['bag','buffs','shield','truceAt'])delete old[k]
  const p=refit(old,a.realm());assert.deepEqual([p.buffs,p.shield,p.truceAt,p.bag.rename,p.bag.truce8],[{},null,0,1,1])
  assert.equal(sum(values(s.bag)),0)
- a.call('mail.claim',{mailId:s.mail[0].id});assert.deepEqual(a.state().bag,cfg.war.parting)
- a.call('dev.grant',{items:{haste:3}});assert.equal(a.state().bag.haste,cfg.war.parting.haste+3)
+ a.call('mail.claim',{mailId:s.mail.find(m=>m.title==='欢迎补给')!.id});assert.deepEqual(a.state().bag,{...Object.fromEntries(cfg.items.filter(x=>x.resource).map(x=>[x.id,20])),truce8:1,move_wild:1,haste:2})
+ a.call('dev.grant',{items:{haste:3}});assert.equal(a.state().bag.haste,3)
  // 所有奖励里的物件都有名有主
  const known=new Set([...resources,...Object.keys(s.items),...cfg.items.map(x=>x.id)])
  for(const x of [...cfg.daily.chests,...cfg.daily.sign,...cfg.weekly,...cfg.pass.levels,...cfg.achievements,...cfg.trends,...cfg.war.valor,...cfg.events.flatMap(x=>x.tiers)])for(const k of Object.keys(x.rewards))assert.ok(known.has(k),k)
  for(const x of cfg.shops.wares)for(const k of Object.keys(x.gives))assert.ok(known.has(k),k)
  for(const x of cfg.war.camps)for(const k of Object.keys(x.loot))assert.ok(known.has(k),k)
- e.advance(cfg.season.days*24*HOUR+1);assert.equal(a.state().season,2);assert.equal(a.state().bag.haste,cfg.war.parting.haste+3)
+ e.advance(cfg.season.days*24*HOUR+1);assert.equal(a.state().season,2);assert.equal(a.state().bag.haste,3)
 })
 test('防漏洞：没有、负数、零、小数、过多、重复提交与错用他物',t=>{
  const e=field(t),{a,use,bag}=e
@@ -185,8 +185,8 @@ test('鸣金：在途、驻扎、返程皆即刻归营，随即可再出征',t=>
  m=go(a,'garrison',side);land(m);a.call('march.recall',{marchId:m.id});use(a,'recall',{marchId:m.id});assert.equal(e.of(a).length,0)
  assert.throws(()=>use(a,'recall',{marchId:m.id}));go(a,'garrison',side)
 })
-test('补给与城防：不越上限，不许白费',t=>{
- const e=field(t),{a,use,bag,now}=e,V=cfg.rules.vigor,left=(h:string)=>vigor(a.realm(),a.state().heroes[h],now())
+test('补给与城防：体力和城防受上限限制，物资箱可超仓',t=>{
+ const e=field(t),{a,use,bag,now,advance}=e,V=cfg.rules.vigor,left=(h:string)=>vigor(a.realm(),a.state().heroes[h],now())
  const tire=(n:number)=>edit(e,a,s=>{for(const h of team.heroIds)s.heroes[h].rest=now()+n*V.seconds*1000})
  tire(90);use(a,'vigor',{teamId:'1'});assert.deepEqual(team.heroIds.map(left),[50,50,50])
  use(a,'vigor',{heroId:'h10'});assert.deepEqual(team.heroIds.map(left),[100,50,50])
@@ -196,7 +196,8 @@ test('补给与城防：不越上限，不许白费',t=>{
  const max=wallMax(a.state());assert.throws(()=>use(a,'mortar'),/城防完好/)
  edit(e,a,s=>{s.wall={hp:100,at:now()}});use(a,'mortar');assert.equal(wallNow(a.realm(),a.state(),now()),100+Math.ceil(max*.3));use(a,'mortar',{count:3});assert.equal(wallNow(a.realm(),a.state(),now()),max)
  edit(e,a,s=>{s.resources.iron=0});const got=use(a,'chest_iron',{count:2}).rewards.iron;assert.equal(got,2*900*(1+a.state().buildings.keep));assert.equal(a.state().resources.iron,got)
- edit(e,a,s=>{s.resources.iron=capacity(s,a.realm())});assert.throws(()=>use(a,'chest_iron'),/仓库已满/)
+ edit(e,a,s=>{s.resources.iron=capacity(s,a.realm())});assert.equal(use(a,'chest_iron').rewards.iron,got/2)
+ advance(HOUR);assert.equal(a.state().resources.iron,capacity(a.state(),a.realm())+got/2)
 })
 test('增益：增产中途到期分段计，征兵提速，烟幕挡斥候，积存有限',t=>{
  const e=field(t),{a,c,foe,use,advance,go,land,now}=e
@@ -206,7 +207,7 @@ test('增益：增产中途到期分段计，征兵提速，烟幕挡斥候，�
  const cost=(id:string)=>{edit(e,a,s=>{s.queues=[];s.troops={...s.troops,shield:0};for(const r of resources)s.resources[r]=50000});if(id)use(a,id);return a.call('troop.train',{troop:'shield',count:500}).player.queues[0]}
  const slow=cost(''),fast=cost('drill');assert.ok((fast.end-fast.start)/(slow.end-slow.start)<.85)
  use(c,'veil');assert.equal(a.call('map.home',foe).hp,null);assert.ok(c.call('map.home',foe).hp>0)
- land(go(a,'scout',foe));assert.match(last(a).text,/烟幕/);assert.equal(c.state().alerts[0].text,'{0}的斥候为烟幕所阻，空手而回')
+ land(go(a,'scout',foe));assert.match(last(a).text,/烟幕/);assert.equal(c.state().alerts[0].text,'{0}侦察了{1}（{2}，{3}）')
  use(c,'veil',{count:5});assert.throws(()=>use(c,'veil'),/至多积存/);assert.equal(c.state().buffs.veil!<=now()+cfg.war.buffCap*HOUR,true)
 })
 test('更名：创建角色免费，之后凭帖',t=>{

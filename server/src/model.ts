@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {key,type Point} from './hex.ts'
 import {cfg,DAY,values,type Amounts} from './config.ts'
+import type {ScoutReport} from './scout.ts'
 import {dueRank,freshCorps,type Corps} from './corps.ts'
 export const uid=()=>randomUUID()
 // power 眼下战力，ready 补员之后，full 满编
@@ -9,7 +10,8 @@ export type Hero={level:number,stars:number,cultivation:number,skills:string[],e
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
 export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',branch?:string,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
-export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number}
+export type MailKind='war'|'scout'|'system'
+export type Mail={id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number,attached?:boolean,kind?:MailKind,payload?:ScoutReport}
 export type Player={
  id:string,name:string,realmId:string,createdAt:number,season:number,updatedAt:number,
  resources:Amounts,fractions:Amounts,pending:Amounts,stations:Record<string,string>,items:Amounts,buildings:Amounts,queues:Job[],techs:string[],
@@ -24,7 +26,7 @@ export type Player={
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
  muster:string[],aims:Record<string,string>,alerts:Alert[],bag:Amounts,buffs:Partial<Record<'yield'|'drill'|'veil',number>>,shield:{from:number,until:number}|null,truceAt:number,peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number,store:number},book?:number,power?:{total:number,parts:Amounts,heroes:Amounts},trends:string[],
- mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
+ mail:Mail[],mailReserve:Amounts,supplyDay:number,reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null,arms?:string[]}[]
 }
 // 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
 export type Fest={taleAt:number,tale:number,relics:number,bought:Amounts,trialAt:number,trial:number,drill:Amounts}
@@ -36,7 +38,7 @@ export type March={id:string,playerId:string,teamId:string,action:string,rank?:n
 // 图上交锋：fell 为城寨工事就此失守
 export type Clash=Point&{kind:'land'|'city'|'home'|'hold'|'camp',marchId:string,playerId:string,win:boolean,fell:boolean,bouts:number,troops:string[],foe:string[],foeRank?:number,foeBranch?:string}
 export type Rally={id:string,leader:string,allianceId:string,target:Point,depart:number,end:number,marchIds:string[],at:number,engine?:string,passed?:string[],kind?:'city'|'home'|'hold'}
-export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}
+export type Link={kind:'pos',q:number,r:number}|{kind:'report',id:string,title:string,won:string}|{kind:'scout',id:string,title:string}
 export type Message={id:string,channel:string,playerId:string,name:string,text:string,at:number,link?:Link}
 export type Alliance={id:string,name:string,roles:Record<string,string>,applications:string[],funds:number,techs:Amounts,cities:string[],marks:(Point&{text:string})[],capacity:number,
  groups:{id:string,name:string,leader:string|null,members:string[]}[],orders:Order[],points:number,pointsAt:number,notice:string,routes:Route[],open?:boolean}
@@ -50,7 +52,7 @@ export type Camp={kind:string,level:number}
 // 城池：hp 为 at 时刻的城防，broken 为已击破的守军支数
 export type Town={allianceId:string|null,hp:number,at:number,broken:number,brokenAt:number}
 export type Realm={
- id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null,shield?:number,power?:number}>,
+ id:string,start:number,season:number,scale:number,phase:number,roster:Record<string,{name:string,merit:number,allianceId:string|null,shield?:number,power?:number,seen?:number}>,
  alliances:Record<string,Alliance>,owners:Record<string,string>,truce:Record<string,number>,homes:Record<string,string>,
  marches:Record<string,March>,rallies:Record<string,Rally>,chat:Record<string,Message[]>,cities:Record<string,Town>,
  builds:Record<string,Build>,pacts:Pact[],wars:War[],camps:Record<string,Camp>,campsAt:number,arena:string[],chronicle:{at:number,text:string}[],
@@ -85,6 +87,7 @@ export function refit(p:Player,w:Realm){
  if(!p.corps){p.corps=freshCorps();for(const c of values(p.corps))c.rank=dueRank(p.buildings.keep)}
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
+ p.mail??=[];p.mailReserve??={};p.supplyDay??=-1
  // 老城主补一份见面礼；更名帖抵往后的改名
  p.bag??={...cfg.war.parting,rename:1};p.buffs??={};p.shield??=null;p.truceAt??=0
  if(!p.pending){
@@ -149,6 +152,6 @@ export function newPlayer(w:Realm,t:number):Player{
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},
- bag:{},buffs:{},shield:null,truceAt:0,home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],reports:[],
+ bag:{},buffs:{},shield:null,truceAt:0,home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],mailReserve:{},supplyDay:-1,reports:[],
  wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],aims:{},alerts:[],peers:{},friends:[],valorClaimed:0,trends:[],fest:newFest(dayOf(w,t)),seen:t}
 }
