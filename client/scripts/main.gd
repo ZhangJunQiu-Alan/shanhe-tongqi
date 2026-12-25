@@ -63,13 +63,54 @@ func _ready() -> void:
 
 func _wipe(from: float, to: float, time: float) -> Signal:
 	var t := create_tween()
+	wipe.visible = true
+	_wipes += 1
+	var mine := _wipes
+	t.finished.connect(func():
+		# 墨已褪尽便撤下，不再每帧铺满一屏
+		if to >= 2.0 and mine == _wipes:
+			wipe.visible = false)
 	t.tween_method(func(v: float): wipe.material.set_shader_parameter("progress", v), from, to, time)
 	return t.finished
+
+var _wipes := 0
+var _over: Control ## 正铺满全屏的战斗或剧情
+var _over_at := 0
+
+func _enter_tree() -> void:
+	child_entered_tree.connect(func(c):
+		if c is Story or c.get("skipping") != null:
+			_over = c
+			_over_at = Time.get_ticks_msec()
+			c.tree_exiting.connect(uncover))
+
+## 被整页、战斗或剧情盖住时，城池、底图与顶栏都不画。
+func _covered() -> bool:
+	if UI.paged():
+		return true
+	return is_instance_valid(_over) and not _over.is_queued_for_deletion() and _over.modulate.a > 0.99 and Time.get_ticks_msec() - _over_at > 400
+
+func uncover() -> void:
+	if content != null:
+		_show(true)
+
+func _show(on: bool) -> void:
+	content.visible = on
+	hud.visible = on
+	# 大地图自带地表，底图与浮尘都在其下
+	bg.visible = on and current != "world"
+	fx.visible = bg.visible
+	dim.visible = bg.visible and dim.color.a > 0.01
 
 ## 背景缓慢推移，并随手机倾斜产生视差。
 func _process(delta: float) -> void:
 	if bg == null:
 		return
+	if content != null and hud != null:
+		var on := not _covered()
+		_show(on)
+		if not bg.visible:
+			return
 	var a := Input.get_accelerometer()
 	_sway = _sway.lerp(Vector2(clampf(a.x, -4, 4), 0) * 5.0, delta * 3)
 	var t := Time.get_ticks_msec() / 1000.0
@@ -145,7 +186,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest", "sig", "city", "day", "audit", "play", "academy", "perf"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -254,10 +295,27 @@ func _build() -> void:
 		if G.online:
 			G.sync())
 	go("city")
+	get_tree().create_timer(2.0).timeout.connect(_warm)
 	var guide = preload("res://scripts/guide.gd").new()
 	guide.main = self
 	add_child(guide)
 	_refresh()
+
+## 进城坐定后，趁空闲把常去各页的图备好。
+func _warm() -> void:
+	var list := G.sorted_heroes().slice(0, 12).map(func(id): return "res://art/heroes_s/%s.jpg" % id)
+	list.append_array(["res://art/scenes/hall.jpg", "res://art/scenes/campaign.jpg"])
+	if G.map_open():
+		for k in ["meadow", "steppe", "wood", "rock", "sand", "water", "field"]:
+			list.append("res://art/terrain/%s.jpg" % k)
+		list.append_array(["res://art/terrain/splat.png", "res://art/terrain/relief.png"])
+		for k in ["peak", "deco"]:
+			for i in range(1, 10):
+				list.append("res://art/map/%s%d.png" % [k, i])
+		for k in ["food", "wood", "stone", "iron", "home"]:
+			for i in range(1, 5):
+				list.append("res://art/map/%s%d.png" % [k, i])
+	UI.warm(list)
 
 ## 底栏图标：图在上，字压在下缘。
 func _emblem(b: Button, id: String, size_: float) -> void:
