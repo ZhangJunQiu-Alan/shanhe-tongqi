@@ -45,8 +45,11 @@ static func chip(n, size := 32, tone := GOLD, width := 0.0) -> HBoxContainer:
 	return h
 
 static func seal(mine: float, foe: float, size := 34) -> Label:
-	var v := verdict(mine, foe)
-	var l := UI.title(v.name, size, TONES[v.id])
+	return stamp(verdict(mine, foe).id, size)
+
+static func stamp(id: String, size := 34) -> Label:
+	var v := G.find(G.cfg.power.verdicts, id)
+	var l := UI.title(v.name, size, TONES[id])
 	UI.outline(l, 5)
 	return l
 

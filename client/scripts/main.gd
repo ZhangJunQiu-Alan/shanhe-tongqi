@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(panels)
 	power.main = self
 	add_child(power)
-	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
+	for k in ["armory", "guild", "expedition", "ledger", "letters", "mailbox", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -409,10 +409,7 @@ func _refresh() -> void:
 			b.modulate.a = 1.0 if G.map_open() else 0.45
 		elif b.get_meta("tab") == "recruit":
 			b.modulate.a = 0.45 if G.quest().get("id", "") == "q1-1" else 1.0
-	var unread := 0
-	for m in p.mail:
-		if not m.read or (not m.claimed and m.rewards.size() > 0):
-			unread += 1
+	var unread := int(p.get("mailBadge", 0))
 	for b in side.get_children():
 		# 入口随进度一样样添出来，初来只见眼下用得着的
 		var from: Array = {"日常": [3, 1], "同盟": [0, int(G.cfg.rules.gate.alliance)], "战报": [4, 1], "聊天": [0, 2], "榜单": [0, 3]}.get(b.get_meta("name"), [0, 1])
@@ -496,10 +493,14 @@ func _quest() -> void:
 					panels.chapter(q))
 
 ## 收起各页，到大地图上某一格。
-func visit(at: Dictionary) -> void:
+func visit(at: Dictionary, orders := true) -> void:
 	UI.close_all()
 	await go("world")
-	screen.focus(Vector2i(int(at.q), int(at.r)))
+	var h := Vector2i(int(at.q), int(at.r))
+	if at.has("tier"):
+		await screen.focus_report(h, orders)
+	else:
+		screen.focus(h)
 
 func goto_quest(q: Dictionary) -> void:
 	var m: String = q.metric
@@ -541,7 +542,16 @@ func _on_push(kind: String, data) -> void:
 		if wait > 0:
 			await get_tree().create_timer(wait).timeout
 	if kind == "mail.new":
-		UI.toast(data.text if data.title.begins_with("铺路") else "新邮件：%s" % data.title)
+		if G.player.size():
+			G.player.mailBadge = data.badge
+			for b in side.get_children():
+				if b.get_meta("name") == "邮件":
+					UI.badge(b, int(data.badge))
+		if data.title != "侦察警报":
+			UI.toast(data.get("text", "新邮件：%s" % data.title))
+	elif kind == "scout.alert":
+		Sfx.buzz(60)
+		UI.toast("%s侦察了%s（%d，%d）" % [data.name, data.target, int(data.q), int(data.r)])
 	elif kind == "report.new" and current != "campaign" and not (current == "world" and screen.paving()):
 		UI.toast("%s：见战报" % data.title)
 	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:

@@ -16,6 +16,8 @@ import {power} from './power.ts'
 import {distance,key,type Point} from './hex.ts'
 import {phase} from './season.ts'
 import {mark,visit} from './stats.ts'
+import {mailAction,publicPlayer,supplies} from './mail.ts'
+import {succession} from './succession.ts'
 import {erase,hash,issue,random,redeem,type Account} from './account.ts'
 
 export type Session={id:string,realmId:string}
@@ -30,13 +32,13 @@ const shapes:Record<string,string>={
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
  'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation branches',
- 'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','route.draw':'points text color','route.erase':'routeId',
+ 'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
  'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text strike','order.heed':'orderId','order.cancel':'orderId',
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
  'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
- 'mail.list':'','mail.read':'mailId id','mail.claim':'mailId id','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
+ 'mail.list':'kind before','mail.read':'mailId id','mail.claim':'mailId id','mail.claimAll':'','mail.deleteRead':'','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
  'dev.grant':'resources items','dev.skipChapter':'chapter','dev.land':'q r','dev.corps':'rank branch'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
@@ -51,6 +53,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   if(type==='account.code')return issue(c.db,p.id,c.now)
   erase(c,p,d.name);return {erased:true}
  case 'item':return item(c,p,type,d)
+ case 'mail':return mailAction(c,p,type,d)
  case 'state':return {player:p}
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
@@ -144,6 +147,7 @@ export class Game {
      c.now=nextWake(w)
      phase(c)
      arrivals(c)
+     succession(c)
     }
     return c.flush()
    })
@@ -197,19 +201,21 @@ export class Game {
    check(w,'未找到所在赛区')
    refitRealm(w)
    const c=new Context(this.db,w,t),born=!!p
-   if(p){
-    c.players.set(p.id,p)
-    c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250,...cfg.war.parting})
-   }else p=c.player(session.id)
+   if(p)c.players.set(p.id,p)
+   else p=c.player(session.id)
+   supplies(c,p,born)
    // 在线时长：两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
    if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
    visit(this.db,p,t,born)
    p.seen=t
+   if(w.roster[p.id])w.roster[p.id].seen=t
+   succession(c)
    const done=mark(p,cfg.quests)
    const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
    done(this.db,t)
-   return {session,data,pushes:c.flush()}
+   const pushes=c.flush()
+   return {session,data:data&&'player' in data?{...data,player:publicPlayer(p)}:data,pushes}
   })
   // 回应里已带本人最新数据，不再重复推送
   const own=result.data!==null&&typeof result.data==='object'&&'player' in result.data

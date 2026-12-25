@@ -10,6 +10,7 @@ import { achievements, arena, events, grounds, labels, pass, shops, tower, trend
 import { corps, floorRank, guardRank } from './corps.ts'
 import { fest, online } from './fest.ts'
 import { items } from './items.ts'
+import { logistics } from './logistics.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -316,7 +317,7 @@ const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
-  gacha,map,season,war,items,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
+  gacha,map,season,war,items,grounds,logistics,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
   rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},

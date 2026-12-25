@@ -17,7 +17,7 @@ export function setup(t:TestContext,dev=false,scale=1){
   const {session,data}=game.request(null,'auth.guest',{deviceId})
   const {id,realmId}=session
   const call=(type:string,d:Data={})=>game.request(session,type,d).data as any
-  const state=()=>call('state.get').player as Player
+  const state=()=>{call('state.get');return db.get<Player>('player:'+id)!}
   function high(){
    call('dev.skipChapter',{chapter:7})
    const p=state()

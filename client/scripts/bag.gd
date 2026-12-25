@@ -177,7 +177,7 @@ func _detail(b: Node, x: Dictionary) -> void:
 				many = 1
 				await use(x.id, {"count": n}), most > 0)
 			if most == 0:
-				v.add_child(UI.label({"stamina": "体力已满", "mortar": "城防完好", "chest": "仓库已满"}.get(x.id.get_slice("_", 0), "所积已足"), 27, UI.DIM))
+				v.add_child(UI.label({"stamina": "体力已满", "mortar": "城防完好"}.get(x.id.get_slice("_", 0), "所积已足"), 27, UI.DIM))
 
 func _go(v: Node, text: String, action: Callable, on := true) -> void:
 	v.add_child(UI.button(text, action, true, on))
@@ -189,7 +189,7 @@ func _most(x: Dictionary) -> int:
 	match x.kind:
 		"supply": lack = (float(G.cfg.rules.staminaCap) - float(p.stamina)) / float(x.value)
 		"wall": lack = (1.0 - wall()) / (float(x.percent) / 100.0)
-		"misc": lack = (float(p.get("caps", {}).get("store", G.effect("store").capacity)) - float(p.resources[x.resource])) / (float(x.value) * (G.keep() + 1))
+		"misc": return mini(has(x.id), 99)
 		"buff": return mini(has(x.id), floori((G.ms(G.cfg.war.buffCap * 3600) - maxf(0, float(p.buffs.get(x.id, 0)) - G.now())) / G.ms(float(x.hours) * 3600)))
 	return clampi(ceili(lack - 0.0001), 0, mini(has(x.id), 99))
 

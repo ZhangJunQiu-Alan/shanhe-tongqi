@@ -1,7 +1,6 @@
 // 行囊：道具的用法与预览。先逐条查验，再扣一份、生效；任何一条不合，整笔作罢。
 import {byId,cfg,check,integer,own,str,values,type Amounts,type Data} from './config.ts'
 import {ms,type Player} from './model.ts'
-import {capacity,earn} from './economy.ts'
 import {vigor} from './heroes.ts'
 import {clean} from './moderation.ts'
 import {coordinate} from './social.ts'
@@ -88,8 +87,7 @@ export function item(c:Context,p:Player,type:string,d:Data){
  default:{
   if(id==='rename'){p.bag.rename=(p.bag.rename??0)+1;rename(p,d.name,false);break}
   const each=chest(p,x),rewards:Amounts={[x.resource!]:each*n}
-  fits(capacity(p,w)-p.resources[x.resource!],each,n,'仓库已满，先用去一些再开')
-  earn(p,w,rewards);out.rewards=rewards
+  p.resources[x.resource!]+=each*n;out.rewards=rewards
  }
  }
  return {player:p,...out}

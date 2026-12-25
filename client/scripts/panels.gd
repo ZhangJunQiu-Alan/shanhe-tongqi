@@ -8,6 +8,7 @@ var guild
 var expedition
 var ledger
 var letters
+var mailbox
 var trend
 var lab
 var fest
@@ -56,6 +57,8 @@ func building(id: String) -> void:
 		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
 		if lv < 10:
 			v.add_child(UI.label("%d 级时焕然一新" % (3 if lv < 3 else 10), 26, UI.BRONZE))
+		if id == "drill":
+			mailbox.scout_levels(b)
 		var now_e: Dictionary = c.levels[lv - 1].effect
 		var open := {"hall": func(): main.go("recruit"), "barracks": barracks, "academy": func(): academy.open(), "forge": forge, "clinic": barracks, "embassy": alliance, "drill": func():
 			await main.go("heroes")
@@ -478,6 +481,8 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 		var holder = world.cities.get(h, {}).get("allianceId")
 		hostile = world._rel(h) == "enemy" or holder != null and holder != G.player.allianceId
 	var sheet := UI.modal(heading, func(b):
+		if kind == "scout":
+			mailbox.scout_levels(b)
 		if hostile and bag.shield().size() and not G.rookie():
 			b.add_child(UI.label("你正挂着免战牌。此举一出，牌即落下。", 30, Color("e08a72"), true))
 		if G.player.teams.is_empty():
@@ -596,26 +601,7 @@ func chronicle() -> void:
 			v.add_child(UI.label(_when(x.at), 25, UI.DIM)), 0.16)
 
 func mail() -> void:
-	UI.page("邮件", "p_letter", func(b):
-		if G.player.mail.is_empty():
-			UI.empty(b, "res://art/techs/letter.png", "暂无来信")
-		for m in G.player.mail.slice(0, 50):
-			var h := UI.row(UI.card(b, UI.EDGE if m.read else UI.BRONZE), 18)
-			var letter := UI.art("res://art/techs/letter.png", 96)
-			letter.self_modulate = Color(0.55, 0.52, 0.5) if m.read else Color.WHITE
-			h.add_child(letter)
-			var v := UI.col(h, 8)
-			v.add_child(UI.label(m.title, 34))
-			v.add_child(UI.label(m.text, 28, UI.DIM, true))
-			if m.rewards.size():
-				v.add_child(UI.amounts(m.rewards))
-			if m.rewards.size() and not m.claimed:
-				v.add_child(UI.button("领取附件", func():
-					var d = await G.req("mail.claim", {"mailId": m.id})
-					if d != null:
-						UI.reward_toast(m.rewards), true))
-			elif not m.read:
-				v.add_child(UI.button("标为已读", func(): await G.req("mail.read", {"mailId": m.id}))), 0.18)
+	mailbox.open()
 
 func reports() -> void:
 	UI.page("战报", "council", func(b):

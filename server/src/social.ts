@@ -1,8 +1,9 @@
-import {cfg,check,own,byId,str,sum,values,integer,object,type Data} from './config.ts'
+import {cfg,check,own,byId,str,sum,values,integer,object,DAY,type Data} from './config.ts'
 import {uid,newAlliance,type Job,type Link,type Player,type Realm,type Alliance,type Message} from './model.ts'
-import {need,pay,earn,accelerate,record,effect} from './economy.ts'
+import {need,pay,accelerate,record,effect} from './economy.ts'
 import {N,index} from './hex.ts'
 import type {Context} from './context.ts'
+import type {ScoutReport} from './scout.ts'
 import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
 
@@ -156,6 +157,11 @@ function attach(c:Context,p:Player,d:Data):Link|undefined{
 export function social(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  switch(type){
+ case 'scout.shared':{
+  const id=str(d.id),x=c.db.get<{allianceId:string,report:ScoutReport}>('shared:'+id)
+  check(x&&p.allianceId===x.allianceId&&Object.hasOwn(guild(w,p).roles,p.id),'侦察报告已过期或不可查看')
+  return {report:x.report}
+ }
  case 'report.shared':{
   const x=c.db.get<{report:unknown}>('shared:'+str(d.id));check(x,'此战报已过期')
   return {report:x.report}
@@ -209,7 +215,17 @@ export function social(c:Context,p:Player,type:string,d:Data){
   check(!history.some(m=>m.playerId===p.id&&c.now-m.at<1000),'发言过快')
   const text=mask(str(d.text,180)).text
   check(!history.some(m=>m.playerId===p.id&&m.text===text&&c.now-m.at<30000),'请勿重复发言')
-  const link=attach(c,p,d),message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now,...(link?{link}:{})}
+  let link:Link|undefined
+  const attachment=d.link
+  if(attachment!=null)object(attachment)
+  if(attachment?.kind==='scout'){
+   check(a,'只能分享给同盟')
+   const mail=byId(p.mail,attachment.id),id=uid()
+   check(mail.payload,'这封邮件没有侦察报告')
+   c.db.put('shared:'+id,{allianceId:a.id,report:mail.payload},c.now+DAY*cfg.logistics.scout.shareDays)
+   link={kind:'scout',id,title:mail.title}
+  }else link=attach(c,p,d)
+  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now,...(link?{link}:{})}
   history.push(message);if(history.length>100)history.shift()
   if(peer){
    const mate=c.player(peer)
@@ -222,16 +238,6 @@ export function social(c:Context,p:Player,type:string,d:Data){
   return {message}
  }
  case 'chronicle.list':return {rows:w.chronicle}
- case 'mail.list':return {mails:p.mail}
- case 'mail.read':case 'mail.claim':{
-  const mail=byId(p.mail,d.mailId??d.id)
-  mail.read=true
-  if(type==='mail.claim'){
-   check(!mail.claimed,'附件已领取')
-   earn(p,w,mail.rewards);mail.claimed=true
-  }
-  return {mail,player:p}
- }
  case 'report.list':return {reports:p.reports}
  case 'report.get':{
   const meta=byId(p.reports,d.reportId??d.id)
