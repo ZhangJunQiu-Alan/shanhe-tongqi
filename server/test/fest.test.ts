@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY} from '../src/config.ts'
+import {effect} from '../src/economy.ts'
+import {army,battle} from '../src/battle.ts'
+import {foe,force,strength} from '../src/fest.ts'
 import {setup,strong,team} from './support.ts'
 
 const ready=(t:Parameters<typeof setup>[0])=>{
@@ -66,4 +69,12 @@ test('极境逐阶而上，十五阶得名将相助',t=>{
  const {a}=ready(t);let got
  while(a.state().fest.trial<15){const r=a.call('fest.trial',{teamId:'1'});assert.equal(r.report.result,'win');got=r.hero}
  assert.equal(got.heroId,cfg.fest.trial.list[0].hero);assert.ok(a.state().heroes[got.heroId])
+})
+test('时令难度：首关稳胜，末关须养成跟上',()=>{
+ const rate=(level:number,i:number)=>{
+  const p={buildings:{keep:11}} as any,x=cfg.fest.tale.list[0].stages[i],n=effect(p,'keep').unitCap
+  let w=0;for(let k=0;k<60;k++)if(battle([army({heroIds:cfg.rules.starters,formation:'square',troops:[n,n,n],level} as any),army(foe(x,strength(p,x.share),force(p,x.share)) as any)],k*7).result==='win')w++
+  return w/60
+ }
+ assert.ok(rate(33,0)>.8);assert.ok(rate(33,3)<.6);assert.ok(rate(55,3)>.6)
 })

@@ -1,6 +1,6 @@
 // 时令：外传、演武、极境。皆为演武性质，不计伤亡；敌军强弱随主城或阶数而定。
 import {cfg,byId,check,integer,type Amounts,type Data} from './config.ts'
-import {need,earn,record} from './economy.ts'
+import {effect,need,earn,record} from './economy.ts'
 import {recruit} from './heroes.ts'
 import {army,battle,grounds} from './battle.ts'
 import {drill} from './campaign.ts'
@@ -10,16 +10,19 @@ import type {Player,Team} from './model.ts'
 const F=cfg.fest
 export const cycle=(day:number,days:number)=>Math.floor((day-1)/days)
 const pick=<T>(list:T[],n:number)=>list[n%list.length]
-function foe(x:{heroIds:string[],formation:string},level:number){
- const n=Math.round(24+Math.min(level,72)*17+Math.max(0,level-72)*13)
+export function foe(x:{heroIds:string[],formation:string},level:number,troops:number){
+ const n=Math.round(troops)
  return {heroIds:x.heroIds,formation:x.formation,level,troops:[n,n+2,n+4]}
 }
-export const strength=(p:Player,share:number)=>Math.max(3,Math.round(p.buildings.keep*3.2*share))
+export const strength=(p:Player,share:number)=>Math.min(cfg.rules.levelCap,Math.max(3,Math.round(p.buildings.keep*3.2*share)))
+export const force=(p:Player,share:number)=>effect(p,'keep').unitCap*F.press*share
+// 极境兵力随阶而长，与玩家等级无关
+const ladder=(level:number)=>(24+Math.min(level,72)*17+Math.max(0,level-72)*13)*F.trialPress
 export function fest(c:Context,p:Player,type:string,d:Data){
  need(p,F.unlock)
  const f=p.fest,w=c.w
- const fight=(title:string,x:{heroIds:string[],formation:string},level:number)=>{
-  const b=battle([army(drill(p,d.teamId) as Team,w,p),army(foe(x,level))])
+ const fight=(title:string,x:{heroIds:string[],formation:string},level:number,troops:number)=>{
+  const b=battle([army(drill(p,d.teamId) as Team,w,p),army(foe(x,level,troops))])
   record(p,'fight')
   b.ground=grounds[level%5]
   return {report:c.report(p,title,b),won:b.result==='win'}
@@ -31,7 +34,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   check((p.daily.drillStage??0)<F.drill.entries,'今日演武次数已用完')
   let report,won=true
   if(d.teamId===undefined)check((f.drill[x.id]??0)>=tier,'此档须先亲自取胜一次')
-  else ({report,won}=fight('演武·'+x.name,x,strength(p,F.drill.shares[i])))
+  else ({report,won}=fight('演武·'+x.name,x,strength(p,F.drill.shares[i]),force(p,F.drill.shares[i])))
   if(won){
    // 只在取胜时计次，败了可以重来
    p.daily.drillStage=(p.daily.drillStage??0)+1
@@ -45,7 +48,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   const x=pick(F.trial.list,f.trialAt),rung=f.trial+1
   check(rung<=F.trial.rungs,'已登顶本期极境')
   check(p.stamina>=F.trial.stamina,'体力不足')
-  const {report,won}=fight(`极境第${rung}阶`,x,Math.round(F.trial.base+rung*F.trial.step))
+  const level=Math.round(F.trial.base+rung*F.trial.step),{report,won}=fight(`极境第${rung}阶`,x,level,ladder(level))
   p.stamina-=F.trial.stamina
   let hero
   if(won){
@@ -62,7 +65,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   check(p.stamina>=F.tale.stamina,'体力不足')
   let report,won=true
   if(d.teamId===undefined)check(f.tale>i,'通关后才可扫荡')
-  else ({report,won}=fight(tale.name+' · '+x.name,x,strength(p,x.share)))
+  else ({report,won}=fight(tale.name+' · '+x.name,x,strength(p,x.share),force(p,x.share)))
   p.stamina-=F.tale.stamina
   const first=won&&f.tale===i
   let relics=0

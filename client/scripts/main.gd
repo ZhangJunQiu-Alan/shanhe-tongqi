@@ -127,10 +127,7 @@ func _login() -> void:
 	p.add_child(UI.label("服务器地址", 28, UI.DIM))
 	var edit := LineEdit.new()
 	edit.placeholder_text = "例如 192.168.1.8:8787"
-	var fallback := "127.0.0.1:8787"
-	if FileAccess.file_exists("res://server.txt"):
-		fallback = FileAccess.get_file_as_string("res://server.txt").strip_edges()
-	edit.text = G.saved_host() if G.saved_host() != "" else fallback
+	edit.text = G.saved_host() if G.saved_host() != "" else G.default_host()
 	edit.custom_minimum_size.y = 88
 	p.add_child(edit)
 	var err := UI.label("", 28, Color("d2705c"), true)

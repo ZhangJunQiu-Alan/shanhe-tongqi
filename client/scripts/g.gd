@@ -137,10 +137,14 @@ func _open() -> bool:
 		await get_tree().create_timer(0.03).timeout
 	return false
 
+## 随包的默认地址；换了服的新包装上后，旧存的地址随之作废。
+func default_host() -> String:
+	return FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "127.0.0.1:8787"
+
 func saved_host() -> String:
 	var f := ConfigFile.new()
 	f.load(SAVE)
-	return f.get_value("net", "host", "")
+	return f.get_value("net", "host", "") if f.get_value("net", "default", "") == default_host() else ""
 
 ## 连接并登录，返回错误文字；成功返回空串。
 func login(address: String, code := "") -> String:
@@ -188,6 +192,7 @@ func login(address: String, code := "") -> String:
 		return "登录失败"
 	f.set_value("account", "device", device)
 	f.set_value(section, "value", d.secret)
+	f.set_value("net", "default", default_host())
 	f.set_value("net", "host", ("https://" if secure else "") + host)
 	f.save(SAVE)
 	_token = d.token

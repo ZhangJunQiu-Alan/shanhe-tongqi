@@ -20,7 +20,7 @@ func _left(days: int) -> String:
 	return "还剩 %d 日" % (days - (int(G.season.day) - 1) % days)
 
 func strength(share: float) -> int:
-	return maxi(3, roundi(G.keep() * 3.2 * share))
+	return clampi(roundi(G.keep() * 3.2 * share), 3, int(G.cfg.rules.levelCap))
 
 func ready(which := "") -> bool:
 	if G.player.get("fest") == null or G.keep() < int(_cfg().unlock):
@@ -104,7 +104,7 @@ func _tales(b: Node) -> void:
 					UI.reward_toast(d.rewards)
 					UI.toast("得%s ×%d" % [x.relic, int(d.relics)]))
 			r.add_child(k)
-		r.add_child(UI.button("再战" if won else "出战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
+		r.add_child(UI.button("再战" if won else "迎战" if open_ else "未至", func(): _go(s.name, "fest.tale", {"stage": i + 1}, [] if won else s.before, s.after, _art(n), s.heroIds[0]), not won, open_))
 	b.add_child(UI.label("每战耗体力 %d，不折兵马。敌军强弱随主城等级而定。" % int(c.stamina), 28, UI.DIM, true))
 	var top := UI.row(b)
 	top.add_child(UI.title("以物易物", 42))
@@ -153,7 +153,7 @@ func _drills(b: Node) -> void:
 			var d = await G.req("fest.drill", {"tier": tier})
 			if d != null:
 				UI.reward_toast(d.rewards), false, left > 0))
-	var go := UI.button("点将出战", func(): _go(x.name, "fest.drill", {"tier": tier}), true, left > 0)
+	var go := UI.button("点将迎战", func(): _go(x.name, "fest.drill", {"tier": tier}), true, left > 0)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	a.add_child(go)
 	b.add_child(UI.title("七日轮换", 42))

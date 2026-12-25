@@ -1,5 +1,7 @@
 {
   "unlock": 5,
+  "press": 0.9,
+  "trialPress": 1.25,
   "tale": {
     "days": 6,
     "stamina": 6,
@@ -113,7 +115,7 @@
               "h42"
             ],
             "formation": "wedge",
-            "share": 1.15,
+            "share": 1.08,
             "drop": 14,
             "before": [
               {
@@ -230,7 +232,7 @@
               "h61"
             ],
             "formation": "square",
-            "share": 1.15,
+            "share": 1.08,
             "drop": 14,
             "before": [
               {
@@ -351,7 +353,7 @@
               "h68"
             ],
             "formation": "square",
-            "share": 1.15,
+            "share": 1.08,
             "drop": 14,
             "before": [
               {
@@ -468,7 +470,7 @@
               "h59"
             ],
             "formation": "square",
-            "share": 1.15,
+            "share": 1.08,
             "drop": 14,
             "before": [
               {
@@ -589,7 +591,7 @@
               "h44"
             ],
             "formation": "wedge",
-            "share": 1.15,
+            "share": 1.08,
             "drop": 14,
             "before": [
               {
@@ -679,8 +681,8 @@
     "entries": 3,
     "shares": [
       0.7,
-      1,
-      1.25
+      0.92,
+      1.08
     ],
     "times": [
       1,

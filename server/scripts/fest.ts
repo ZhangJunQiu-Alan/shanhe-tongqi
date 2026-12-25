@@ -97,7 +97,7 @@ h|是首童谣。北边来的、南边来的，小时候都会唱。|It is a nur
 b|我进了城，却觉得什么也没有得到。|I have entered the city, and I feel that I have gained nothing.
 n|老头把扫帚递给他。雪正落下来，台阶又该扫了。|The old man handed him the broom. It had begun to snow, and the steps wanted sweeping again.
 >t|后来城里的人回来了。台阶是干净的。|In time the people came back. The steps were clean.`
-const shares=[.7,.85,1,1.15],drops=[6,8,10,14]
+const shares=[.7,.85,1,1.08],drops=[6,8,10,14]
 const tales=text.split(/^# /m).slice(1).map((block,i)=>{
   const [head,...rest]=block.trim().split('\n'),[name,relic,zh,eng,gift]=head.split('|')
   const stages:{name:string,heroIds:string[],formation:string,share:number,drop:number,before:Line[],after:Line[]}[]=[]
@@ -115,6 +115,8 @@ const tales=text.split(/^# /m).slice(1).map((block,i)=>{
 })
 export const fest={
   unlock:5,
+  // 敌军兵力占己方单将带兵之比；极境按阶数算出的兵力另乘 press
+  press:.9,trialPress:1.25,
   tale:{days:6,stamina:6,first:amounts('tokens:1 writ1:1 shards:8'),list:tales,
     wares:[...`writ8:1|100|3
 writ1:1|18|10
@@ -124,7 +126,7 @@ steel:2|40|5
 manual:8|20|6`.split('\n').map((l,i)=>{const [gives,cost,limit]=l.split('|');return {id:'relic'+(i+1),gives:amounts(gives),hero:false,cost:+cost,limit:+limit}}),
       {id:'relic7',gives:{} as Amounts,hero:true,cost:260,limit:1}]},
   // 演武：每日一材，三档任选；所得随主城等级增长
-  drill:{entries:3,shares:[.7,1,1.25],times:[1,1.5,2.2],list:`读史=Reading the Annals|xp:60|荀彧 荀攸 陈宫|square|今日所得以阅历为主。=Today's stage gives Experience.
+  drill:{entries:3,shares:[.7,.92,1.08],times:[1,1.5,2.2],list:`读史=Reading the Annals|xp:60|荀彧 荀攸 陈宫|square|今日所得以阅历为主。=Today's stage gives Experience.
 抄经=Copying Old Texts|manual:.4|庞统 法正 贾诩|wing|今日所得以兵书残页为主。=Today's stage gives War Manual Pages.
 叩石=Striking Stone|ore:.6 steel:.1|于禁 高顺 颜良|wedge|今日所得以锻钢与玄铁为主。=Today's stage gives Forged Steel and Meteoric Iron.
 访魂=Calling the Names|shards:.6|张角 华佗 貂蝉|line|今日所得以将魂为主。=Today's stage gives Hero Souls.
