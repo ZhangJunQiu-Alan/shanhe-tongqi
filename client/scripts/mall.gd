@@ -188,14 +188,28 @@ func _recharge(b: Node) -> void:
 func _skin_art(id: String) -> String:
 	return "res://art/scenes/city2.jpg" if id == "" else "res://art/scenes/city2_%s.jpg" % id
 
-func _portrait(b: Node, id: String, height: int) -> void:
-	var path := _skin_art(id)
-	var ready := ResourceLoader.exists(path)
-	var pic := UI.picture(path if ready else "res://art/scenes/f_river.jpg", Vector2(0, height))
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b.add_child(pic)
-	if not ready:
-		b.add_child(UI.label("外观预览图暂未开放", 25, UI.DIM))
+## 左为城内，右为大地图上的模样，都照实际的动画走
+func _views(b: Node, id: String) -> void:
+	var r := UI.row(b, 18)
+	var city := UI.picture(_skin_art(id), Vector2(560, 840))
+	r.add_child(UI.wide(city))
+	var v := UI.col(r, 12)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var frame := PanelContainer.new()
+	frame.clip_contents = true
+	frame.custom_minimum_size = Vector2(360, 400)
+	var grass := UI.picture("res://art/terrain/meadow.jpg", Vector2(360, 400))
+	frame.add_child(grass)
+	var home := UI.image(UI.tex("res://art/map2/%s.png" % ("home_" + id if id != "" else "home5")))
+	home.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if id != "":
+		home.material = UI.shader("skin")
+		home.material.set_shader_parameter("mask", UI.tex("res://art/map2/home_%s_mask.png" % id))
+	frame.add_child(home)
+	v.add_child(frame)
+	v.add_child(UI.mid(UI.label("大地图上的主城" if id != "" else "主城越高，外观越好", 26, UI.DIM, true)))
+	v.add_child(UI.mid(UI.label("花树随风开合，瀑布与水渠一直在流。城内与大地图同时更换。" if id != "" else "城内建筑随等级从茅屋变为瓦房、殿阁。", 27, UI.TEXT, true)))
 
 func _skins(b: Node) -> void:
 	UI.tabs(b, G.cfg.skins.map(func(s): return [s.id, s.name]), _preview, func(k): _preview = k)
@@ -203,17 +217,11 @@ func _skins(b: Node) -> void:
 	var id := _preview
 	var worn: bool = G.player.skin == id
 	var owned: bool = id == "" or id in G.player.skins
-	_portrait(b, id, 500)
+	_views(b, id)
 	if skin.has("from"):
 		b.add_child(UI.label(skin.from, 28, UI.BRONZE))
 	var line := UI.row(b)
-	line.add_child(UI.wide(UI.button("试穿", func(): _try_on(skin))))
 	line.add_child(UI.wide(UI.button("已穿戴" if worn else "换上" if owned else "未拥有", func(): await _wear(id), true, owned and not worn)))
-
-func _try_on(skin: Dictionary) -> void:
-	UI.modal(skin.name, func(b):
-		_portrait(b, skin.id, 685)
-		b.add_child(UI.label("试穿仅在此处预览。", 28, UI.DIM)), 0.84)
 
 func _wear(id: String) -> void:
 	var page := UI.top_modal()

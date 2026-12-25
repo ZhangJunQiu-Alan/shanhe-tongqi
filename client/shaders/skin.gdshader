@@ -19,6 +19,10 @@ void fragment() {
 	float surge = noise(vec2(UV.x * 24.0, UV.y * 6.0 - TIME * 1.9));
 	vec3 water = mix(c.rgb, vec3(0.9, 0.97, 1.0), smoothstep(0.52, 0.95, thread * 0.6 + surge * 0.55) * 0.75);
 	water += (surge - 0.5) * 0.12;
+	// 池面平缓，只有横向的细碎波光
+	float ripple = noise(vec2(UV.x * 26.0 + sin(TIME * 0.7) * 0.6, UV.y * 95.0 - TIME * 1.1));
+	vec3 pool = c.rgb + smoothstep(0.62, 0.95, ripple) * vec3(0.2, 0.24, 0.24) - 0.03;
+	water = mix(water, pool, smoothstep(0.71, 0.76, UV.y));
 	c.rgb = mix(c.rgb, water, m.r);
 	// 花影自一处荡向另一处，像一阵阵开过去
 	float bloom = 0.5 + 0.5 * sin(TIME * 0.9 - (UV.x + UV.y * 0.6) * 9.0 + noise(UV * 14.0) * 3.0);

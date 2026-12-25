@@ -58,7 +58,7 @@ void fragment() {
 			if (near) {
 				// 城门与名牌之前让开；不勾边，免得像个琉璃罩
 				float gate = smoothstep(0.42, 0.7, abs(p.x) + max(p.y + 0.12, 0.0) * 0.8) * smoothstep(-0.3, -0.22, p.y + 0.6 * max(abs(p.x) - 0.72, 0.0));
-				c.a *= mix(0.0, 0.96, gate) * edge;
+				c.a *= mix(0.0, 0.3, gate) * edge; // 近处的云气只留一层薄影，城貌要看得清
 				o = vec4(mist, clamp(rim * rim * (1.5 * n - 0.32) + exp(-h * 7.0) * 0.3 * n, 0.0, 0.6) * edge * gate);
 			} else {
 				c.rgb *= 0.9;

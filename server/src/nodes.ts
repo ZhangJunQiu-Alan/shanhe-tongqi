@@ -17,8 +17,8 @@ export function emptySite(w:Realm,pt:Point){
  const i=index(pt),k=key(pt)
  return i>=0&&!cfg.map.tiles[i].cityId&&!w.homes[k]&&!w.builds[k]&&!w.holds[k]&&!w.nodes[k]&&!w.camps[k]
 }
-// 江面上不生资源与野怪
-const dry=(i:number)=>cfg.map.tiles[i].terrain!=='river'
+// 江面与山岭上不生资源与野怪
+const dry=(i:number)=>!['river','mountain'].includes(cfg.map.tiles[i].terrain)
 function add(w:Realm,i:number,kind:string){
  const k=siteKeys[i],level=cfg.map.tiles[i].level
  if(kind==='mob')w.camps[k]={kind:kinds[randomInt(kinds.length)],level,mob:true}

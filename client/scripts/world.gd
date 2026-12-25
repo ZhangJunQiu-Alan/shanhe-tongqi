@@ -307,8 +307,8 @@ func _march_list() -> void:
 					_on_push("march.update", d.march)))
 	var all: int = G.player.teams.size()
 	if all > 0 and busy > 0:
-		var l := UI.label("空闲队伍 %d/%d" % [maxi(all - busy, 0), all], 25, Color("e6d6b2"))
-		UI.outline(l, 8)
+		var l := UI.label("空闲队伍 %d/%d" % [maxi(all - busy, 0), all], 28, Color("e6d6b2"))
+		UI.outline(l, 5)
 		march_box.add_child(l)
 		march_box.move_child(l, 0)
 
