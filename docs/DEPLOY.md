@@ -1,5 +1,18 @@
 # 上线部署
 
+## 现用：腾讯云（试玩服）
+面向海外的事暂不考虑，先用已有的腾讯云轻量服务器（广州，4 核 4 GB，Ubuntu 24.04）。没有域名，用 IP 加 80 端口直连，未加密。
+
+```bash
+bash deploy/push.sh ubuntu@地址        # 推送当前提交；重复执行即为更新，更新前自动备份
+```
+- 只推已提交的版本。程序在 `/srv/slg`（上一版留在 `/srv/slg.old`），存档在 `/var/lib/slg`，每小时备份到 `/var/backups/slg`，留 48 份。
+- 首次使用前，须在 `/opt/node26` 放好 Node 26。
+- 默认六十倍速，供试玩；正式开服用 `TIME_SCALE=1 bash deploy/push.sh …`。测试接口始终关闭。
+- 客户端：把 `地址:80` 写进 `client/server.txt` 再打包。
+
+以下是以后换到有域名的新机器时的做法。
+
 首选 Oracle Cloud Always Free 的 Ampere A1（目前为 2 核 12 GB，长期免费）。服务器是单进程加一个 SQLite 文件，这个规格绰绰有余。
 
 ## 需要本人做的
