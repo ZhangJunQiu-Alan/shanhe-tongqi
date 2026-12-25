@@ -654,6 +654,8 @@ func _city(id: String) -> Dictionary:
 var _towns := {}
 
 func _adjacent(h: Vector2i) -> bool:
+	if _near_mine.has(h): # 新得之地待交锋演完才在图上易主，名册先知
+		return true
 	for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]:
 		var n: Vector2i = h + d
 		if relation(owners.get(n)) in ["mine", "ally"] or relation(homes.get(n)) in ["mine", "ally"]:
@@ -1199,8 +1201,6 @@ func _guard(b: Node, e: Dictionary) -> void:
 	var top := UI.row(c, 20)
 	top.add_child(UI.label("守军 %d 级" % int(e.level), 32, UI.BRONZE))
 	top.add_child(UI.label("兵力 %s" % UI.num(_sum(e.troops)), 30))
-	if e.get("power") != null:
-		top.add_child(UI.label("战力 %s" % UI.num(e.power), 30, Color("ffd27a")))
 	var r := UI.row(c, 18)
 	for i in e.heroIds.size():
 		var hero := G.get_cfg("heroes", e.heroIds[i])
@@ -1211,6 +1211,7 @@ func _guard(b: Node, e: Dictionary) -> void:
 		t.add_child(UI.label(hero.name, 28))
 		t.add_child(UI.label(G.get_cfg("troops", hero.troop).name, 26, UI.DIM))
 		t.add_child(UI.label(UI.num(e.troops[i]), 26, UI.DIM))
+	Power.facing(c, int(e.get("power", 0)))
 
 func _sum(list: Array) -> int:
 	return list.reduce(func(a, x): return a + int(x), 0)
@@ -1219,22 +1220,6 @@ func _sum(list: Array) -> int:
 func _foe(h: Vector2i) -> Dictionary:
 	var g: Dictionary = G.cfg.map.guards[int(tile(h).level) - 1]
 	return g.foes[absi(h.x * 7 + h.y * 13) % g.foes.size()]
-
-## 守军与我最强一队相较。双方都有战力便比战力，否则以兵力乘等级粗估。
-func _odds(foe: Dictionary) -> Array:
-	var best := 0.0
-	for t in G.player.teams.values():
-		if t.heroIds.is_empty():
-			continue
-		if foe.get("power") != null and t.get("power") != null:
-			best = maxf(best, float(t.power))
-		elif foe.get("power") == null:
-			var lv: float = t.heroIds.reduce(func(a, id): return a + float(G.player.heroes[id].level), 0.0) / t.heroIds.size()
-			best = maxf(best, _sum(t.troops) * (30 + lv))
-	if best == 0:
-		return ["尚未编队", UI.DIM]
-	var k: float = (float(foe.power) if foe.get("power") != null else _sum(foe.troops) * (30.0 + float(foe.level))) / best
-	return ["守军孱弱", Color("8fc27a")] if k < 0.7 else ["守军相当", Color("e6c46a")] if k < 1.15 else ["守军强悍", Color("e08a5a")] if k < 2 else ["守军难敌", Color("e0604a")]
 
 ## 选中一格时，格上浮出的小签：物产、几级、守军强弱。随地貌层一同平移缩放。
 var _chip: Control
@@ -1251,9 +1236,12 @@ func _tab(h: Vector2i) -> void:
 	var r := UI.row(p, 10)
 	r.add_child(UI.icon(t.resource, 40))
 	r.add_child(UI.label("%d 级%s地" % [int(t.level), UI.nm(t.resource)], 28))
-	if _rel(h) in ["", "enemy"]:
-		var odds := _odds(_foe(h))
-		r.add_child(UI.label(odds[0], 28, odds[1]))
+	if _rel(h) == "": # 有主之地不知其内，不妄评
+		var foe := int(_foe(h).get("power", 0))
+		var best := Power.best()
+		r.add_child(Power.chip(foe, 28))
+		if not best.is_empty():
+			r.add_child(Power.seal(best.n, foe, 28))
 	p.set_meta("at", h)
 	_chip = p
 	land.add_child(p)

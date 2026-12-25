@@ -2,9 +2,10 @@ import {createServer,type IncomingMessage,type ServerResponse} from 'node:http'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {WebSocket,WebSocketServer} from 'ws'
-import {cfg,check,Failure,str,object} from './config.ts'
+import {check,Failure,str,object} from './config.ts'
 import {Game,type Session} from './game.ts'
 import {sqlite,type Storage} from './storage.ts'
+import {marked} from './power.ts'
 import {release,type Release} from './release.ts'
 import {BODY,receive} from './crash.ts'
 
@@ -28,7 +29,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
   const to=new Set(e.to),text=JSON.stringify({push:e.push,data:e.data}) // 群发只序列化一次
   for(const [ws,s] of sockets)if(s&&to.has(s.id))send(ws,text)
  }})
- const config=JSON.stringify({...cfg,lang:undefined}),packed=gzipSync(config),tag='"'+createHash('sha1').update(config).digest('hex')+'"'
+ const config=JSON.stringify({...marked(),lang:undefined}),packed=gzipSync(config),tag='"'+createHash('sha1').update(config).digest('hex')+'"'
  // 置于反向代理之后时，真实来源是代理添上的最后一段
  const from=(req:IncomingMessage)=>proxy&&String(req.headers['x-forwarded-for']??'').split(',').at(-1)!.trim()||req.socket.remoteAddress
  const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,crash:()=>boolean,at:number}>()

@@ -154,6 +154,7 @@ func _stage(i: int, open: bool) -> void:
 		for n in s.enemy.troops:
 			sum += int(n)
 		b.add_child(UI.label("守军 %d    列%s阵    耗体力 %d" % [sum, G.get_cfg("formations", s.enemy.formation).name, int(s.stamina)], 31, UI.DIM))
+		Power.facing(b, int(s.enemy.power))
 		b.add_child(UI.label("可得", 30, UI.BRONZE))
 		var gain: Dictionary = s.rewards.duplicate()
 		if stars == 0:
@@ -172,7 +173,7 @@ func _stage(i: int, open: bool) -> void:
 					var d = await G.req("campaign.sweep", {"stageId": s.id, "count": n})
 					if d != null:
 						UI.reward_toast(d.rewards), false, int(G.player.stamina) >= int(s.stamina) * n))
-		var go := UI.button("点将出战", func(): main.panels.pick_team("点将", func(t): await _fight(s, t)), true)
+		var go := UI.button("点将出战", func(): main.panels.pick_team("点将", func(t): await _fight(s, t), {}, int(s.enemy.power)), true)
 		go.size_flags_horizontal = SIZE_EXPAND_FILL
 		go.custom_minimum_size.y = 116
 		a.add_child(go), 0.62)
