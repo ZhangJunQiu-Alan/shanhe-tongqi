@@ -23,7 +23,7 @@ push() {
 }
 export -f push; export ssh host sum parts
 have=$($ssh "$host" "ls apk.$sum")
-(cd $parts && ls) | grep -vxF "${have:-无}" | xargs -P 12 -I{} bash -c 'push {}'
+{ (cd $parts && ls) | grep -vxF "${have:-无}" || true; } | xargs -P 12 -I{} bash -c 'push {}'
 $ssh "$host" "cd apk.$sum && sha256sum -c --quiet" < build/parts.sum
 # 核对无误才换上；正在下载的人读的是旧文件，不受影响
 $ssh "$host" "set -e; cat apk.$sum/p.?? > shanhe.apk.part; echo '$sum  shanhe.apk.part' | sha256sum -c --quiet; d=/var/lib/slg/download; sudo install -d -o slg -g slg -m 755 \$d
