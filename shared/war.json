@@ -139,7 +139,9 @@
       "loot": {
         "xp": 160,
         "steel": 0.25,
-        "ore": 1
+        "ore": 1,
+        "haste": 0.02,
+        "chest_iron": 0.03
       },
       "note": "占山为王的溃兵，抢来的东西堆了半山。"
     },
@@ -149,7 +151,9 @@
       "loot": {
         "coin": 220,
         "tokens": 0.18,
-        "whet": 0.2
+        "whet": 0.2,
+        "vigor": 0.02,
+        "chest_coin": 0.03
       },
       "note": "替他们赶走强人，掌柜自有重谢。"
     },
@@ -159,7 +163,9 @@
       "loot": {
         "manual": 0.8,
         "shards": 0.9,
-        "elixir": 1
+        "elixir": 1,
+        "mortar": 0.02,
+        "veil": 0.015
       },
       "note": "前朝的营垒，地下还埋着没来得及带走的东西。"
     }
@@ -238,6 +244,25 @@
     "prepMinutes": 30,
     "hours": 4,
     "restHours": 20
+  },
+  "truce": {
+    "cap": 96,
+    "rest": 4,
+    "feud": 2,
+    "fall": 4
+  },
+  "relocate": {
+    "level": 3,
+    "edge": 2,
+    "near": 8
+  },
+  "hurry": 3,
+  "buffCap": 72,
+  "parting": {
+    "truce8": 1,
+    "move_wild": 1,
+    "haste": 2,
+    "chest_food": 2
   },
   "move": {
     "coin": 300,
@@ -331,7 +356,8 @@
       "need": 400,
       "rewards": {
         "tokens": 2,
-        "shards": 15
+        "shards": 15,
+        "vigor": 2
       }
     },
     {
@@ -339,7 +365,8 @@
       "rewards": {
         "tokens": 3,
         "steel": 3,
-        "shards": 20
+        "shards": 20,
+        "haste": 3
       }
     },
     {
@@ -347,7 +374,8 @@
       "rewards": {
         "tokens": 4,
         "steel": 5,
-        "shards": 30
+        "shards": 30,
+        "recall": 2
       }
     },
     {
@@ -355,7 +383,8 @@
       "rewards": {
         "tokens": 6,
         "steel": 8,
-        "shards": 50
+        "shards": 50,
+        "move_any": 1
       }
     }
   ]

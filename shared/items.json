@@ -1,0 +1,174 @@
+[
+  {
+    "id": "truce8",
+    "name": "免战牌·八时",
+    "desc": "高悬免战，八小时内主城、领地与城寨不受侵犯。主动进犯或侦察他人，牌即落下。",
+    "kind": "truce",
+    "icon": "shield",
+    "hours": 8
+  },
+  {
+    "id": "truce24",
+    "name": "免战牌·一日",
+    "desc": "高悬免战，一日之内主城、领地与城寨不受侵犯。主动进犯或侦察他人，牌即落下。",
+    "kind": "truce",
+    "icon": "shield",
+    "hours": 24
+  },
+  {
+    "id": "truce72",
+    "name": "免战牌·三日",
+    "desc": "高悬免战，三日之内主城、领地与城寨不受侵犯。主动进犯或侦察他人，牌即落下。",
+    "kind": "truce",
+    "icon": "shield",
+    "hours": 72
+  },
+  {
+    "id": "move_wild",
+    "name": "迁城令·寻野",
+    "desc": "由向导带路，在本州随处寻一块平野落城。",
+    "kind": "move",
+    "icon": "plan"
+  },
+  {
+    "id": "move_ally",
+    "name": "迁城令·依盟",
+    "desc": "投奔盟友，在其城外近处落城。",
+    "kind": "move",
+    "icon": "pact"
+  },
+  {
+    "id": "move_any",
+    "name": "迁城令·定址",
+    "desc": "亲自择址。在舆图上点一块平野空地，举城迁往。",
+    "kind": "move",
+    "icon": "key"
+  },
+  {
+    "id": "haste",
+    "name": "急行令",
+    "desc": "队伍倍道兼行，在途余程减半。每段行程至多三次。",
+    "kind": "march",
+    "icon": "horse"
+  },
+  {
+    "id": "recall",
+    "name": "鸣金令",
+    "desc": "鸣金收兵，一队即刻回营。集结中的队伍不听此令。",
+    "kind": "march",
+    "icon": "war"
+  },
+  {
+    "id": "vigor",
+    "name": "壮行酒",
+    "desc": "全队三将各复体力 40；只敬一将，则复 80。",
+    "kind": "supply",
+    "icon": "elixir",
+    "batch": true,
+    "value": 40
+  },
+  {
+    "id": "stamina",
+    "name": "干粮袋",
+    "desc": "行动体力 +40，可用于战役与清剿。",
+    "kind": "supply",
+    "icon": "food",
+    "batch": true,
+    "value": 40
+  },
+  {
+    "id": "yield",
+    "name": "劝农榜",
+    "desc": "八小时内，五种物资产出 +25%。",
+    "kind": "buff",
+    "icon": "chart",
+    "batch": true,
+    "hours": 8,
+    "percent": 25
+  },
+  {
+    "id": "drill",
+    "name": "募兵檄",
+    "desc": "八小时内，新开的征兵快四成。",
+    "kind": "buff",
+    "icon": "spear",
+    "batch": true,
+    "hours": 8,
+    "percent": 40
+  },
+  {
+    "id": "veil",
+    "name": "遮烟幕",
+    "desc": "十二小时内，外人的斥候看不出你的虚实。",
+    "kind": "buff",
+    "icon": "hourglass",
+    "batch": true,
+    "hours": 12
+  },
+  {
+    "id": "mortar",
+    "name": "夯土灰浆",
+    "desc": "即刻修复主城城防三成。",
+    "kind": "wall",
+    "icon": "stone",
+    "batch": true,
+    "percent": 30
+  },
+  {
+    "id": "rename",
+    "name": "更名帖",
+    "desc": "改换名号一次。初次定名无须此帖。",
+    "kind": "misc",
+    "icon": "book"
+  },
+  {
+    "id": "chest_food",
+    "name": "粮箱",
+    "desc": "开箱得粮食，主城越高所得越多。",
+    "kind": "misc",
+    "icon": "food",
+    "batch": true,
+    "resource": "food",
+    "value": 900
+  },
+  {
+    "id": "chest_wood",
+    "name": "木料箱",
+    "desc": "开箱得木材，主城越高所得越多。",
+    "kind": "misc",
+    "icon": "wood",
+    "batch": true,
+    "resource": "wood",
+    "value": 900
+  },
+  {
+    "id": "chest_stone",
+    "name": "石料箱",
+    "desc": "开箱得石料，主城越高所得越多。",
+    "kind": "misc",
+    "icon": "stone",
+    "batch": true,
+    "resource": "stone",
+    "value": 900
+  },
+  {
+    "id": "chest_iron",
+    "name": "铁料箱",
+    "desc": "开箱得铁矿，主城越高所得越多。",
+    "kind": "misc",
+    "icon": "iron",
+    "batch": true,
+    "resource": "iron",
+    "value": 900
+  },
+  {
+    "id": "chest_coin",
+    "name": "铜钱箱",
+    "desc": "开箱得铜钱，主城越高所得越多。",
+    "kind": "misc",
+    "icon": "coin",
+    "batch": true,
+    "resource": "coin",
+    "value": 500
+  }
+]

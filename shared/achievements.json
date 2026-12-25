@@ -6,7 +6,8 @@
     "target": 5,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "mortar": 1
     }
   },
   {
@@ -16,7 +17,8 @@
     "target": 60,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "mortar": 3
     }
   },
   {
@@ -26,7 +28,8 @@
     "target": 180,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "mortar": 3
     }
   },
   {
@@ -96,7 +99,8 @@
     "target": 3,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "haste": 1
     }
   },
   {
@@ -106,7 +110,8 @@
     "target": 20,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "move_wild": 1
     }
   },
   {
@@ -116,7 +121,8 @@
     "target": 60,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "move_wild": 1
     }
   },
   {
@@ -186,7 +192,8 @@
     "target": 1,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "haste": 2
     }
   },
   {
@@ -356,7 +363,8 @@
     "target": 5,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "haste": 1
     }
   },
   {
@@ -366,7 +374,8 @@
     "target": 30,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "stamina": 2
     }
   },
   {
@@ -376,7 +385,8 @@
     "target": 100,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "stamina": 2
     }
   },
   {
@@ -386,7 +396,8 @@
     "target": 250,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "stamina": 2
     }
   },
   {
@@ -396,7 +407,8 @@
     "target": 600,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "stamina": 2
     }
   },
   {
@@ -606,7 +618,8 @@
     "target": 1,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "truce8": 1
     }
   },
   {
@@ -616,7 +629,8 @@
     "target": 10,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "truce24": 1
     }
   },
   {
@@ -626,7 +640,8 @@
     "target": 30,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "truce24": 1
     }
   },
   {
@@ -636,7 +651,8 @@
     "target": 80,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "truce24": 1
     }
   },
   {
@@ -646,7 +662,8 @@
     "target": 200,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "truce24": 1
     }
   },
   {
@@ -1206,7 +1223,8 @@
     "target": 1,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "vigor": 1
     }
   },
   {
@@ -1216,7 +1234,8 @@
     "target": 5,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "vigor": 1
     }
   },
   {
@@ -1226,7 +1245,8 @@
     "target": 20,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "recall": 2
     }
   },
   {
@@ -1236,7 +1256,8 @@
     "target": 60,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "recall": 2
     }
   },
   {
@@ -1246,7 +1267,8 @@
     "target": 150,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "recall": 2
     }
   },
   {
@@ -1256,7 +1278,8 @@
     "target": 1,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "move_ally": 1
     }
   },
   {
@@ -1266,7 +1289,8 @@
     "target": 3,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "move_ally": 1
     }
   },
   {
@@ -1276,7 +1300,8 @@
     "target": 8,
     "rewards": {
       "tokens": 2,
-      "shards": 30
+      "shards": 30,
+      "move_ally": 1
     }
   },
   {
@@ -1286,7 +1311,8 @@
     "target": 20,
     "rewards": {
       "tokens": 3,
-      "shards": 45
+      "shards": 45,
+      "truce24": 1
     }
   },
   {
@@ -1296,7 +1322,8 @@
     "target": 50,
     "rewards": {
       "tokens": 1,
-      "shards": 15
+      "shards": 15,
+      "truce24": 1
     }
   }
 ]

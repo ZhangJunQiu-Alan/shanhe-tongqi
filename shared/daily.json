@@ -221,7 +221,8 @@
       "points": 20,
       "rewards": {
         "speedups": 3,
-        "elixir": 4
+        "elixir": 4,
+        "chest_food": 1
       }
     },
     {
@@ -237,7 +238,8 @@
       "points": 60,
       "rewards": {
         "speedups": 5,
-        "elixir": 8
+        "elixir": 8,
+        "vigor": 1
       }
     },
     {
@@ -245,7 +247,8 @@
       "points": 80,
       "rewards": {
         "tokens": 1,
-        "writ1": 1
+        "writ1": 1,
+        "haste": 1
       }
     },
     {
@@ -254,7 +257,8 @@
       "rewards": {
         "tokens": 2,
         "writ1": 1,
-        "elixir": 12
+        "elixir": 12,
+        "stamina": 1
       }
     }
   ],
@@ -270,42 +274,48 @@
       "id": "day2",
       "rewards": {
         "shards": 15,
-        "elixir": 10
+        "elixir": 10,
+        "chest_stone": 1
       }
     },
     {
       "id": "day3",
       "rewards": {
         "tokens": 2,
-        "writ1": 1
+        "writ1": 1,
+        "yield": 1
       }
     },
     {
       "id": "day4",
       "rewards": {
         "manual": 12,
-        "ore": 8
+        "ore": 8,
+        "drill": 1
       }
     },
     {
       "id": "day5",
       "rewards": {
         "writ1": 2,
-        "elixir": 15
+        "elixir": 15,
+        "mortar": 1
       }
     },
     {
       "id": "day6",
       "rewards": {
         "shards": 30,
-        "steel": 3
+        "steel": 3,
+        "recall": 1
       }
     },
     {
       "id": "day7",
       "rewards": {
         "tokens": 5,
-        "writ8": 1
+        "writ8": 1,
+        "truce8": 1
       }
     }
   ]

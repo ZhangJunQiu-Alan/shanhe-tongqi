@@ -8,11 +8,11 @@ import {heroes} from './heroes.ts'
 import {arena,campaign,legend,tower} from './campaign.ts'
 import {alliance,block,coordinate,social} from './social.ts'
 import {world,arrivals} from './world.ts'
+import {item,rename} from './items.ts'
 import {strategy} from './war.ts'
 import {trends} from './trend.ts'
 import {lab} from './lab.ts'
 import {distance,key,type Point} from './hex.ts'
-import {clean} from './moderation.ts'
 import {phase} from './season.ts'
 import {mark,visit} from './stats.ts'
 import {erase,hash,issue,random,redeem,type Account} from './account.ts'
@@ -27,7 +27,7 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
- 'map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
+ 'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
@@ -44,11 +44,12 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   {
    if(type==='player.find')return social(c,p,type,d)
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
-   p.name=clean(str(d.name,16));return {player:p}
+   rename(p,d.name);return {player:p}
   }
  case 'account':
   if(type==='account.code')return issue(c.db,p.id,c.now)
   erase(c,p,d.name);return {erased:true}
+ case 'item':return item(c,p,type,d)
  case 'state':return {player:p}
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
@@ -70,11 +71,11 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'dev':{
   check(dev,'测试接口未开启','FORBIDDEN')
   if(type==='dev.grant'){
-   if(!Object.keys(d).length)earn(p,c.w,Object.fromEntries([...resources,...Object.keys(p.items)].map(k=>[k,10000])))
+   if(!Object.keys(d).length)earn(p,c.w,Object.fromEntries([...resources,...Object.keys(p.items)].map(k=>[k,10000]).concat(cfg.items.map(x=>[x.id,10]))))
    for(const [kind,entries] of Object.entries(d)){
     object(entries)
     for(const [key,n] of Object.entries(entries)){
-     check(Object.hasOwn(kind==='items'?p.items:p.resources,key))
+     check(Object.hasOwn(kind==='items'?p.items:p.resources,key)||kind==='items'&&cfg.items.some(x=>x.id===key))
      earn(p,c.w,{[key]:integer(n,1)})
     }
    }
@@ -194,7 +195,7 @@ export class Game {
    const c=new Context(this.db,w,t),born=!!p
    if(p){
     c.players.set(p.id,p)
-    c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250})
+    c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250,...cfg.war.parting})
    }else p=c.player(session.id)
    // 在线时长：两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
@@ -213,7 +214,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|(march|pave)\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|pave|item)\.plan|lab\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
   for(const e of result.pushes)if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}
  }

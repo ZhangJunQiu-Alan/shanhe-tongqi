@@ -81,7 +81,7 @@ export class Context {
   for(const [id,p] of this.players){
    p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w)}
    this.db.put('player:'+id,p)
-   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId}
+   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil}
    this.push('player.update',p,[id])
   }
   this.db.put('realm:'+this.w.id,this.w,nextWake(this.w))

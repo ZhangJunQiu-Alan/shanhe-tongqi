@@ -30,7 +30,8 @@
       "rewards": {
         "tokens": 3,
         "writ1": 3,
-        "shards": 20
+        "shards": 20,
+        "truce24": 1
       }
     },
     {
@@ -63,7 +64,8 @@
         "tokens": 8,
         "writ8": 1,
         "steel": 6,
-        "shards": 40
+        "shards": 40,
+        "move_any": 1
       }
     },
     {
@@ -95,7 +97,8 @@
       "rewards": {
         "tokens": 3,
         "writ1": 3,
-        "shards": 20
+        "shards": 20,
+        "truce24": 1
       }
     },
     {
@@ -128,7 +131,8 @@
         "tokens": 8,
         "writ8": 1,
         "steel": 6,
-        "shards": 40
+        "shards": 40,
+        "move_any": 1
       }
     },
     {
@@ -160,7 +164,8 @@
       "rewards": {
         "tokens": 3,
         "writ1": 3,
-        "shards": 20
+        "shards": 20,
+        "truce24": 1
       }
     },
     {
@@ -193,7 +198,8 @@
         "tokens": 8,
         "writ8": 1,
         "steel": 6,
-        "shards": 40
+        "shards": 40,
+        "move_any": 1
       }
     },
     {
@@ -225,7 +231,8 @@
       "rewards": {
         "tokens": 3,
         "writ1": 3,
-        "shards": 20
+        "shards": 20,
+        "truce24": 1
       }
     },
     {
@@ -258,7 +265,8 @@
         "tokens": 8,
         "writ8": 1,
         "steel": 6,
-        "shards": 40
+        "shards": 40,
+        "move_any": 1
       }
     },
     {
@@ -290,7 +298,8 @@
       "rewards": {
         "tokens": 3,
         "writ1": 3,
-        "shards": 20
+        "shards": 20,
+        "truce24": 1
       }
     },
     {
@@ -323,7 +332,8 @@
         "tokens": 8,
         "writ8": 1,
         "steel": 6,
-        "shards": 40
+        "shards": 40,
+        "move_any": 1
       }
     }
   ]
