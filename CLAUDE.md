@@ -35,7 +35,7 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 ## 规矩
 
 - `shared/`、`client/lang.json` 是生成物：改 `server/scripts/`，再 `cd server && node scripts/catalog.ts`。
-- 新增中文须在 `phrases.ts` 补英文；`node scripts/extract.ts` 列缺译。
+- 只做中文：新增文案不必补英文，也不录英文配音（用户 2026-12-26 定）。旧有英文留着不维护。
 - **版面不许跳动**：选中、加减、刷新都不能让别的控件挪位。随选择而变的详情放 `UI.foot()`；会迟到或时有时无的内容用 `UI.slot()` 占好高度；已选的条目留在原位做记号，不从列表里抽走。
 - **不按某张图写死坐标**：施工用圆牌进度环表示，地图点选与描边按图块自身透明度计算，换皮肤无需另配。
 - 新增一区或挪动文件时更新上表。

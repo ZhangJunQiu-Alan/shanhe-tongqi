@@ -1,4 +1,4 @@
-"""名将语音：按人设与当下心境逐句合成，再听写核对，不合格者换种子重来。用法：build/tts/venv/bin/python art/voice.py [speak|check|pack] [武将…]
+"""名将语音：按人设与当下心境逐句合成，再听写核对，不合格者换种子重来。用法：build/tts/venv/bin/python art/voice.py [speak|check|pack] [武将…] [zh|en] [op]，op 只用于 pack 序章与指引的台词
 模型 Qwen3-TTS（Apache 2.0），全部为虚构声线，不模仿任何真人。"""
 import json,os,re,sys,subprocess,difflib
 import numpy as np, soundfile as sf
@@ -28,25 +28,125 @@ CAST={
 'h32':'中年男性，嗓音沉郁坚毅、略带海风般的粗粝，语气克制凝重，军令如山',
 'h38':'青年男性，嗓音爽朗浑厚、中音带笑意，语气意气风发，像少年将军招呼同伴',
 'h80':'中年男性，嗓音宽广庄重、共鸣饱满，语气雍容开阔，像君王当众颁布恩令'}
+CAST.update({  # 以下诸将只有登场一句
+'h3':'青年男性，嗓音清朗沉稳、中音，少年掌权的矜重，语气坚决，有号召力',
+'h9':'老年男性，嗓音苍劲洪亮、底气十足，语气不服老，豪气爽利',
+'h10':'壮年男性将领，嗓音低沉坚实、略带沙哑，语气刚毅，守城死战的决绝',
+'h11':'中年男性谋士，嗓音温润清朗、中音，语气恳切而沉重，有殉道者的坚持',
+'h13':'二十多岁的女性，嗓音清亮爽利，语气飒爽自信，带将门女儿的骄傲，不娇媚',
+'h16':'壮年男性，嗓音厚重沉稳、偏低，语气严整果断，治军如铁',
+'h19':'壮年男性，嗓音粗哑浑厚、低音，憨直忠勇，像用身体堵住营门的护卫',
+'h20':'青年男性，嗓音坚韧清越、中音，语气执着，含着悲意却不肯低头',
+'h21':'青年男性，嗓音爽朗响亮、中高音，重信义，语气一往无前',
+'h22':'壮年男性，嗓音粗粝刚烈、低沉，语气凶悍急切，带伤犹战',
+'h23':'中年男性，嗓音阴柔低缓、略干，语气冷淡老辣，像在旁观他人的生死',
+'h24':'青年男性，嗓音张扬带痞气、中音略沙，江湖豪客，语气兴奋大胆',
+'h33':'成年男性中音，嗓音清晰机敏，略带学者气与自信，语气自然专注，面对大军毫不慌张，不像老学究也不像旁白',
+'h34':'壮年男性，嗓音刚硬低沉、像铁石相击，语气决绝，视死如归',
+'h35':'中年男性，嗓音洪亮干练，像在船头发令的统帅，语气机变果断',
+'h36':'中年男性，嗓音沉静结实、中低音，语气冷静自信，以寡敌众而不乱',
+'h39':'中年男性，嗓音略哑、中音，语气疏狂自负，带着几分调侃，末句陡然昂扬',
+'h40':'中年男性，嗓音细冷锋利、中音，语气记仇而从容，字字带刺',
+'h41':'青年男性，嗓音沉着有劲、中低音，语气自信，今非昔比的扬眉吐气',
+'h42':'中年男性，嗓音宽厚平正、中音，语气诚恳稳重，看得长远',
+'h43':'中年男性，嗓音冷静精干、中低音，语气从容审慎，暗含威胁',
+'h44':'壮年男性，嗓音急促高亮、有爆发力，语速快，语气风风火火',
+'h45':'壮年男性，嗓音极粗极厚、低沉如鼓，憨猛，语气直来直去',
+'h46':'中年男性，嗓音干涩坚硬、略带顿挫，语气倔强，认准险路便不回头',
+'h47':'壮年男性，嗓音桀骜沙哑、中低音，语气急切不服，带着傲气',
+'h48':'青年男性，嗓音温雅沉静、中音，语气审慎坚定，儒将风度',
+'h49':'壮年男性，嗓音雄烈响亮、胸腔共鸣强，语气悍勇，如猛虎出山',
+'h50':'中年肥壮男性，嗓音粗重浑浊、低音，语气骄横霸道，仗势压人',
+'h51':'成年男性中低音，略带风霜与疲惫，声音有安抚人心的力量，悲悯、庄严而坚定，不邪气不癫狂',
+'h52':'老年男性，嗓音温和清朗、气息平稳，语气仁厚而急切，救人要紧',
+'h53':'二十多岁的女性，嗓音柔美圆润、中音，语气从容含锋，外柔内刚，不轻佻',
+'h54':'三十岁上下的女性，嗓音清冷沉静、略带忧伤，语气坚定，文人风骨',
+'h55':'中年男性，嗓音冷峻刻板、中低音，语气严厉，军法无情',
+'h56':'壮年男性，嗓音短促有力、中高音，个子不高却胆气冲天，语气催人向前',
+'h57':'中年男性，嗓音内敛平淡、中音，语气不动声色，胸中有数',
+'h58':'老年男性，嗓音刚硬苍劲、偏低，语气严峻强硬，临危不乱',
+'h59':'壮年男性，嗓音沉痛刚烈、低沉，语气决死，抬棺而战',
+'h60':'二十多岁的女性，嗓音明快聪慧、中音，语气俏皮自信，有巧匠的得意',
+'h61':'老年男性，嗓音苍老刚硬、嘶哑有力，语气宁折不弯，怒而不乱',
+'h62':'中年男性，嗓音朴实低沉、带泥土气，语气稳当，不多废话',
+'h63':'壮年男性，嗓音狂野粗犷、响亮，语气倔强不服输，像山中首领',
+'h64':'三十岁上下的女性，嗓音泼辣有力、中低音，语气火热张扬，战意十足',
+'h65':'壮年男性，嗓音沙哑厚重、低音，语气沉默寡言中透着忠诚与狠劲',
+'h66':'老年男性，嗓音粗壮沧桑、中低音，语气豪迈悲壮，慷慨赴险',
+'h67':'老年男性，嗓音沉厚沙哑，语气老成刚毅，宿将的骨气',
+'h68':'壮年男性，嗓音高亮粗豪，语气狂傲，阵前叫战',
+'h69':'中年男性，嗓音低沉冷硬、字字如钉，语气肃杀克制',
+'h70':'壮年男性，嗓音清劲高昂，语气骄悍，边地骑将的凌厉',
+'h71':'中年男性，嗓音清瘦沉郁、中音，语气悲愤刚直，失望已极',
+'h72':'中年男性，嗓音华贵洪亮、中音，语气矜傲，世家公子的排场',
+'h74':'老年男性，嗓音沉缓圆厚、低音，语气隐忍耐心，不露声色',
+'h75':'中年男性，嗓音雄浑威严、低沉，语气如山，号令全军',
+'h76':'青年男性，嗓音清冽高洁、中音，语气凛然，像出鞘的刀',
+'h77':'中年男性，嗓音机灵热络、中高音，语气得意爽快，出身草莽的狠劲',
+'h78':'青年男性，嗓音炽热清亮，语气昂扬决绝，少年武者的一腔热血',
+'h79':'二十多岁的女性，嗓音沉静有力、中低音，语气坚贞决绝，女武者',
+'h81':'三十岁上下的女性，嗓音低柔华贵、中低音，语气高傲冷艳，女王的威仪',
+'h82':'壮年男性，嗓音宏大庄严、共鸣深厚，语气至高无上，像在神庙前宣告',
+'h83':'青年男性，嗓音沉着明朗、中音，语气克制的复仇之意，志在必得',
+'h84':'壮年男性，嗓音粗哑滚烫、中低音，语气愤怒而鼓舞，像对同伴振臂高呼',
+'h85':'三十多岁的女性，嗓音浑厚沙哑、中低音，语气悲愤激烈，部族女王',
+'h86':'青年男性，嗓音粗犷激昂、中音，语气不屈，部族首领的号召',
+'h87':'中年男性，嗓音深厚宏亮、低音，语气威严稳重，帝王气度',
+'h88':'壮年男性，嗓音豪勇响亮、中低音，语气战意高涨，冲锋在前',
+'h89':'壮年男性，嗓音沙哑刚毅、中低音，带伤而起，语气硬朗豪迈',
+'h90':'中年男性，嗓音冷静锐利、中音，语气严谨克制，有哲人之思与军人之硬',
+'h91':'老年男性，嗓音硬朗活泼、中高音，语气热乎有劲，和士兵打成一片',
+'h92':'中年男性，嗓音清瘦坚毅、中音，语气镇定昂扬，迎着炮火发令',
+'h93':'中年男性，嗓音冷峻平稳、中低音，语气克制坚忍，处变不惊',
+'h94':'壮年男性，嗓音雄壮明快、中低音，语气果决，北方统帅',
+'h95':'壮年男性，嗓音粗野低沉、带喉音，语气轻蔑凶狠，草原霸主',
+'h96':'中年男性，嗓音阴沉厚重、低音，语气冷酷自负，征服者的野心',
+'h97':'老年男性，嗓音沉稳坚韧、中音，语气笃定，早已布好杀局',
+'h98':'三十岁上下的女性，嗓音清亮高贵、中音，语气骄傲不屈，沙漠女王',
+'h99':'中年男性，嗓音刚健冷静、中低音，语气凛然，守土将军的威势',
+'h100':'四十岁上下的女性，嗓音浑厚从容、中低音，语气威严不可侵犯，女王与谈判者',
+'h101':'二十多岁的女性，嗓音轻柔空灵、中音，语气幽静含蓄，末句暗藏决意',
+'h102':'三十岁上下的女性，嗓音低回沉静，语气苍凉克制，忧伤里有韧劲',
+'h103':'二十多岁的女性，嗓音明丽响亮，语气骄傲洒脱，自己拿主意',
+'h104':'二十多岁的女性，嗓音温婉柔和、中音，语气沉静坚忍，含着思念',
+'h105':'二十多岁的女性，嗓音清甜灵动、中高音，语气从容明亮，柔中带骨气',
+'h106':'二十多岁的女性，嗓音清雅冷淡、中音，语气孤高自持，不卑不亢'})
+CAST.update({  # 照《AI配音指导》改定的声线
+'h6':'成年男性中音，嗓音清亮而有力量，吐字清楚、气息稳定，沉着可靠，有年轻主将的英气，不冷硬不阴沉',
+'h8':'成年男性中音，嗓音清朗雅正、有贵气，从容自信，儒将风度里带年轻统帅的锋芒，不阴柔不轻浮',
+'h27':'成年男性低中音，嗓音厚实清楚，有演说家的控制力，自信强势，不像新闻播报',
+'h30':'成年男性偏低音，嗓音粗粝沉稳、有远征者的风霜感，冷静强硬，不像反派',
+'h5':'成年男性，嗓音粗粝厚亮、胸腔共鸣强，带豪迈的北方口音，重情义，字句清楚不滑稽'})
 OP={'n':'中年男性说书人，嗓音低沉醇厚、胸腔共鸣饱满，咬字清楚，语速舒缓，语气沉郁庄重，像历史纪录片的旁白',
-'h10':'壮年男性将领，嗓音低沉坚实、略带沙哑，语气恭敬而沉重，刚打完一夜恶战，疲惫却仍刚毅',
-'h11':'中年男性谋士，嗓音温润清朗、中音，语气恳切沉稳，不疾不徐，像长者向主君从容进言'}  # 序章与指引：旁白、曹仁、荀彧
-CAST.update(OP)
+'op10':'壮年男性将领，嗓音低沉坚实、略带沙哑，语气恭敬而沉重，刚打完一夜恶战，疲惫却仍刚毅',
+'op11':'中年男性谋士，嗓音温润清朗、中音，语气恳切沉稳，不疾不徐，像长者向主君从容进言'}  # 序章与指引：旁白、曹仁、荀彧
+CAST.update(n=OP['n'])
+GUIDE={  # 登场一句的念法，出自同一份指导
+'h6':'中速偏稳，前半句沉着，后半句逐渐加重，重音在“千军万马”“休想越过”，像立在阵前作出承诺，不咆哮',
+'h8':'中速，“赤壁风起”后稍作停顿，“听我一令”沉稳有力，后句开阔昂扬，像战前号令全军',
+'h27':'中速，“卢比孔河”清晰有分量，第二句逐渐增强，末尾坚定收束，像向军团宣告不可逆转的决定',
+'h30':'中慢速，前半句稳稳推进，“罗马的城门”略停，最后“迦太基的军旗”昂起，有挑战强敌的气魄',
+'h5':'第一句短促喝止，稍停，后半句爆发式说出，重音在“俺张飞”，像替身后的人挡住敌军，句尾压实',
+'h51':'中慢速，“苍天若不肯睁眼”略低沉压抑，后半句逐步抬高，最后“开眼”坚定落下，是信念爆发而不是狂叫',
+'h33':'中速，“罗马人”与“叙拉古”清楚对照，“来吧”稍带挑战，最后一句稳稳落下，像展示早已备好的答案'}
+SAY={'降者收押':'祥者收押','不能落下':'不能蜡下','燕人张飞':'烟人张飞','并州':'兵州','甲斐':'甲匪','降字':'祥字','不退不降':'不退不祥','高句丽':'高勾离','这一着':'这一招','山脊':'山己','阴平':'音平'}  # 多音字照音改写，只用于合成
+def say(t):
+    for a,b in SAY.items(): t=t.replace(a,b)
+    return t
 H={x['id']:x for x in json.load(open(f'{R}/shared/heroes.json'))}
 def en():
     d=json.load(open(f'{R}/client/lang.json')); return d.get('en',d)
 def lines():
-    s=open(f'{R}/client/scripts/battle/voice.gd').read(); E=en(); out=[]
-    for h,b in re.findall(r'"(h\d+)": \{(.+?)\}',s):
-        t={'meet':H[h]['line'],**dict(re.findall(r'"(\w+)": "([^"]+)"',b))}
+    s=open(f'{R}/client/scripts/battle/voice.gd').read(); E=en(); out=[]; B=dict(re.findall(r'"(h\d+)": \{(.+?)\}',s))
+    for h in H:
+        t={'meet':H[h]['line'],**dict(re.findall(r'"(\w+)": "([^"]+)"',B.get(h,'')))}
         for k,z in t.items():
             out.append((h,k,'zh',z))
-            if z in E: out.append((h,k,'en',E[z]))
-            else: print('缺英文',z)
     for k,h,z in re.findall(r'"([\w-]+)": \["(\w+)", "([^"]+)"\]',open(f'{R}/client/scripts/opening/lines.gd').read()):
         out+=[(h,'op_'+k,'zh',z),(h,'op_'+k,'en',E[z])]
     return out
-MOOD={'meet':'此刻初次与人相见，平静自报心志，语气有分量，语速从容','cast':'此刻正在战场上发动绝招，以低沉浑厚的胸声大喝一声，力量十足而不尖利','again':'此刻激战正酣，以低沉的胸声短促有力地喝令','win':'此刻战事已了，得胜之后松一口气，语气放缓'}
+MOOD={'meet':'此刻初次与人相见，自报心志，语气有分量，情绪饱满，后半句渐强，开阔而不嘶喊','cast':'此刻正在战场上发动绝招，以低沉浑厚的胸声大喝一声，力量十足而不尖利','again':'此刻激战正酣，以低沉的胸声短促有力地喝令','win':'此刻战事已了，得胜之后松一口气，语气放缓'}
+WOMEN={'h13','h29','h53','h54','h60','h64','h79','h81','h85','h98','h100','h101','h102','h103','h104','h105','h106'}
 CALM={'h7','h15','h18','h31','h37'}  # 谋定后动之人，临阵也不吼
 def pick(a): return [h for h in CAST if not a or h in a]
 def audio(it):
@@ -69,17 +169,17 @@ def norm(t):
     return ' '.join(lazy_pinyin(t))
 BAD=f'{W}/bad.json'
 if __name__=='__main__':
-    what=sys.argv[1]; who=pick(sys.argv[2:]); bad=json.load(open(BAD)) if os.path.exists(BAD) else {}
+    what=sys.argv[1]; arg=sys.argv[2:]; tongue=[a for a in arg if a in('zh','en')] or ['zh','en']; who=pick([a for a in arg if a not in('zh','en','op')]); bad=json.load(open(BAD)) if os.path.exists(BAD) else {}
     import mlx.core as mx
     if what=='speak':
         from mlx_audio.tts.utils import load
         m=load(f'{R}/build/tts/design')
         for h,k,l,t in lines():
             n=f'{h}_{k}_{l}'; p=f'{W}/{n}.wav'
-            if h not in who or (os.path.exists(p) and n not in bad): continue
-            mood='此刻正对着眼前的人说话，自然连贯' if k.startswith('op_') else MOOD[k] if h not in CALM or k!='cast' else '此刻计谋已成，胸有成竹，压低声音，一字一句地说'
+            if h not in who or l not in tongue or (os.path.exists(p) and n not in bad): continue
+            mood='此刻正对着眼前的人说话，自然连贯' if k.startswith('op_') else GUIDE[h] if k=='meet' and l=='zh' and h in GUIDE else MOOD[k] if h not in CALM or k!='cast' else '此刻计谋已成，胸有成竹，压低声音，一字一句地说'
             mx.random.seed(int(h[1:] or 0)+1000*bad.pop(n,0))
-            x,sr=audio(m.generate_voice_design(text=t,language={'zh':'Chinese','en':'English'}[l],instruct=CAST[h]+'。'+mood+'。')); x=trim(x,sr)
+            x,sr=audio(m.generate_voice_design(text=say(t),language={'zh':'Chinese','en':'English'}[l],instruct=(OP.get('op'+h[1:],CAST[h]) if k.startswith('op_') else CAST[h])+'。'+mood+'。')); x=trim(x,sr)
             sf.write(p,x,sr); print(n,round(len(x)/sr,1),flush=True)
         json.dump(bad,open(BAD,'w'))
     if what=='check':  # 听写核对：字对得上、长短合宜，才算过关
@@ -87,19 +187,20 @@ if __name__=='__main__':
         m=load(f'{R}/build/tts/asr'); tries=json.load(open(f'{W}/tries.json')) if os.path.exists(f'{W}/tries.json') else {}; bad={}
         for h,k,l,t in lines():
             n=f'{h}_{k}_{l}'; p=f'{W}/{n}.wav'
-            if h not in who or not os.path.exists(p) or tries.get(n,{}).get('at')==os.path.getmtime(p): 
+            if h not in who or l not in tongue or not os.path.exists(p) or tries.get(n,{}).get('at')==os.path.getmtime(p): 
                 if n in tries and tries[n]['score']<.8: bad[n]=tries[n]['n']
                 continue
             g=m.generate(p,language=l).text; x,sr=sf.read(p); d=len(x)/sr; u=len(re.sub(r'\W','',t)) if l=='zh' else len(t.split())*1.6
             s=difflib.SequenceMatcher(None,norm(t),norm(g)).ratio(); rate=u/d
             if not 1.6<rate<9: s*=.5
-            f0=pitch(x,sr); top=(300 if h in('h6','h8','h26') else 270) if k in('cast','again') else (240 if h in('h6','h8','h26') else 215)  # 男将音高过此便失了声口，贞德是女声，不受此限
-            if f0>top and h!='h29': s*=.7
+            f0=pitch(x,sr); top=(330 if h in('h6','h8','h26') else 300) if k in('cast','again') else 270  # 男将音高过此便失了声口，女声不受此限
+            if f0>top and h not in WOMEN: s*=.7
             c=tries.get(n,{'n':0}); tries[n]={'score':round(s,2),'n':c['n']+1,'at':os.path.getmtime(p),'heard':g,'rate':round(rate,1),'f0':round(f0)}
             if s<.8: bad[n]=tries[n]['n']; print('×',n,round(s,2),round(rate,1),round(f0),t,'→',g,flush=True)
         json.dump(tries,open(f'{W}/tries.json','w'),ensure_ascii=False,indent=1); json.dump(bad,open(BAD,'w')); print('不合格',len(bad))
     if what=='pack':  # 齐响度，压成 ogg
         for h,k,l,t in lines():
+            if h not in who or l not in tongue or k.startswith('op_')!=('op' in arg): continue
             p=f'{W}/{h}_{k}_{l}.wav'; o=f'{OUT}/{l}/{k if k.startswith("op_") else h+"_"+k}.ogg'; os.makedirs(os.path.dirname(o),exist_ok=True)
             x,sr=sf.read(p); f=sr//20; e=np.array([np.sqrt((x[i:i+f]**2).mean()) for i in range(0,len(x)-f,f)]); loud=np.sqrt((e[e>e.max()*.25]**2).mean())
             x=np.tanh(x*(.16/loud)*1.1)/1.1; n=int(sr*.02); x[:n]*=np.linspace(0,1,n); x[-n*3:]*=np.linspace(1,0,n*3)

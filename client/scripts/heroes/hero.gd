@@ -285,10 +285,9 @@ func _hero_gear(b: Node, id: String, h: Dictionary) -> void:
 
 func _hero_bio(b: Node, c: Dictionary) -> void:
 	b.add_child(UI.label("“%s”" % c.line, 32, UI.BRONZE, true))
-	if Voice.LINES.has(c.id):
-		var r := UI.row(b)
-		for k in [["meet", "登场"], ["cast", "出招"], ["win", "得胜"]]:
-			r.add_child(UI.wide(UI.button(k[1], func(): Voice.say(c.id, k[0]))))
+	var r := UI.row(b)
+	for k in [["meet", "登场"], ["cast", "出招"], ["win", "得胜"]] if Voice.LINES.has(c.id) else [["meet", "登场"]]:
+		r.add_child(UI.wide(UI.button(k[1], func(): Voice.say(c.id, k[0]))))
 	b.add_child(UI.label(c.bio, 30, UI.TEXT, true))
 	for x in G.cfg.bonds:
 		if G.hero_base(c.id) in x.heroIds:

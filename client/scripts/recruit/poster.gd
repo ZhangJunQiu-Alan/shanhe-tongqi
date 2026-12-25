@@ -251,7 +251,7 @@ func _caption() -> void:
 	var said := Lang.say(c.name)
 	var name_ := UI.title(c.name, int(minf(104, 1360.0 / maxf(said.length(), 1))) if Lang.en else 104, main_)
 	name_.position = Vector2(210, y + 38)
-	var line := UI.label("“%s”" % c.line, 37, soft, true)
+	var line := UI.label("“%s”" % c.line, 31 if Lang.say(c.line).length() > 95 else 37, soft, true) # 英文长句也收在题记与战法之间
 	line.position = Vector2(60, y + 176)
 	line.size = Vector2(size.x - 120, 100)
 	var detail := "专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name
