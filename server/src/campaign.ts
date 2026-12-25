@@ -2,7 +2,7 @@
 import {cfg,byId,check,integer,own,sum,values,type Data,type Amounts} from './config.ts'
 import {need,earn,effect,enlighten,record} from './economy.ts'
 import {ready} from './heroes.ts'
-import {army,battle,casualties,type Army,type Report} from './battle.ts'
+import {army,battle,grounds,casualties,type Army,type Report} from './battle.ts'
 import type {Context} from './context.ts'
 import type {Player,Realm,Team} from './model.ts'
 
@@ -16,6 +16,7 @@ export function campaign(c:Context,p:Player,type:string,d:Data){
  if(type==='campaign.fight'){
   const team=ready(p,c.w,d.teamId)
   const b=battle([army(team,c.w,p),army(stage.enemy)])
+  b.ground=grounds[(i+(i>>3))%5]
   casualties(p,team,b)
   report=c.report(p,stage.chapterName+' · '+stage.name,b)
   const rate=sum(team.troops)/sum(b.sides[0].map(h=>h.troops))
@@ -55,6 +56,7 @@ export function legend(c:Context,p:Player,d:Data){
  const b=battle([army(team,c.w,p,0,x.own as Amounts),army(x.enemy,undefined,undefined,0,x.foe as Amounts)])
  const full=sum(team.troops)
  casualties(p,team,b)
+ b.ground=grounds[cfg.legends.indexOf(x)%5]
  const report=c.report(p,x.name,b),lost=1-sum(team.troops)/full
  p.stamina-=x.stamina;record(p,'fight')
  const stars=b.result!=='win'?0:1+(lost<=.5?1:0)+(met(x.goal,team,b,lost)?1:0),first=!p.legends[x.id]
@@ -69,7 +71,7 @@ export function legend(c:Context,p:Player,d:Data){
  return {player:p,report,rewards,stars,tactic}
 }
 // 演武不计伤亡：以满编兵力出阵
-function drill(p:Player,teamId:unknown):Army{
+export function drill(p:Player,teamId:unknown):Army{
  const team=own(p.teams,String(teamId)),n=effect(p,'keep').unitCap
  return {...team,troops:[n,n,n]}
 }
@@ -79,6 +81,7 @@ export function tower(c:Context,p:Player,d:Data){
  check(floor,'已登顶百战台')
  check(p.stamina>=cfg.tower.stamina,'体力不足')
  const b=battle([army(drill(p,d.teamId) as Team,c.w,p),army(floor.enemy)])
+ b.ground='wall'
  const report=c.report(p,`百战台第${floor.floor}层`,b)
  p.stamina-=cfg.tower.stamina;record(p,'fight')
  let rewards:Amounts={},tactic=null

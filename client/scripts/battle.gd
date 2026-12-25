@@ -29,7 +29,8 @@ func _ready() -> void:
 		Sfx.ambience(""))
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var bg := UI.picture("res://art/scenes/battle.jpg", Vector2.ZERO)
+	var place := "res://art/scenes/f_%s.jpg" % report.get("ground", "plain")
+	var bg := UI.picture(place if ResourceLoader.exists(place) else "res://art/scenes/battle.jpg", Vector2.ZERO)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	bg.modulate = Color(0.9, 0.88, 0.88)
 	add_child(bg)
@@ -121,7 +122,7 @@ func _unit(s: int, i: int, top: bool) -> void:
 	v.add_child(f)
 	var c := G.get_cfg("heroes", d.heroId)
 	var hp := UI.bar(d.troops, d.troops, 20)
-	hp.add_theme_stylebox_override("fill", UI.fill("green" if not top else "red"))
+	hp.add_theme_stylebox_override("fill", UI.fill("gold" if not top else "blue"))
 	v.add_child(hp)
 	var morale := UI.bar(30 if i == 0 else 0, 100, 10)
 	v.add_child(morale)
@@ -546,7 +547,7 @@ func _result() -> void:
 		h.add_child(tag)
 		var left := UI.bar(sums[s][0], sums[s][0], 34)
 		left.size_flags_vertical = SIZE_SHRINK_CENTER
-		left.add_theme_stylebox_override("fill", UI.fill("green" if s == mine else "red"))
+		left.add_theme_stylebox_override("fill", UI.fill("gold" if s == mine else "blue"))
 		h.add_child(left)
 		left.create_tween().tween_property(left, "value", sums[s][0] - sums[s][1], 0.9).set_delay(0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		var num := UI.label("%d → %d" % [int(sums[s][0]), int(sums[s][0] - sums[s][1])], 30)

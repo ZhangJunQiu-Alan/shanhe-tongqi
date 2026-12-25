@@ -99,13 +99,26 @@
       "id": "guild7",
       "shop": "guild",
       "gives": {
-        "speedups": 5
+        "writ1": 1
       },
       "tactic": "",
       "cost": {
-        "honor": 60
+        "honor": 90
       },
       "limit": 7,
+      "period": "week"
+    },
+    {
+      "id": "guild8",
+      "shop": "guild",
+      "gives": {
+        "writ8": 1
+      },
+      "tactic": "",
+      "cost": {
+        "honor": 480
+      },
+      "limit": 2,
       "period": "week"
     },
     {
@@ -272,7 +285,7 @@
       },
       "tactic": "",
       "cost": {
-        "coin": 500
+        "coin": 900
       },
       "limit": 2,
       "period": "day"

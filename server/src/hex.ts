@@ -22,3 +22,5 @@ export function disc(c:Point,n:number){
   }
   return out
 }
+// 每块地的守军各不相同，由坐标定
+export const guardOf=<T>(g:{foes:T[]},p:Point)=>g.foes[Math.abs(p.q*7+p.r*13)%g.foes.length]

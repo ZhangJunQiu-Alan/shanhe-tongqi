@@ -7,6 +7,7 @@ import { affixes, equipment, gearRules, sets, slots } from './gear.ts'
 import { cast, chapters } from './story.ts'
 import { legends } from './legends.ts'
 import { achievements, arena, events, labels, pass, shops, tower, trends, wares, war, weekly } from './extras.ts'
+import { fest, online } from './fest.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))
@@ -27,16 +28,18 @@ const effect=(id:string,n:number)=>{
   } as Record<string,object>)[id])
   return output
 }
+// 主城工期（秒）：前六级一气呵成，十三级起按天计。其余建筑约为其一两成
+const works=[12,20,75,240,600,1500,3600,7200,14400,25200,39600,57600,79200,108000,151200,201600,259200,324000,396000,475200]
 const buildings=ids.map((id,i)=>({id,name:titles[i],unlock:[1,1,1,1,1,1,2,4,4,1,4,5,4,3,7][i],
   levels:range(20,n=>{
     const base=Math.round((i===0?114:52)*n**2.2)
-    const seconds=n<=10?[12,52,196,552,1090,2300,3360,4860,6720,9360][n-1]:3600*(n-7)
+    const seconds=works[n-1]
     return {level:n,cost:{wood:base,stone:Math.ceil(base*.83),food:Math.ceil(base*.51),iron:Math.ceil(base*.32)},
       seconds:i===0?seconds:Math.ceil(seconds*(.13+i*.009)),effect:effect(id,n)}
   })}))
 const troops=words('shield spear bow horse').map((id,i)=>({id,name:names('盾兵=Shields|枪兵=Spears|弓兵=Archers|骑兵=Cavalry')[i],counter:words('bow horse spear shield')[i],bonus:15,
   siege:[1.25,1.1,.85,.6][i],cost:{food:2,iron:i===0?2:1,wood:i===2?2:1}}))
-const formations=words('wedge square wing line').map((id,i)=>({id,name:names('锋矢=Arrowhead|方圆=Square|鹤翼=Crane Wing|雁行=Wild Geese')[i],stat:words('force guard mind speed')[i],bonus:[14,16,17,19][i]}))
+const formations=words('wedge square wing line').map((id,i)=>({id,name:names('锋矢=Arrowhead|方圆=Square|鹤翼=Crane Wing|雁行=Wild Geese')[i],stat:words('force guard mind speed')[i],bonus:[15,14,17,30][i]}))
 const early=names("深沟引水=Deep Ditches|林班轮采=Rotated Felling|岩层勘验=Reading the Strata|炉火控温=Furnace Control|廊市通商=Covered Markets|夹仓防潮=Dry Granaries|分队合练=Squad Drill|行军算筹=Counting Rods|方盾并列=Locked Shields|疾行换马=Spare Mounts|坡田蓄雨=Terraced Ponds|水碓解木=Water Saws|索桥运石=Rope Bridges|双炉鼓风=Twin Bellows|盐道互市=The Salt Road|分廪转运=Relay Granaries|短兵对练=Close Combat|星图定位=Star Bearings|牛皮覆盾=Hide-Faced Shields|驿道传骑=Post Riders|秋耕留种=Seed Corn|林苗套植=Interplanting|滚木移山=Log Rollers|淘砂选矿=Ore Washing")
 // 后二十四项为军略一系，沿用同类图标
 const later=`三班营造=Three-Shift Building|build|24
@@ -65,9 +68,9 @@ const later=`三班营造=Three-Shift Building|build|24
 万石之储=Reserve of the State|harvest|6`.split('\n').map(l=>{const [name,stat,icon]=l.split('|');return {name:pair(name),stat,icon:'tech'+icon}})
 const techs=[...early.map((name,i)=>({
   id:'tech'+(i+1),name,stat:[...resources,'capacity','force','mind','guard','speed'][i%10],bonus:6+i%3,level:1+Math.floor(i/2),icon:'tech'+(i+1),
-  seconds:45+i*75,cost:{coin:180+110*i,wood:215+130*i,iron:95+i*100}
+  seconds:60+i*i*34,cost:{coin:180+110*i,wood:215+130*i,iron:95+i*100}
 })),...later.map((x,k)=>({id:'tech'+(k+25),name:x.name,stat:x.stat,bonus:x.stat==='siege'||x.stat==='train'||x.stat==='clinic'?12:x.stat==='build'||x.stat==='march'||x.stat==='gather'?10:7,level:12+Math.floor(k/3),icon:x.icon,
-  seconds:2400+k*900,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))]
+  seconds:21600+k*6*3600,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))]
 const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良'&&+x.id.slice(5)<=165)
 function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
   const extra=level>=80?2:level>=40?1:0
@@ -88,8 +91,8 @@ const campaign=range(96,i=>{
   const level=i<=40?Math.ceil(i*1.7):28+i
   return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[2,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
     enemy:enemy(level,i,stageHeroes(chapter,stage)),stamina:4,
-    rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
-    first:{tokens:stage===8?5:1,manual:3,wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
+    rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i%4===0?{speedups:1}:{}),...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
+    first:{tokens:stage===8?4:1,manual:3,...(stage===8?{writ1:2}:{speedups:2}),wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
 }).map(s=>({...s,rewards:Object.fromEntries(Object.entries(s.rewards).filter(([,n])=>n))}))
 const story=chapters.map(c=>({id:c.id,name:c.name,intro:c.intro,stages:c.stages.map(s=>({before:s.before,after:s.after}))}))
 
@@ -98,11 +101,11 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 改建主城至二级=Raise the Keep to level 2|keep|2|city
 在招贤馆招募一次=Recruit once in the Hall of Worthies|draw|1|recruit
 编成第一支队伍=Form your first team|team|1|team
-修整农田=Improve the Farm|farm|2|city
-# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
-扩建林场=Expand the Lumber Camp|forest|2|city
 通过渡口第一关=Clear the first ferry stage|stage|1|campaign
+# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
 为武将提升等级=Level up a hero|level|1|hero
+扩建林场=Expand the Lumber Camp|forest|2|city
+修整农田=Improve the Farm|farm|2|city
 扩建仓库=Expand the Storehouse|store|2|city
 将主城升至三级=Raise the Keep to level 3|keep|3|city
 # 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
@@ -191,20 +194,31 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 走完山河同契=Finish The Covenant|stage|96|campaign
 累计招募一百次=Recruit 100 times in total|draw|100|recruit`.split('\n# ').map(b=>b.split('\n'))
 const questChapters=questLines.map(([head],i)=>{const [name,intro]=head.split('|');return {id:i+1,name:pair(name),intro:pair(intro)}})
+// 主线奖励随事而异：营造给物资与加速令，征战给将魂阅历，招募给求贤令，各有所盼；章末另加求贤令
+const bounty=(metric:string,amount:number,c:number):Record<string,number>=>{
+  const goods={wood:amount,food:amount,iron:amount,stone:amount},haste:Record<string,number>=c<5?{speedups:2+c}:c<10?{writ1:1}:{writ1:3}
+  if(ids.includes(metric))return {...goods,coin:220+c*100,...haste}
+  if(/stage|legend|tower|arena/.test(metric))return {shards:10+c*3,xp:400+c*300,...haste}
+  if(/draw|team/.test(metric))return {tokens:2,xp:300+c*150}
+  if(/level|cultivate|skill|talent/.test(metric))return {manual:5+c,elixir:4+c*2}
+  if(/forge|enhance/.test(metric))return {ore:8+c*3,steel:1+Math.floor(c/3)}
+  if(/research|train/.test(metric))return {coin:900+c*500,...haste}
+  return {...goods,coin:220+c*100,tokens:1}
+}
 const quests=questLines.flatMap(([,...tasks],c)=>tasks.map((task,i)=>{
   const [name,metric,target,goto]=task.split('|'),amount=400+(c+1)**2*135
   return {id:`q${c+1}-${i+1}`,chapter:c+1,chapterName:questChapters[c].name,name:pair(name),metric,target:Number(target),goto,
-    rewards:{wood:amount,food:amount,iron:amount,stone:amount,coin:220+c*100,xp:200,tokens:1,manual:2,speedups:1}}
+    rewards:{...bounty(metric,amount,c),...(i===tasks.length-1?{tokens:c>5?2:1}:{})}}
 }))
 const daily={
-  tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|占领土地=Occupy a tile|清剿据点=Clear a camp|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
+  online,tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|占领土地=Occupy a tile|清剿据点=Clear a camp|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
     id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate occupy camp tower arena enhance')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
-  chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:{tokens:i,elixir:3*i,speedups:2*i}})),
-  sign:range(7,i=>({id:'day'+i,rewards:{tokens:i,shards:5*i,elixir:3*i}}))
+  chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4},{tokens:1,speedups:3},{speedups:5,elixir:8},{tokens:1,writ1:1},{tokens:2,writ1:1,elixir:12}][i-1] as Record<string,number>})),
+  sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10},{tokens:2,writ1:1},{manual:12,ore:8},{writ1:2,elixir:15},{shards:30,steel:3},{tokens:5,writ8:1}][i-1] as Record<string,number>}))
 }
-// 五品：良才、英杰、绝世、天命（按周轮值）、神话。概率以百分计，精确到千分之一
+// 五品：良才、优才、绝世、天命（按周轮值）、神话。概率以百分计，精确到千分之一
 const gacha={rates:{良:72,优:22,绝:4,天:1.2,神:.8},pity:{优:10,绝:40,神:200},dailyFree:1,single:1,ten:10,
-  ranks:names('良才=Worthy|英杰=Elite|绝世=Peerless|天命=Fated|神话=Mythic').map((name,i)=>({id:'良优绝天神'[i],name})),
+  ranks:names('良才=Worthy|优才=Elite|绝世=Peerless|天命=Fated|神话=Mythic').map((name,i)=>({id:'良优绝天神'[i],name})),
   fated:['赵云 拿破仑','周瑜 织田信长','司马懿 凯撒','成吉思汗 汉尼拔'].map(named),
   overflow:{良:10,优:20,绝:60,天:90,神:120} as Record<string,number>}
 const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
@@ -236,17 +250,22 @@ for(const [i,g] of gates.entries()){
   cities.push({id,kind:'gate',name:gateNames[i],q:g.q,r:g.r,tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'march',value:2}})
   tiles[index(g)].cityId=id
 }
+// 土地守军：同级六种阵容，由坐标决定；越肥的地越难啃
+const landFoe=(level:number,k:number)=>{
+  const e=enemy([2,8,16,25,35,46,57,68][level-1],level*6+k,range(3,j=>heroes.filter(h=>level>5||h.quality==='良'||h.quality==='优')[(level*17+k*23+j*31)%60].id))
+  return {...e,troops:e.troops.map(n=>Math.round(n*(1+level*.04)))}
+}
 const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
-  guards:range(8,i=>({level:i,enemy:enemy(i*7-5,i),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
+  guards:range(8,i=>({level:i,enemy:landFoe(i,0),foes:range(6,k=>landFoe(i,k)),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
 const floors=range(tower.floors,i=>({floor:i,enemy:enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),
-  rewards:(i%10===0?{tokens:4,steel:4,shards:25}:i%5===0?{shards:12,whet:3,ore:6}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
+  rewards:(i%10===0?{tokens:3,steel:4,shards:25,writ1:1}:i%5===0?{shards:12,whet:3,speedups:3}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),formation:x.formation},
-  rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:3,shards:20,steel:3,manual:8} as Record<string,number>}))
-export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,weekly,pass,trends,
+  rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
+export const catalog={buildings,heroes,tactics,bonds,formations,troops,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,map,season,war,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels,
-  rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,speedupSeconds:60,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+  rules:{starters,militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     vigor:{cap:100,seconds:150,cost:20,rookie:10},chainBonus:15,breakAt:75,breakLoss:15,talentEvery:5},
   lang:{en}}
 t('山河同契','The Covenant')

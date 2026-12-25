@@ -3,6 +3,7 @@ import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
 import {newRealm,newPlayer,refitRealm,seasonInfo,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
+import {fest} from './fest.ts'
 import {heroes} from './heroes.ts'
 import {arena,campaign,legend,tower} from './campaign.ts'
 import {alliance,block,coordinate,social} from './social.ts'
@@ -18,7 +19,7 @@ import {erase,hash,issue,random,redeem,type Account} from './account.ts'
 export type Session={id:string,realmId:string}
 const shapes:Record<string,string>={
  'auth.guest':'deviceId secret','auth.resume':'token','auth.redeem':'code deviceId','account.code':'','account.erase':'name','player.rename':'name','state.get':'',
- 'city.upgrade':'building','city.cancel':'queueId','city.speedup':'queueId','city.collect':'',
+ 'city.upgrade':'building','city.cancel':'queueId','queue.speed':'queueId items','queue.finish':'queueId','online.claim':'','fest.drill':'tier teamId','fest.trial':'teamId','fest.tale':'stage teamId','fest.buy':'wareId','city.collect':'',
  'troop.train':'troop count','troop.heal':'','hero.levelup':'heroId','hero.starup':'heroId',
  'hero.cultivate':'heroId','hero.equip':'heroId slot itemId','equip.forge':'recipeId','equip.enhance':'itemId','equip.reforge':'itemId','equip.lock':'itemId','equip.salvage':'itemIds','hero.talent':'heroId talentId','hero.retalent':'heroId',
  'tactic.learn':'heroId slot tacticId','tactic.upgrade':'tacticId','recruit.draw':'count free',
@@ -51,7 +52,8 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
  case 'lab':return lab(c,p,type,d)
- case 'city':case 'troop':case 'tech':
+ case 'fest':return fest(c,p,type,d)
+ case 'city':case 'troop':case 'tech':case 'queue':
   if(type==='city.brace'||type==='troop.muster')return world(c,p,type,d)
   return city(p,c.w,c.now,type,d)
  case 'hero':case 'team':case 'equip':case 'tactic':case 'recruit':return heroes(p,c.w,type,d)
@@ -60,7 +62,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'tower':return tower(c,p,d)
  case 'arena':return arena(c,p,type,d)
  case 'war':case 'group':case 'order':case 'pact':case 'build':case 'route':return strategy(c,p,type,d)
- case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':return claim(p,c.w,type,d)
+ case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':case 'online':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
  case 'map':case 'march':case 'rally':return world(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
@@ -193,6 +195,10 @@ export class Game {
     c.players.set(p.id,p)
     c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250})
    }else p=c.player(session.id)
+   // 在线时长：两次来信相隔不过一分钟，便算一直在线
+   const gap=t-p.seen
+   if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
+   p.seen=t
    const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
    return {session,data,pushes:c.flush()}
   })

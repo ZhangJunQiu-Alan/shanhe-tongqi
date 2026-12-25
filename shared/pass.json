@@ -22,14 +22,14 @@
     {
       "level": 4,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
       "level": 5,
       "rewards": {
-        "tokens": 5,
-        "whet": 4,
+        "tokens": 3,
+        "writ1": 3,
         "shards": 20
       }
     },
@@ -48,7 +48,7 @@
     {
       "level": 8,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -60,7 +60,8 @@
     {
       "level": 10,
       "rewards": {
-        "tokens": 10,
+        "tokens": 8,
+        "writ8": 1,
         "steel": 6,
         "shards": 40
       }
@@ -74,7 +75,7 @@
     {
       "level": 12,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -92,15 +93,15 @@
     {
       "level": 15,
       "rewards": {
-        "tokens": 5,
-        "whet": 4,
+        "tokens": 3,
+        "writ1": 3,
         "shards": 20
       }
     },
     {
       "level": 16,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -124,7 +125,8 @@
     {
       "level": 20,
       "rewards": {
-        "tokens": 10,
+        "tokens": 8,
+        "writ8": 1,
         "steel": 6,
         "shards": 40
       }
@@ -150,14 +152,14 @@
     {
       "level": 24,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
       "level": 25,
       "rewards": {
-        "tokens": 5,
-        "whet": 4,
+        "tokens": 3,
+        "writ1": 3,
         "shards": 20
       }
     },
@@ -176,7 +178,7 @@
     {
       "level": 28,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -188,7 +190,8 @@
     {
       "level": 30,
       "rewards": {
-        "tokens": 10,
+        "tokens": 8,
+        "writ8": 1,
         "steel": 6,
         "shards": 40
       }
@@ -202,7 +205,7 @@
     {
       "level": 32,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -220,15 +223,15 @@
     {
       "level": 35,
       "rewards": {
-        "tokens": 5,
-        "whet": 4,
+        "tokens": 3,
+        "writ1": 3,
         "shards": 20
       }
     },
     {
       "level": 36,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -252,7 +255,8 @@
     {
       "level": 40,
       "rewards": {
-        "tokens": 10,
+        "tokens": 8,
+        "writ8": 1,
         "steel": 6,
         "shards": 40
       }
@@ -278,14 +282,14 @@
     {
       "level": 44,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
       "level": 45,
       "rewards": {
-        "tokens": 5,
-        "whet": 4,
+        "tokens": 3,
+        "writ1": 3,
         "shards": 20
       }
     },
@@ -304,7 +308,7 @@
     {
       "level": 48,
       "rewards": {
-        "coin": 800
+        "speedups": 4
       }
     },
     {
@@ -316,7 +320,8 @@
     {
       "level": 50,
       "rewards": {
-        "tokens": 10,
+        "tokens": 8,
+        "writ8": 1,
         "steel": 6,
         "shards": 40
       }

@@ -17,7 +17,27 @@
   "staminaCap": 120,
   "staminaSeconds": 300,
   "queues": 2,
-  "speedupSeconds": 60,
+  "heat": [
+    1.3,
+    0.26
+  ],
+  "writs": [
+    {
+      "id": "speedups",
+      "seconds": 300
+    },
+    {
+      "id": "writ1",
+      "seconds": 3600
+    },
+    {
+      "id": "writ8",
+      "seconds": 28800
+    }
+  ],
+  "freeSeconds": 300,
+  "helpShare": 0.01,
+  "wallFrom": 7,
   "healFood": 1,
   "levelCap": 60,
   "starCap": 5,

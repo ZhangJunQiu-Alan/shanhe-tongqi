@@ -1,0 +1,1001 @@
+{
+  "unlock": 5,
+  "tale": {
+    "days": 6,
+    "stamina": 6,
+    "first": {
+      "tokens": 1,
+      "writ1": 1,
+      "shards": 8
+    },
+    "list": [
+      {
+        "id": "tale1",
+        "name": "雪夜渡",
+        "relic": "冻僵的蜡丸",
+        "intro": "腊月江上，沈九接了一单不该接的生意：渡一个半死的信使，和一只不许打开的竹筒。",
+        "hero": "h41",
+        "stages": [
+          {
+            "name": "第四更",
+            "heroIds": [
+              "h65",
+              "h66",
+              "h67"
+            ],
+            "formation": "square",
+            "share": 0.7,
+            "drop": 6,
+            "before": [
+              {
+                "who": "s",
+                "text": "我撑了四十年船，没见过谁在这种天过江。他身上三个箭眼，血都冻住了。"
+              },
+              {
+                "who": "n",
+                "text": "信使把竹筒塞进沈九怀里，只说了两个字：别开。"
+              },
+              {
+                "who": "y",
+                "text": "后头有火把。六十个人，都是会水的。"
+              }
+            ],
+            "after": [
+              {
+                "who": "s",
+                "text": "人还活着，气跟灯芯似的。先靠岸。"
+              }
+            ]
+          },
+          {
+            "name": "冰上人",
+            "heroIds": [
+              "h24",
+              "h65",
+              "h41"
+            ],
+            "formation": "wing",
+            "share": 0.85,
+            "drop": 8,
+            "before": [
+              {
+                "who": "b",
+                "text": "船家，把竹筒留下，我保你渡口太平十年。"
+              },
+              {
+                "who": "s",
+                "text": "十年？我要是能信这种话，早就不撑船了。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "冰面裂开一道黑线。那人往后退了三步，朝船上拱了拱手。"
+              }
+            ]
+          },
+          {
+            "name": "空筒",
+            "heroIds": [
+              "h42",
+              "h67",
+              "h66"
+            ],
+            "formation": "line",
+            "share": 1,
+            "drop": 10,
+            "before": [
+              {
+                "who": "t",
+                "text": "大人，我犯了错。我把筒打开了。里面是空的。"
+              },
+              {
+                "who": "h",
+                "text": "空的才对。他要引开的，是盯着真信的那双眼睛。"
+              },
+              {
+                "who": "s",
+                "text": "那这孩子，知不知道自己送的是空信？"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "没有人回答。信使在里屋咳了一声。"
+              }
+            ]
+          },
+          {
+            "name": "天亮",
+            "heroIds": [
+              "h41",
+              "h24",
+              "h42"
+            ],
+            "formation": "wedge",
+            "share": 1.15,
+            "drop": 14,
+            "before": [
+              {
+                "who": "b",
+                "text": "真信昨夜已经过了江。你们守着一只空筒打了一整夜，值吗？"
+              },
+              {
+                "who": "s",
+                "text": "筒是空的，人不是。"
+              }
+            ],
+            "after": [
+              {
+                "who": "s",
+                "text": "他问我船钱多少。我说等你能自己走上船，再来给。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tale2",
+        "name": "一壶茶",
+        "relic": "半块茶饼",
+        "intro": "两军隔桥对峙三月，桥头茶铺的老板娘宣布：再打烂她一张桌子，谁也别想喝热的。",
+        "hero": "h48",
+        "stages": [
+          {
+            "name": "赊账",
+            "heroIds": [
+              "h61",
+              "h62",
+              "h59"
+            ],
+            "formation": "square",
+            "share": 0.7,
+            "drop": 6,
+            "before": [
+              {
+                "who": "t",
+                "text": "老板娘拿出账本，两边将士一共赊了四百一十二碗。"
+              },
+              {
+                "who": "y",
+                "text": "对面今天换防，新来的不认识她，把她的旗杆砍了。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "旗杆重新立了起来，比原来高一截。"
+              }
+            ]
+          },
+          {
+            "name": "隔桥送药",
+            "heroIds": [
+              "h43",
+              "h59",
+              "h62"
+            ],
+            "formation": "wing",
+            "share": 0.85,
+            "drop": 8,
+            "before": [
+              {
+                "who": "n",
+                "text": "对岸主将病了。陆抗派人送去一包药，对方的部下劝他别喝。"
+              },
+              {
+                "who": "b",
+                "text": "他若想毒死我，三个月前就不会替我修桥。"
+              }
+            ],
+            "after": [
+              {
+                "who": "t",
+                "text": "他当着众人喝完了，还说有点苦，问下次能不能放糖。"
+              }
+            ]
+          },
+          {
+            "name": "催战",
+            "heroIds": [
+              "h44",
+              "h43",
+              "h56"
+            ],
+            "formation": "line",
+            "share": 1,
+            "drop": 10,
+            "before": [
+              {
+                "who": "h",
+                "text": "两边的朝廷都来人催了，问为什么还不打。"
+              },
+              {
+                "who": "y",
+                "text": "那就打一场给他们看。她说桌子她先搬走。"
+              }
+            ],
+            "after": [
+              {
+                "who": "h",
+                "text": "伤了十七个，没有死人。来催的人满意地走了。"
+              }
+            ]
+          },
+          {
+            "name": "茶凉之前",
+            "heroIds": [
+              "h48",
+              "h43",
+              "h61"
+            ],
+            "formation": "square",
+            "share": 1.15,
+            "drop": 14,
+            "before": [
+              {
+                "who": "b",
+                "text": "明年今日我们大概会真打。今天先把这壶喝完。"
+              },
+              {
+                "who": "n",
+                "text": "两个人把刀解下来放在一边，谁也没有先伸手去拿。"
+              }
+            ],
+            "after": [
+              {
+                "who": "t",
+                "text": "账结清了。两边各付一半，多出一文，她不肯收。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tale3",
+        "name": "雨夜炉",
+        "relic": "回火的铁片",
+        "intro": "河水涨到了铁匠铺门口。老铁匠说这一炉不能停，停了，就没有第二炉了。",
+        "hero": "h74",
+        "stages": [
+          {
+            "name": "第一锤",
+            "heroIds": [
+              "h69",
+              "h55",
+              "h56"
+            ],
+            "formation": "wedge",
+            "share": 0.7,
+            "drop": 6,
+            "before": [
+              {
+                "who": "n",
+                "text": "徒弟是个姑娘，叫阿镰。她拉风箱，老铁匠抡锤，门外的水已经没过脚面。"
+              },
+              {
+                "who": "y",
+                "text": "有人在上游扒堤。不是天灾。"
+              }
+            ],
+            "after": [
+              {
+                "who": "y",
+                "text": "堤口堵上了。扒堤的说，他们只是要让炉子灭。"
+              }
+            ]
+          },
+          {
+            "name": "买刀的人",
+            "heroIds": [
+              "h68",
+              "h69",
+              "h63"
+            ],
+            "formation": "line",
+            "share": 0.85,
+            "drop": 8,
+            "before": [
+              {
+                "who": "b",
+                "text": "我出三百金，买这把没打完的刀。"
+              },
+              {
+                "who": "t",
+                "text": "她说不卖。她说这不是刀。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "买刀的人看清了模子的形状，愣了很久，把钱留下，走了。"
+              }
+            ]
+          },
+          {
+            "name": "犁",
+            "heroIds": [
+              "h75",
+              "h76",
+              "h79"
+            ],
+            "formation": "wing",
+            "share": 1,
+            "drop": 10,
+            "before": [
+              {
+                "who": "h",
+                "text": "是犁头。他用一辈子攒下的好钢，打一架犁。"
+              },
+              {
+                "who": "y",
+                "text": "那为什么有人要来抢？"
+              },
+              {
+                "who": "h",
+                "text": "因为那批钢里，有四十七把刀。每一把都有主人，他们想要回去。"
+              }
+            ],
+            "after": [
+              {
+                "who": "t",
+                "text": "四十七个人，来了三十九个。看了一会儿，帮着扛沙袋去了。"
+              }
+            ]
+          },
+          {
+            "name": "淬火",
+            "heroIds": [
+              "h74",
+              "h75",
+              "h68"
+            ],
+            "formation": "square",
+            "share": 1.15,
+            "drop": 14,
+            "before": [
+              {
+                "who": "b",
+                "text": "刀化成犁，天下就太平了？"
+              },
+              {
+                "who": "n",
+                "text": "老铁匠摇头。他说，不会。可是地总得有人种。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "雨停了。阿镰把犁头浸进门外的河水里，白汽升起来，很高。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tale4",
+        "name": "孤烽",
+        "relic": "半截狼烟",
+        "intro": "沙漠尽头那座烽燧废了四十年。昨夜，它亮了。",
+        "hero": "h96",
+        "stages": [
+          {
+            "name": "四十年",
+            "heroIds": [
+              "h59",
+              "h70",
+              "h72"
+            ],
+            "formation": "line",
+            "share": 0.7,
+            "drop": 6,
+            "before": [
+              {
+                "who": "h",
+                "text": "那座烽燧是我撤的防。最后一个守卒没有出来，我们以为他死了。"
+              },
+              {
+                "who": "y",
+                "text": "可是火是昨夜点的，柴是新劈的。"
+              }
+            ],
+            "after": [
+              {
+                "who": "h",
+                "text": "我得去看看。这笔账是我欠的。"
+              }
+            ]
+          },
+          {
+            "name": "商队",
+            "heroIds": [
+              "h95",
+              "h98",
+              "h80"
+            ],
+            "formation": "wing",
+            "share": 0.85,
+            "drop": 8,
+            "before": [
+              {
+                "who": "n",
+                "text": "赶骆驼的人说，这条路他们走了三代，夜里都朝着那座塔拜一拜。"
+              },
+              {
+                "who": "b",
+                "text": "塔里有鬼。有鬼的地方，最好发财。"
+              }
+            ],
+            "after": [
+              {
+                "who": "y",
+                "text": "强盗跑了，丢下一车灯油。正好，塔上用得着。"
+              }
+            ]
+          },
+          {
+            "name": "塔下",
+            "heroIds": [
+              "h96",
+              "h95",
+              "h82"
+            ],
+            "formation": "wedge",
+            "share": 1,
+            "drop": 10,
+            "before": [
+              {
+                "who": "t",
+                "text": "塔下有一片菜地。沙漠里，一片菜地！四十年，他在这里种菜。"
+              },
+              {
+                "who": "h",
+                "text": "他等的不是援军，是换防的人。没有人来说，你可以走了。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "塔门没有闩。"
+              }
+            ]
+          },
+          {
+            "name": "换防",
+            "heroIds": [
+              "h73",
+              "h96",
+              "h59"
+            ],
+            "formation": "square",
+            "share": 1.15,
+            "drop": 14,
+            "before": [
+              {
+                "who": "n",
+                "text": "很远的地方有烟尘，是真的敌人。老卒看见的就是这个，他点了火。"
+              },
+              {
+                "who": "h",
+                "text": "我是霍宁。奉命接防。你可以回家了。"
+              }
+            ],
+            "after": [
+              {
+                "who": "h",
+                "text": "他把钥匙交给我，数了三遍柴，才下的楼。他八十一岁。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tale5",
+        "name": "扫阶人",
+        "relic": "旧竹帚",
+        "intro": "大军压境，满城人都走了，只剩一个扫地的老头。他说，落叶又不看是谁的天下。",
+        "hero": "h54",
+        "stages": [
+          {
+            "name": "开门",
+            "heroIds": [
+              "h57",
+              "h58",
+              "h55"
+            ],
+            "formation": "square",
+            "share": 0.7,
+            "drop": 6,
+            "before": [
+              {
+                "who": "y",
+                "text": "城门大开，一个兵也没有。先锋不敢进，已经在外头站了两个时辰。"
+              },
+              {
+                "who": "t",
+                "text": "又是空城计？"
+              },
+              {
+                "who": "y",
+                "text": "不是计。是真空。"
+              }
+            ],
+            "after": [
+              {
+                "who": "n",
+                "text": "老头扫到城门口，对先锋说：劳驾，抬一下脚。"
+              }
+            ]
+          },
+          {
+            "name": "问路",
+            "heroIds": [
+              "h37",
+              "h58",
+              "h57"
+            ],
+            "formation": "wing",
+            "share": 0.85,
+            "drop": 8,
+            "before": [
+              {
+                "who": "b",
+                "text": "老人家，城里的人往哪里去了？"
+              },
+              {
+                "who": "n",
+                "text": "他指了指北边，又指了指南边，然后继续扫。"
+              }
+            ],
+            "after": [
+              {
+                "who": "t",
+                "text": "他没有撒谎。真的是一半往北，一半往南。"
+              }
+            ]
+          },
+          {
+            "name": "琴声",
+            "heroIds": [
+              "h54",
+              "h53",
+              "h42"
+            ],
+            "formation": "line",
+            "share": 1,
+            "drop": 10,
+            "before": [
+              {
+                "who": "n",
+                "text": "夜里城楼上有人弹琴。围城的兵都听着，没有人说话。"
+              },
+              {
+                "who": "h",
+                "text": "是首童谣。北边来的、南边来的，小时候都会唱。"
+              }
+            ],
+            "after": [
+              {
+                "who": "y",
+                "text": "今晚逃了三百个兵。都是朝家的方向。"
+              }
+            ]
+          },
+          {
+            "name": "第一场雪",
+            "heroIds": [
+              "h37",
+              "h54",
+              "h44"
+            ],
+            "formation": "wedge",
+            "share": 1.15,
+            "drop": 14,
+            "before": [
+              {
+                "who": "b",
+                "text": "我进了城，却觉得什么也没有得到。"
+              },
+              {
+                "who": "n",
+                "text": "老头把扫帚递给他。雪正落下来，台阶又该扫了。"
+              }
+            ],
+            "after": [
+              {
+                "who": "t",
+                "text": "后来城里的人回来了。台阶是干净的。"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "wares": [
+      {
+        "id": "relic1",
+        "gives": {
+          "writ8": 1
+        },
+        "hero": false,
+        "cost": 100,
+        "limit": 3
+      },
+      {
+        "id": "relic2",
+        "gives": {
+          "writ1": 1
+        },
+        "hero": false,
+        "cost": 18,
+        "limit": 10
+      },
+      {
+        "id": "relic3",
+        "gives": {
+          "tokens": 1
+        },
+        "hero": false,
+        "cost": 40,
+        "limit": 8
+      },
+      {
+        "id": "relic4",
+        "gives": {
+          "shards": 10
+        },
+        "hero": false,
+        "cost": 30,
+        "limit": 6
+      },
+      {
+        "id": "relic5",
+        "gives": {
+          "steel": 2
+        },
+        "hero": false,
+        "cost": 40,
+        "limit": 5
+      },
+      {
+        "id": "relic6",
+        "gives": {
+          "manual": 8
+        },
+        "hero": false,
+        "cost": 20,
+        "limit": 6
+      },
+      {
+        "id": "relic7",
+        "gives": {},
+        "hero": true,
+        "cost": 260,
+        "limit": 1
+      }
+    ]
+  },
+  "drill": {
+    "entries": 3,
+    "shares": [
+      0.7,
+      1,
+      1.25
+    ],
+    "times": [
+      1,
+      1.5,
+      2.2
+    ],
+    "list": [
+      {
+        "id": "drill1",
+        "name": "读史",
+        "gives": {
+          "xp": 60
+        },
+        "heroIds": [
+          "h11",
+          "h57",
+          "h71"
+        ],
+        "formation": "square",
+        "note": "今日所得以阅历为主。"
+      },
+      {
+        "id": "drill2",
+        "name": "抄经",
+        "gives": {
+          "manual": 0.4
+        },
+        "heroIds": [
+          "h39",
+          "h40",
+          "h23"
+        ],
+        "formation": "wing",
+        "note": "今日所得以兵书残页为主。"
+      },
+      {
+        "id": "drill3",
+        "name": "叩石",
+        "gives": {
+          "ore": 0.6,
+          "steel": 0.1
+        },
+        "heroIds": [
+          "h55",
+          "h69",
+          "h68"
+        ],
+        "formation": "wedge",
+        "note": "今日所得以锻钢与玄铁为主。"
+      },
+      {
+        "id": "drill4",
+        "name": "访魂",
+        "gives": {
+          "shards": 0.6
+        },
+        "heroIds": [
+          "h51",
+          "h52",
+          "h53"
+        ],
+        "formation": "line",
+        "note": "今日所得以将魂为主。"
+      },
+      {
+        "id": "drill5",
+        "name": "督工",
+        "gives": {
+          "speedups": 0.25,
+          "writ1": 0.06
+        },
+        "heroIds": [
+          "h60",
+          "h33",
+          "h42"
+        ],
+        "formation": "square",
+        "note": "今日所得以加速令为主。"
+      },
+      {
+        "id": "drill6",
+        "name": "砺心",
+        "gives": {
+          "elixir": 1
+        },
+        "heroIds": [
+          "h20",
+          "h22",
+          "h19"
+        ],
+        "formation": "wedge",
+        "note": "今日所得以砺心丹为主。"
+      },
+      {
+        "id": "drill7",
+        "name": "点金",
+        "gives": {
+          "coin": 170,
+          "whet": 0.1
+        },
+        "heroIds": [
+          "h3",
+          "h81",
+          "h35"
+        ],
+        "formation": "wing",
+        "note": "今日所得以铜钱与砥石为主。"
+      }
+    ]
+  },
+  "trial": {
+    "days": 10,
+    "rungs": 30,
+    "stamina": 2,
+    "base": 12,
+    "step": 2.3,
+    "gift": [
+      15,
+      30
+    ],
+    "reward": [
+      {
+        "xp": 190,
+        "shards": 2
+      },
+      {
+        "xp": 230,
+        "shards": 2
+      },
+      {
+        "xp": 270,
+        "shards": 2
+      },
+      {
+        "xp": 310,
+        "shards": 2
+      },
+      {
+        "tokens": 2,
+        "writ1": 1,
+        "steel": 2
+      },
+      {
+        "xp": 390,
+        "shards": 3
+      },
+      {
+        "xp": 430,
+        "shards": 3
+      },
+      {
+        "xp": 470,
+        "shards": 3
+      },
+      {
+        "xp": 510,
+        "shards": 3
+      },
+      {
+        "tokens": 2,
+        "writ1": 1,
+        "steel": 2
+      },
+      {
+        "xp": 590,
+        "shards": 3
+      },
+      {
+        "xp": 630,
+        "shards": 4
+      },
+      {
+        "xp": 670,
+        "shards": 4
+      },
+      {
+        "xp": 710,
+        "shards": 4
+      },
+      {
+        "tokens": 2,
+        "writ1": 1,
+        "steel": 2
+      },
+      {
+        "xp": 790,
+        "shards": 4
+      },
+      {
+        "xp": 830,
+        "shards": 4
+      },
+      {
+        "xp": 870,
+        "shards": 5
+      },
+      {
+        "xp": 910,
+        "shards": 5
+      },
+      {
+        "tokens": 2,
+        "writ1": 2,
+        "steel": 2
+      },
+      {
+        "xp": 990,
+        "shards": 5
+      },
+      {
+        "xp": 1030,
+        "shards": 5
+      },
+      {
+        "xp": 1070,
+        "shards": 5
+      },
+      {
+        "xp": 1110,
+        "shards": 6
+      },
+      {
+        "tokens": 2,
+        "writ1": 2,
+        "steel": 2
+      },
+      {
+        "xp": 1190,
+        "shards": 6
+      },
+      {
+        "xp": 1230,
+        "shards": 6
+      },
+      {
+        "xp": 1270,
+        "shards": 6
+      },
+      {
+        "xp": 1310,
+        "shards": 6
+      },
+      {
+        "tokens": 2,
+        "writ1": 2,
+        "steel": 2
+      }
+    ],
+    "list": [
+      {
+        "id": "trial1",
+        "hero": "h17",
+        "heroIds": [
+          "h17",
+          "h56",
+          "h55"
+        ],
+        "formation": "wedge",
+        "note": "八百人也敢开城门。"
+      },
+      {
+        "id": "trial2",
+        "hero": "h29",
+        "heroIds": [
+          "h29",
+          "h88",
+          "h34"
+        ],
+        "formation": "square",
+        "note": "旗不倒，人就不退。"
+      },
+      {
+        "id": "trial3",
+        "hero": "h12",
+        "heroIds": [
+          "h12",
+          "h59",
+          "h70"
+        ],
+        "formation": "wedge",
+        "note": "西凉铁骑，来去如风。"
+      },
+      {
+        "id": "trial4",
+        "hero": "h32",
+        "heroIds": [
+          "h32",
+          "h35",
+          "h100"
+        ],
+        "formation": "wing",
+        "note": "十三条船，也能守住一道海峡。"
+      },
+      {
+        "id": "trial5",
+        "hero": "h18",
+        "heroIds": [
+          "h18",
+          "h41",
+          "h48"
+        ],
+        "formation": "line",
+        "note": "他在等，等你先急。"
+      },
+      {
+        "id": "trial6",
+        "hero": "h31",
+        "heroIds": [
+          "h31",
+          "h98",
+          "h96"
+        ],
+        "formation": "square",
+        "note": "他会先请你喝水，再与你交手。"
+      }
+    ]
+  }
+}

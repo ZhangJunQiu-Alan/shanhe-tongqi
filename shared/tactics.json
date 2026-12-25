@@ -3,7 +3,7 @@
     "id": "skill1",
     "name": "令行千军",
     "kind": "mind",
-    "power": 95,
+    "power": 110,
     "targets": 2,
     "fx": [
       {
@@ -21,7 +21,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度95%；全体友军武力+15%，持续2回合。"
+    "description": "以谋略打击2支敌军，强度110%；全体友军武力+15%，持续2回合。"
   },
   {
     "id": "skill2",
@@ -81,7 +81,7 @@
     "id": "skill4",
     "name": "单刀赴约",
     "kind": "force",
-    "power": 195,
+    "power": 220,
     "targets": 1,
     "fx": [
       {
@@ -99,13 +99,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度195%；目标统率-20%，持续2回合。"
+    "description": "以武力打击1支敌军，强度220%；目标统率-20%，持续2回合。"
   },
   {
     "id": "skill5",
     "name": "当桥一喝",
     "kind": "force",
-    "power": 125,
+    "power": 140,
     "targets": 1,
     "fx": [
       {
@@ -123,7 +123,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度125%；目标无法行动1次。"
+    "description": "以武力打击1支敌军，强度140%；目标无法行动1次。"
   },
   {
     "id": "skill6",
@@ -177,7 +177,7 @@
     "id": "skill8",
     "name": "东风纵火",
     "kind": "mind",
-    "power": 50,
+    "power": 60,
     "targets": 3,
     "fx": [
       {
@@ -195,13 +195,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击3支敌军，强度50%；目标灼烧2回合，每回合强度22%。"
+    "description": "以谋略打击3支敌军，强度60%；目标灼烧2回合，每回合强度22%。"
   },
   {
     "id": "skill9",
     "name": "落日强弓",
     "kind": "force",
-    "power": 185,
+    "power": 190,
     "targets": 1,
     "fx": [
       {
@@ -219,7 +219,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度185%；自身武力+12%，持续3回合。"
+    "description": "以武力打击1支敌军，强度190%；自身武力+12%，持续3回合。"
   },
   {
     "id": "skill10",
@@ -309,7 +309,7 @@
     "id": "skill13",
     "name": "弓腰飞矢",
     "kind": "force",
-    "power": 115,
+    "power": 110,
     "targets": 2,
     "fx": [
       {
@@ -327,13 +327,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度115%；自身速度+15%，持续2回合。"
+    "description": "以武力打击2支敌军，强度110%；自身速度+15%，持续2回合。"
   },
   {
     "id": "skill14",
     "name": "辕门画戟",
     "kind": "force",
-    "power": 125,
+    "power": 130,
     "targets": 1,
     "fx": [
       {
@@ -351,13 +351,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度125%；将造成伤害的20%转为自身兵力。"
+    "description": "以武力打击1支敌军，强度130%；将造成伤害的20%转为自身兵力。"
   },
   {
     "id": "skill15",
     "name": "遗策定北",
     "kind": "mind",
-    "power": 130,
+    "power": 115,
     "targets": 1,
     "fx": [
       {
@@ -375,13 +375,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击1支敌军，强度130%；全体敌军战意-12。"
+    "description": "以谋略打击1支敌军，强度115%；全体敌军战意-12。"
   },
   {
     "id": "skill16",
     "name": "长驱破围",
     "kind": "force",
-    "power": 200,
+    "power": 175,
     "targets": 1,
     "fx": [
       {
@@ -399,13 +399,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度200%；目标统率-15%，持续2回合。"
+    "description": "以武力打击1支敌军，强度175%；目标统率-15%，持续2回合。"
   },
   {
     "id": "skill17",
     "name": "逍遥突阵",
     "kind": "force",
-    "power": 110,
+    "power": 115,
     "targets": 2,
     "fx": [
       {
@@ -423,13 +423,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度110%；目标战意-15。"
+    "description": "以武力打击2支敌军，强度115%；目标战意-15。"
   },
   {
     "id": "skill18",
     "name": "连营火计",
     "kind": "mind",
-    "power": 50,
+    "power": 55,
     "targets": 3,
     "fx": [
       {
@@ -447,7 +447,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击3支敌军，强度50%；目标灼烧2回合，每回合强度35%。"
+    "description": "以谋略打击3支敌军，强度55%；目标灼烧2回合，每回合强度35%。"
   },
   {
     "id": "skill19",
@@ -477,7 +477,7 @@
     "id": "skill20",
     "name": "九伐不辍",
     "kind": "mind",
-    "power": 125,
+    "power": 120,
     "targets": 2,
     "fx": [
       {
@@ -495,7 +495,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度125%；目标谋略-15%，持续2回合。"
+    "description": "以谋略打击2支敌军，强度120%；目标谋略-15%，持续2回合。"
   },
   {
     "id": "skill21",
@@ -525,7 +525,7 @@
     "id": "skill22",
     "name": "拔矢裹创",
     "kind": "force",
-    "power": 185,
+    "power": 165,
     "targets": 1,
     "fx": [
       {
@@ -543,7 +543,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度185%；自身统率+20%，持续2回合。"
+    "description": "以武力打击1支敌军，强度165%；自身统率+20%，持续2回合。"
   },
   {
     "id": "skill23",
@@ -573,7 +573,7 @@
     "id": "skill24",
     "name": "百铃夜袭",
     "kind": "force",
-    "power": 105,
+    "power": 100,
     "targets": 2,
     "fx": [
       {
@@ -591,7 +591,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度105%；自身战意+20。"
+    "description": "以武力打击2支敌军，强度100%；自身战意+20。"
   },
   {
     "id": "skill25",
@@ -621,7 +621,7 @@
     "id": "skill26",
     "name": "伙伴铁骑",
     "kind": "force",
-    "power": 105,
+    "power": 110,
     "targets": 2,
     "fx": [
       {
@@ -639,13 +639,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度105%；自身战意+20。"
+    "description": "以武力打击2支敌军，强度110%；自身战意+20。"
   },
   {
     "id": "skill27",
     "name": "临河一掷",
     "kind": "mind",
-    "power": 155,
+    "power": 170,
     "targets": 1,
     "fx": [
       {
@@ -669,7 +669,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击1支敌军，强度155%；全体友军武力+15%，持续2回合；全体友军统率+15%，持续2回合。"
+    "description": "以谋略打击1支敌军，强度170%；全体友军武力+15%，持续2回合；全体友军统率+15%，持续2回合。"
   },
   {
     "id": "skill28",
@@ -723,7 +723,7 @@
     "id": "skill30",
     "name": "雪岭合围",
     "kind": "mind",
-    "power": 95,
+    "power": 105,
     "targets": 2,
     "fx": [
       {
@@ -741,13 +741,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度95%；目标统率-18%，持续2回合。"
+    "description": "以谋略打击2支敌军，强度105%；目标统率-18%，持续2回合。"
   },
   {
     "id": "skill31",
     "name": "沙海仁心",
     "kind": "force",
-    "power": 110,
+    "power": 115,
     "targets": 2,
     "fx": [
       {
@@ -765,7 +765,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度110%；兵力最少的友军恢复兵力，强度60%。"
+    "description": "以武力打击2支敌军，强度115%；兵力最少的友军恢复兵力，强度60%。"
   },
   {
     "id": "skill32",
@@ -849,7 +849,7 @@
     "id": "skill35",
     "name": "诱敌入湾",
     "kind": "mind",
-    "power": 100,
+    "power": 95,
     "targets": 2,
     "fx": [
       {
@@ -867,13 +867,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度100%；目标速度-15%，持续2回合。"
+    "description": "以谋略打击2支敌军，强度95%；目标速度-15%，持续2回合。"
   },
   {
     "id": "skill36",
     "name": "以寡御众",
     "kind": "force",
-    "power": 130,
+    "power": 100,
     "targets": 1,
     "fx": [
       {
@@ -891,7 +891,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度130%；全体友军获得护盾，强度48%。"
+    "description": "以武力打击1支敌军，强度100%；全体友军获得护盾，强度48%。"
   },
   {
     "id": "skill37",
@@ -1252,7 +1252,7 @@
     "id": "skill53",
     "name": "鹰视待时",
     "kind": "mind",
-    "power": 100,
+    "power": 115,
     "targets": 1,
     "fx": [
       {
@@ -1276,7 +1276,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击1支敌军，强度100%；目标中毒2回合，每回合强度30%，所受治疗减半；自身受到伤害-20%，持续2回合。"
+    "description": "以谋略打击1支敌军，强度115%；目标中毒2回合，每回合强度30%，所受治疗减半；自身受到伤害-20%，持续2回合。"
   },
   {
     "id": "skill54",
@@ -1444,7 +1444,7 @@
     "id": "skill60",
     "name": "千里奔袭",
     "kind": "force",
-    "power": 75,
+    "power": 65,
     "targets": 2,
     "fx": [
       {
@@ -1462,7 +1462,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度75%；自身普攻可连击两次，持续2回合。"
+    "description": "以武力打击2支敌军，强度65%；自身普攻可连击两次，持续2回合。"
   },
   {
     "id": "skill61",
@@ -1522,7 +1522,7 @@
     "id": "skill63",
     "name": "子午奇锋",
     "kind": "force",
-    "power": 145,
+    "power": 150,
     "targets": 1,
     "fx": [
       {
@@ -1540,7 +1540,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度145%；目标流血2回合，每回合强度28%，无视统率。"
+    "description": "以武力打击1支敌军，强度150%；目标流血2回合，每回合强度28%，无视统率。"
   },
   {
     "id": "skill64",
@@ -1570,7 +1570,7 @@
     "id": "skill65",
     "name": "先登破虏",
     "kind": "force",
-    "power": 125,
+    "power": 130,
     "targets": 1,
     "fx": [
       {
@@ -1594,7 +1594,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度125%；自身造成伤害+18%，持续2回合；自身获得护盾，强度45%。"
+    "description": "以武力打击1支敌军，强度130%；自身造成伤害+18%，持续2回合；自身获得护盾，强度45%。"
   },
   {
     "id": "skill66",
@@ -1708,7 +1708,7 @@
     "id": "skill70",
     "name": "胡笳十八拍",
     "kind": "heal",
-    "power": 70,
+    "power": 75,
     "targets": 2,
     "fx": [
       {
@@ -1732,13 +1732,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "为兵力最少的2支友军恢复兵力，强度70%；全体友军不受控制，持续1回合；全体友军战意+8。"
+    "description": "为兵力最少的2支友军恢复兵力，强度75%；全体友军不受控制，持续1回合；全体友军战意+8。"
   },
   {
     "id": "skill71",
     "name": "整军毅重",
     "kind": "force",
-    "power": 140,
+    "power": 135,
     "targets": 1,
     "fx": [
       {
@@ -1762,7 +1762,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度140%；全体友军统率+12%，持续2回合；清除兵力最少的友军的不利状态。"
+    "description": "以武力打击1支敌军，强度135%；全体友军统率+12%，持续2回合；清除兵力最少的友军的不利状态。"
   },
   {
     "id": "skill72",
@@ -1816,7 +1816,7 @@
     "id": "skill74",
     "name": "十面设伏",
     "kind": "mind",
-    "power": 70,
+    "power": 65,
     "targets": 3,
     "fx": [
       {
@@ -1834,7 +1834,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击3支敌军，强度70%；目标受到伤害+8%，持续2回合。"
+    "description": "以谋略打击3支敌军，强度65%；目标受到伤害+8%，持续2回合。"
   },
   {
     "id": "skill75",
@@ -1894,7 +1894,7 @@
     "id": "skill77",
     "name": "断头不屈",
     "kind": "force",
-    "power": 165,
+    "power": 155,
     "targets": 1,
     "fx": [
       {
@@ -1918,13 +1918,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度165%；自身不受控制，持续2回合；自身统率+15%，持续2回合。"
+    "description": "以武力打击1支敌军，强度155%；自身不受控制，持续2回合；自身统率+15%，持续2回合。"
   },
   {
     "id": "skill78",
     "name": "街亭鸣鼓",
     "kind": "force",
-    "power": 105,
+    "power": 90,
     "targets": 2,
     "fx": [
       {
@@ -1942,13 +1942,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度105%；全体友军受到伤害-9%，持续2回合。"
+    "description": "以武力打击2支敌军，强度90%；全体友军受到伤害-9%，持续2回合。"
   },
   {
     "id": "skill79",
     "name": "七纵不服",
     "kind": "force",
-    "power": 130,
+    "power": 125,
     "targets": 1,
     "fx": [
       {
@@ -1966,7 +1966,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度130%；自身每回合恢复兵力，强度40%，持续3回合。"
+    "description": "以武力打击1支敌军，强度125%；自身每回合恢复兵力，强度40%，持续3回合。"
   },
   {
     "id": "skill80",
@@ -2050,7 +2050,7 @@
     "id": "skill83",
     "name": "三世宿将",
     "kind": "force",
-    "power": 165,
+    "power": 150,
     "targets": 1,
     "fx": [
       {
@@ -2068,7 +2068,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度165%；全体友军战意+10。"
+    "description": "以武力打击1支敌军，强度150%；全体友军战意+10。"
   },
   {
     "id": "skill84",
@@ -2098,7 +2098,7 @@
     "id": "skill85",
     "name": "陷阵七百",
     "kind": "force",
-    "power": 155,
+    "power": 145,
     "targets": 1,
     "fx": [
       {
@@ -2122,13 +2122,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度155%；驱散目标的增益与护盾；自身造成伤害+12%，持续2回合。"
+    "description": "以武力打击1支敌军，强度145%；驱散目标的增益与护盾；自身造成伤害+12%，持续2回合。"
   },
   {
     "id": "skill86",
     "name": "白马义从",
     "kind": "force",
-    "power": 90,
+    "power": 85,
     "targets": 2,
     "fx": [
       {
@@ -2146,7 +2146,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度90%；自身普攻可连击两次，持续1回合。"
+    "description": "以武力打击2支敌军，强度85%；自身普攻可连击两次，持续1回合。"
   },
   {
     "id": "skill87",
@@ -2176,7 +2176,7 @@
     "id": "skill88",
     "name": "四世旌麾",
     "kind": "force",
-    "power": 80,
+    "power": 75,
     "targets": 3,
     "fx": [
       {
@@ -2194,13 +2194,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击3支敌军，强度80%；全体友军战意+8。"
+    "description": "以武力打击3支敌军，强度75%；全体友军战意+8。"
   },
   {
     "id": "skill89",
     "name": "苍狼合猎",
     "kind": "force",
-    "power": 60,
+    "power": 55,
     "targets": 3,
     "fx": [
       {
@@ -2218,7 +2218,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击3支敌军，强度60%；自身普攻可连击两次，持续1回合。"
+    "description": "以武力打击3支敌军，强度55%；自身普攻可连击两次，持续1回合。"
   },
   {
     "id": "skill90",
@@ -2284,7 +2284,7 @@
     "id": "skill92",
     "name": "车悬之阵",
     "kind": "force",
-    "power": 70,
+    "power": 75,
     "targets": 3,
     "fx": [
       {
@@ -2302,13 +2302,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击3支敌军，强度70%；自身战意+15。"
+    "description": "以武力打击3支敌军，强度75%；自身战意+15。"
   },
   {
     "id": "skill93",
     "name": "一夜筑城",
     "kind": "mind",
-    "power": 75,
+    "power": 80,
     "targets": 2,
     "fx": [
       {
@@ -2332,13 +2332,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度75%；兵力最少的友军获得护盾，强度75%；兵力最少的友军造成伤害+12%，持续2回合。"
+    "description": "以谋略打击2支敌军，强度80%；兵力最少的友军获得护盾，强度75%；兵力最少的友军造成伤害+12%，持续2回合。"
   },
   {
     "id": "skill94",
     "name": "赤备突进",
     "kind": "force",
-    "power": 160,
+    "power": 170,
     "targets": 1,
     "fx": [
       {
@@ -2356,13 +2356,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度160%；目标受到伤害+12%，持续2回合。"
+    "description": "以武力打击1支敌军，强度170%；目标受到伤害+12%，持续2回合。"
   },
   {
     "id": "skill95",
     "name": "粟津最后战",
     "kind": "force",
-    "power": 150,
+    "power": 145,
     "targets": 1,
     "fx": [
       {
@@ -2380,13 +2380,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度150%；自身有25%机会避开攻击，持续2回合。"
+    "description": "以武力打击1支敌军，强度145%；自身有25%机会避开攻击，持续2回合。"
   },
   {
     "id": "skill96",
     "name": "万邦来归",
     "kind": "heal",
-    "power": 75,
+    "power": 85,
     "targets": 2,
     "fx": [
       {
@@ -2410,7 +2410,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "为兵力最少的2支友军恢复兵力，强度75%；全体友军造成伤害+14%，持续2回合；清除全体友军的不利状态。"
+    "description": "为兵力最少的2支友军恢复兵力，强度85%；全体友军造成伤害+14%，持续2回合；清除全体友军的不利状态。"
   },
   {
     "id": "skill97",
@@ -2494,7 +2494,7 @@
     "id": "skill100",
     "name": "断锁而起",
     "kind": "force",
-    "power": 125,
+    "power": 135,
     "targets": 1,
     "fx": [
       {
@@ -2518,7 +2518,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度125%；清除全体友军的不利状态；全体友军造成伤害+10%，持续2回合。"
+    "description": "以武力打击1支敌军，强度135%；清除全体友军的不利状态；全体友军造成伤害+10%，持续2回合。"
   },
   {
     "id": "skill101",
@@ -2602,7 +2602,7 @@
     "id": "skill104",
     "name": "狮心陷敌",
     "kind": "force",
-    "power": 150,
+    "power": 155,
     "targets": 1,
     "fx": [
       {
@@ -2620,7 +2620,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度150%；自身反弹25%所受伤害，持续2回合。"
+    "description": "以武力打击1支敌军，强度155%；自身反弹25%所受伤害，持续2回合。"
   },
   {
     "id": "skill105",
@@ -2680,7 +2680,7 @@
     "id": "skill107",
     "name": "刺刀如风",
     "kind": "force",
-    "power": 155,
+    "power": 140,
     "targets": 1,
     "fx": [
       {
@@ -2704,7 +2704,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击1支敌军，强度155%；全体友军速度+14%，持续2回合；自身战意+10。"
+    "description": "以武力打击1支敌军，强度140%；全体友军速度+14%，持续2回合；自身战意+10。"
   },
   {
     "id": "skill108",
@@ -2788,7 +2788,7 @@
     "id": "skill111",
     "name": "上帝之鞭",
     "kind": "force",
-    "power": 60,
+    "power": 55,
     "targets": 3,
     "fx": [
       {
@@ -2806,7 +2806,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击3支敌军，强度60%；目标流血2回合，每回合强度18%，无视统率。"
+    "description": "以武力打击3支敌军，强度55%；目标流血2回合，每回合强度18%，无视统率。"
   },
   {
     "id": "skill112",
@@ -2866,7 +2866,7 @@
     "id": "skill114",
     "name": "沙海女王",
     "kind": "force",
-    "power": 105,
+    "power": 90,
     "targets": 2,
     "fx": [
       {
@@ -2884,13 +2884,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以武力打击2支敌军，强度105%；全体友军有12%机会避开攻击，持续2回合。"
+    "description": "以武力打击2支敌军，强度90%；全体友军有12%机会避开攻击，持续2回合。"
   },
   {
     "id": "skill115",
     "name": "萨水放流",
     "kind": "mind",
-    "power": 70,
+    "power": 60,
     "targets": 3,
     "fx": [
       {
@@ -2908,13 +2908,13 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击3支敌军，强度70%；目标速度-15%，持续2回合。"
+    "description": "以谋略打击3支敌军，强度60%；目标速度-15%，持续2回合。"
   },
   {
     "id": "skill116",
     "name": "不坐之席",
     "kind": "mind",
-    "power": 90,
+    "power": 75,
     "targets": 2,
     "fx": [
       {
@@ -2932,7 +2932,7 @@
     "source": "",
     "growth": 7,
     "maxLevel": 10,
-    "description": "以谋略打击2支敌军，强度90%；目标1次行动内无法普攻。"
+    "description": "以谋略打击2支敌军，强度75%；目标1次行动内无法普攻。"
   },
   {
     "id": "skill117",

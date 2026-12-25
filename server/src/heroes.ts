@@ -19,6 +19,15 @@ export function rarity(pity:Amounts,roll:number){
  return ranks[rank]
 }
 export const fated=(week:number)=>cfg.gacha.fated[week%cfg.gacha.fated.length]
+// 得一位武将：初见入册，重逢升星，星满化魂
+export function recruit(p:Player,heroId:string){
+ const {quality}=byId(cfg.heroes,heroId),old=p.heroes[heroId]
+ if(!old){p.heroes[heroId]=newHero();return {heroId,quality,duplicate:false,stars:0,shards:0}}
+ if(old.stars<cfg.rules.starCap){old.stars++;record(p,'star');return {heroId,quality,duplicate:true,stars:old.stars,shards:0}}
+ const shards=cfg.gacha.overflow[quality]
+ p.items.shards+=shards
+ return {heroId,quality,duplicate:true,stars:old.stars,shards}
+}
 function draw(p:Player,d:Data){
  const n=integer(d.count)
  check((n===1||n===10)&&(d.free===undefined||typeof d.free==='boolean'))
@@ -27,13 +36,7 @@ function draw(p:Player,d:Data){
  const results=Array.from({length:n},()=>{
   const quality=rarity(p.pity,randomInt(1000))
   const pool=quality==='天'?fated(p.week):cfg.heroes.filter(h=>h.quality===quality).map(h=>h.id)
-  const heroId=pool[randomInt(pool.length)],old=p.heroes[heroId]
-  if(!old){p.heroes[heroId]=newHero();return {heroId,quality,duplicate:false,stars:0,shards:0}}
-  // 重逢即升星；星满化为将魂
-  if(old.stars<cfg.rules.starCap){old.stars++;record(p,'star');return {heroId,quality,duplicate:true,stars:old.stars,shards:0}}
-  const shards=cfg.gacha.overflow[quality]
-  p.items.shards+=shards
-  return {heroId,quality,duplicate:true,stars:old.stars,shards}
+  return recruit(p,pool[randomInt(pool.length)])
  })
  p.items.xp+=effect(p,'hall').drawXp*n
  record(p,'draw',n)

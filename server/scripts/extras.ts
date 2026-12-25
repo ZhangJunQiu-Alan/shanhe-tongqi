@@ -14,7 +14,9 @@ manual|兵书残页=War Manual Page
 xp|阅历=Experience
 elixir|砺心丹=Tempering Pill
 ore|锻钢=Forged Steel
-speedups|督造令=Builder's Writ
+speedups|加速令·五分=Speed Writ (5m)
+writ1|加速令·一时=Speed Writ (1h)
+writ8|加速令·八时=Speed Writ (8h)
 steel|玄铁=Meteoric Iron
 whet|砥石=Whetstone
 honor|盟勋=Alliance Honour
@@ -59,7 +61,7 @@ export const events=`鼓角连营=Drums Over the Camps|fight|4 10 20
 旧史重温=Old Battles Again|legend|1 3 5`.split('\n').map((l,i)=>{
   const [name,metric,goals]=l.split('|')
   return {id:'event'+(i+1),name:pair(name),metric,days:3,tiers:goals.split(' ').map((n,k)=>({target:+n,rewards:[
-    {elixir:15,manual:10},{tokens:4,ore:12,shards:15},{tokens:6,steel:4,shards:30,honor:60}][k] as Amounts}))}
+    {speedups:6,manual:10},{tokens:2,writ1:2,shards:15},{tokens:4,writ8:1,shards:30,honor:60}][k] as Amounts}))}
 })
 export const weekly=`登城巡视七次=Collect goods 7 times|collect|7
 出战二十五次=Fight 25 battles|fight|25
@@ -72,11 +74,11 @@ export const weekly=`登城巡视七次=Collect goods 7 times|collect|7
 屯田十次=Farm the land 10 times|farm|10
 练兵八次=Drill 8 times|drill|8`.split('\n').map((l,i)=>{
   const [name,metric,target]=l.split('|')
-  return {id:'w'+(i+1),name:pair(name),metric,target:+target,points:60,rewards:{coin:1200,shards:12,steel:2} as Amounts}
+  return {id:'w'+(i+1),name:pair(name),metric,target:+target,points:60,rewards:{writ1:1,coin:1200,shards:12,steel:2} as Amounts}
 })
 // 岁功册：全部免费，活跃即得
-export const pass={step:100,levels:range(50,i=>({level:i,rewards:(i%10===0?{tokens:10,steel:6,shards:40}:i%5===0?{tokens:5,whet:4,shards:20}:
-  [{coin:800},{manual:6},{ore:8},{elixir:12}][i%4]) as Amounts}))}
+export const pass={step:100,levels:range(50,i=>({level:i,rewards:(i%10===0?{tokens:8,writ8:1,steel:6,shards:40}:i%5===0?{tokens:3,writ1:3,shards:20}:
+  [{speedups:4},{manual:6},{ore:8},{elixir:12}][i%4]) as Amounts}))}
 
 const tiers=(name:string,metric:string,goals:number[])=>({name,metric,goals})
 const numerals=['一','二','三','四','五'],roman=['I','II','III','IV','V']
@@ -113,7 +115,7 @@ const more=[
 export const achievements=[
   ...legacy.split('\n').map(l=>{const [name,metric,target]=l.split('|');return {name:pair(name),metric,target:+target}}),
   ...more.flatMap(x=>{const [a,b]=x.name.split('=');return x.goals.map((target,i)=>({name:t(`${a}·${numerals[i]}`,`${b} ${roman[i]}`),metric:x.metric,target}))})
-].map((a,i)=>({id:'a'+(i+1),...a,rewards:{tokens:2+i%3*2,shards:15+i%3*15} as Amounts}))
+].map((a,i)=>({id:'a'+(i+1),...a,rewards:{tokens:1+i%3,shards:15+i%3*15} as Amounts}))
 
 // 商店：货币、限购周期。mystery 类由客户端直接显示所得
 const goods=(shop:string,text:string)=>text.split('\n').map((l,i)=>{
@@ -129,7 +131,8 @@ manual:10|honor:80|5|week
 steel:3|honor:180|4|week
 whet:3|honor:120|5|week
 elixir:10|honor:60|7|week
-speedups:5|honor:60|7|week`),
+writ1:1|honor:90|7|week
+writ8:1|honor:480|2|week`),
   ...goods('arena',`shards:10|laurel:80|6|week
 tokens:1|laurel:100|6|week
 steel:3|laurel:120|5|week
@@ -142,7 +145,7 @@ food:1500|coin:300|3|day
 stone:1500|coin:300|3|day
 ore:6|coin:900|3|day
 manual:4|coin:700|2|day
-speedups:3|coin:500|2|day
+speedups:3|coin:900|2|day
 whet:1|coin:1200|1|day`)
 ]
 

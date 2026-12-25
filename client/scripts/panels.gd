@@ -10,6 +10,8 @@ var ledger
 var letters
 var trend
 var lab
+var fest
+var haste
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "引渠灌田，供养军民。", "forest": "依山取材，营造所需。", "quarry": "开山采石，筑城之本。", "mine": "掘矿炼铁，甲兵所系。", "store": "囤积物资，库满则产出停止。", "houses": "百姓安居，赋税自来。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
 const EFFECTS := {"landCap": "领地上限", "unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造省费%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
@@ -69,23 +71,37 @@ func building(id: String) -> void:
 					if j.target == id:
 						job = j
 			if not job.is_empty():
-				b.add_child(UI.countdown(job.start, job.end, "扩建中  "))
-				var r := UI.row(b)
-				r.add_child(UI.button("加速 1 分钟（%d）" % G.have("speedups"), func(): await G.req("city.speedup", {"queueId": job.id}), true, G.have("speedups") > 0))
-				r.add_child(UI.button("取消", func(): await G.req("city.cancel", {"queueId": job.id})))
+				haste.line(b, job, "扩建中  ")
+				b.add_child(UI.button("取消", func(): await G.req("city.cancel", {"queueId": job.id})))
 			else:
 				b.add_child(UI.label("所需物资", 28, UI.BRONZE))
 				b.add_child(UI.amounts(n.cost, true))
 				b.add_child(UI.label("工期 %s" % UI.duration(n.seconds * 1000.0 / G.season.get("timeScale", 1)), 28, UI.DIM))
 				var why := ""
+				var blocked := false
 				if id != "keep" and G.keep() < lv + 1:
 					why = "需先将主城升至 %d 级" % (lv + 1)
+					blocked = true
+				elif id == "keep" and lv + 1 >= int(G.cfg.rules.wallFrom) and int(G.player.buildings.wall) < lv:
+					why = "需先将城墙升至 %d 级" % lv
+					blocked = true
 				elif busy >= int(G.cfg.rules.queues):
 					why = "两支工队都在忙碌"
 				elif not UI.affordable(n.cost):
 					why = "物资不足"
 				if why != "":
 					b.add_child(UI.label(why, 28, Color("d2705c")))
+				if blocked:
+					var to: String = "wall" if id == "keep" else "keep"
+					b.add_child(UI.button("前往%s" % G.get_cfg("buildings", to).name, func():
+						UI.close_all()
+						main.screen.focus(to)
+						building(to), true))
+					if open.has(id):
+						b.add_child(UI.button("进入%s" % c.name, func():
+							UI.close_all()
+							open[id].call()))
+					return
 				b.add_child(UI.button("升至 %d 级" % (lv + 1), func():
 					if await G.req("city.upgrade", {"building": id}) != null:
 						UI.close_all(), true, why == ""))
@@ -119,7 +135,7 @@ func barracks() -> void:
 			if j.kind in ["train", "heal"]:
 				pending += int(j.count)
 				training = training or j.kind == "train"
-				b.add_child(UI.countdown(j.start, j.end, "%s %s %d  " % ["征募" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)]))
+				haste.line(b, j, "%s %s %d  " % ["征募" if j.kind == "train" else "疗伤", G.get_cfg("troops", j.target).name, int(j.count)])
 		var g := UI.grid(b, 4)
 		for t in G.cfg.troops:
 			g.add_child(UI.cell("res://art/troops/%s.png" % t.id, "%s %s" % [t.name, UI.num(p.troops[t.id])], Vector2(0, 300), pick.id == t.id, "", func():
@@ -153,12 +169,12 @@ func academy() -> void:
 		UI.toast("书院需主城 4 级")
 		return
 	var pick := {"id": ""}
-	UI.page("书院", "academy", func(b):
+	UI.page("书院", "p_academy", func(b):
 		var busy := false
 		for j in G.player.queues:
 			if j.kind == "research":
 				busy = true
-				b.add_child(UI.countdown(j.start, j.end, "研习 %s  " % G.get_cfg("techs", j.target).name))
+				haste.line(b, j, "研习 %s  " % G.get_cfg("techs", j.target).name)
 		var level := int(G.player.buildings.academy)
 		if pick.id == "" or pick.id in G.player.techs:
 			pick.id = G.cfg.techs[0].id
@@ -551,7 +567,7 @@ func play(report: Dictionary, rewards = {}, drill := false) -> void:
 	await w.done
 
 func daily_ready() -> bool:
-	return ledger.any_ready()
+	return ledger.any_ready() or fest.ready()
 
 func daily() -> void:
 	ledger.open()
@@ -561,7 +577,7 @@ func chronicle() -> void:
 	var d = await G.req("chronicle.list")
 	if d == null:
 		return
-	UI.page("天下大事", "council", func(b):
+	UI.page("天下大事", "p_trend", func(b):
 		if d.rows.is_empty():
 			b.add_child(UI.label("四方无事。", 32, UI.DIM))
 		for x in d.rows:
@@ -570,7 +586,7 @@ func chronicle() -> void:
 			v.add_child(UI.label(_when(x.at), 25, UI.DIM)), 0.24)
 
 func mail() -> void:
-	UI.page("邮件", "desk", func(b):
+	UI.page("邮件", "p_letter", func(b):
 		if G.player.mail.is_empty():
 			b.add_child(UI.label("暂无来信", 30, UI.DIM))
 		for m in G.player.mail.slice(0, 50):
@@ -630,7 +646,7 @@ func _ranks(kind: String) -> void:
 	var d = await G.req("rank.list", {"kind": kind})
 	if d == null:
 		return
-	UI.page("榜单", "council", func(b):
+	UI.page("榜单", "p_rank", func(b):
 		var h := UI.row(b)
 		for k in [["player", "个人功勋"], ["alliance", "州郡积分"]]:
 			h.add_child(UI.button(k[1], func():

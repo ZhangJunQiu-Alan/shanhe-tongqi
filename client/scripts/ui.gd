@@ -7,7 +7,7 @@ const PANEL2 := Color("30241a")
 const EDGE := Color("6b5232")
 const BRONZE := Color("b9935a")
 const TEXT := Color("ecdfc8")
-const DIM := Color("a99a82")
+const DIM := Color("c2b294")
 const RED := Color("8a2c22")
 const GREEN := Color("8fa86a")
 const QUALITY := {"凡": Color("8a8373"), "良": Color("7f94a0"), "优": Color("a578b0"), "绝": Color("d29a45"), "天": Color("cf5f43"), "神": Color("e2dac6")}
@@ -84,7 +84,8 @@ func box(bg: Color, edge := EDGE, width := 2, radius := 6, pad := 0) -> StyleBox
 func label(text: String, size := 32, color := TEXT, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	# 正文不小于 28，手机上才读得清
+	l.add_theme_font_size_override("font_size", size if size >= 32 or size < 22 else 28 + maxi(size - 24, 0) / 2)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if wrap:
@@ -110,6 +111,11 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 		b.add_theme_stylebox_override("hover", skin("red"))
 		b.add_theme_stylebox_override("pressed", skin("red_down"))
 		b.add_theme_font_override("font", title_font)
+	_wire(b, text, action)
+	return b
+
+## 引导标记、按压手感与防连点，按钮与图标格共用。
+func _wire(b: Button, text: String, action: Callable) -> void:
 	for k in GUIDE:
 		if text.contains(k):
 			b.add_to_group("g_" + GUIDE[k])
@@ -121,7 +127,60 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 		await action.call()
 		if is_instance_valid(b):
 			b.remove_meta("busy"))
+
+func nav_art(id: String) -> Texture2D:
+	var t := tex("res://art/nav/%s.png" % id)
+	return t if t != null else tex("res://art/map/%s.png" % NAV_SPARE.get(id, "flag"))
+
+const NAV_SPARE := {"occupy": "flag", "garrison": "post", "farm": "cart", "drill": "b_drum", "sweep": "cavalry", "scout": "rider", "raise": "camp", "move": "cart", "abandon": "broken", "order": "b_banner", "share": "b_beacon", "build": "scaffold"}
+
+## 图标格：上图下字，用于地块行动等一眼可辨的去处。
+func act(id: String, text: String, action: Callable, primary := false, enabled := true) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 168)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.disabled = not enabled
+	b.tooltip_text = text
+	for k in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(k, skin("btn_off" if k == "disabled" else "red" if primary else "slab", 8))
+	var t := TextureRect.new()
+	t.texture = nav_art(id)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.offset_top = 8
+	t.offset_bottom = -52
+	b.add_child(t)
+	var l := label(text, 28 if Lang.say(text).length() < 12 else 22, TEXT)
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = -52
+	l.offset_bottom = -10
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.add_child(l)
+	if not enabled:
+		t.modulate = Color(0.5, 0.47, 0.44)
+		l.modulate = Color(0.65, 0.62, 0.58)
+	_wire(b, text, action)
 	return b
+
+## 一组行动：前四项直接列出，其余收进「更多」。list 每项为 [图, 字, 行动, 主次, 可用]。
+func acts(parent: Node, list: Array, s: Dictionary) -> void:
+	if list.is_empty():
+		return
+	var more: bool = list.size() > 4 and not s.get("more", false)
+	var g := grid(parent, 4, 10)
+	for x in list.slice(0, 3 if more else list.size()):
+		g.add_child(act(x[0], x[1], x[2], x.size() > 3 and x[3], x.size() < 5 or x[4]))
+	if more:
+		g.add_child(act("more", "更多", func():
+			s.more = true
+			refresh_modal(true)))
+	while g.get_child_count() < 4:
+		var c := Control.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(c)
 
 ## 按压缩放、回弹与触感，所有可点控件共用。
 func juice(b: BaseButton, sound := "tap") -> void:
@@ -517,7 +576,7 @@ func toast(text: String) -> void:
 	if _toasts == null:
 		_toasts = VBoxContainer.new()
 		_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_toasts.offset_top = 330
+		_toasts.offset_top = 372
 		_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toasts.z_index = 100
@@ -527,8 +586,8 @@ func toast(text: String) -> void:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	p.add_theme_stylebox_override("panel", skin("slab_hot", 26))
-	var l := label(text, 32)
+	p.add_theme_stylebox_override("panel", skin("slab_hot", 18))
+	var l := label(text, 30)
 	if Lang.say(text).length() > (48 if Lang.en else 26):
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 860
@@ -612,6 +671,10 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 		if is_instance_valid(p) and is_instance_valid(body) and shade.get_meta("fit", true):
 			var need: float = body.get_combined_minimum_size().y + maxf(250, head.get_combined_minimum_size().y + 164)
 			var h := clampf(need, 420, root.size.y * height)
+			if shade.has_meta("dock"):
+				p.anchor_top = 1.0 - h / root.size.y
+				p.anchor_bottom = 1.0
+				return
 			p.anchor_top = 0.5 - h / root.size.y / 2
 			p.anchor_bottom = 0.5 + h / root.size.y / 2
 	body.minimum_size_changed.connect(func(): fit.call_deferred())
@@ -624,41 +687,47 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	cascade(body)
 	return shade
 
-## 整页场景：上方是屋舍实景，内容自暗处浮起，不用弹窗框。
+## 自屏幕下缘升起的半页，上方景物不遮。
+func sheet(text: String, builder: Callable, height := 0.56) -> Control:
+	var m := modal(text, builder, height)
+	m.set_meta("dock", true)
+	m.color.a = 0.0
+	var p: Control = m.get_child(0)
+	p.anchor_left = 0.0
+	p.anchor_right = 1.0
+	var top := (p.get_child(0).get_child(0) as Control)
+	top.add_theme_constant_override("separation", 10)
+	m.get_meta("body").minimum_size_changed.emit()
+	return m
+
+## 整页场景：一景铺满，上方敞亮，往下渐沉，内容浮于其上，不用弹窗框。
+const SCENE_SPARE := {"p_letter": "desk", "p_armory": "forge", "p_academy": "academy"}
 func page(text: String, scene: String, builder: Callable, top := 0.27) -> Control:
 	var m := modal(text, builder, 0.9)
 	m.set_meta("fit", false)
 	m.color = Color(0.05, 0.036, 0.026, 1)
 	var file := "res://art/scenes/%s.jpg" % scene
+	if not ResourceLoader.exists(file):
+		file = "res://art/scenes/%s.jpg" % SCENE_SPARE.get(scene, "council")
 	var pic := picture(file, Vector2.ZERO)
-	pic.anchor_right = 1
-	pic.anchor_bottom = 0.62
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	m.add_child(pic)
 	m.move_child(pic, 0)
-	# 下半页以同一景的倒影垫底，免得一片死黑
-	var low := picture(file, Vector2.ZERO)
-	low.flip_v = true
-	low.anchor_top = 0.55
-	low.anchor_right = 1
-	low.anchor_bottom = 1
-	low.modulate = Color(0.5, 0.42, 0.36, 0.22)
-	m.add_child(low)
-	m.move_child(low, 0)
 	var veil := TextureRect.new()
 	var g := Gradient.new()
-	g.colors = [Color(0.05, 0.036, 0.026, 0), Color(0.05, 0.036, 0.026, 0.86), Color(0.05, 0.036, 0.026, 0.96)]
-	g.offsets = [0.0, 0.45, 0.93]
+	g.colors = [Color(0.06, 0.042, 0.03, 0), Color(0.06, 0.042, 0.03, 0.62), Color(0.06, 0.042, 0.03, 0.74)]
+	g.offsets = [0.0, 0.22, 1.0]
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(0, 1)
 	veil.texture = gt
-	veil.anchor_top = maxf(top - 0.14, 0)
+	veil.anchor_top = maxf(top - 0.12, 0)
 	veil.anchor_right = 1
-	veil.anchor_bottom = 0.64
+	veil.anchor_bottom = 1
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(veil)
-	m.move_child(veil, 2)
-	var p: Control = m.get_child(3)
+	m.move_child(veil, 1)
+	var p: Control = m.get_child(2)
 	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	p.anchor_left = 0.04
 	p.anchor_right = 0.96

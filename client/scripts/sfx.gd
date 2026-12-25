@@ -63,6 +63,8 @@ func save() -> void:
 func _stream(id: String) -> AudioStream:
 	if not _cache.has(id):
 		var path := "res://audio/%s.wav" % id
+		if not ResourceLoader.exists(path):
+			path = "res://audio/%s.ogg" % id
 		_cache[id] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[id]
 
@@ -124,6 +126,8 @@ func _loop(s: AudioStream) -> void:
 	if s is AudioStreamWAV:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_end = int(s.get_length() * s.mix_rate)
+	elif s is AudioStreamOggVorbis:
+		s.loop = true
 
 func music(id: String, fade := 1.6) -> void:
 	if id == _track or not is_inside_tree():

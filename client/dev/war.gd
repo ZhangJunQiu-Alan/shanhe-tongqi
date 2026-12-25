@@ -112,11 +112,9 @@ func _ready() -> void:
 			c._magnify(2.6, c._at(home.q, home.r))
 	await shot("势力放大")
 	UI.close_all()
-	w._command(w, here)
-	w.get_child(w.get_child_count() - 1).pressed.emit()
+	w._command(here)[0][2].call()
 	await shot("下令")
 	UI.close_all()
-	w.get_child(w.get_child_count() - 1).queue_free()
 	for k in ["home", "order"]:
 		await main.panels.guild.open(k)
 		await shot("盟-" + k)

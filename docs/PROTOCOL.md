@@ -12,7 +12,10 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | account.erase | name（须与当前名号一致） | erased |
 | player.rename | name | player |
 | state.get | - | player 全量 |
-| city.upgrade / city.speedup / city.cancel | building / queueId / queueId | player |
+| city.upgrade / city.cancel | building / queueId | player |
+| queue.speed / queue.finish | queueId, items{speedups,writ1,writ8} / queueId（余工五分钟内免费） | player |
+| online.claim | — | player, rewards |
+| fest.drill / fest.trial / fest.tale / fest.buy | tier,teamId? / teamId / stage,teamId? / wareId（省 teamId 为扫荡） | player, report?, rewards, relics?, hero? |
 | city.collect | - | player |
 | troop.train | troop, count | player |
 | troop.heal | - | player |

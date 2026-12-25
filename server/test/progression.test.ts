@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {cfg} from '../src/config.ts'
 import {setup,team} from './support.ts'
 
-test('新城按顺序完成前四章，无资源等待，60 至 90 分钟进图',t=>{
+test('新城按顺序完成前四章，无资源等待，30 至 60 分钟进图',t=>{
  const {join,start,now,advance}=setup(t)
  const {call,state}=join('settler')
  const wait=()=>{
@@ -54,5 +54,5 @@ test('新城按顺序完成前四章，无资源等待，60 至 90 分钟进图'
  assert.equal(state().buildings.keep,6)
  assert.ok(call('map.enter').spawn)
  console.log(`TIME_SCALE=1 • Level 6 and map entry: ${minutes.toFixed(2)} minutes, ${state().quests.length} quests, ${actions} side actions`)
- assert.ok(minutes>=60&&minutes<=90)
+ assert.ok(minutes>=30&&minutes<=60)
 })

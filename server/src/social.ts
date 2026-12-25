@@ -101,7 +101,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
    check(id!==p.id&&Object.hasOwn(a.roles,id),'只能帮助其他盟友')
    const target=c.player(id),j=byId(target.queues,d.queueId)
    check(j.kind==='build'&&!j.helpers.includes(p.id)&&j.helpers.length<cfg.rules.helpLimit,'已帮助或次数已满')
-   j.helpers.push(p.id);accelerate(target,w,j,c.now,cfg.rules.helpSeconds);break
+   j.helpers.push(p.id);accelerate(target,w,j,c.now,Math.max(cfg.rules.helpSeconds,(j.end-j.start)*w.scale/1000*cfg.rules.helpShare));break
   }
   case 'alliance.mark':{
    check(level<=2,'无权设置标记')

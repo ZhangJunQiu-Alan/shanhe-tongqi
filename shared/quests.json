@@ -13,10 +13,7 @@
       "iron": 535,
       "stone": 535,
       "coin": 220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -33,10 +30,7 @@
       "iron": 535,
       "stone": 535,
       "coin": 220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 2
     }
   },
   {
@@ -48,15 +42,8 @@
     "target": 1,
     "goto": "recruit",
     "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
-      "coin": 220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 2,
+      "xp": 300
     }
   },
   {
@@ -68,39 +55,40 @@
     "target": 1,
     "goto": "team",
     "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
-      "coin": 220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 2,
+      "xp": 300
     }
   },
   {
     "id": "q1-5",
     "chapter": 1,
     "chapterName": "安家落户",
-    "name": "修整农田",
-    "metric": "farm",
-    "target": 2,
-    "goto": "city",
+    "name": "通过渡口第一关",
+    "metric": "stage",
+    "target": 1,
+    "goto": "campaign",
     "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
-      "coin": 220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 10,
+      "xp": 400,
+      "speedups": 2,
+      "tokens": 1
     }
   },
   {
     "id": "q2-1",
+    "chapter": 2,
+    "chapterName": "渡口试锋",
+    "name": "为武将提升等级",
+    "metric": "level",
+    "target": 1,
+    "goto": "hero",
+    "rewards": {
+      "manual": 6,
+      "elixir": 6
+    }
+  },
+  {
+    "id": "q2-2",
     "chapter": 2,
     "chapterName": "渡口试锋",
     "name": "扩建林场",
@@ -113,50 +101,24 @@
       "iron": 940,
       "stone": 940,
       "coin": 320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
-    }
-  },
-  {
-    "id": "q2-2",
-    "chapter": 2,
-    "chapterName": "渡口试锋",
-    "name": "通过渡口第一关",
-    "metric": "stage",
-    "target": 1,
-    "goto": "campaign",
-    "rewards": {
-      "wood": 940,
-      "food": 940,
-      "iron": 940,
-      "stone": 940,
-      "coin": 320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 3
     }
   },
   {
     "id": "q2-3",
     "chapter": 2,
     "chapterName": "渡口试锋",
-    "name": "为武将提升等级",
-    "metric": "level",
-    "target": 1,
-    "goto": "hero",
+    "name": "修整农田",
+    "metric": "farm",
+    "target": 2,
+    "goto": "city",
     "rewards": {
       "wood": 940,
       "food": 940,
       "iron": 940,
       "stone": 940,
       "coin": 320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 3
     }
   },
   {
@@ -173,10 +135,7 @@
       "iron": 940,
       "stone": 940,
       "coin": 320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 3
     }
   },
   {
@@ -193,10 +152,8 @@
       "iron": 940,
       "stone": 940,
       "coin": 320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 3,
+      "tokens": 1
     }
   },
   {
@@ -213,10 +170,7 @@
       "iron": 1615,
       "stone": 1615,
       "coin": 420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 4
     }
   },
   {
@@ -233,10 +187,7 @@
       "iron": 1615,
       "stone": 1615,
       "coin": 420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 4
     }
   },
   {
@@ -248,15 +199,9 @@
     "target": 3,
     "goto": "campaign",
     "rewards": {
-      "wood": 1615,
-      "food": 1615,
-      "iron": 1615,
-      "stone": 1615,
-      "coin": 420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 16,
+      "xp": 1000,
+      "speedups": 4
     }
   },
   {
@@ -273,10 +218,7 @@
       "iron": 1615,
       "stone": 1615,
       "coin": 420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 4
     }
   },
   {
@@ -293,10 +235,8 @@
       "iron": 1615,
       "stone": 1615,
       "coin": 420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 4,
+      "tokens": 1
     }
   },
   {
@@ -313,10 +253,7 @@
       "iron": 2560,
       "stone": 2560,
       "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 5
     }
   },
   {
@@ -328,15 +265,8 @@
     "target": 1,
     "goto": "troop",
     "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
-      "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 2400,
+      "speedups": 5
     }
   },
   {
@@ -348,15 +278,8 @@
     "target": 1,
     "goto": "tech",
     "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
-      "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 2400,
+      "speedups": 5
     }
   },
   {
@@ -373,10 +296,7 @@
       "iron": 2560,
       "stone": 2560,
       "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 5
     }
   },
   {
@@ -393,10 +313,7 @@
       "iron": 2560,
       "stone": 2560,
       "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 5
     }
   },
   {
@@ -413,10 +330,8 @@
       "iron": 2560,
       "stone": 2560,
       "coin": 520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 5,
+      "tokens": 1
     }
   },
   {
@@ -433,10 +348,7 @@
       "iron": 3775,
       "stone": 3775,
       "coin": 620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -453,10 +365,7 @@
       "iron": 3775,
       "stone": 3775,
       "coin": 620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -473,10 +382,7 @@
       "iron": 3775,
       "stone": 3775,
       "coin": 620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -488,15 +394,8 @@
     "target": 1,
     "goto": "equip",
     "rewards": {
-      "wood": 3775,
-      "food": 3775,
-      "iron": 3775,
-      "stone": 3775,
-      "coin": 620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "ore": 20,
+      "steel": 2
     }
   },
   {
@@ -513,10 +412,8 @@
       "iron": 3775,
       "stone": 3775,
       "coin": 620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "speedups": 6,
+      "tokens": 1
     }
   },
   {
@@ -533,10 +430,7 @@
       "iron": 5260,
       "stone": 5260,
       "coin": 720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -553,10 +447,7 @@
       "iron": 5260,
       "stone": 5260,
       "coin": 720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -573,10 +464,7 @@
       "iron": 5260,
       "stone": 5260,
       "coin": 720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -588,15 +476,9 @@
     "target": 8,
     "goto": "campaign",
     "rewards": {
-      "wood": 5260,
-      "food": 5260,
-      "iron": 5260,
-      "stone": 5260,
-      "coin": 720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 25,
+      "xp": 1900,
+      "writ1": 1
     }
   },
   {
@@ -613,10 +495,8 @@
       "iron": 5260,
       "stone": 5260,
       "coin": 720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 1,
+      "tokens": 1
     }
   },
   {
@@ -633,10 +513,7 @@
       "iron": 7015,
       "stone": 7015,
       "coin": 820,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -648,15 +525,8 @@
     "target": 3,
     "goto": "tech",
     "rewards": {
-      "wood": 7015,
-      "food": 7015,
-      "iron": 7015,
-      "stone": 7015,
-      "coin": 820,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 3900,
+      "writ1": 1
     }
   },
   {
@@ -668,15 +538,8 @@
     "target": 1,
     "goto": "tactic",
     "rewards": {
-      "wood": 7015,
-      "food": 7015,
-      "iron": 7015,
-      "stone": 7015,
-      "coin": 820,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "manual": 11,
+      "elixir": 16
     }
   },
   {
@@ -688,15 +551,9 @@
     "target": 12,
     "goto": "campaign",
     "rewards": {
-      "wood": 7015,
-      "food": 7015,
-      "iron": 7015,
-      "stone": 7015,
-      "coin": 820,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 28,
+      "xp": 2200,
+      "writ1": 1
     }
   },
   {
@@ -713,10 +570,8 @@
       "iron": 7015,
       "stone": 7015,
       "coin": 820,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 1,
+      "tokens": 2
     }
   },
   {
@@ -733,10 +588,7 @@
       "iron": 9040,
       "stone": 9040,
       "coin": 920,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -753,10 +605,7 @@
       "iron": 9040,
       "stone": 9040,
       "coin": 920,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -768,15 +617,8 @@
     "target": 3,
     "goto": "equip",
     "rewards": {
-      "wood": 9040,
-      "food": 9040,
-      "iron": 9040,
-      "stone": 9040,
-      "coin": 920,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "ore": 29,
+      "steel": 3
     }
   },
   {
@@ -788,15 +630,9 @@
     "target": 16,
     "goto": "campaign",
     "rewards": {
-      "wood": 9040,
-      "food": 9040,
-      "iron": 9040,
-      "stone": 9040,
-      "coin": 920,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 31,
+      "xp": 2500,
+      "writ1": 1
     }
   },
   {
@@ -813,10 +649,8 @@
       "iron": 9040,
       "stone": 9040,
       "coin": 920,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 1,
+      "tokens": 2
     }
   },
   {
@@ -833,10 +667,7 @@
       "iron": 11335,
       "stone": 11335,
       "coin": 1020,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -848,15 +679,8 @@
     "target": 1,
     "goto": "hero",
     "rewards": {
-      "wood": 11335,
-      "food": 11335,
-      "iron": 11335,
-      "stone": 11335,
-      "coin": 1020,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "manual": 13,
+      "elixir": 20
     }
   },
   {
@@ -868,15 +692,8 @@
     "target": 6,
     "goto": "tech",
     "rewards": {
-      "wood": 11335,
-      "food": 11335,
-      "iron": 11335,
-      "stone": 11335,
-      "coin": 1020,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 4900,
+      "writ1": 1
     }
   },
   {
@@ -888,15 +705,9 @@
     "target": 24,
     "goto": "campaign",
     "rewards": {
-      "wood": 11335,
-      "food": 11335,
-      "iron": 11335,
-      "stone": 11335,
-      "coin": 1020,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 34,
+      "xp": 2800,
+      "writ1": 1
     }
   },
   {
@@ -913,10 +724,8 @@
       "iron": 11335,
       "stone": 11335,
       "coin": 1020,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 1,
+      "tokens": 2
     }
   },
   {
@@ -928,15 +737,8 @@
     "target": 10,
     "goto": "troop",
     "rewards": {
-      "wood": 13900,
-      "food": 13900,
-      "iron": 13900,
-      "stone": 13900,
-      "coin": 1120,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 5400,
+      "writ1": 1
     }
   },
   {
@@ -948,15 +750,8 @@
     "target": 30,
     "goto": "recruit",
     "rewards": {
-      "wood": 13900,
-      "food": 13900,
-      "iron": 13900,
-      "stone": 13900,
-      "coin": 1120,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 2,
+      "xp": 1650
     }
   },
   {
@@ -968,15 +763,9 @@
     "target": 32,
     "goto": "campaign",
     "rewards": {
-      "wood": 13900,
-      "food": 13900,
-      "iron": 13900,
-      "stone": 13900,
-      "coin": 1120,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 37,
+      "xp": 3100,
+      "writ1": 1
     }
   },
   {
@@ -993,10 +782,7 @@
       "iron": 13900,
       "stone": 13900,
       "coin": 1120,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 1
     }
   },
   {
@@ -1008,15 +794,10 @@
     "target": 40,
     "goto": "campaign",
     "rewards": {
-      "wood": 13900,
-      "food": 13900,
-      "iron": 13900,
-      "stone": 13900,
-      "coin": 1120,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 37,
+      "xp": 3100,
+      "writ1": 1,
+      "tokens": 2
     }
   },
   {
@@ -1028,15 +809,9 @@
     "target": 1,
     "goto": "legend",
     "rewards": {
-      "wood": 16735,
-      "food": 16735,
-      "iron": 16735,
-      "stone": 16735,
-      "coin": 1220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 40,
+      "xp": 3400,
+      "writ1": 3
     }
   },
   {
@@ -1048,15 +823,9 @@
     "target": 5,
     "goto": "tower",
     "rewards": {
-      "wood": 16735,
-      "food": 16735,
-      "iron": 16735,
-      "stone": 16735,
-      "coin": 1220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 40,
+      "xp": 3400,
+      "writ1": 3
     }
   },
   {
@@ -1068,15 +837,8 @@
     "target": 3,
     "goto": "equip",
     "rewards": {
-      "wood": 16735,
-      "food": 16735,
-      "iron": 16735,
-      "stone": 16735,
-      "coin": 1220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "ore": 38,
+      "steel": 4
     }
   },
   {
@@ -1093,10 +855,7 @@
       "iron": 16735,
       "stone": 16735,
       "coin": 1220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -1108,15 +867,10 @@
     "target": 48,
     "goto": "campaign",
     "rewards": {
-      "wood": 16735,
-      "food": 16735,
-      "iron": 16735,
-      "stone": 16735,
-      "coin": 1220,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 40,
+      "xp": 3400,
+      "writ1": 3,
+      "tokens": 2
     }
   },
   {
@@ -1128,15 +882,9 @@
     "target": 3,
     "goto": "arena",
     "rewards": {
-      "wood": 19840,
-      "food": 19840,
-      "iron": 19840,
-      "stone": 19840,
-      "coin": 1320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 43,
+      "xp": 3700,
+      "writ1": 3
     }
   },
   {
@@ -1148,15 +896,8 @@
     "target": 3,
     "goto": "hero",
     "rewards": {
-      "wood": 19840,
-      "food": 19840,
-      "iron": 19840,
-      "stone": 19840,
-      "coin": 1320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "manual": 16,
+      "elixir": 26
     }
   },
   {
@@ -1168,15 +909,9 @@
     "target": 5,
     "goto": "legend",
     "rewards": {
-      "wood": 19840,
-      "food": 19840,
-      "iron": 19840,
-      "stone": 19840,
-      "coin": 1320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 43,
+      "xp": 3700,
+      "writ1": 3
     }
   },
   {
@@ -1188,15 +923,9 @@
     "target": 56,
     "goto": "campaign",
     "rewards": {
-      "wood": 19840,
-      "food": 19840,
-      "iron": 19840,
-      "stone": 19840,
-      "coin": 1320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 43,
+      "xp": 3700,
+      "writ1": 3
     }
   },
   {
@@ -1213,10 +942,8 @@
       "iron": 19840,
       "stone": 19840,
       "coin": 1320,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 3,
+      "tokens": 2
     }
   },
   {
@@ -1233,10 +960,7 @@
       "iron": 23215,
       "stone": 23215,
       "coin": 1420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -1253,10 +977,7 @@
       "iron": 23215,
       "stone": 23215,
       "coin": 1420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -1268,15 +989,9 @@
     "target": 20,
     "goto": "tower",
     "rewards": {
-      "wood": 23215,
-      "food": 23215,
-      "iron": 23215,
-      "stone": 23215,
-      "coin": 1420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 46,
+      "xp": 4000,
+      "writ1": 3
     }
   },
   {
@@ -1288,15 +1003,9 @@
     "target": 64,
     "goto": "campaign",
     "rewards": {
-      "wood": 23215,
-      "food": 23215,
-      "iron": 23215,
-      "stone": 23215,
-      "coin": 1420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 46,
+      "xp": 4000,
+      "writ1": 3
     }
   },
   {
@@ -1313,10 +1022,8 @@
       "iron": 23215,
       "stone": 23215,
       "coin": 1420,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 3,
+      "tokens": 2
     }
   },
   {
@@ -1328,15 +1035,8 @@
     "target": 20,
     "goto": "tech",
     "rewards": {
-      "wood": 26860,
-      "food": 26860,
-      "iron": 26860,
-      "stone": 26860,
-      "coin": 1520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "coin": 7400,
+      "writ1": 3
     }
   },
   {
@@ -1348,15 +1048,8 @@
     "target": 30,
     "goto": "equip",
     "rewards": {
-      "wood": 26860,
-      "food": 26860,
-      "iron": 26860,
-      "stone": 26860,
-      "coin": 1520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "ore": 47,
+      "steel": 5
     }
   },
   {
@@ -1368,15 +1061,9 @@
     "target": 12,
     "goto": "legend",
     "rewards": {
-      "wood": 26860,
-      "food": 26860,
-      "iron": 26860,
-      "stone": 26860,
-      "coin": 1520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 49,
+      "xp": 4300,
+      "writ1": 3
     }
   },
   {
@@ -1388,15 +1075,9 @@
     "target": 72,
     "goto": "campaign",
     "rewards": {
-      "wood": 26860,
-      "food": 26860,
-      "iron": 26860,
-      "stone": 26860,
-      "coin": 1520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 49,
+      "xp": 4300,
+      "writ1": 3
     }
   },
   {
@@ -1413,10 +1094,8 @@
       "iron": 26860,
       "stone": 26860,
       "coin": 1520,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 3,
+      "tokens": 2
     }
   },
   {
@@ -1433,10 +1112,7 @@
       "iron": 30775,
       "stone": 30775,
       "coin": 1620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 1
     }
   },
   {
@@ -1448,15 +1124,9 @@
     "target": 40,
     "goto": "tower",
     "rewards": {
-      "wood": 30775,
-      "food": 30775,
-      "iron": 30775,
-      "stone": 30775,
-      "coin": 1620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 52,
+      "xp": 4600,
+      "writ1": 3
     }
   },
   {
@@ -1468,15 +1138,9 @@
     "target": 80,
     "goto": "campaign",
     "rewards": {
-      "wood": 30775,
-      "food": 30775,
-      "iron": 30775,
-      "stone": 30775,
-      "coin": 1620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 52,
+      "xp": 4600,
+      "writ1": 3
     }
   },
   {
@@ -1488,15 +1152,9 @@
     "target": 88,
     "goto": "campaign",
     "rewards": {
-      "wood": 30775,
-      "food": 30775,
-      "iron": 30775,
-      "stone": 30775,
-      "coin": 1620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 52,
+      "xp": 4600,
+      "writ1": 3
     }
   },
   {
@@ -1513,10 +1171,8 @@
       "iron": 30775,
       "stone": 30775,
       "coin": 1620,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 3,
+      "tokens": 2
     }
   },
   {
@@ -1528,15 +1184,9 @@
     "target": 20,
     "goto": "legend",
     "rewards": {
-      "wood": 34960,
-      "food": 34960,
-      "iron": 34960,
-      "stone": 34960,
-      "coin": 1720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 55,
+      "xp": 4900,
+      "writ1": 3
     }
   },
   {
@@ -1548,15 +1198,9 @@
     "target": 60,
     "goto": "tower",
     "rewards": {
-      "wood": 34960,
-      "food": 34960,
-      "iron": 34960,
-      "stone": 34960,
-      "coin": 1720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 55,
+      "xp": 4900,
+      "writ1": 3
     }
   },
   {
@@ -1573,10 +1217,7 @@
       "iron": 34960,
       "stone": 34960,
       "coin": 1720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "writ1": 3
     }
   },
   {
@@ -1588,15 +1229,9 @@
     "target": 96,
     "goto": "campaign",
     "rewards": {
-      "wood": 34960,
-      "food": 34960,
-      "iron": 34960,
-      "stone": 34960,
-      "coin": 1720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "shards": 55,
+      "xp": 4900,
+      "writ1": 3
     }
   },
   {
@@ -1608,15 +1243,8 @@
     "target": 100,
     "goto": "recruit",
     "rewards": {
-      "wood": 34960,
-      "food": 34960,
-      "iron": 34960,
-      "stone": 34960,
-      "coin": 1720,
-      "xp": 200,
-      "tokens": 1,
-      "manual": 2,
-      "speedups": 1
+      "tokens": 2,
+      "xp": 2550
     }
   }
 ]

@@ -45,7 +45,8 @@
       "coin": 300
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -97,7 +98,8 @@
       "coin": 340
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -149,7 +151,8 @@
       "coin": 380
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -201,7 +204,8 @@
       "coin": 420
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -253,7 +257,8 @@
       "coin": 460
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -316,7 +321,8 @@
       "coin": 500
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -379,7 +385,8 @@
       "coin": 540
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -442,7 +449,8 @@
       "coin": 580
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -505,7 +513,8 @@
       "coin": 620
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -557,7 +566,8 @@
       "coin": 660
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -620,7 +630,8 @@
       "coin": 700
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -683,7 +694,8 @@
       "coin": 740
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -746,7 +758,8 @@
       "coin": 780
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -809,7 +822,8 @@
       "coin": 820
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -872,7 +886,8 @@
       "coin": 860
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -935,7 +950,8 @@
       "coin": 900
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -998,7 +1014,8 @@
       "coin": 940
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1061,7 +1078,8 @@
       "coin": 980
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1124,7 +1142,8 @@
       "coin": 1020
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1187,7 +1206,8 @@
       "coin": 1060
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1250,7 +1270,8 @@
       "coin": 1100
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1313,7 +1334,8 @@
       "coin": 1140
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1376,7 +1398,8 @@
       "coin": 1180
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8
@@ -1442,7 +1465,8 @@
       "coin": 1220
     },
     "first": {
-      "tokens": 3,
+      "tokens": 2,
+      "writ1": 1,
       "shards": 20,
       "steel": 3,
       "manual": 8

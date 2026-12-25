@@ -1,4 +1,50 @@
 {
+  "online": [
+    {
+      "id": "online1",
+      "minutes": 3,
+      "rewards": {
+        "speedups": 2
+      }
+    },
+    {
+      "id": "online2",
+      "minutes": 10,
+      "rewards": {
+        "speedups": 3
+      }
+    },
+    {
+      "id": "online3",
+      "minutes": 25,
+      "rewards": {
+        "speedups": 5
+      }
+    },
+    {
+      "id": "online4",
+      "minutes": 45,
+      "rewards": {
+        "writ1": 1
+      }
+    },
+    {
+      "id": "online5",
+      "minutes": 75,
+      "rewards": {
+        "writ1": 1,
+        "elixir": 5
+      }
+    },
+    {
+      "id": "online6",
+      "minutes": 120,
+      "rewards": {
+        "writ1": 2,
+        "tokens": 1
+      }
+    }
+  ],
   "tasks": [
     {
       "id": "d1",
@@ -174,45 +220,41 @@
       "id": "chest1",
       "points": 20,
       "rewards": {
-        "tokens": 1,
-        "elixir": 3,
-        "speedups": 2
+        "speedups": 3,
+        "elixir": 4
       }
     },
     {
       "id": "chest2",
       "points": 40,
       "rewards": {
-        "tokens": 2,
-        "elixir": 6,
-        "speedups": 4
+        "tokens": 1,
+        "speedups": 3
       }
     },
     {
       "id": "chest3",
       "points": 60,
       "rewards": {
-        "tokens": 3,
-        "elixir": 9,
-        "speedups": 6
+        "speedups": 5,
+        "elixir": 8
       }
     },
     {
       "id": "chest4",
       "points": 80,
       "rewards": {
-        "tokens": 4,
-        "elixir": 12,
-        "speedups": 8
+        "tokens": 1,
+        "writ1": 1
       }
     },
     {
       "id": "chest5",
       "points": 100,
       "rewards": {
-        "tokens": 5,
-        "elixir": 15,
-        "speedups": 10
+        "tokens": 2,
+        "writ1": 1,
+        "elixir": 12
       }
     }
   ],
@@ -221,56 +263,49 @@
       "id": "day1",
       "rewards": {
         "tokens": 1,
-        "shards": 5,
-        "elixir": 3
+        "speedups": 4
       }
     },
     {
       "id": "day2",
       "rewards": {
-        "tokens": 2,
-        "shards": 10,
-        "elixir": 6
+        "shards": 15,
+        "elixir": 10
       }
     },
     {
       "id": "day3",
       "rewards": {
-        "tokens": 3,
-        "shards": 15,
-        "elixir": 9
+        "tokens": 2,
+        "writ1": 1
       }
     },
     {
       "id": "day4",
       "rewards": {
-        "tokens": 4,
-        "shards": 20,
-        "elixir": 12
+        "manual": 12,
+        "ore": 8
       }
     },
     {
       "id": "day5",
       "rewards": {
-        "tokens": 5,
-        "shards": 25,
+        "writ1": 2,
         "elixir": 15
       }
     },
     {
       "id": "day6",
       "rewards": {
-        "tokens": 6,
         "shards": 30,
-        "elixir": 18
+        "steel": 3
       }
     },
     {
       "id": "day7",
       "rewards": {
-        "tokens": 7,
-        "shards": 35,
-        "elixir": 21
+        "tokens": 5,
+        "writ8": 1
       }
     }
   ]

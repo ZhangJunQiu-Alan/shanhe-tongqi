@@ -29,7 +29,7 @@ func _ready() -> void:
 	UI.root = self
 	panels.main = self
 	add_child(panels)
-	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab"]:
+	for k in ["armory", "guild", "expedition", "ledger", "letters", "trend", "lab", "fest", "haste"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)
@@ -158,7 +158,7 @@ func _login() -> void:
 				edit.text = a.trim_prefix("--host=")
 			if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 				var act := "drive"
-				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war"]:
+				for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "map", "fest"]:
 					if "--" + x in OS.get_cmdline_user_args():
 						act = x
 				var d = load("res://dev/%s.gd" % act).new()
@@ -243,22 +243,24 @@ func _build() -> void:
 	nav = UI.row(np, 8)
 	for t in TABS:
 		var b := UI.button(t[1], func(): go(t[0]))
-		b.custom_minimum_size = Vector2(0, 112)
+		b.custom_minimum_size = Vector2(0, 142)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_override("font", UI.title_font)
-		b.add_theme_font_size_override("font_size", 32 if Lang.en else 40)
+		b.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
 		b.set_meta("tab", t[0])
+		_emblem(b, t[0], 88)
 		for k in ["normal", "hover"]:
 			b.add_theme_stylebox_override(k, UI.skin("tab"))
 		nav.add_child(b)
-	for s in [["日常", panels.daily], ["同盟", panels.alliance], ["战报", panels.reports], ["邮件", panels.mail], ["聊天", panels.chat], ["榜单", panels.ranks], ["更多", panels.more]]:
+	for s in [["日常", panels.daily, "daily"], ["同盟", panels.alliance, "alliance"], ["战报", panels.reports, "reports"], ["邮件", panels.mail, "mail"], ["聊天", panels.chat, "chat"], ["榜单", panels.ranks, "ranks"], ["更多", panels.more, "more"]]:
 		var b := UI.button(s[0], s[1])
-		b.custom_minimum_size = Vector2(0, 78)
+		b.custom_minimum_size = Vector2(0, 104)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
 		for k in ["normal", "hover"]:
 			b.add_theme_stylebox_override(k, UI.skin("btn", 8))
 		b.set_meta("name", s[0])
+		_emblem(b, s[2], 58)
 		side.add_child(b)
 	G.player_changed.connect(_refresh)
 	G.connection_changed.connect(_on_net)
@@ -276,13 +278,25 @@ func _build() -> void:
 	add_child(guide)
 	_refresh()
 
+## 底栏图标：图在上，字压在下缘。
+func _emblem(b: Button, id: String, size_: float) -> void:
+	var art := UI.tex("res://art/nav/%s.png" % id)
+	if art == null:
+		return
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.icon = art
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", int(size_))
+
 ## 换语言后重排顶栏与当前界面。
 func rebuild() -> void:
 	var at := current
 	current = "city" if at != "city" else "heroes"
 	await go(at)
 	for b in nav.get_children():
-		b.add_theme_font_size_override("font_size", 32 if Lang.en else 40)
+		b.add_theme_font_size_override("font_size", 26 if Lang.en else 32)
 	for b in side.get_children():
 		b.add_theme_font_size_override("font_size", 22 if Lang.en else 29)
 	_refresh()
@@ -325,7 +339,7 @@ func go(tab: String) -> void:
 
 ## 屏幕内容可用的上下边距。
 func insets() -> Vector2:
-	return Vector2(150 + safe_top(), 480)
+	return Vector2(150 + safe_top(), 536)
 
 func _refresh() -> void:
 	var p := G.player
@@ -369,6 +383,11 @@ func _celebrate(id: String, lv: int) -> void:
 	var parts := PackedStringArray()
 	for k in c.levels[lv - 1].effect:
 		parts.append("%s %s → %s" % [panels.EFFECTS.get(k, "%s时产" % UI.nm(k)), UI.num(c.levels[lv - 2].effect[k]), UI.num(c.levels[lv - 1].effect[k])])
+	if UI.has_modal() or id != "keep" and lv < 10 and lv % 5 != 0:
+		# 正看着别的界面，或只是寻常升级，便只轻声一报
+		Sfx.play("build")
+		UI.toast("%s已至 %d 级" % [c.name, lv])
+		return
 	UI.banner("%s · %d级" % [c.name, lv], "    ".join(parts), "build" if id != "keep" else "level")
 
 ## 短暂掉线只在顶栏提示；超过三秒才盖上“音信不通”，恢复后自动撤去。

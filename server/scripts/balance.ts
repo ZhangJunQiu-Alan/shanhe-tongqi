@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {byId,cfg} from '../src/config.ts'
 import {army,battle} from '../src/battle.ts'
-const goal={良:.42,优:.53,绝:.61,天:.645,神:.68} as Record<string,number>,slack=.08
+const goal={良:.4,优:.51,绝:.6,天:.67,神:.71} as Record<string,number>,slack=.04
 const rate=(id:string)=>{
  let wins=0,n=0
  const mates=cfg.heroes.filter(h=>h.id!==id)
@@ -10,8 +10,9 @@ const rate=(id:string)=>{
   const pick=(k:number)=>mates[(i*k+k)%mates.length].id
   const a=[id,pick(5),pick(11)],b=[pick(7),pick(13),pick(17)]
   if(new Set(a).size<3||new Set(b).size<3)continue
-  const [x,y]=[a,b].map(heroIds=>army({heroIds,formation:'square',troops:[1500,1500,1500]}))
-  n++;if(battle([x,y],i*7919).result==='win')wins++
+  const [x,y]=[a,b].map(heroIds=>army({heroIds,formation:'square',troops:[1500,1500,1500],level:30}))
+  // 先后手各打一半，免得阵次左右结果
+  n++;if(i%2?battle([x,y],i*7919).result==='win':battle([y,x],i*7919).result==='loss')wins++
  }
  return wins/n
 }
@@ -23,8 +24,8 @@ for(let k=0;k<Number(process.argv[2]??8);k++){
   if(Math.abs(off)<slack)return
   const s=byId(cfg.tactics,h.tacticId),b=base.get(h.id)!,main=h.force>h.mind?'force':'mind'
   const move=off-Math.sign(off)*slack*.6
-  if(s.power)s.power=Math.round(Math.max(b.power*.72,Math.min(b.power*1.35,s.power*(1-move*.7)))/5)*5
-  for(const key of [main,'guard'] as const)h[key]=Math.round(Math.max(b[key]-8,Math.min(b[key]+8,h[key]-move*18)))
+  if(s.power)s.power=Math.round(Math.max(b.power*.65,Math.min(b.power*1.5,s.power*(1-move*.7)))/5)*5
+  for(const key of [main,'guard'] as const)h[key]=Math.round(Math.max(b[key]-12,Math.min(b[key]+12,h[key]-move*22)))
  })
  console.log(k,'最高',Math.max(...rates).toFixed(2),'最低',Math.min(...rates).toFixed(2))
 }

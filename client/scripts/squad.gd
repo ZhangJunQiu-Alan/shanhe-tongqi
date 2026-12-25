@@ -46,6 +46,14 @@ func _draw() -> void:
 	var t := _act if acting and _act != null else _idle
 	if t == null:
 		return
+	# 我赤敌青，与衣甲同色：脚下一圈色晕，阵后一面旗
+	var tone := Color("4f8fc4") if foe else Color("d8562f")
+	draw_set_transform(Vector2(0, 14), 0, Vector2(1, 0.5))
+	draw_circle(Vector2.ZERO, 196, Color(tone, 0.13))
+	draw_arc(Vector2.ZERO, 196, 0, TAU, 56, Color(tone, 0.4), 4, true)
+	draw_set_transform(Vector2.ZERO)
+	if _shown > 0:
+		_flag(Vector2(-168, -40 if foe else 30), tone, now)
 	for i in order:
 		var p := _slot(i)
 		draw_set_transform(p + Vector2(0, 6), 0, Vector2(1, 0.34))
@@ -61,3 +69,18 @@ func _draw() -> void:
 			var life := fmod(now / 620.0 + i * 0.137, 1.0)
 			var back := -1.0 if foe else 1.0
 			draw_circle(Vector2(sin(i * 7.7) * 150, back * (30 + life * 90)), 14 + life * 34, Color(0.6, 0.5, 0.38, 0.32 * (1 - life) * dust))
+
+## 阵侧军旗，随风而动。
+func _flag(at: Vector2, tone: Color, now: int) -> void:
+	draw_line(at + Vector2(0, 40), at + Vector2(0, -104), Color("2a1c12"), 7, true)
+	draw_line(at + Vector2(-1, 38), at + Vector2(-1, -102), Color("8a6a40"), 3, true)
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in 7:
+		var x := i * 11.0
+		var w := sin(now / 210.0 + _phase - i * 0.8) * i * 1.1
+		top.append(at + Vector2(x, -98 + w))
+		low.append(at + Vector2(x, -44 + w + i * 1.5))
+	low.reverse()
+	draw_colored_polygon(top + low, tone.darkened(0.12))
+	draw_polyline(top, tone.lightened(0.35), 3, true)

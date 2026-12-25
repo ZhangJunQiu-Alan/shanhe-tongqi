@@ -1,4 +1,4 @@
-"""界面音效与配乐：全部合成。战场音效见 audio_battle.py。输出到 client/audio。"""
+"""界面音效：全部合成。配乐见 score.py。战场音效见 audio_battle.py。输出到 client/audio。"""
 from pathlib import Path
 import numpy as np
 from scipy.signal import butter,lfilter,fftconvolve
@@ -60,19 +60,3 @@ save('star',room(mix(1.7,(0,swish(.22,900,5200,.5)),(.2,drum(84,.5,.8)),(.2,bell
 save('march',room(mix(1.4,(0,drum(80,.5)),(.28,drum(80,.5,.7)),(.42,drum(80,.5,.7)),(.7,drum(64,.7)))),.7)
 save('win',room(mix(3.2,*[(i*.16,drum(70+i*4,.6,.8)) for i in range(4)],(.66,bell(294,2.4,.7)),*[(.66+i*.1,pluck(N(5+k),2.2,.9,.6)) for i,k in enumerate([0,3,5,7])])),.8)
 save('lose',room(mix(2.8,(0,drum(48,1.5)),(.1,pluck(N(3),2.4,.3)),(.7,pluck(N(1),2.2,.3,.9)),(1.3,pluck(N(0)/2,1.5,.2)))),.7)
-def track(bars,bpm,notes,drums,wind,seed):
-    r=np.random.default_rng(seed); b=60/bpm; d=bars*4*b; tail=3.5; y=np.zeros(int((d+tail)*SR))
-    def put(at,x):
-        i=int(at*SR); m=min(len(x),len(y)-i); y[i:i+m]+=x[:m]
-    motif=[[5,None,7,8],[7,None,5,None],[3,5,None,7],[5,None,None,None],[8,None,10,8],[7,8,None,5],[3,None,2,3],[0,None,None,None]]
-    for k in range(bars):
-        m=motif[k%8]; put(k*4*b,pluck([N(0),N(3)/2,N(2),N(0)][k%4]/ (1 if k%4!=2 else 2),3.4,.2,.5*notes))
-        for j,x in enumerate(m):
-            if x is not None and r.random()<.93: put((k*4+j)*b+r.uniform(0,.03),pluck(N(x),3,.45+r.uniform(0,.2),(.42+r.uniform(0,.15))*notes))
-        if drums:
-            for j,v in [(0,1),(1.5,.5),(2,.8),(3,.55),(3.5,.45)]: put((k*4+j)*b,drum(58 if j in(0,2) else 84,.8,v*drums))
-            if k%2: put((k*4+3.75)*b,wood(620,.12,.35*drums))
-    t=np.arange(len(y))/SR; pad=sum(np.sin(2*np.pi*f*t+p) for f,p in[(73.4,0),(110,.7),(146.8,1.9)])*(.5+.5*np.sin(2*np.pi*t/(d/4)))
-    y+=pad*.028; w=filt(r.normal(size=len(y)),[180,700],'band'); y+=w/np.abs(w).max()*wind*(.6+.4*np.sin(2*np.pi*t/(d/3)))
-    y=room(y,.3); n=int(d*SR); y[:len(y)-n]+=y[n:]; return y[:n]   # 尾音叠回开头，无缝循环
-save('bgm_city',track(16,66,1,0,.05,5),.5,True); save('bgm_world',track(16,76,.8,.35,.07,6),.5,True); save('bgm_battle',track(16,112,.55,.85,.03,8),.6,True)

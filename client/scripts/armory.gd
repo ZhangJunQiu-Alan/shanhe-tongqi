@@ -11,7 +11,7 @@ func open(which := "make") -> void:
 		UI.toast("铁匠铺需主城 5 级")
 		return
 	tab = which
-	UI.page("铁匠铺", "forge", func(b):
+	UI.page("铁匠铺", "p_armory", func(b):
 		b.add_child(UI.amounts({"ore": G.have("ore"), "steel": G.have("steel"), "whet": G.have("whet"), "coin": G.have("coin")}))
 		UI.tabs(b, [["make", "锻造"], ["store", "兵库"], ["sets", "套装"]], tab, func(k): tab = k)
 		if tab != "sets":

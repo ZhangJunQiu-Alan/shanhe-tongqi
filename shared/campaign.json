@@ -31,6 +31,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 205,
       "stone": 195
     }
@@ -67,6 +68,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 240,
       "stone": 230
     }
@@ -103,6 +105,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 275,
       "stone": 265
     }
@@ -134,11 +137,13 @@
       "shards": 3,
       "ore": 1,
       "food": 148,
-      "coin": 78
+      "coin": 78,
+      "speedups": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 310,
       "stone": 300
     }
@@ -175,6 +180,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 345,
       "stone": 335
     }
@@ -211,6 +217,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 380,
       "stone": 370
     }
@@ -247,6 +254,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 415,
       "stone": 405
     }
@@ -278,11 +286,13 @@
       "shards": 4,
       "ore": 1,
       "food": 196,
-      "coin": 106
+      "coin": 106,
+      "speedups": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 450,
       "stone": 440
     }
@@ -319,6 +329,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 485,
       "stone": 475
     }
@@ -355,6 +366,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 520,
       "stone": 510
     }
@@ -391,6 +403,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 555,
       "stone": 545
     }
@@ -422,11 +435,13 @@
       "shards": 2,
       "ore": 1,
       "food": 244,
-      "coin": 134
+      "coin": 134,
+      "speedups": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 590,
       "stone": 580
     }
@@ -463,6 +478,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 625,
       "stone": 615
     }
@@ -499,6 +515,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 660,
       "stone": 650
     }
@@ -535,6 +552,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 695,
       "stone": 685
     }
@@ -566,11 +584,13 @@
       "shards": 3,
       "ore": 1,
       "food": 292,
-      "coin": 162
+      "coin": 162,
+      "speedups": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 730,
       "stone": 720
     }
@@ -607,6 +627,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 765,
       "stone": 755
     }
@@ -643,6 +664,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 800,
       "stone": 790
     }
@@ -679,6 +701,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 835,
       "stone": 825
     }
@@ -710,11 +733,13 @@
       "shards": 4,
       "ore": 1,
       "food": 340,
-      "coin": 190
+      "coin": 190,
+      "speedups": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 870,
       "stone": 860
     }
@@ -751,6 +776,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 905,
       "stone": 895
     }
@@ -787,6 +813,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 940,
       "stone": 930
     }
@@ -834,6 +861,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 975,
       "stone": 965
     }
@@ -876,11 +904,13 @@
       "shards": 2,
       "ore": 1,
       "food": 388,
-      "coin": 218
+      "coin": 218,
+      "speedups": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 1010,
       "stone": 1000
     }
@@ -928,6 +958,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1045,
       "stone": 1035
     }
@@ -975,6 +1006,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1080,
       "stone": 1070
     }
@@ -1022,6 +1054,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1115,
       "stone": 1105
     }
@@ -1064,11 +1097,13 @@
       "shards": 3,
       "ore": 1,
       "food": 436,
-      "coin": 246
+      "coin": 246,
+      "speedups": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1150,
       "stone": 1140
     }
@@ -1116,6 +1151,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1185,
       "stone": 1175
     }
@@ -1163,6 +1199,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1220,
       "stone": 1210
     }
@@ -1210,6 +1247,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1255,
       "stone": 1245
     }
@@ -1252,11 +1290,13 @@
       "shards": 4,
       "ore": 1,
       "food": 484,
-      "coin": 274
+      "coin": 274,
+      "speedups": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 1290,
       "stone": 1280
     }
@@ -1304,6 +1344,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1325,
       "stone": 1315
     }
@@ -1351,6 +1392,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1360,
       "stone": 1350
     }
@@ -1398,6 +1440,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1395,
       "stone": 1385
     }
@@ -1440,11 +1483,13 @@
       "shards": 2,
       "ore": 1,
       "food": 532,
-      "coin": 302
+      "coin": 302,
+      "speedups": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1430,
       "stone": 1420
     }
@@ -1492,6 +1537,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1465,
       "stone": 1455
     }
@@ -1539,6 +1585,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1500,
       "stone": 1490
     }
@@ -1586,6 +1633,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1535,
       "stone": 1525
     }
@@ -1628,11 +1676,13 @@
       "shards": 3,
       "ore": 1,
       "food": 580,
-      "coin": 330
+      "coin": 330,
+      "speedups": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 1570,
       "stone": 1560
     }
@@ -1681,6 +1731,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1605,
       "stone": 1595,
       "steel": 2
@@ -1729,6 +1780,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1640,
       "stone": 1630,
       "steel": 2
@@ -1778,6 +1830,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1675,
       "stone": 1665,
       "steel": 2
@@ -1822,11 +1875,13 @@
       "ore": 1,
       "food": 628,
       "coin": 358,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1710,
       "stone": 1700,
       "steel": 2
@@ -1876,6 +1931,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1745,
       "stone": 1735,
       "steel": 2
@@ -1924,6 +1980,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1780,
       "stone": 1770,
       "steel": 2
@@ -1973,6 +2030,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1815,
       "stone": 1805,
       "steel": 2
@@ -2017,11 +2075,13 @@
       "ore": 1,
       "food": 676,
       "coin": 386,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 1850,
       "stone": 1840,
       "steel": 2
@@ -2071,6 +2131,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1885,
       "stone": 1875,
       "steel": 2
@@ -2119,6 +2180,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1920,
       "stone": 1910,
       "steel": 2
@@ -2168,6 +2230,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1955,
       "stone": 1945,
       "steel": 2
@@ -2215,11 +2278,13 @@
       "ore": 1,
       "food": 724,
       "coin": 414,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 1990,
       "stone": 1980,
       "steel": 2
@@ -2272,6 +2337,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2025,
       "stone": 2015,
       "steel": 2
@@ -2323,6 +2389,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2060,
       "stone": 2050,
       "steel": 2
@@ -2375,6 +2442,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2095,
       "stone": 2085,
       "steel": 2
@@ -2422,11 +2490,13 @@
       "ore": 1,
       "food": 772,
       "coin": 442,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 2130,
       "stone": 2120,
       "steel": 2
@@ -2479,6 +2549,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2165,
       "stone": 2155,
       "steel": 2
@@ -2530,6 +2601,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2200,
       "stone": 2190,
       "steel": 2
@@ -2582,6 +2654,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2235,
       "stone": 2225,
       "steel": 2
@@ -2629,11 +2702,13 @@
       "ore": 1,
       "food": 820,
       "coin": 470,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2270,
       "stone": 2260,
       "steel": 2
@@ -2686,6 +2761,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2305,
       "stone": 2295,
       "steel": 2
@@ -2737,6 +2813,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2340,
       "stone": 2330,
       "steel": 2
@@ -2789,6 +2866,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2375,
       "stone": 2365,
       "steel": 2
@@ -2836,11 +2914,13 @@
       "ore": 1,
       "food": 868,
       "coin": 498,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 2410,
       "stone": 2400,
       "steel": 2
@@ -2893,6 +2973,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2445,
       "stone": 2435,
       "steel": 2
@@ -2944,6 +3025,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2480,
       "stone": 2470,
       "steel": 2
@@ -2996,6 +3078,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2515,
       "stone": 2505,
       "steel": 2
@@ -3043,11 +3126,13 @@
       "ore": 1,
       "food": 916,
       "coin": 526,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2550,
       "stone": 2540,
       "steel": 2
@@ -3100,6 +3185,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2585,
       "stone": 2575,
       "steel": 2
@@ -3151,6 +3237,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2620,
       "stone": 2610,
       "steel": 2
@@ -3203,6 +3290,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2655,
       "stone": 2645,
       "steel": 2
@@ -3250,11 +3338,13 @@
       "ore": 1,
       "food": 964,
       "coin": 554,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 2690,
       "stone": 2680,
       "steel": 2
@@ -3307,6 +3397,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2725,
       "stone": 2715,
       "steel": 2
@@ -3358,6 +3449,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2760,
       "stone": 2750,
       "steel": 2
@@ -3410,6 +3502,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2795,
       "stone": 2785,
       "steel": 2
@@ -3457,11 +3550,13 @@
       "ore": 1,
       "food": 1012,
       "coin": 582,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2830,
       "stone": 2820,
       "steel": 2
@@ -3514,6 +3609,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2865,
       "stone": 2855,
       "steel": 2
@@ -3565,6 +3661,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2900,
       "stone": 2890,
       "steel": 2
@@ -3617,6 +3714,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 2935,
       "stone": 2925,
       "steel": 2
@@ -3664,11 +3762,13 @@
       "ore": 1,
       "food": 1060,
       "coin": 610,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 2970,
       "stone": 2960,
       "steel": 2
@@ -3721,6 +3821,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3005,
       "stone": 2995,
       "steel": 2
@@ -3772,6 +3873,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3040,
       "stone": 3030,
       "steel": 2
@@ -3824,6 +3926,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3075,
       "stone": 3065,
       "steel": 2
@@ -3871,11 +3974,13 @@
       "ore": 1,
       "food": 1108,
       "coin": 638,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3110,
       "stone": 3100,
       "steel": 2
@@ -3928,6 +4033,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3145,
       "stone": 3135,
       "steel": 2
@@ -3979,6 +4085,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3180,
       "stone": 3170,
       "steel": 2
@@ -4031,6 +4138,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3215,
       "stone": 3205,
       "steel": 2
@@ -4078,11 +4186,13 @@
       "ore": 1,
       "food": 1156,
       "coin": 666,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 3250,
       "stone": 3240,
       "steel": 2
@@ -4135,6 +4245,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3285,
       "stone": 3275,
       "steel": 2
@@ -4186,6 +4297,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3320,
       "stone": 3310,
       "steel": 2
@@ -4238,6 +4350,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3355,
       "stone": 3345,
       "steel": 2
@@ -4285,11 +4398,13 @@
       "ore": 1,
       "food": 1204,
       "coin": 694,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3390,
       "stone": 3380,
       "steel": 2
@@ -4342,6 +4457,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3425,
       "stone": 3415,
       "steel": 2
@@ -4393,6 +4509,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3460,
       "stone": 3450,
       "steel": 2
@@ -4445,6 +4562,7 @@
     "first": {
       "tokens": 1,
       "manual": 3,
+      "speedups": 2,
       "wood": 3495,
       "stone": 3485,
       "steel": 2
@@ -4492,11 +4610,13 @@
       "ore": 1,
       "food": 1252,
       "coin": 722,
+      "speedups": 1,
       "steel": 1
     },
     "first": {
-      "tokens": 5,
+      "tokens": 4,
       "manual": 3,
+      "writ1": 2,
       "wood": 3530,
       "stone": 3520,
       "steel": 2

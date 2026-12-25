@@ -27,3 +27,7 @@ bash ../native/apk.sh         # 打安卓包到 build/shanhe.apk，首次需联�
 
 ## 版权
 代码与美术保留所有权利，未授权不得商用或再分发。字体为 Noto CJK 与马善政楷书（均 SIL OFL 1.1，见 `client/fonts/`）。战场音效的实录素材均为 CC0，出处见 `art/audio_src/CREDITS.md`。
+
+## 配乐音色
+
+三首配乐为自作曲（`art/score.py`），以 [MuseScore_General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) 音色库演奏。该音色库以 MIT 许可发布，源自 Frank Wen 的 FluidR3（2000–02）、Michael Cowgill 的 FluidR3Mono（2014–17）与 S. Christian Collins 的改编（2018–19）。

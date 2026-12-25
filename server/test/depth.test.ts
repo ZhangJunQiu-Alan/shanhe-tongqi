@@ -71,7 +71,8 @@ test('据点：清剿得物资并从地图上移除，定时重布',t=>{
  const env=setup(t,true),a=env.join('a');a.high();strong(env,a)
  a.call('team.save',{...team,troops:[1500,1500,1500]});env.advance(1)
  const w=a.realm(),home=a.state().home!
- assert.equal(values(w.camps).length,cfg.war.campCount)
+ // 主城若落在据点上，据点让位
+ assert.ok(values(w.camps).length>=cfg.war.campCount-1)
  const [k,camp]=Object.entries(w.camps).filter(([,x])=>x.level<=3).sort(([x],[y])=>{const at=(k:string)=>{const [q,r]=k.split(',').map(Number);return distance({q,r},home)};return at(x)-at(y)})[0],[q,r]=k.split(',').map(Number)
  const had=a.state().items.xp+a.state().items.shards+a.state().resources.coin
  const m=a.call('march.start',{teamId:'1',action:'raid',q,r}).march

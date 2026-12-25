@@ -42,7 +42,7 @@ func raise(here: Dictionary, level: int) -> void:
 					UI.close_all()
 					UI.toast("工队已出发"), true, n < limit and level >= int(k.level) and UI.affordable(k.cost))), 0.8)
 
-func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> void:
+func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> Array:
 	var k := G.find(G.cfg.war.holds, x.kind)
 	var mine: bool = x.playerId == G.player.id
 	var v := UI.card(b, UI.RED if rel == "enemy" else UI.GREEN)
@@ -59,7 +59,7 @@ func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> void:
 		if float(x.calm) > G.now():
 			b.add_child(UI.countdown(float(x.calm) - G.ms(G.cfg.war.home.calmHours * 3600), x.calm, "新遭战事，休养尚余 "))
 		else:
-			_assault(b, here, x.name)
+			return _assault(b, here, x.name)
 	elif mine:
 		if int(x.level) < int(k.maxLevel):
 			var cost := {}
@@ -70,23 +70,25 @@ func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> void:
 			v.add_child(UI.button("扩建" if G.keep() >= need else "扩建（主城 %d 级）" % need, func():
 				if await G.req("hold.upgrade", here) != null:
 					UI.close_all(), true, not raising and G.keep() >= need and UI.affordable(cost)))
-		v.add_child(UI.button("拆除", func():
+		return [["abandon", "拆除", func():
 			if await G.req("hold.remove", here) != null:
-				UI.close_all()))
+				UI.close_all()]]
+	return []
 
 ## 攻打城寨：独自出征，或召集盟友。
-func _assault(b: Node, here: Dictionary, title_: String) -> void:
+func _assault(b: Node, here: Dictionary, title_: String) -> Array:
 	var near: bool = world._adjacent(Vector2i(int(here.q), int(here.r)))
 	if not near:
 		b.add_child(UI.label("须先占得与之相接的领地。", 28, Color("d2705c"), true))
 	if G.keep() < 8:
 		b.add_child(UI.label("主城 8 级后可攻打他人城寨。", 28, Color("d2705c"), true))
-	b.add_child(UI.button("攻城", func(): world._march(here, "siege"), true, near and G.keep() >= 8))
+	var out := [["occupy", "攻城", func(): world._march(here, "siege"), true, near and G.keep() >= 8]]
 	if world._officer():
-		b.add_child(UI.button("发起集结", func(): world._engine(here, title_), false, near))
+		out.append(["order", "发起集结", func(): world._engine(here, title_), false, near])
+	return out
 
 # ---- 主城 ----
-func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> void:
+func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 	var v := UI.card(b, UI.BRONZE)
 	v.add_child(UI.label("城防 %s / %s" % [UI.num(d.hp), UI.num(d.max)], 32, UI.BRONZE))
 	v.add_child(UI.bar(float(d.hp), float(d.max), 14))
@@ -109,15 +111,13 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> void:
 		if G.season.phase == G.cfg.season.phases[0].name:
 			b.add_child(UI.label("开荒期内不可攻打主城。", 28, Color("d2705c"), true))
 		elif float(d.protectedUntil) <= G.now() and float(d.calm) <= G.now():
-			_assault(b, here, d.name)
-		b.add_child(UI.button("侦察", func(): world._march(here, "scout")))
-		return
+			return _assault(b, here, d.name) + [["scout", "侦察", func(): world._march(here, "scout")]]
+		return [["scout", "侦察", func(): world._march(here, "scout")]]
 	if d.id != G.player.id:
 		if lord != null:
 			b.add_child(UI.label("击退留守的敌军，便可为盟友解围。", 28, UI.DIM, true))
-			b.add_child(UI.button("解围", func(): world._march(here, "relieve"), true))
-		b.add_child(UI.button("协防驻守", func(): world._march(here, "garrison"), lord == null))
-		return
+			return [["occupy", "解围", func(): world._march(here, "relieve"), true], ["garrison", "协防驻守", func(): world._march(here, "garrison")]]
+		return [["garrison", "协防驻守", func(): world._march(here, "garrison"), true]]
 	if lord != null:
 		var cost := {}
 		for k in ["food", "wood", "stone", "iron"]:
@@ -130,19 +130,18 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> void:
 				UI.toast("已脱离臣服"), true, UI.affordable(cost)))
 	var c: Dictionary = G.cfg.war.brace
 	b.add_child(UI.label("坚守：召回诸军闭门，%d 分钟后起四面城门紧闭 %d 小时，其间不可出兵，也无人能攻入。" % [int(c.prepMinutes), int(c.hours)], 27, UI.DIM, true))
-	b.add_child(UI.button("闭门坚守", func():
+	return [["garrison", "闭门坚守", func():
 		if await G.req("city.brace") != null:
 			UI.close_all()
 			world._tile_panel()
-			UI.toast("号令已下，诸门将闭"), false, brace == null or float(brace.until) + G.ms(c.restHours * 3600) <= G.now()))
-	b.add_child(UI.button("弃城流浪", _wander))
+			UI.toast("号令已下，诸门将闭"), false, brace == null or float(brace.until) + G.ms(c.restHours * 3600) <= G.now()], ["move", "弃城流浪", _wander]]
 
 func move(here: Dictionary) -> void:
 	var m: Dictionary = G.cfg.war.move
 	var cost := {"coin": int(m.coin) * G.keep()}
 	var next := float(G.player.get("moved", 0)) + G.ms(m.hours * 3600)
 	UI.modal("迁城", func(b):
-		b.add_child(UI.art("res://art/map/city1.png", 200))
+		b.add_child(UI.art("res://art/map/home2.png", 200))
 		b.add_child(UI.label("举城迁往（%d，%d）。旧址留作领地，城中一切照旧。须先召回全部队伍，每日至多一次。" % [int(here.q), int(here.r)], 30, UI.TEXT, true))
 		b.add_child(UI.amounts(cost, true))
 		if next > G.now() and float(G.player.get("moved", 0)) > 0:

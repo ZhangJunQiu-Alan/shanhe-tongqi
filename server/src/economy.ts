@@ -1,4 +1,4 @@
-import {cfg,check,byId,resources,values,integer,sum,type Amounts,type Data} from './config.ts'
+import {cfg,check,byId,resources,values,integer,object,sum,type Amounts,type Data} from './config.ts'
 import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
 import {index} from './hex.ts'
 
@@ -44,6 +44,9 @@ export function record(p:Player,id:string,n=1){
  for(const d of [p.stats,p.lifetime,p.daily,p.eventStats,p.weekly])d[id]=(d[id]??0)+n
 }
 function calendar(p:Player,w:Realm,t:number){
+ const f=p.fest,at=Math.floor((dayOf(w,t)-1)/cfg.fest.tale.days),run=Math.floor((dayOf(w,t)-1)/cfg.fest.trial.days)
+ if(f.taleAt!==at)Object.assign(f,{taleAt:at,tale:0,relics:0,bought:{}})
+ if(f.trialAt!==run)Object.assign(f,{trialAt:run,trial:0})
  const day=dayOf(w,t),event=Math.floor((day-1)/cfg.events[0].days)
  if(p.day!==day){p.day=day;p.daily={};p.freeUsed=false;p.claimed=[]}
  if(p.eventIndex!==event){p.eventIndex=event;p.eventStats={};p.eventClaimed=0}
@@ -70,7 +73,7 @@ function accrue(p:Player,w:Realm,t:number){
  }
  p.updatedAt=t
 }
-function finish(p:Player,w:Realm,j:Job){
+export function finish(p:Player,w:Realm,j:Job){
  p.queues.splice(p.queues.indexOf(j),1)
  if(j.kind==='build'){
   p.buildings[j.target]++
@@ -119,17 +122,30 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   const b=byId(cfg.buildings,d.building),next=b.levels[p.buildings[b.id]]
   need(p,b.unlock);check(next,'已达最高等级')
   if(b.id!=='keep')need(p,next.level)
+  else check(next.level<cfg.rules.wallFrom||p.buildings.wall>=next.level-1,'须先加固城墙')
   queue('build',b.id,1,next.cost,next.seconds)
   break
  }
- case 'city.speedup':case 'city.cancel':{
+ case 'city.cancel':{
   const j=byId(p.queues,d.queueId)
   check(j.kind==='build','请选择建造队列')
-  if(type==='city.cancel'){
-   p.queues.splice(p.queues.indexOf(j),1)
-   earn(p,w,j.cost)
-  }else{pay(p,{speedups:1});accelerate(p,w,j,t,cfg.rules.speedupSeconds)}
+  p.queues.splice(p.queues.indexOf(j),1)
+  earn(p,w,j.cost)
   break
+ }
+ // 加速令通用于营造、征兵、疗伤与研究；所余不足五分钟者可径直完工
+ case 'queue.finish':{
+  const j=byId(p.queues,d.queueId)
+  check(j.end-t<=ms(w,cfg.rules.freeSeconds),'所余工期尚长')
+  finish(p,w,j);break
+ }
+ case 'queue.speed':{
+  const j=byId(p.queues,d.queueId)
+  object(d.items)
+  const spent=cfg.rules.writs.map(x=>({...x,n:integer((d.items as Data)[x.id]??0,0,9999)}))
+  check(sum(spent.map(x=>x.n))>0&&Object.keys(d.items).every(k=>spent.some(x=>x.id===k)))
+  pay(p,Object.fromEntries(spent.map(x=>[x.id,x.n])))
+  accelerate(p,w,j,t,sum(spent.map(x=>x.n*x.seconds)));break
  }
  case 'troop.train':{
   need(p,4)
@@ -177,6 +193,10 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
   const event=cfg.events[p.eventIndex%cfg.events.length],tier=event.tiers[p.eventClaimed]
   check(event.id===(d.eventId??d.id)&&tier&&p.eventStats[event.metric]>=tier.target,'活动未达成或已结束')
   rewards=tier.rewards;p.eventClaimed++
+ }else if(type==='online.claim'){
+  const x=cfg.daily.online[p.daily.gifts??0]
+  check(x&&(p.daily.online??0)>=x.minutes*60,'在线时长未足或已领完')
+  p.daily.gifts=(p.daily.gifts??0)+1;rewards=x.rewards
  }else if(type==='week.claim'){
   need(p,4)
   const task=byId(cfg.weekly,d.id)

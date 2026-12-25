@@ -3,13 +3,13 @@
     "id": "wedge",
     "name": "锋矢",
     "stat": "force",
-    "bonus": 14
+    "bonus": 15
   },
   {
     "id": "square",
     "name": "方圆",
     "stat": "guard",
-    "bonus": 16
+    "bonus": 14
   },
   {
     "id": "wing",
@@ -21,6 +21,6 @@
     "id": "line",
     "name": "雁行",
     "stat": "speed",
-    "bonus": 19
+    "bonus": 30
   }
 ]

@@ -20,9 +20,12 @@ export type Player={
  home:Point|null,protectedUntil:number,lands:Point[],allianceId:string|null,merit:number,
  blocked?:string[],mutedUntil?:number,
  wall:{hp:number,at:number},calm:number,vassal:Vassal|null,brace:{from:number,until:number}|null,moved:number,wandered:number,
- muster:string[],alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,caps?:{land:number,teams:number},book?:number,trends:string[],
+ muster:string[],alerts:Alert[],peers:Record<string,{at:number,unread:number}>,friends:string[],valorClaimed:number,fest:Fest,seen:number,caps?:{land:number,teams:number},book?:number,trends:string[],
  mail:Mail[],reports:{id:string,title:string,at:number,result:string,won:string,lost:number,killed:number,foe:string|null}[]
 }
+// 时令进度：外传已过几关、信物与兑换；极境已登几阶；演武各材已胜的最高档
+export type Fest={taleAt:number,tale:number,relics:number,bought:Amounts,trialAt:number,trial:number,drill:Amounts}
+export const newFest=(day:number):Fest=>({taleAt:Math.floor((day-1)/cfg.fest.tale.days),tale:0,relics:0,bought:{},trialAt:Math.floor((day-1)/cfg.fest.trial.days),trial:0,drill:{}})
 // 臣服：主城失守后的一段时日，期满自解
 export type Vassal={by:string,allianceId:string|null,name:string,until:number}
 export type Alert={at:number,text:string,args:(string|number)[]}
@@ -73,6 +76,7 @@ export function refit(p:Player,w:Realm){
   h.stars+=rise;p.items.shards+=((h.copies??0)-rise)*cfg.rules.starShards;delete h.copies
  }
  p.pity.神??=0
+ p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  // 舆图重绘后，旧城址与旧领地不复存在
  if(p.home&&w.homes[key(p.home)]!==p.id)p.home=null
@@ -118,7 +122,7 @@ export function newPlayer(w:Realm,t:number):Player{
  const id=uid()
  return {id,name:'城主'+id.slice(0,6),realmId:w.id,season:w.season,createdAt:t,updatedAt:t,
  resources:{wood:3100,food:3100,iron:3100,stone:3100,coin:3100},fractions:{},
- items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:0,steel:0,whet:0,honor:0,laurel:0},
+ items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),
  heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:0,绝:0,神:0},
@@ -126,5 +130,5 @@ export function newPlayer(w:Realm,t:number):Player{
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},
  home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],reports:[],
- wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],alerts:[],peers:{},friends:[],valorClaimed:0,trends:[]}
+ wall:{hp:-1,at:0},calm:0,vassal:null,brace:null,moved:0,wandered:0,muster:[],alerts:[],peers:{},friends:[],valorClaimed:0,trends:[],fest:newFest(dayOf(w,t)),seen:t}
 }

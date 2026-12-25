@@ -1,11 +1,11 @@
 import {randomInt} from 'node:crypto'
 import {cfg,byId,check,integer,own,str,sum,values,type Data} from './config.ts'
-import {N,disc,key,index,point,distance,neighbors,unkey,type Point} from './hex.ts'
+import {N,guardOf,disc,key,index,point,distance,neighbors,unkey,type Point} from './hex.ts'
 import {uid,ms,type March,type Rally,type Player,type Realm,type Team} from './model.ts'
 import {braced,built,estate,holdMax,holdNow,holdOut,holdTick,loyal,release,showHold,subdue,townNow,vassal,wallMax,wallNow} from './estate.ts'
 import {openTier,tally as count,trendTick} from './trend.ts'
 import {note} from './lab.ts'
-import {army,battle,casualties,type Army} from './battle.ts'
+import {army,battle,casualties,type Army,type Ground} from './battle.ts'
 import {busy,ready,tire,vigor} from './heroes.ts'
 import {guild,coordinate,rank,syncMembers} from './social.ts'
 import {bonus,earn,effect,landCap,need,record} from './economy.ts'
@@ -15,7 +15,7 @@ import type {Context} from './context.ts'
 const tile=(pt:Point)=>cfg.map.tiles[index(pt)]
 const SIZE=N*N,beside=cfg.map.tiles.map(t=>neighbors(t).map(index)),open=cfg.map.tiles.map(t=>t.terrain!=='mountain')
 const gates=cfg.map.cities.filter(c=>c.kind==='gate').map(c=>({id:c.id,at:index(c)}))
-function passable(pt:Point){return open[index(pt)]}
+export function passable(pt:Point){return open[index(pt)]}
 // 沿途各格，不含起点；无路可通时为 null。shut 为不肯放行的关隘
 export function route(a:Point,b:Point,shut?:Set<number>){
  const from=new Int32Array(SIZE).fill(-1),start=index(a),end=index(b),queue=[start]
@@ -352,6 +352,15 @@ export function world(c:Context,p:Player,type:string,d:Data){
  return {march,player:p}
 }
 
+// 城下、山前、林间、水畔
+function scene(w:Realm,at:Point):Ground{
+ const t=tile(at),k=key(at)
+ if(t.cityId||t.suburb||w.homes[k]||w.holds[k])return 'wall'
+ if(t.terrain==='river')return 'river'
+ if(t.terrain==='forest')return 'wood'
+ const near=neighbors(at).map(tile)
+ return near.some(x=>x.terrain==='mountain')?'rock':near.some(x=>x.terrain==='river')?'river':'plain'
+}
 type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,prize?:number}
 function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,{defender,wall=0,own={},foe={},at,prize=cfg.war.score.win}:Terms={}){
  const w=c.w,merge=(...list:Record<string,number>[])=>{const o:Record<string,number>={};for(const x of list)for(const [k,v] of Object.entries(x))o[k]=(o[k]??0)+v;return o}
@@ -361,6 +370,7 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,{defender,wa
  // 胜负未分便整队再战，至多三合
  for(let bout=0;bout<3;bout++){
   const b=battle([army(team,w,p,0,merge(own,mine)),army(enemy,w,defender,wall,merge(foe,theirs))])
+  if(at)b.ground=scene(w,at)
   casualties(p,team,b);c.report(p,title,b)
   won=b.result==='win'
   const killed=(s:number)=>sum(b.losses.slice(s*3,s*3+3).map(l=>l.lost))
@@ -400,7 +410,7 @@ function contest(c:Context,p:Player,team:Team,pt:Point){
    return
   }
  }
- if(!fight(c,p,team,cfg.map.guards[level-1].enemy,'领地争夺战',{at:pt})){
+ if(!fight(c,p,team,guardOf(cfg.map.guards[level-1],pt),'领地争夺战',{at:pt})){
   record(owner,'defend')
   c.mail(owner,'领地击退来敌',`${p.name}进犯${place}，被当地乡勇击退。`)
   return
@@ -538,7 +548,7 @@ function arrival(c:Context,m:March){
   const occupy=m.action==='occupy'
   if(occupy?!canTake(w,p,pt):w.owners[k]!==p.id)break
   const guard=cfg.map.guards[t.level-1]
-  if(fight(c,p,team,guard.enemy,occupy?'拓土之战':'肃清游骑',{at:pt})){
+  if(fight(c,p,team,guardOf(guard,pt),occupy?'拓土之战':'肃清游骑',{at:pt})){
    if(occupy){
     w.owners[k]=p.id;delete w.camps[k];p.lands.push(pt);record(p,'occupy')
     c.local('map.update',{...pt,owner:p.id,ownerName:p.name},[pt],[p.id])

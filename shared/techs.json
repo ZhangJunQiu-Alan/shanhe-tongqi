@@ -6,7 +6,7 @@
     "bonus": 6,
     "level": 1,
     "icon": "tech1",
-    "seconds": 45,
+    "seconds": 60,
     "cost": {
       "coin": 180,
       "wood": 215,
@@ -20,7 +20,7 @@
     "bonus": 7,
     "level": 1,
     "icon": "tech2",
-    "seconds": 120,
+    "seconds": 94,
     "cost": {
       "coin": 290,
       "wood": 345,
@@ -34,7 +34,7 @@
     "bonus": 8,
     "level": 2,
     "icon": "tech3",
-    "seconds": 195,
+    "seconds": 196,
     "cost": {
       "coin": 400,
       "wood": 475,
@@ -48,7 +48,7 @@
     "bonus": 6,
     "level": 2,
     "icon": "tech4",
-    "seconds": 270,
+    "seconds": 366,
     "cost": {
       "coin": 510,
       "wood": 605,
@@ -62,7 +62,7 @@
     "bonus": 7,
     "level": 3,
     "icon": "tech5",
-    "seconds": 345,
+    "seconds": 604,
     "cost": {
       "coin": 620,
       "wood": 735,
@@ -76,7 +76,7 @@
     "bonus": 8,
     "level": 3,
     "icon": "tech6",
-    "seconds": 420,
+    "seconds": 910,
     "cost": {
       "coin": 730,
       "wood": 865,
@@ -90,7 +90,7 @@
     "bonus": 6,
     "level": 4,
     "icon": "tech7",
-    "seconds": 495,
+    "seconds": 1284,
     "cost": {
       "coin": 840,
       "wood": 995,
@@ -104,7 +104,7 @@
     "bonus": 7,
     "level": 4,
     "icon": "tech8",
-    "seconds": 570,
+    "seconds": 1726,
     "cost": {
       "coin": 950,
       "wood": 1125,
@@ -118,7 +118,7 @@
     "bonus": 8,
     "level": 5,
     "icon": "tech9",
-    "seconds": 645,
+    "seconds": 2236,
     "cost": {
       "coin": 1060,
       "wood": 1255,
@@ -132,7 +132,7 @@
     "bonus": 6,
     "level": 5,
     "icon": "tech10",
-    "seconds": 720,
+    "seconds": 2814,
     "cost": {
       "coin": 1170,
       "wood": 1385,
@@ -146,7 +146,7 @@
     "bonus": 7,
     "level": 6,
     "icon": "tech11",
-    "seconds": 795,
+    "seconds": 3460,
     "cost": {
       "coin": 1280,
       "wood": 1515,
@@ -160,7 +160,7 @@
     "bonus": 8,
     "level": 6,
     "icon": "tech12",
-    "seconds": 870,
+    "seconds": 4174,
     "cost": {
       "coin": 1390,
       "wood": 1645,
@@ -174,7 +174,7 @@
     "bonus": 6,
     "level": 7,
     "icon": "tech13",
-    "seconds": 945,
+    "seconds": 4956,
     "cost": {
       "coin": 1500,
       "wood": 1775,
@@ -188,7 +188,7 @@
     "bonus": 7,
     "level": 7,
     "icon": "tech14",
-    "seconds": 1020,
+    "seconds": 5806,
     "cost": {
       "coin": 1610,
       "wood": 1905,
@@ -202,7 +202,7 @@
     "bonus": 8,
     "level": 8,
     "icon": "tech15",
-    "seconds": 1095,
+    "seconds": 6724,
     "cost": {
       "coin": 1720,
       "wood": 2035,
@@ -216,7 +216,7 @@
     "bonus": 6,
     "level": 8,
     "icon": "tech16",
-    "seconds": 1170,
+    "seconds": 7710,
     "cost": {
       "coin": 1830,
       "wood": 2165,
@@ -230,7 +230,7 @@
     "bonus": 7,
     "level": 9,
     "icon": "tech17",
-    "seconds": 1245,
+    "seconds": 8764,
     "cost": {
       "coin": 1940,
       "wood": 2295,
@@ -244,7 +244,7 @@
     "bonus": 8,
     "level": 9,
     "icon": "tech18",
-    "seconds": 1320,
+    "seconds": 9886,
     "cost": {
       "coin": 2050,
       "wood": 2425,
@@ -258,7 +258,7 @@
     "bonus": 6,
     "level": 10,
     "icon": "tech19",
-    "seconds": 1395,
+    "seconds": 11076,
     "cost": {
       "coin": 2160,
       "wood": 2555,
@@ -272,7 +272,7 @@
     "bonus": 7,
     "level": 10,
     "icon": "tech20",
-    "seconds": 1470,
+    "seconds": 12334,
     "cost": {
       "coin": 2270,
       "wood": 2685,
@@ -286,7 +286,7 @@
     "bonus": 8,
     "level": 11,
     "icon": "tech21",
-    "seconds": 1545,
+    "seconds": 13660,
     "cost": {
       "coin": 2380,
       "wood": 2815,
@@ -300,7 +300,7 @@
     "bonus": 6,
     "level": 11,
     "icon": "tech22",
-    "seconds": 1620,
+    "seconds": 15054,
     "cost": {
       "coin": 2490,
       "wood": 2945,
@@ -314,7 +314,7 @@
     "bonus": 7,
     "level": 12,
     "icon": "tech23",
-    "seconds": 1695,
+    "seconds": 16516,
     "cost": {
       "coin": 2600,
       "wood": 3075,
@@ -328,7 +328,7 @@
     "bonus": 8,
     "level": 12,
     "icon": "tech24",
-    "seconds": 1770,
+    "seconds": 18046,
     "cost": {
       "coin": 2710,
       "wood": 3205,
@@ -342,7 +342,7 @@
     "bonus": 10,
     "level": 12,
     "icon": "tech24",
-    "seconds": 2400,
+    "seconds": 21600,
     "cost": {
       "coin": 3600,
       "wood": 5200,
@@ -356,7 +356,7 @@
     "bonus": 12,
     "level": 12,
     "icon": "tech13",
-    "seconds": 3300,
+    "seconds": 43200,
     "cost": {
       "coin": 4120,
       "wood": 5960,
@@ -370,7 +370,7 @@
     "bonus": 10,
     "level": 12,
     "icon": "tech20",
-    "seconds": 4200,
+    "seconds": 64800,
     "cost": {
       "coin": 4640,
       "wood": 6720,
@@ -384,7 +384,7 @@
     "bonus": 12,
     "level": 13,
     "icon": "tech23",
-    "seconds": 5100,
+    "seconds": 86400,
     "cost": {
       "coin": 5160,
       "wood": 7480,
@@ -398,7 +398,7 @@
     "bonus": 12,
     "level": 13,
     "icon": "tech7",
-    "seconds": 6000,
+    "seconds": 108000,
     "cost": {
       "coin": 5680,
       "wood": 8240,
@@ -412,7 +412,7 @@
     "bonus": 10,
     "level": 13,
     "icon": "tech16",
-    "seconds": 6900,
+    "seconds": 129600,
     "cost": {
       "coin": 6200,
       "wood": 9000,
@@ -426,7 +426,7 @@
     "bonus": 7,
     "level": 14,
     "icon": "tech19",
-    "seconds": 7800,
+    "seconds": 151200,
     "cost": {
       "coin": 6720,
       "wood": 9760,
@@ -440,7 +440,7 @@
     "bonus": 7,
     "level": 14,
     "icon": "tech17",
-    "seconds": 8700,
+    "seconds": 172800,
     "cost": {
       "coin": 7240,
       "wood": 10520,
@@ -454,7 +454,7 @@
     "bonus": 7,
     "level": 14,
     "icon": "tech18",
-    "seconds": 9600,
+    "seconds": 194400,
     "cost": {
       "coin": 7760,
       "wood": 11280,
@@ -468,7 +468,7 @@
     "bonus": 7,
     "level": 15,
     "icon": "tech10",
-    "seconds": 10500,
+    "seconds": 216000,
     "cost": {
       "coin": 8280,
       "wood": 12040,
@@ -482,7 +482,7 @@
     "bonus": 10,
     "level": 15,
     "icon": "tech13",
-    "seconds": 11400,
+    "seconds": 237600,
     "cost": {
       "coin": 8800,
       "wood": 12800,
@@ -496,7 +496,7 @@
     "bonus": 10,
     "level": 15,
     "icon": "tech12",
-    "seconds": 12300,
+    "seconds": 259200,
     "cost": {
       "coin": 9320,
       "wood": 13560,
@@ -510,7 +510,7 @@
     "bonus": 12,
     "level": 16,
     "icon": "tech13",
-    "seconds": 13200,
+    "seconds": 280800,
     "cost": {
       "coin": 9840,
       "wood": 14320,
@@ -524,7 +524,7 @@
     "bonus": 12,
     "level": 16,
     "icon": "tech21",
-    "seconds": 14100,
+    "seconds": 302400,
     "cost": {
       "coin": 10360,
       "wood": 15080,
@@ -538,7 +538,7 @@
     "bonus": 7,
     "level": 16,
     "icon": "tech16",
-    "seconds": 15000,
+    "seconds": 324000,
     "cost": {
       "coin": 10880,
       "wood": 15840,
@@ -552,7 +552,7 @@
     "bonus": 7,
     "level": 17,
     "icon": "tech11",
-    "seconds": 15900,
+    "seconds": 345600,
     "cost": {
       "coin": 11400,
       "wood": 16600,
@@ -566,7 +566,7 @@
     "bonus": 12,
     "level": 17,
     "icon": "tech7",
-    "seconds": 16800,
+    "seconds": 367200,
     "cost": {
       "coin": 11920,
       "wood": 17360,
@@ -580,7 +580,7 @@
     "bonus": 10,
     "level": 17,
     "icon": "tech18",
-    "seconds": 17700,
+    "seconds": 388800,
     "cost": {
       "coin": 12440,
       "wood": 18120,
@@ -594,7 +594,7 @@
     "bonus": 7,
     "level": 18,
     "icon": "tech9",
-    "seconds": 18600,
+    "seconds": 410400,
     "cost": {
       "coin": 12960,
       "wood": 18880,
@@ -608,7 +608,7 @@
     "bonus": 7,
     "level": 18,
     "icon": "tech17",
-    "seconds": 19500,
+    "seconds": 432000,
     "cost": {
       "coin": 13480,
       "wood": 19640,
@@ -622,7 +622,7 @@
     "bonus": 7,
     "level": 18,
     "icon": "tech8",
-    "seconds": 20400,
+    "seconds": 453600,
     "cost": {
       "coin": 14000,
       "wood": 20400,
@@ -636,7 +636,7 @@
     "bonus": 10,
     "level": 19,
     "icon": "tech20",
-    "seconds": 21300,
+    "seconds": 475200,
     "cost": {
       "coin": 14520,
       "wood": 21160,
@@ -650,7 +650,7 @@
     "bonus": 12,
     "level": 19,
     "icon": "tech3",
-    "seconds": 22200,
+    "seconds": 496800,
     "cost": {
       "coin": 15040,
       "wood": 21920,
@@ -664,7 +664,7 @@
     "bonus": 7,
     "level": 19,
     "icon": "tech6",
-    "seconds": 23100,
+    "seconds": 518400,
     "cost": {
       "coin": 15560,
       "wood": 22680,

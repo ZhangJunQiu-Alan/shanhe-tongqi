@@ -88,6 +88,8 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const n=Math.max(0,Math.min(u.max-u.troops,Math.round(amount*(has(u,'poison')?.5:1))))
   u.troops+=n;touch(u).heal+=n
  }
+ // 酣战：第四回合起，杀伤逐轮加剧，胜负不至久拖
+ const heat=()=>cfg.rules.heat[0]+Math.max(0,round-2)*cfg.rules.heat[1]
  // 一次直接打击；返回实际歼敌数
  function strike(actor:Unit,target:Unit,kind:'force'|'mind',power:number,skill:Tactic|null){
   const dodge=total(target,'dodge')+(target.mods.dodge??0)
@@ -95,7 +97,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const more=(skill?mod(actor,'skill'):mod(actor,'normal'))*Math.max(.2,1+total(actor,'amp')/100)*(round?1:mod(actor,'first'))
   const taken=Math.max(.25,1+(total(target,'vulner')-total(target,'reduce')-(target.mods.reduce??0))/100)
   const cond=skill?.cond&&meets(target,skill.cond.type)?1+skill.cond.bonus/100:1
-  const amount=strength(actor,kind,power)*180/(80+stat(target,'guard'))*counter(actor.troop,target.troop)*more*taken*cond
+  const amount=strength(actor,kind,power)*180/(80+stat(target,'guard'))*counter(actor.troop,target.troop)*more*taken*cond*heat()
   const lost=hurt(target,Math.max(1,Math.round(amount)))
   target.hits++
   const thorns=total(target,'thorns')+(target.mods.thorns??0)
@@ -189,7 +191,12 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
  }
  for(;round<8&&alive(0).length&&alive(1).length;round++){
   actions=[];chain=[0,0]
-  const order=()=>[...units].sort((a,b)=>stat(b,'speed')-stat(a,'speed'))
+  // 两军轮流出手：各自由快到慢，最快者所在一方先动。快者占先机，而不致一轮尽占
+  const order=()=>{
+   const [a,b]=[0,1].map(s=>units.filter(u=>u.side===s).sort((x,y)=>stat(y,'speed')-stat(x,'speed')))
+   const [p,q]=stat(a[0],'speed')>=stat(b[0],'speed')?[a,b]:[b,a]
+   return p.flatMap((u,i)=>[u,q[i]]).concat(q.slice(p.length)).filter(Boolean)
+  }
   if(!round)for(const u of order())for(const x of u.skills)if(x.def.mode==='open')perform(u,x,'open')
   if(round)for(const u of order())for(const x of u.skills)if(x.def.mode==='tide'&&(round+1)%x.def.every===0&&u.troops>0&&alive(1-u.side).length&&!has(u,'stun'))perform(u,x,'tide')
   for(const actor of order()){
@@ -231,8 +238,11 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const lost=u.max-u.troops,dead=Math.round(lost*.3)
   return {id:u.id,lost,dead,wounded:lost-dead}
  })
- return {seed,sides,rounds,result:totals[0]===totals[1]?'draw':totals[0]>totals[1]?'win':'loss',losses}
+ return {seed,sides,rounds,ground:'plain' as Ground,result:totals[0]===totals[1]?'draw':totals[0]>totals[1]?'win':'loss',losses}
 }
+// 战场景致，只供回放取景
+export type Ground='plain'|'wood'|'rock'|'river'|'wall'
+export const grounds:Ground[]=['plain','wood','rock','river','wall']
 export type Report=ReturnType<typeof battle>
 export function casualties(p:Player,team:Team,report:Report,side=0){
  team.heroIds.forEach((h,i)=>{

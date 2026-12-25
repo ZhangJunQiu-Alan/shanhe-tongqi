@@ -12,7 +12,7 @@ func open(which := "") -> void:
 		tab = which
 	UI.page("日常", "desk", func(b):
 		var list := []
-		for t in [["day", "今日"], ["week", "本周"], ["event", "活动"], ["pass", "岁功"], ["feat", "成就"], ["shop", "商店"]]:
+		for t in [["day", "今日"], ["week", "本周"], ["pass", "岁功"], ["feat", "成就"], ["shop", "商店"]]:
 			list.append([t[0], t[1] + (" ●" if ready(t[0]) else "")])
 		UI.tabs(b, list, tab, func(k): tab = k)
 		match tab:
@@ -56,7 +56,7 @@ func ready(which: String) -> bool:
 	return false
 
 func any_ready() -> bool:
-	return ["day", "week", "event", "pass", "feat"].any(ready)
+	return ["day", "week", "pass", "feat"].any(ready)
 
 func _now() -> Dictionary:
 	return G.cfg.events[int(G.player.eventIndex) % G.cfg.events.size()]

@@ -17,6 +17,9 @@ var _speed := 0.0
 var _drag := false
 var plates := {}
 var queue_box: VBoxContainer
+var side: VBoxContainer
+var season_gate: Button
+var gift: Button
 
 ## 建筑年景：0 草创，1 成城，2 鼎盛。
 static func look(level: int) -> int:
@@ -80,7 +83,24 @@ func setup() -> void:
 		works[id] = w
 	queue_box = UI.col(body, 6)
 	queue_box.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	queue_box.custom_minimum_size.x = 400
+	queue_box.custom_minimum_size.x = 470
+	# 右上角：时令与在线礼
+	side = UI.col(self, 10)
+	side.anchor_left = 1.0
+	side.anchor_right = 1.0
+	side.offset_left = -172
+	side.offset_right = -22
+	side.offset_top = main.insets().x + 24
+	season_gate = UI.act("daily", "时令", func(): main.panels.fest.open())
+	gift = UI.act("hour", "在线礼", func(): main.panels.haste.gifts())
+	for k in [season_gate, gift]:
+		k.custom_minimum_size = Vector2(150, 150)
+		side.add_child(k)
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(_gift)
 	gui_input.connect(_on_input)
 
 func _on_input(e: InputEvent) -> void:
@@ -125,19 +145,16 @@ func refresh() -> void:
 	UI.clear(queue_box)
 	var working := {}
 	for j in G.player.queues:
-		var nm := ""
-		match j.kind:
-			"build":
-				working[j.target] = true
-				nm = "%s扩建" % G.get_cfg("buildings", j.target).name
-			"train": nm = "征兵 · %s" % G.get_cfg("troops", j.target).name
-			"heal": nm = "疗伤 · %s" % G.get_cfg("troops", j.target).name
-			"research": nm = "研习 · %s" % G.get_cfg("techs", j.target).name
+		if j.kind == "build":
+			working[j.target] = true
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", UI.skin("tab", 16))
 		p.mouse_filter = MOUSE_FILTER_IGNORE
-		p.add_child(UI.countdown(j.start, j.end, nm + "  "))
+		main.panels.haste.line(p, j, main.panels.haste.title_of(j) + "  ")
 		queue_box.add_child(p)
+	season_gate.visible = G.keep() >= int(G.cfg.fest.unlock)
+	season_gate.modulate = Color(1.2, 1.12, 1.0) if main.panels.fest.ready() else Color.WHITE
+	_gift()
 	_look()
 	for id in plates:
 		works[id].visible = working.has(id)
@@ -147,7 +164,7 @@ func refresh() -> void:
 		var open: bool = G.keep() >= int(c.unlock)
 		b.text = "%s %d" % [c.name, lv] if open else "%s 未开" % c.name
 		b.modulate.a = 1.0 if open else 0.55
-		var next: bool = open and lv < c.levels.size() and (id == "keep" or lv < G.keep()) and not working.has(id) and UI.affordable(c.levels[lv].cost)
+		var next: bool = open and lv < c.levels.size() and (lv < G.keep() if id != "keep" else lv + 1 < int(G.cfg.rules.wallFrom) or int(G.player.buildings.wall) >= lv) and not working.has(id) and UI.affordable(c.levels[lv].cost)
 		var target: bool = G.quest().get("metric", "") == id and G.quest_value(G.quest()) < int(G.quest().target)
 		b.add_theme_color_override("font_color", UI.BRONZE if working.has(id) else UI.TEXT)
 		for k in ["normal", "hover"]:
@@ -160,3 +177,15 @@ func refresh() -> void:
 			b.get_meta("pulse").kill()
 			b.remove_meta("pulse")
 			b.modulate = Color.WHITE
+
+## 在线礼：未到时辰显示余时，到时描金。
+func _gift() -> void:
+	var x: Dictionary = main.panels.haste.gift()
+	gift.visible = not x.is_empty() and G.player.quests.size() > 2
+	if x.is_empty():
+		return
+	var wait: float = main.panels.haste.gift_left()
+	var l: Label = gift.get_child(1)
+	l.text = "可领取" if wait <= 0 else UI.duration(wait)
+	for k in ["normal", "hover"]:
+		gift.add_theme_stylebox_override(k, UI.skin("red" if wait <= 0 else "slab", 8))
