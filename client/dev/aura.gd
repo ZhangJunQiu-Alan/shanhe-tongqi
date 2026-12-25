@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 护城与迁城巡览：造几座主城，逐段截图、连拍拼图，并量数十座护罩同屏的代价。--only=shield|reel|road|real|cost 只跑一段；real 为真向服务器迁城一次并点按略过。不打进安装包。
+## 护城与迁城巡览：造几座主城，逐段截图、连拍拼图，并量数十座护罩同屏的代价。--only=shield|reel|road|real|cost 只跑一段；real 为真向服务器迁城一次并点按略过；live 全程用真道具，另起 dev/foe.mjs 作对手。不打进安装包。
 var w: Node
 var home: Vector2i
 var vp: RID
@@ -89,12 +89,17 @@ func _ready() -> void:
 	for t in w.get_children(): # 造景时不许刷新
 		if t is Timer:
 			t.stop()
-	still = arg("only") != "real"
+	still = not arg("only") in ["real", "live"]
 	process_priority = -1
 	vp = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var only := arg("only")
 	var hour := 3600000.0
+	if only == "live":
+		await _live()
+		print("DONE")
+		get_tree().quit()
+		return
 	if only == "real":
 		await _real()
 		print("DONE")
@@ -240,3 +245,135 @@ func _real() -> void:
 			print("HOME ", w.homes.get(h) == G.player.id, " 遮罩已撤 ", not w.aura.hides(h), " 演出余 ", w.aura.acts.size())
 			return
 	print("MOVED 无处可迁")
+
+# ── 真道具、真对手 ──
+
+func here() -> Vector2i:
+	return Vector2i(int(G.player.home.q), int(G.player.home.r))
+
+## 吩咐对手行事，wait_ 为假则不等它办完。
+func foe(act: String, wait_ := true) -> String:
+	var file := "%s/cmd" % out
+	DirAccess.remove_absolute(file + ".ack")
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string("%s %d %d" % [act, here().x, here().y])
+	f.close()
+	if not wait_:
+		return ""
+	for i in 200:
+		await wait(0.05)
+		if FileAccess.file_exists(file + ".ack"):
+			await wait(0.05)
+			var said := FileAccess.get_file_as_string(file + ".ack")
+			print("FOE ", act, " ", said.left(110))
+			return said
+	print("FOE ", act, " 无回音")
+	return ""
+
+func till(ok: Callable, most: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while not ok.call():
+		if Time.get_ticks_msec() - t > most * 1000:
+			return false
+		await get_tree().process_frame
+	return true
+
+func kinds() -> Array:
+	return w.aura.acts.map(func(a): return a.kind)
+
+func foes() -> Array:
+	return w.homes.keys().filter(func(h): return w.homes[h] != null and w.homes[h] != G.player.id)
+
+func _live() -> void:
+	var bag = main.panels.bag
+	const FULL := Rect2(0, 0.08, 1, 0.75)
+	await enlist()
+	for t in w.get_children():
+		if t is Timer:
+			t.start()
+	# 他人迁城至近旁
+	look(home, 0.8)
+	await wait(1.5)
+	foe("near", false)
+	print("LIVE 他人迁来 ", await till(func(): return kinds().has("land"), 12))
+	await reel("真-他人迁来", 10, 0.2, FULL)
+	# 敌军在途时挂牌，抵达即折返
+	await wait(1.5)
+	await foe("siege")
+	print("LIVE 来犯可见 ", await till(func(): return w.marches.values().any(func(m): return m.action == "siege"), 5))
+	bag.use("truce24")
+	print("LIVE 立罩 ", await till(func(): return w.aura.guarded(home), 5))
+	await reel("真-立罩", 10, 0.12, FULL)
+	print("LIVE 撞罩 ", await till(func(): return kinds().has("strike"), 60))
+	await reel("真-撞罩", 10, 0.12, FULL)
+	print("LIVE 罩仍在 ", w.aura.guarded(home), " 城防 ", (await G.req("map.home", {"q": home.x, "r": home.y})).hp)
+	# 主动侦察他人，牌即落
+	await till(func(): return w.marches.values().all(func(m): return m.action != "siege"), 60)
+	var them := foes()
+	var r = await G.req("march.start", {"teamId": "1", "action": "scout", "q": them[0].x, "r": them[0].y})
+	print("LIVE 出手落牌 ", await till(func(): return not w.aura.guarded(home), 5), " ", G.player.shield)
+	await reel("真-落牌", 10, 0.12, FULL)
+	await bag.use("recall", {"marchId": r.march.id})
+	# 短牌到期（测试服把八时牌改短）
+	await bag.use("truce8")
+	print("LIVE 短牌 ", await till(func(): return w.aura.guarded(home), 5))
+	print("LIVE 到期 ", await till(func(): return not w.aura.guarded(home), 40))
+	await reel("真-到期", 10, 0.12, FULL)
+	await bag.use("truce24")
+	# 他人视角：对手挂牌
+	await till(func(): return w.marches.values().all(func(m): return m.action != "siege"), 60)
+	foe("truce", false)
+	print("LIVE 他人立罩 ", await till(func(): return foes().any(func(h): return w.aura.guarded(h)), 12))
+	await wait(1.4)
+	await shot("真-两家护罩", 0.1)
+	# 增产
+	G.player_changed.emit()
+	await bag.use("yield")
+	print("LIVE 增产 ", w.aura._farms.size(), " 地 ", G.player.lands.size())
+	foe("away")
+	print("LIVE 他人带罩迁走 ", await till(func(): return kinds().has("land"), 12))
+	await reel("真-他人带罩迁走", 10, 0.2, FULL)
+	# 急行与回营：往远处空地侦察
+	var goal = null
+	for h in w.owners:
+		if w.owners[h] == null and w.homes.get(h) == null and w.tile(h).get("terrain", "") == "plain" and int(w.tile(h).get("level", 0)) > 0 and w._hexdist(h, home) in range(8, 13):
+			goal = h
+			break
+	look(home, 1.0)
+	var d = await G.req("march.start", {"teamId": "1", "action": "scout", "q": goal.x, "r": goal.y})
+	print("LIVE 出兵后罩 ", w.aura.guarded(home), "（侦察空地，应仍在）")
+	await wait(3.0)
+	await bag.use("haste", {"marchId": d.march.id})
+	print("LIVE 急行 ", w.aura._fast.has(d.march.id))
+	await reel("真-急行", 10, 0.12, FULL)
+	await bag.use("recall", {"marchId": d.march.id})
+	print("LIVE 回营 ", await till(func(): return kinds().has("vanish"), 1.5))
+	await reel("真-回营", 10, 0.13, FULL)
+	# 三种迁城；依盟投奔另一位假人的「巡盟」
+	var found = await G.req("alliance.search", {"query": "巡盟"}, true)
+	if found != null and found.alliances.size():
+		await G.req("alliance.apply", {"allianceId": found.alliances[0].id})
+	for x in [["move_wild", {}], ["move_any", null], ["move_ally", {}]]:
+		var from := here()
+		var with = x[1]
+		if with == null:
+			for h in w.owners:
+				if bag.fits(w, h) and w._hexdist(h, from) in range(4, 9):
+					var p = await G.req("item.plan", {"itemId": "move_any", "q": h.x, "r": h.y}, true)
+					if p != null and p.why == null:
+						with = {"q": h.x, "r": h.y}
+						break
+		bag._leave(x[0], with if with != null else {})
+		var on := await till(func(): return w.aura._trip.size() > 0, 3)
+		print("LIVE %s 演出 %s" % [x[0], on])
+		if on:
+			await reel("真-" + x[0], 20, 0.17, FULL)
+			await wait(1.2)
+			print("LIVE 落定 ", from, " → ", here(), " 镜头 ", w.at(w.cam), " 罩随城走 ", w.aura.guarded(here()), " 旧址无罩 ", not w.aura.guarded(from), " 残留 ", w.aura._hid.size(), " ", w.aura.acts.size())
+			await shot("真-%s落定" % x[0], 1.0)
+	# 增产之地
+	var land_: Dictionary = G.player.lands[0]
+	look(Vector2i(int(land_.q), int(land_.r)), 1.2)
+	await wait(1.2)
+	print("LIVE 增产之地 ", w.aura._farms)
+	await shot("真-增产", 0.5)

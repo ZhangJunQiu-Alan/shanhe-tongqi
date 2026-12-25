@@ -119,7 +119,7 @@ func badges(row: Node) -> void:
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(92 if on.size() < 3 else 46, 44)
+		b.custom_minimum_size = Vector2(104 if on.size() < 3 else 46, 44)
 		b.tooltip_text = x[3]
 		var h := UI.row(b, 2)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -321,7 +321,7 @@ func _leave(id: String, at: Dictionary) -> void:
 	UI.close_all()
 	if main.current != "world":
 		await main.go("world")
-	var d = await use(id, at, "新城已立")
+	var d = await use(id, at, "-")
 	if d == null or main.current != "world":
 		return
 	var w: Node = main.screen
@@ -329,3 +329,8 @@ func _leave(id: String, at: Dictionary) -> void:
 	if not ResourceLoader.exists(AURA):
 		w._center(G.player.home)
 	w._last_center.x = -999
+	# 等新城落定再报喜
+	await get_tree().create_timer(0.3).timeout
+	while is_instance_valid(w) and w.get("aura") != null and w.aura._trip.size():
+		await get_tree().process_frame
+	UI.toast("新城已立")

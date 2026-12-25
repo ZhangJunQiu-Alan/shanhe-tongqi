@@ -409,7 +409,7 @@ func _act() -> void:
 			continue
 		var p := _spot(m)
 		if _shown(p):
-			_dash(p, (p - _spot(m, -0.03)).normalized(), t, clampf((t - _fast[id]) / 500.0, 0, 1))
+			_dash(m, p, (p - _spot(m, -0.03)).normalized(), t, clampf((t - _fast[id]) / 500.0, 0, 1))
 
 static func _bell(k: float, a: float, b: float, c: float, d: float) -> float:
 	return smoothstep(a, b, k) * (1 - smoothstep(c, d, k))
@@ -484,13 +484,25 @@ func _streak(o: Vector2, d: Vector2, long: float, wide: float, tone: Color, on :
 	on.draw_set_transform(Vector2.ZERO)
 
 ## 队伍后的风尘与云缕。
-func _dash(p: Vector2, d: Vector2, t: int, k: float) -> void:
+func _dash(m: Dictionary, p: Vector2, d: Vector2, t: int, k: float) -> void:
 	var side := Vector2(-d.y, d.x * 0.6)
+	# 尘随来路拐弯，不从弯处直飞出去
+	var pts: Array = m.get("path", []).map(func(x): return world.pos(x[0], x[1]))
+	var full := 0.0
+	for i in range(1, pts.size()):
+		full += pts[i].distance_to(pts[i - 1])
+	full = maxf(full if pts.size() > 1 else world.pos(m.from.q, m.from.r).distance_to(world.pos(m.to.q, m.to.r)), 1)
+	var gone := clampf((G.now() - m.start) / maxf(m.end - m.start, 1), 0, 1) * full
 	# 队伍拖得长，风尘须越出队尾与两侧才看得见
 	for i in 14:
 		var life := fmod(t / 1100.0 + i / 14.0, 1.0)
 		var lane := (1.0 if i % 2 else -1.0) * (22 + 34 * life + 12 * absf(sin(i * 7.3)))
-		_pic(_stage, "dust", p - d * S * (0.2 + life * 5.6) + side * lane + Vector2(0, 40 - life * 10), S * (0.7 + life * 0.8), Color(1, 1, 1, 0.85 * k * _bell(life, 0.0, 0.12, 0.5, 1.0)), d.x < 0)
+		var back := S * (0.2 + life * 5.6)
+		if back > gone:
+			continue
+		var o := _spot(m, -back / full)
+		var e := (o - _spot(m, -(back + 12) / full)).normalized()
+		_pic(_stage, "dust", o + Vector2(-e.y, e.x * 0.6) * lane + Vector2(0, 40 - life * 10), S * (0.7 + life * 0.8), Color(1, 1, 1, 0.85 * k * _bell(life, 0.0, 0.12, 0.5, 1.0)), d.x < 0)
 	for i in 8:
 		var life := fmod(t / 520.0 + i * 0.37, 1.0)
 		var lane := (1.0 if i % 2 else -1.0) * (44 + (i / 2) * 11)
