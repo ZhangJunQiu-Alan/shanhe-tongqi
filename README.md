@@ -22,6 +22,7 @@ node scripts/gm.ts list       # 管理员：举报、禁言、改名
 node scripts/extract.ts       # 列出缺英文的文字
 godot --path ../client
 bash ../native/apk.sh         # 打安卓包到 build/shanhe.apk，首次需联网
+bash ../native/publish.sh     # 把安装包发布到 GitHub Releases，下载地址不变；先推送代码，再更新服务器
 ```
 手机与电脑需在同一网络，登录页填写 `电脑IP:8787`。
 
