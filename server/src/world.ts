@@ -352,14 +352,15 @@ export function world(c:Context,p:Player,type:string,d:Data){
  return {march,player:p}
 }
 
-// 城下、山前、林间、水畔
+// 城下、山前、林间、水畔、旱原、青野；旱州与舆图底色一致（见 art/build_map.py 的 dry）
+const DRY=[3,5,7]
 function scene(w:Realm,at:Point):Ground{
  const t=tile(at),k=key(at)
  if(t.cityId||t.suburb||w.homes[k]||w.holds[k])return 'wall'
  if(t.terrain==='river')return 'river'
  if(t.terrain==='forest')return 'wood'
  const near=neighbors(at).map(tile)
- return near.some(x=>x.terrain==='mountain')?'rock':near.some(x=>x.terrain==='river')?'river':'plain'
+ return near.some(x=>x.terrain==='mountain')?'rock':near.some(x=>x.terrain==='river')?'river':DRY.includes(t.region)?'steppe':'plain'
 }
 type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,prize?:number}
 function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,{defender,wall=0,own={},foe={},at,prize=cfg.war.score.win}:Terms={}){

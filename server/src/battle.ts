@@ -241,7 +241,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
  return {seed,sides,rounds,ground:'plain' as Ground,result:totals[0]===totals[1]?'draw':totals[0]>totals[1]?'win':'loss',losses}
 }
 // 战场景致，只供回放取景
-export type Ground='plain'|'wood'|'rock'|'river'|'wall'
+export type Ground='plain'|'steppe'|'wood'|'rock'|'river'|'wall'
 export const grounds:Ground[]=['plain','wood','rock','river','wall']
 export type Report=ReturnType<typeof battle>
 export function casualties(p:Player,team:Team,report:Report,side=0){

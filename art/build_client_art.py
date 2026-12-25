@@ -10,6 +10,20 @@ for f in (R/'scenes').glob('*.png'):
 for f in (R/'heroes').glob('*.png'):
     if done(f,C/'heroes'/f'{f.stem}.jpg'): continue
     im=Image.open(f); im.thumbnail((768,1152)); save(im,C/'heroes'/f'{f.stem}.jpg')
+def fields():
+    """五处战场调到与武将画同一口气：压饱和、压亮，借旧战场画的土石起伏破掉平板的地面，四角收暗。"""
+    import numpy as np
+    from PIL import ImageEnhance as E,ImageFilter as F
+    g=Image.open(R/'scenes/battle.png').convert('L').resize((1080,1620)); g=np.asarray(g).astype(float); far=np.asarray(Image.fromarray(g.astype('uint8')).filter(F.GaussianBlur(120))).astype(float)
+    rough=np.clip(g/np.maximum(far,8),.45,1.9)[...,None]; yy,xx=np.mgrid[-1:1:1620j,-1:1:1080j]; edge=(1-.42*np.clip((xx**2*.8+yy**2)-.35,0,1))[...,None]
+    for n,src,sat,lum,cast in (('plain','plain',.5,.62,(1.06,.98,.86)),('steppe','plain',.34,.72,(1.3,.98,.66)),('wood','wood',.72,.72,(1.03,.98,.92)),('rock','rock',.8,.66,(.95,.99,1.06)),('river','river',.6,.64,(1.04,.99,.92)),('wall','wall',.72,.76,(1.05,.97,.9))):
+        f=R/'scenes'/f'f_{src}.png'
+        if not f.exists(): continue
+        im=np.asarray(E.Color(Image.open(f).convert('RGB').resize((1080,1620))).enhance(sat)).astype(float)
+        # 远景一线不加土石纹
+        k=np.clip((yy+.78)/.16,0,1)[...,None]
+        save(Image.fromarray((im*lum*np.array(cast)*(1+(rough-1)*.62*k)*edge).clip(0,255).astype('uint8')),C/'scenes'/f'f_{n}.jpg')
+fields()
 def city_looks():
     """城池旧貌/盛貌；专画的图未就绪时由现有城池画调色代替。"""
     from PIL import ImageEnhance as E
@@ -60,6 +74,18 @@ grid('w_deco',4,[f'deco{i}' for i in range(1,17)],'map',300)
 grid('w_res',4,[f'{r}{i}' for r in('food','wood','stone','iron') for i in range(1,5)],'map',310)
 grid('w_folk',4,[f'folk{i}' for i in range(1,17)],'map',120)
 grid('w_down',4,[f'{t}_{k}' for k in('fall','down','run_front','run_back') for t in('spear','shield','bow','horse')],'battle',190)
+def foes():
+    """敌军衣甲同色：把倒地与奔逃者的赤衣换作青衣，肤色与马色不动。"""
+    import numpy as np
+    for t in('spear','shield','bow','horse'):
+        for k in('fall','down','run_back'):
+            f=C/'battle'/f'{t}_{k}.png'; o=C/'battle'/f'{t}_{k}_foe.png'
+            if not f.exists() or done(f,o): continue
+            im=np.asarray(Image.open(f).convert('RGBA')).astype(float); r,g,b=im[...,0],im[...,1],im[...,2]; top=np.maximum(im[...,:3].max(2),1)
+            red=np.clip(((r-np.maximum(g,b))/top-.36)/.16,0,1)*np.clip((.2-np.abs(g-b)/top)/.1,0,1)
+            v=im.copy(); v[...,0]=r*.36; v[...,1]=r*.5; v[...,2]=r*.68
+            im[...,:3]+=(v-im)[...,:3]*red[...,None]; Image.fromarray(im.clip(0,255).astype('uint8'),'RGBA').save(o)
+foes()
 grid('i_nav',4,'city heroes recruit campaign world daily alliance reports mail chat ranks more compass find atlas trend'.split(),'nav',160)
 grid('i_act',4,'occupy garrison farm drill sweep scout raise move abandon order share build hour speedups writ1 writ8'.split(),'nav',160)
 grid('x_ship',2,['turtle','turtle_fire','skiff_back','skiff_front'],'fx',620)

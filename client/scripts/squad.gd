@@ -39,7 +39,7 @@ func _ready() -> void:
 	_run = _spare("run_back" if foe else "run_front")
 
 func _spare(kind: String) -> Texture2D:
-	var p := "res://art/battle/%s_%s.png" % [troop, kind]
+	var p := "res://art/battle/%s_%s%s.png" % [troop, kind, "_foe" if foe else ""]
 	return UI.tex(p) if ResourceLoader.exists(p) else null
 
 ## 按剩余兵力减员；倒下处留下残兵断戟。
