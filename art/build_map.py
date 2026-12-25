@@ -101,12 +101,18 @@ def keyed(name,n,ids):
     for i,id_ in enumerate(ids):
         o=Image.fromarray(np.dstack([im.clip(0,255),np.where(cell==i,al,0)*255]).astype('uint8'),'RGBA'); art[id_]=o.crop(o.getchannel('A').point(lambda v:255*(v>40)).getbbox())
 keyed('w_range',3,['snowrange','snowhill','mesa','loess','pineridge','greenrange','autumnrange','karst','knoll'])
-keyed('w_low',4,['shrubs','young','scrub','lonepine','snowfir','snowshrub','goldwood','southwood'])
+keyed('w_low',4,['crops','millet','stumps','saplings','pebbles','slab','redstones','redledge','shrubs','young','scrub','lonepine','snowfir','snowshrub','goldwood','southwood'])
 RES=['food','wood','stone','iron']
 keyed('w_tier1',4,[f'{k}L{i}' for k in RES for i in (1,2,3,4)])
 keyed('w_tier2',4,[f'{k}L{i}' for i in (5,6) for k in RES]+[f'coinL{i}' for i in range(1,9)])
 keyed('w_tier3',3,['foodL7','woodL7','stoneL7','foodL8','woodL8','stoneL8','ironL7','ironL8','raft'])
+def snowy(im):
+    """云岫州的草叶覆上薄雪。"""
+    v=np.asarray(im).astype(float); r_,g_,b_=[v[...,k] for k in range(3)]; lum=(v[...,:3]@(.33,.45,.22))/255
+    f=(np.clip((g_-b_)/40,0,1)*np.clip(1-(r_-g_-4)/22,0,1)*.86)[...,None]; v[...,:3]=v[...,:3]*(1-f)+np.array((226,234,244))*(.5+.75*lum[...,None]).clip(0,1.05)*f
+    return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 def get(n):
+    if n[:2]=='s_' and n not in art: art[n]=snowy(art[n[2:]])
     if n not in art: art[n]=Image.open(A/f'{n}.png').convert('RGBA')
     if n not in order: order.append(n)
     return order.index(n)
@@ -138,7 +144,7 @@ def put(name,X,Y,wide,c,r,tone=0,lod=0,dodge=0,shape=0,at=None):
         if not shape and math.hypot(X-ax,Y-ay)>S*1.25 or pick(river,[X],[Y-wide*.1])[0]>.2: return
     pieces.append((Y,X,get(name),wide,tone,lod,c,r,shape,*(at or (c,r)))); return True
 # 物产画件：一级一图，越高越大。相邻三格或两格同类同级的，合成一座大庄；其中一格另作他用时退回各自的小样
-WIDE=[0,.62,.74,.92,1.04,1.2,1.32,1.46,1.62]; TRI=[0]*5+[1.95,2.25,2.6,3.0]; DUO=[0]*5+[1.6,1.8,2.05,2.35]
+WIDE=[0,.6,.72,.88,.98,1.08,1.16,1.24,1.34]; TRI=[0,.95,1.1,1.35,1.55,1.75,2.0,2.3,2.62]; DUO=[0,.78,.92,1.12,1.28,1.45,1.6,1.8,2.02]
 MERGED,ALONE=4,8
 def kind(t): return (t['resource'],t['level']) if t and t['terrain'] in('plain','forest') and not t.get('suburb') and t['level'] and not t['cityId'] else None
 def flank(c,r): d=1 if r&1 else 0; return (c+1,r),(c+d,r+1),(c+d-1,r+1) # 东、东南、西南
@@ -148,7 +154,7 @@ hood=rng.random(N*N); joined={}
 for want in ((1,2),(3,4,5)):
     for i in np.argsort(hood):
         c,r=int(i%N),int(i//N); k=kind(T[i])
-        if not k or k[1]<5 or (c,r) in joined: continue
+        if not k or (k[1]<3 and T[i]['terrain']=='forest') or (c,r) in joined: continue
         for sh in sorted(want,key=lambda v:(hood[i]*97+v*7)%5):
             cells=shapes(c,r)[sh]
             if any(q in joined or T_(*q) is None or kind(T_(*q))!=k for q in cells): continue
@@ -159,20 +165,20 @@ for want in ((1,2),(3,4,5)):
 print('合庄',Counter(v[0] for v in joined.values()))
 def yard(c,r,t,g):
     """一格物产：是否归入大庄，抑或自成一处；同类相邻的彼此靠拢，留出空地。"""
-    k,L=t['resource'],t['level']; X,Y=mid(c,r); tag=f'{k}L{L}'; own_=joined.get((c,r))
+    k,L=t['resource'],t['level']; X,Y=mid(c,r); tag=('s_' if t['region']==3 and L<5 else '')+f'{k}L{L}'; faint=DETAIL if L<3 else 0; own_=joined.get((c,r))
     if own_:
         sh,at=own_
         if at==(c,r):
-            x_,y_=np.mean([mid(*q) for q in shapes(c,r)[sh]],0); w_=(TRI if sh<3 else DUO)[L]*S*(.95+g.random()*.1); put(tag,x_+(g.random()-.5)*26,y_+w_*.34+(g.random()-.5)*16,w_,c,r,0,MERGED,0,sh,at)
-        put(tag,X,Y+34,S*WIDE[L]*.9,c,r,0,ALONE,0,*own_); return
+            x_,y_=np.mean([mid(*q) for q in shapes(c,r)[sh]],0); w_=(TRI if sh<3 else DUO)[L]*S*(.95+g.random()*.1); put(tag,x_+(g.random()-.5)*26,y_+w_*.34+(g.random()-.5)*16,w_,c,r,0,MERGED|faint,0,sh,at)
+        put(tag,X,Y+34,S*WIDE[L]*.9,c,r,0,ALONE|faint,0,*own_); return
     kin=[mid(*n) for n in near(c,r) if (q:=T_(*n)) and kind(q) and q['resource']==k and n not in joined]
     if kin:
-        v=np.array(kin[int(g.random()*len(kin))])-(X,Y); f=.05+g.random()*.17; X+=v[0]*f; Y+=v[1]*f
-    size=S*WIDE[L]*(.86+g.random()*.3); spread=34 if L<5 else 20
+        v=np.array(kin[int(g.random()*len(kin))])-(X,Y); f=(.04 if L>2 else .1)+g.random()*(.2 if L>2 else .26); X+=v[0]*f; Y+=v[1]*f
+    size=S*WIDE[L]*((.86+g.random()*.3) if L>2 else (.66+g.random()*.72)); spread=42 if L<3 else 36 if L<5 else 22
     for _ in range(3): # 躲路躲水之后仍须有它，否则此地便认不出
-        if put(tag,X+(g.random()-.5)*2*spread,Y+size*.3+(g.random()-.5)*1.3*spread,size,c,r,0,DETAIL if L<3 else 0,min(30,size*.36)): return
+        if put(tag,X+(g.random()-.5)*2*spread,Y+size*.3+(g.random()-.5)*1.3*spread,size,c,r,0,faint,min(30,size*.36)): return
         size*=.86
-    put(tag,X,Y+20,size,c,r,0,DETAIL if L<3 else 0)
+    put(tag,X,Y+20,size,c,r,0,faint)
 EXT=22 # 天下之外，群山绵延
 for r in range(-EXT,N+EXT):
     for c in range(-EXT,N+EXT):
@@ -183,7 +189,7 @@ for r in range(-EXT,N+EXT):
             continue
         if t['cityId']: continue
         reg=t['region']; B=BIO[reg]; nb=[T_(*n) for n in near(c,r)]; L=t['level']
-        if t['terrain']=='river' and L: put('raft',X+jx*40,Y+26+jy*26,S*(.55+.07*L),c,r)
+        if t['terrain']=='river' and L and hood[r*N+c]<.16: put('raft',X+jx*60,Y+26+jy*40,S*(.7+.06*L),c,r)
         if t['terrain']=='forest' and L>2: yard(c,r,t,g)
         if t['terrain']=='mountain':
             chain=sum(1 for n in nb if n is None or n['terrain']=='mountain')
@@ -256,13 +262,13 @@ def deck(L=192,B=72):
         for k in range(4,L-8,42): o[max(0,y0-4):y0+9,k:k+8,:3]=(132,92,56); o[max(0,y0-4),k:k+8,:3]=(196,152,100); o[max(0,y0-4):y0+9,k:k+8,3]=255; o[y0+8,k:k+8,:3]=(60,40,26)
     o[B-11:B-2,:,3]=np.linspace(120,0,9)[:,None]; o[B-11:B-2,:,:3]=(16,18,20); return Image.fromarray(o.clip(0,255).astype('uint8'),'RGBA')
 SAT={'greenrange':.55,'pineridge':.7,'ironL1':.65,'ironL2':.65,'ironL3':.75,'foodL1':.8,'goldwood':.95,'forest3':.85,'karst':.75,'mesa':.8}; WARM={'goldwood':(1.02,1.0,.66),'greenrange':(1.12,1.02,.8),'ironL1':(.88,.88,.8),'ironL2':(.88,.88,.8)}
-SOFT=HILLS|{'shrubs','scrub','snowshrub','young','lonepine','deco9','deco10','deco11','deco12','deco14','deco16'}|{f'{k}L{i}' for k in RES+['coin'] for i in range(1,9)}
+SOFT=HILLS|{'shrubs','scrub','snowshrub','young','lonepine','deco9','deco10','deco11','deco12','deco14','deco16'}|{p_+f'{k}L{i}' for p_ in('','s_') for k in RES+['coin'] for i in range(1,9)}
 def settle(n,im):
     """统一调色；底缘羽化，叫它长在地里而不是摆在地上。"""
-    v=np.asarray(im).astype(float); g=(v[...,:3]@(.33,.45,.22))[...,None]; v[...,:3]=(g+(v[...,:3]-g)*SAT.get(n,.86))*WARM.get(n,(1,.985,.95))
+    v=np.asarray(im).astype(float); g=(v[...,:3]@(.33,.45,.22))[...,None]; v[...,:3]=(g+(v[...,:3]-g)*SAT.get(n.removeprefix('s_'),.86))*WARM.get(n.removeprefix('s_'),(1,.985,.95))
     if n in SOFT:
-        w_=im.width; a=np.pad(v[...,3]/255,w_//8); inner=np.clip(blur(a,w_*.035)*2-1,0,1)**.8; inner=inner[w_//8:-(w_//8),w_//8:-(w_//8)]
-        low=np.clip((np.linspace(0,1,im.height)-.42)/.3,0,1)[:,None]; v[...,3]*=1-low*(1-inner)
+        yard_=n[-2]=='L'; w_=im.width; a=np.pad(v[...,3]/255,w_//8); inner=np.clip(blur(a,w_*(.055 if yard_ else .035))*2-1,0,1)**.8; inner=inner[w_//8:-(w_//8),w_//8:-(w_//8)]
+        low=np.clip((np.linspace(0,1,im.height)-(.34 if yard_ else .42))/(.24 if yard_ else .3),0,1)[:,None]; v[...,3]*=1-low*(1-inner)
     return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 used={n:max(p[3] for p in pieces if p[2]==i) for i,n in enumerate(order)}; pics={}
 for n in order:
@@ -288,5 +294,5 @@ for p in sorted(pieces):
 rec=np.dtype([('x','<u2'),('y','<u2'),('art','u1'),('wide','u1'),('tone','u1'),('lod','u1'),('c','u1'),('r','u1'),('shape','u1'),('gc','u1'),('gr','u1'),('spare','u1')]); flat=[p for q in bins for p in q]
 data=np.array([(p[1]+OFF,p[0]+OFF,p[2],min(255,p[3]/2),p[4],p[5],p[6],p[7],p[8],min(255,p[9]),min(255,p[10]),0) for p in flat],rec); start=np.r_[0,np.cumsum([len(q) for q in bins])].astype('<u4')
 (C/'land.bin').write_bytes(start.tobytes()+data.tobytes())
-json.dump({'rows':nr,'cols':nc,'art':[box[n] for n in order],'yards':{n:order.index(n) for n in order if n[-2]=='L'},'bridge':box['bridge'],'tone':TONE,'bridges':[[round(v,3) for v in b] for b in bridges]},open(C/'land.json','w'),separators=(',',':'))
+json.dump({'rows':nr,'cols':nc,'art':[box[n] for n in order],'yards':{n:order.index(n) for n in order if n[-2]=='L' and n[:2]!='s_'},'bridge':box['bridge'],'tone':TONE,'bridges':[[round(v,3) for v in b] for b in bridges]},open(C/'land.json','w'),separators=(',',':'))
 print(w,h,W,H,'画件',len(flat),'合图',sheet.size,'桥',len(bridges),Counter(order[p[2]] for p in flat).most_common(12))

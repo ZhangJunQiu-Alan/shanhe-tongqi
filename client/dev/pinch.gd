@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 双指缩放检查：0.55 到 1.6 再回来，逐帧取图，把每帧按比例对到上一帧相减，跳变处差值会突起。加 --still 只存图。不打进安装包。
+## 双指缩放检查：0.55 到 1.6 再回来，逐帧取图，把每帧按比例对到上一帧相减，跳变处差值会突起。加 --frames 则逐帧存图，供逐块细比。不打进安装包。
 const N := 90
 
 func _ready() -> void:
@@ -28,6 +28,8 @@ func _ready() -> void:
 				full.save_png("%s/%s%03d.png" % [out, spot[0], i])
 			var c := full.get_size() / 2
 			var now := full.get_region(Rect2i(c - Vector2i(160, 240), Vector2i(320, 400)))
+			if "--frames" in OS.get_cmdline_user_args():
+				full.save_png("%s/f_%s%03d_%.4f_%d.png" % [out, spot[0], i, w.zoom, int(w._drawn != drawn)])
 			if was != null:
 				var f: float = w.zoom / old
 				# 取两帧共有的画面，缩到同样大小再比

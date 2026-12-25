@@ -194,8 +194,8 @@ func _shift(d: float) -> void:
 	soil.material.set_shader_parameter("zoom", zoom)
 	var from := Vector2(_drawn.x, _drawn.y)
 	var k := zoom / _drawn.z
-	land.scale = Vector2.ONE * k
-	land.position = (from - cam) * zoom + size / 2 * (1 - k)
+	# 不可设 land.scale：Control 一改缩放便自行重画，缩放时等于逐帧重画
+	RenderingServer.canvas_item_set_transform(land.get_canvas_item(), Transform2D(0, Vector2.ONE * k, 0, (from - cam) * zoom + size / 2 * (1 - k)))
 	var out := size / 2 / zoom + (cam - from).abs() - size / 2 / _drawn.z
 	_perch()
 	if fresh or maxf(out.x, out.y) > SPARE or k < 0.8 or k > 1.25:
@@ -404,8 +404,7 @@ var _tags := []
 
 func _paint() -> void:
 	_drawn = Vector3(cam.x, cam.y, zoom)
-	land.scale = Vector2.ONE
-	land.position = Vector2.ZERO
+	RenderingServer.canvas_item_set_transform(land.get_canvas_item(), Transform2D.IDENTITY)
 	_perch()
 	_hurt = cities.values().any(func(c): return c.get("hp") != null and float(c.hp) < float(_city(c.get("cityId", c.get("id", ""))).get("hp", 0)))
 	var half := size / 2 / zoom + Vector2.ONE * SPARE
@@ -680,7 +679,7 @@ func _lands(held: Dictionary) -> Array:
 		if lv == 0 or held.has(i) or _want.lv > 0 and lv != _want.lv or t.resource != _want.kind and (_want.kind != "" or t.resource == "coin"):
 			continue
 		var h := Vector2i(int(t.q), int(t.r))
-		if owners.get(h) != null or homes.get(h) != null or builds.has(h) or _hexdist(h, home) > 40 and int(t.region) != here:
+		if owners.get(h) != null or homes.get(h) != null or builds.has(h):
 			continue
 		var far := 999
 		for m in mine:
@@ -1233,7 +1232,7 @@ func _odds(foe: Dictionary) -> Array:
 			var lv: float = t.heroIds.reduce(func(a, id): return a + float(G.player.heroes[id].level), 0.0) / t.heroIds.size()
 			best = maxf(best, _sum(t.troops) * (30 + lv))
 	if best == 0:
-		return ["守军虚实未知", UI.DIM]
+		return ["尚未编队", UI.DIM]
 	var k: float = (float(foe.power) if foe.get("power") != null else _sum(foe.troops) * (30.0 + float(foe.level))) / best
 	return ["守军孱弱", Color("8fc27a")] if k < 0.7 else ["守军相当", Color("e6c46a")] if k < 1.15 else ["守军强悍", Color("e08a5a")] if k < 2 else ["守军难敌", Color("e0604a")]
 
@@ -1270,7 +1269,7 @@ func _perch() -> void:
 	if is_instance_valid(_chip):
 		var h: Vector2i = _chip.get_meta("at")
 		_chip.reset_size()
-		_chip.scale = Vector2.ONE / land.scale
+		_chip.scale = Vector2.ONE * _drawn.z / zoom
 		_chip.position = _screen_drawn(pos(h.x, h.y) - Vector2(0, S * 1.05)) - Vector2(_chip.size.x / 2, _chip.size.y) * _chip.scale
 
 func _screen_drawn(p: Vector2) -> Vector2:
