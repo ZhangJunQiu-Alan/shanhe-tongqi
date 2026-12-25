@@ -2,8 +2,8 @@
 # 导入贴图；为会缩小显示的图开启 mipmap，避免闪烁和锯齿
 cd "$(dirname "$0")/../client"
 godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
-if grep -lq "mipmaps/generate=false" art/{masks,map,nav,icons,heroes,heroes_s,battle,gear,techs,troops,orn,posters}/*.import art/terrain/*.jpg.import; then
-  sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/{masks,map,nav,icons,heroes,heroes_s,battle,gear,techs,troops,orn,posters}/*.import art/terrain/*.jpg.import
+if grep -lq "mipmaps/generate=false" art/{masks,map,nav,icons,heroes,heroes_s,battle,gear,items,techs,troops,orn,posters}/*.import art/terrain/*.jpg.import; then
+  sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/{masks,map,nav,icons,heroes,heroes_s,battle,gear,items,techs,troops,orn,posters}/*.import art/terrain/*.jpg.import
   godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
 fi
 # 地貌分布图的透明通道存的是数值，不许按透明边修补颜色
@@ -19,5 +19,9 @@ fi
 # 舆图合图与云影也要缩小显示；分布图则不可
 if grep -q "mipmaps/generate=false" art/terrain/{land,cloud}.png.import; then
   sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/terrain/{land,cloud}.png.import
+  godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
+fi
+if grep -q "mipmaps/generate=false" art/fx/aura.png.import; then
+  sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/fx/aura.png.import
   godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
 fi

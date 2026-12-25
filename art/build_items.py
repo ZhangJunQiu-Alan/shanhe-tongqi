@@ -33,11 +33,11 @@ for n in IDS:
 def mild(im):
     """石青泥金之云，淡作大地图上的烟岚：青绿收成霁色，金线留着。"""
     v=np.asarray(im.convert('RGBA')).astype(float); r,g,b,a=[v[...,i] for i in range(4)]; gold=np.clip((r-b-8)/60,0,1)[...,None]; l=(.3*r+.55*g+.15*b)/255
-    t=np.clip((l-.2)/.55,0,1)[...,None]; mist=np.array([84,142,150])*(1-t)+np.array([238,240,226])*t; line=np.array([236,196,104])*(.62+.5*np.clip(l,0,1))[...,None]
+    t=np.clip((l-.2)/.55,0,1)[...,None]; mist=np.array([46,122,142])*(1-t)+np.array([236,241,226])*t; line=np.array([240,192,88])*(.62+.5*np.clip(l,0,1))[...,None]
     return Image.fromarray(np.dstack([(mist*(1-gold)+line*gold).clip(0,255),a]).astype('uint8'),'RGBA')
 cloud={i:mild(Image.open(C/f'dragon/cloud{i}.png')) for i in (1,2,3,4)}
 A=Image.new('RGBA',(1024,768)); strip=Image.new('RGBA',(1024,256))
-for i,x,y,w in ((1,40,150,330),(3,560,120,300),(1,860,170,300),(4,330,86,170),(2,770,62,170),(3,120,40,190),(1,520,30,200)):
+for i,x,y,w in ((1,300,20,230),(1,820,34,200),(3,30,92,330),(4,330,62,250),(1,520,150,340),(2,770,56,250),(3,930,118,250)):
     c=fit(cloud[i],w,999)
     for dx in (0,-1024): 
         if x+dx+c.width>0 and x+dx<1024: strip.paste(Image.alpha_composite(strip.crop((x+dx,y,x+dx+c.width,y+c.height)),c),(x+dx,y))

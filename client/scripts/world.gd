@@ -29,6 +29,7 @@ var _drawn := Vector3(0, 0, 1) ## 上次重画时的镜头与缩放
 var _seen := [] ## 上一帧的镜头、缩放与画幅
 var _still := 0.0
 var over: Host
+var aura: Aura
 var march_box: VBoxContainer
 var info: Label
 var _press := Vector2.ZERO
@@ -82,6 +83,9 @@ func setup() -> void:
 	sky.material.set_shader_parameter("cloud", UI.tex("res://art/terrain/cloud.png"))
 	add_child(sky)
 	move_child(sky, 2)
+	aura = Aura.new()
+	aura.world = self
+	add_child(aura)
 	var top := UI.row(body)
 	info = UI.label("", 26, UI.TEXT)
 	info.add_theme_stylebox_override("normal", UI.skin("tab", 16))
@@ -223,6 +227,7 @@ func _load(c: Vector2i) -> void:
 	for x in d.cities:
 		if not over.at_war(Vector2i(int(x.q), int(x.r))):
 			cities[Vector2i(int(x.q), int(x.r))] = x
+	aura.sync(d.tiles)
 	marches.clear()
 	for m in d.marches:
 		marches[m.id] = m
@@ -241,12 +246,14 @@ func _on_push(kind: String, data) -> void:
 	elif kind == "march.update":
 		if marches.get(data.id, {}).has("pave") or data.has("pave"):
 			land.queue_redraw()
+		aura.march(marches.get(data.id, {}), data)
 		marches[data.id] = data
 		if data.status == "done":
 			marches.erase(data.id)
 		_march_list()
 
 func _change(data: Dictionary) -> void:
+	aura.hear(data)
 	var k := Vector2i(int(data.q), int(data.r))
 	if data.has("owner"):
 		if data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
@@ -446,6 +453,8 @@ func _paint() -> void:
 		var h: Vector2i = x[0]
 		var t: Dictionary = x[1]
 		var o: Vector2 = x[2]
+		if aura.hides(h):
+			continue
 		if homes.get(h) != null:
 			var mine: bool = homes[h] == G.player.id
 			_ring(o, 1.25 if mine else 1.0, REL[_rel(h)])
