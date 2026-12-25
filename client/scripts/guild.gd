@@ -333,7 +333,7 @@ func _people(b: Node) -> void:
 		var v := UI.card(b)
 		var h := UI.row(v, 8)
 		h.add_child(UI.label("%s  %s" % [UI.nm(a.roles[m.id]), m.name], 31, UI.BRONZE if m.id == G.player.id else UI.TEXT, true))
-		h.add_child(UI.label("功勋 %s" % UI.num(m.merit), 28, UI.DIM))
+		h.add_child(UI.label("战力 %s   功勋 %s" % [UI.num(m.get("power", 0)), UI.num(m.merit)], 28, UI.DIM))
 		var mine := rank()
 		if m.id == G.player.id:
 			continue
