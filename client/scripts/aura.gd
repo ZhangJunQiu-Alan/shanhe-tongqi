@@ -193,6 +193,7 @@ func _go(from: Vector2i, to: Vector2i, mine: bool) -> void:
 		_begin("land", to, {"mine": false}, 1100)
 		return
 	UI.close_all()
+	world.selected = Vector2i(-999, 0)
 	_begin("leave", from, {"mine": true})
 	_trip = {"from": _at(from), "to": _at(to), "cell": to, "t": 0.0, "rush": false, "down": false, "cam": world.cam, "zoom": world.zoom}
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
