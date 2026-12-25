@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto'
-import {cfg,byId,check,Failure,integer,object,own,str,sum,values,type Data} from './config.ts'
-import {N,guardOf,disc,key,index,point,distance,neighbors,unkey,type Point} from './hex.ts'
+import {cfg,byId,check,integer,own,str,sum,values,type Data} from './config.ts'
+import {N,disc,key,index,point,distance,displayX,unkey,type Point} from './hex.ts'
 import {uid,ms,type March,type Rally,type Player,type Realm,type Team} from './model.ts'
 import {braced,built,estate,expose,guarded,holdMax,holdNow,holdOut,holdTick,loyal,provoke,refusal,release,rookie,shielded,showHold,subdue,townNow,vassal,wallMax,wallNow} from './estate.ts'
 import {openTier,tally as count,trendTick} from './trend.ts'
@@ -9,41 +9,26 @@ import {army,battle,casualties,terrain,type Army,type Ground} from './battle.ts'
 import {busy,ready,refill,tire,vigor} from './heroes.ts'
 import {guild,coordinate,rank,syncMembers} from './social.ts'
 import {banner,lead,swift} from './corps.ts'
-import {bonus,earn,effect,landCap,need,record} from './economy.ts'
+import {bonus,effect,need,record} from './economy.ts'
 import {allied,beacons,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,snares,starved,tally,warOf,warTick} from './war.ts'
 import type {Context} from './context.ts'
+import {checkRaid,deliverGather,emptySite,gatherBlock,gathering,nodeView,raidWin,refreshSites,searchSites,seedStarter,showNode,starterRoom,stopGathering,work} from './nodes.ts'
 import {scout,scoutTier,type Defending,type ScoutReport} from './scout.ts'
 
 const tile=(pt:Point)=>cfg.map.tiles[index(pt)]
-const SIZE=N*N,beside=cfg.map.tiles.map(t=>neighbors(t).map(index)),open=cfg.map.tiles.map(t=>t.terrain!=='mountain')
-const gates=cfg.map.cities.filter(c=>c.kind==='gate').map(c=>({id:c.id,at:index(c)}))
-export function passable(pt:Point){return open[index(pt)]}
-// 走进每格的用时，以十分之一步计：平地十，林与河更慢
-const toil=cfg.map.tiles.map(t=>Math.round(10*(cfg.grounds.step[t.terrain]??1)))
-// 用时最短的沿途各格，不含起点；无路可通时为 null。shut 为不肯放行的关隘，slow 为受拒马迟滞之格
-export function route(a:Point,b:Point,shut?:Set<number>,slow?:Set<number>){
- const from=new Int32Array(SIZE).fill(-1),dist=new Int32Array(SIZE).fill(1e9),start=index(a),end=index(b),queue:number[][]=[[start]]
- from[start]=start;dist[start]=0
- // 用时皆为小整数，按时刻分桶即可，不必用堆
- for(let d=0;d<queue.length&&d<dist[end];d++)for(const here of queue[d]??[]){
-  if(dist[here]!==d||here!==start&&shut?.has(here))continue
-  for(const n of beside[here])if(open[n]){
-   const at=d+toil[n]+(slow?.has(n)?cfg.war.slow*10:0)
-   if(at<dist[n]){dist[n]=at;from[n]=here;(queue[at]??=[]).push(n)}
-  }
+const SIZE=N*N
+export function route(a:Point,b:Point){
+ const n=distance(a,b),path:Point[]=[]
+ for(let i=1;i<=n;i++){
+  const f=i/n,q=a.q+(b.q-a.q)*f,r=a.r+(b.r-a.r)*f,s=-q-r
+  const x=Math.round(q),y=Math.round(r),z=Math.round(s),dx=Math.abs(q-x),dy=Math.abs(r-y)
+  path.push(dx>dy&&dx>Math.abs(s-z)?{q:-y-z,r:y}:dy>Math.abs(s-z)?{q:x,r:-x-z}:{q:x,r:y})
  }
- if(from[end]<0)return null
- const path:Point[]=[]
- for(let i=end;i!==start;i=from[i])path.unshift(point(i))
  return path
 }
-// 有主之关只放行本盟与友盟
-export function closed(w:Realm,p:Player){
- return new Set(gates.filter(g=>{const a=w.cities[g.id].allianceId;return a&&a!==p.allianceId&&!pactOf(w,a,p.allianceId)}).map(g=>g.at))
-}
-// 图上所见：途经的转折点、兵力与兵种
-function trace(m:March,team:Team,p:Point[]){
- m.path=p.filter((x,i)=>!i||i===p.length-1||x.q-p[i-1].q!==p[i+1].q-x.q||x.r-p[i-1].r!==p[i+1].r-x.r).map(x=>[x.q,x.r])
+// 图上只发直线起终点。
+function trace(m:March,team:Team,from:Point,to:Point){
+ m.path=[[from.q,from.r],[to.q,to.r]]
  m.size=sum(team.troops);m.troops=team.heroIds.map(id=>byId(cfg.heroes,id).troop)
 }
 // 交锋示于图上：一次行军只发一条，此后诸战续记其中，随本次推送一并送出
@@ -51,62 +36,43 @@ function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
  const w=c.w,k=key(m.to),id=m.id+m.end
  let x=c.clashes.get(id)
  if(!x){
-  x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'land',
+  x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'node',
    marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe:foe.map(u=>u.troop)}
   if(foe.length){const {rank,branch}=lead(foe);x.foeRank=rank;if(branch)x.foeBranch=branch}
   c.clashes.set(id,x);c.local('clash',x,[m.to],[m.playerId])
  }
  return x
 }
-export const steps=(a:Point,b:Point)=>route(a,b)?.length??-1
-const way=(w:Realm,p:Player,a:Point,b:Point,gated=true)=>route(a,b,gated?closed(w,p):undefined,snares(w,p))
-// 行军用时（秒）：受地形、科技与拒马影响
-function pace(w:Realm,p:Player,path:Point[],team?:Team){
+function pace(w:Realm,p:Player,from:Point,to:Point,team?:Team){
  const slow=snares(w,p)
- return Math.max(1,sum(path.map(index).map(i=>toil[i]/10+(slow.has(i)?cfg.war.slow:0)))*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march')+swift(p,team)))
-}
-function friendly(w:Realm,p:Player,id:string){
- return id===p.id||!!(id&&p.allianceId&&p.allianceId===w.roster[id]?.allianceId)
+ const extra=slow.size?route(from,to).filter(pt=>slow.has(index(pt))).length*cfg.war.slow:0
+ return Math.max(1,(distance(from,to)+extra)*cfg.map.secondsPerStep*100/(100+bonus(p,w,'march')+swift(p,team)))
 }
 const titleOf=(w:Realm,p:Player)=>p.allianceId?`〔${w.alliances[p.allianceId].name}〕${p.name}`:p.name
-export function adjacent(w:Realm,p:Player,pt:Point){
- return neighbors(pt).some(n=>friendly(w,p,w.owners[key(n)]??w.homes[key(n)])||
-  !!(p.allianceId&&w.cities[tile(n).cityId??'']?.allianceId===p.allianceId))
-}
-// 出生州逐州填满，让新城主彼此为邻；四州皆满才安置到中州
-function provinces(w:Realm){
- const homes=Object.keys(w.homes).map(k=>{const [q,r]=k.split(',').map(Number);return tile({q,r}).region})
- const count=(id:number)=>homes.filter(x=>x===id).length
- const open=cfg.map.birth.filter(id=>count(id)<40)
- const rest=cfg.map.birth.filter(id=>!open.includes(id)).sort((a,b)=>count(a)-count(b))
- return [...open,...rest,...cfg.map.regions.filter(x=>x.kind==='middle').map(x=>x.id)]
-}
 function spawn(c:Context,p:Player){
- const w=c.w,start=randomInt(SIZE),order=provinces(w)
- const empty=(n:Point)=>!w.homes[key(n)]&&!w.owners[key(n)]&&!tile(n).cityId
- // 先求不挤且三步之内有二级地；实在没有，退而求一块能落脚、旁边有一级地的平原
- for(const strict of [true,false])for(const region of order)for(let i=0;i<SIZE;i++){
-  const t=cfg.map.tiles[(start+i)%SIZE],pos={q:t.q,r:t.r}
-  if(t.region!==region||t.terrain!=='plain'||!empty(pos))continue
-  const x=index(pos)%N,edge=strict?6:2
-  if(x<edge||x>N-1-edge||pos.r<edge||pos.r>N-1-edge||t.suburb)continue
-  if(!neighbors(pos).some(n=>empty(n)&&tile(n).level===1))continue
-  if(strict&&(neighbors(pos).some(n=>w.homes[key(n)])||!disc(pos,3).some(n=>cfg.map.tiles[n].level===2)))continue
-  w.homes[key(pos)]=p.id;p.home=pos;delete w.camps[key(pos)]
-  c.local('map.update',{...pos,home:p.id,ownerName:p.name,shield:p.protectedUntil},[pos],[p.id])
+ const w=c.w,start=randomInt(SIZE)
+ for(let i=0;i<SIZE;i++){
+  const pos=point((start+i)%SIZE),t=tile(pos)
+  if(t.level!==1||!disc(pos,1).every(i=>emptySite(w,point(i)))||!starterRoom(w,pos))continue
+  if(disc(pos,3).some(i=>w.homes[key(point(i))]))continue
+  w.homes[key(pos)]=p.id;p.home=pos
+  for(const node of seedStarter(w,pos)){
+   c.sitesChanged=true
+   const camp=w.camps[key(node)]
+   c.local('map.update',{...node,...camp?{camp}:{node:nodeView(w,node,c.now)}},[node],[p.id])
+  }
+  c.local('map.update',{...pos,home:p.id,ownerName:p.name,keep:p.buildings.keep,shield:p.protectedUntil},[pos],[p.id])
   return pos
  }
  return null
 }
-// 铺路的去向只有自己知道
-const veil=({pave,...m}:March)=>m
+const publicMarch=({cargo,siteLost,...m}:March)=>m
 function notify(c:Context,m:March){
- c.local('march.update',veil(m),[m.from,m.to],[m.playerId])
- if(m.pave)c.push('march.update',{...m},[m.playerId])
+ c.local('march.update',publicMarch(m),[m.from,m.to],[m.playerId])
 }
 function remove(c:Context,m:March){
  delete c.w.marches[m.id]
- c.local('march.update',{...veil(m),status:'done',end:c.now},[m.from,m.to],[m.playerId])
+ c.local('march.update',{...publicMarch(m),status:'done',end:c.now},[m.from,m.to],[m.playerId])
 }
 // 可驻扎补员之处：主城、自家分城营寨、本盟要塞与城池
 export function isBase(w:Realm,p:Player,pt:Point){
@@ -114,23 +80,24 @@ export function isBase(w:Realm,p:Player,pt:Point){
  return !!p.home&&key(p.home)===k||built(h)&&h.playerId===p.id||!!p.allianceId&&(!!b&&b.kind==='fort'&&!b.end&&b.allianceId===p.allianceId||w.cities[tile(pt).cityId??'']?.allianceId===p.allianceId)
 }
 const atHome=(p:Player,pt:Point)=>!!p.home&&key(p.home)===key(pt)
-const guards=(m:March)=>m.status==='stationed'||m.status==='working'
-const shed=(m:March)=>{for(const k of ['rallyId','hush','stay','times','pave','hurry'] as const)delete m[k]}
+const guards=(m:March)=>m.status==='stationed'
+const shed=(m:March)=>{for(const k of ['rallyId','hush','stay','siteLost','hurry'] as const)delete m[k]}
 export function returnHome(c:Context,m:March){
  const p=c.player(m.playerId),start=c.now,from=m.to
- // 营地若已失守，便直接回主城
- const to=m.base&&isBase(c.w,p,m.base)?m.base:p.home!
+ const collecting=m.action==='gather'&&m.status==='working'
+ if(collecting)stopGathering(c,m)
+ // 采集回主城入库。营地失守时也回主城。
+ const to=m.action!=='gather'&&m.base&&isBase(c.w,p,m.base)?m.base:p.home!
  if(!atHome(p,to))m.base=to;else delete m.base
  const team=p.teams[m.teamId]
- const home=way(c.w,p,from,to,false)??[],travel=ms(c.w,pace(c.w,p,home,team))
- // 半途折返：已走多久便回多久；若是从野外动身，再加上从那里回营的路
- const back=m.status==='outbound'?way(c.w,p,m.from,to,false)??[]:[]
- const duration=m.status==='outbound'?Math.min(travel,Math.max(0,start-m.start)+(back.length?ms(c.w,pace(c.w,p,back,team)):0)):travel
- // 半途召回，图上便从半途折返
- const out=m.status==='outbound'&&start<m.end?[m.from,...way(c.w,p,m.from,m.to)??[]]:[],here=out[Math.round((out.length-1)*(start-m.start)/(m.end-m.start))]
- trace(m,team,here?[here,...way(c.w,p,here,to,false)??[]]:[from,...home])
+ const travel=ms(c.w,pace(c.w,p,from,to,team))
+ const back=distance(m.from,to)?ms(c.w,pace(c.w,p,m.from,to,team)):0
+ const duration=m.status==='outbound'?Math.min(travel,Math.max(0,start-m.start)+back):travel
+ const out=m.status==='outbound'&&start<m.end?[m.from,...route(m.from,m.to)]:[],here=out[Math.round((out.length-1)*(start-m.start)/(m.end-m.start))]
+ trace(m,team,here??from,to)
  Object.assign(m,{from,to,start,end:start+Math.max(1,duration),status:'returning'})
  shed(m)
+ if(collecting)showNode(c,from,p.id)
  notify(c,m)
 }
 // 撤出驻地：若此处正是营地，便回主城去
@@ -146,10 +113,13 @@ function settle(c:Context,m:March){
  delete m.path;shed(m)
  notify(c,m)
 }
-// 事毕：愿留且粮道可及，便停在自己的地上待命，否则回营
+function canPost(w:Realm,p:Player,pt:Point){
+ const k=key(pt)
+ return isBase(w,p,pt)||allied(w,p,w.homes[k]??w.holds[k]?.playerId)
+}
 function conclude(c:Context,m:March){
- const p=c.player(m.playerId),team=p.teams[m.teamId]
- if(m.stay&&c.w.owners[key(m.to)]===p.id&&sum(team.troops)>0&&!hunger(c.w,p,m.to))settle(c,m)
+ const p=c.player(m.playerId)
+ if(m.action!=='gather'&&m.stay&&canPost(c.w,p,m.to)&&sum(p.teams[m.teamId].troops)>0&&!hunger(c.w,p,m.to))settle(c,m)
  else returnHome(c,m)
 }
 // 尚未动身便作罢：在外者留在原地，在家者解散
@@ -158,19 +128,8 @@ function standDown(c:Context,m:March){
  if(atHome(p,m.from)){remove(c,m);return}
  m.to=m.from;settle(c,m)
 }
-const vacant=(w:Realm,pt:Point)=>tile(pt).level>0&&!w.homes[key(pt)]&&!w.owners[key(pt)]
-// 此地为何占不得；占得则无话
-function barred(w:Realm,p:Player,pt:Point){
- return !vacant(w,pt)?'前方地块已被占领':!adjacent(w,p,pt)?'未与己方领地相连':p.lands.length>=landCap(p,w)?'领地已满':undefined
-}
-// 争夺他人领地：须接壤、领地未满，且对方与该地都不在保护中
-function canContest(c:Context,p:Player,pt:Point){
- const w=c.w,id=w.owners[key(pt)]
- return !!id&&!w.homes[key(pt)]&&!w.builds[key(pt)]&&!w.holds[key(pt)]&&!allied(w,p,id)&&adjacent(w,p,pt)&&p.lands.length<landCap(p,w)&&
-  !guarded(w,p,c.player(id),false,c.now)&&c.now>=(w.truce[key(pt)]??0)
-}
-const HOSTILE=['contest','siege','raze']
-const TIRING=['occupy','contest','sweep','siege','raid','raze','farm','drill','relieve']
+const HOSTILE=['siege','raze']
+const TIRING=['siege','raid','raze','relieve']
 const toll=(p:Player,now:number)=>rookie(p,now)?cfg.rules.vigor.rookie:cfg.rules.vigor.cost
 // 队伍可从主城出发，也可由野外驻地接着走
 function muster(c:Context,p:Player,id:unknown){
@@ -181,139 +140,36 @@ function muster(c:Context,p:Player,id:unknown){
  check(sum(team.troops)>0,'队伍无可用兵力')
  return {team,from:field.to,field}
 }
-function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,{times=1,arrive}:{times?:number,arrive?:number}={}){
+function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,arrive?:number){
  const w=c.w,{team,from,field}=muster(c,p,d.teamId)
  check(!braced(p,c.now)||action==='garrison'&&atHome(p,pt),'坚守期间不可出兵')
- const path=way(w,p,from,pt)
- check(path&&(path.length||field&&['sweep','farm','drill'].includes(action)),'没有可通行的路线')
- if(TIRING.includes(action))tire(p,w,team,toll(p,c.now)*times,c.now)
- const travel=ms(w,path.length?pace(w,p,path,team):1)
+ check(distance(from,pt)>0,'队伍已在此处')
+ if(TIRING.includes(action))tire(p,w,team,toll(p,c.now),c.now)
+ const travel=ms(w,pace(w,p,from,pt,team))
  const start=arrive?arrive-travel:c.now
  check(start>=c.now,'无法在指定时间前抵达')
  check(start<=c.now+ms(w,cfg.war.maxDelayHours*3600),'定时出征至多提前十二小时')
  const m:March=field??{id:uid(),playerId:p.id,teamId:team.teamId,action,from,to:pt,start,end:start+travel,status:'outbound'}
- Object.assign(m,{action,...banner(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
+ Object.assign(m,{action,...banner(p,team),from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,from,pt)
  delete m.hurry
- if(times>1)m.times=times
  if(start>c.now)m.hush=true
  w.marches[m.id]=m
  return m
-}
-// ---- 铺路：一队逐格连占，每一格都与亲手去占同价同赏 ----
-// 由目标倒推到己盟边上，守军越强越绕着走；至多 max 格，铺不到则为 null
-export function pave(w:Realm,p:Player,to:Point){
- type Node={i:number,cost:number,next:Node|null}
- const P=cfg.war.pave,cost=(i:number)=>1+P.guard*cfg.map.tiles[i].level**2,seen=new Map<number,number>()
- let layer=new Map<number,Node>(),best:Node|null=null
- if(vacant(w,to))layer.set(index(to),{i:index(to),cost:cost(index(to)),next:null})
- for(let n=1;layer.size&&n<=P.max;n++){
-  const after=new Map<number,Node>()
-  for(const x of layer.values()){
-   if(best&&x.cost>=best.cost||x.cost>=(seen.get(x.i)??Infinity))continue
-   seen.set(x.i,x.cost)
-   if(adjacent(w,p,point(x.i))){best=x;continue}
-   for(const i of beside[x.i]){
-    const sum=x.cost+cost(i)
-    if(vacant(w,point(i))&&sum<(after.get(i)?.cost??Infinity))after.set(i,{i,cost:sum,next:x})
-   }
-  }
-  layer=after
- }
- if(!best)return null
- const cells:Point[]=[]
- for(let x:Node|null=best;x;x=x.next)cells.push(point(x.i))
- return cells
-}
-// 占下一格之后，为何不能接着走
-function halted(p:Player,w:Realm,team:Team,force:number,at:Point,now:number,{troops=team.troops,lands=p.lands.length,rest=(h:string)=>vigor(w,p.heroes[h],now)}:{troops?:number[],lands?:number,rest?:(h:string)=>number}={}){
- return sum(troops)<force*cfg.war.pave.least?'兵力不足':lands>=landCap(p,w)?'领地已满':hunger(w,p,at)?'粮草不足':
-  team.heroIds.some(h=>rest(h)<toll(p,now))?'武将体力不足':undefined
-}
-// 预演：用时、体力与各格拿下的把握，算法与实战同出一处
-function rehearse(w:Realm,p:Player,team:Team,from:Point,cells:Point[],now:number){
- const P=cfg.war.pave,first=way(w,p,from,cells[0]),times=cells.map((x,i)=>i?pace(w,p,[x],team):first?.length?pace(w,p,first,team):0)
- const rest=Object.fromEntries(team.heroIds.map(h=>[h,p.heroes[h].rest??0])),force=sum(team.troops)
- let t=now,cost=0,stop:{at:number,text:string}|null=first?null:{at:0,text:'没有可通行的路线'}
- for(const i of cells.keys()){
-  if(stop)break
-  const have=(h:string)=>vigor(w,{rest:rest[h]},t)
-  const text=halted(p,w,team,0,i?cells[i-1]:p.home!,t,{lands:p.lands.length+i,rest:have})
-  if(text){stop={at:i,text};break}
-  cost+=toll(p,t);for(const h in rest)rest[h]=Math.max(t,rest[h])+toll(p,t)*ms(w,cfg.rules.vigor.seconds)
-  t+=ms(w,times[i])
- }
- const held=cells.map(()=>0);let left=0
- for(let n=0;n<P.trials;n++){
-  const troops=[...team.troops];let i=0
-  for(;i<(stop?.at??cells.length);i++){
-   if(i&&sum(troops)<force*P.least)break
-   const guard=guardOf(cfg.map.guards[tile(cells[i]).level-1],cells[i]),enemy={...guard,troops:[...guard.troops]}
-   let won=false
-   for(let bout=0;bout<BOUTS;bout++){
-    const b=clash(w,p,{...team,troops},enemy,{at:cells[i]})
-    won=b.result==='win'
-    for(const k of [0,1,2]){troops[k]-=b.losses[k].lost;enemy.troops[k]-=b.losses[k+3].lost}
-    if(b.result!=='draw'||!sum(troops)||!sum(enemy.troops))break
-   }
-   if(!won||!sum(troops))break
-   held[i]++
-  }
-  left+=sum(troops)/force
- }
- return {odds:held.map(n=>n/P.trials),left:left/P.trials,cost,have:Math.min(...team.heroIds.map(h=>vigor(w,p.heroes[h],now))),seconds:sum(times),stop}
-}
-function lay(c:Context,p:Player,type:string,d:Data){
- const w=c.w,P=cfg.war.pave
- if(type==='pave.plan'){
-  const cells=pave(w,p,coordinate(d))
-  check(cells,`${P.max}格内无法铺路至此，或沿途被山川、城池与他人领地阻挡`)
-  const plan={cells:cells.map(x=>({...x,level:tile(x).level})),room:Math.max(0,landCap(p,w)-p.lands.length)}
-  if(d.teamId===undefined)return plan
-  const field=values(w.marches).find(m=>m.playerId===p.id&&m.teamId===d.teamId&&m.status==='stationed')
-  return {...plan,...rehearse(w,p,own(p.teams,str(d.teamId)),field?field.to:p.home!,cells,c.now)}
- }
- check(Array.isArray(d.cells)&&d.cells.length>=2&&d.cells.length<=P.max,'铺路格数有误')
- const cells=d.cells.map(x=>{object(x);return coordinate(x)})
- check(new Set(cells.map(key)).size===cells.length&&cells.every((x,i)=>vacant(w,x)&&(!i||distance(x,cells[i-1])===1)),'路径已变更，请重新铺路')
- const bar=barred(w,p,cells[0]);check(!bar,bar)
- const march=makeMarch(c,p,d,cells[0],'occupy')
- march.pave={cells,leg:0,won:0,force:sum(p.teams[march.teamId].troops)}
- if(d.stay===true)march.stay=true;else delete march.stay
- setOff(c,march)
- return {march,player:p}
-}
-// 拿下一格便向下一格；走不下去则止步，写明缘由
-function onward(c:Context,p:Player,m:March,why?:string){
- const w=c.w,road=m.pave!,team=p.teams[m.teamId],{cells}=road,mine=(pt:Point)=>friendly(w,p,w.owners[key(pt)]??'')
- let next=road.leg+1
- // 盟友先占了的格子，借道即可
- while(!why&&next<cells.length&&mine(cells[next]))next++
- if(!why&&next<cells.length){
-  why=halted(p,w,team,road.force,m.to,c.now)??barred(w,p,cells[next])
-  if(!why)try{
-   m.status='stationed';makeMarch(c,p,{teamId:m.teamId},cells[next],'occupy');road.leg=next;setOff(c,m);return
-  }catch(e){if(!(e instanceof Failure))throw e;why=e.message}
- }
- delete m.pave
- const end=cells.at(-1)!
- if(why)c.mail(p,'铺路中止',`${m.teamId}队已占领${road.won}块地，未能铺路至（${end.q}，${end.r}）。原因：${why}。`)
- else c.mail(p,'铺路完成',`${m.teamId}队连续占领${road.won}块地，已铺路至（${end.q}，${end.r}）。`)
- conclude(c,m)
 }
 // 出发之时才为外人所见
 function setOff(c:Context,m:March){
  delete m.hush;notify(c,m);beacons(c,m)
  if(!HOSTILE.includes(m.action))return
- const w=c.w,k=key(m.to),id=w.homes[k]??w.holds[k]?.playerId??w.owners[k],who=w.roster[m.playerId].name
- if(id&&id!==m.playerId)c.alert(c.player(id),'{0}的队伍正向你的{1}进发',who,w.homes[k]?'主城':'领地')
+ const w=c.w,k=key(m.to),id=w.homes[k]??w.holds[k]?.playerId,who=w.roster[m.playerId].name
+ if(id&&id!==m.playerId)c.alert(c.player(id),'{0}的队伍正向你的{1}进发',who,w.homes[k]?'主城':'城寨')
 }
-// 与人为敌的去处：他人的主城、领地与城寨，或已归别盟的城池；无主之城不在此列
+// 与人为敌的目的地。
 const against=(w:Realm,p:Player,pt:Point)=>{
- const id=tile(pt).cityId,k=key(pt),o=w.homes[k]??w.holds[k]?.playerId??w.owners[k]
+ const id=tile(pt).cityId,k=key(pt),o=w.homes[k]??w.holds[k]?.playerId??w.builds[k]?.by
  return id?!!w.cities[id].allianceId&&w.cities[id].allianceId!==p.allianceId:!!o&&!allied(w,p,o)
 }
 // 这支队伍可是去寻衅的
-export const foul=(w:Realm,p:Player,m:March)=>m.status!=='returning'&&(HOSTILE.includes(m.action)||m.action==='scout')&&against(w,p,m.to)
+export const foul=(w:Realm,p:Player,m:March)=>(m.status==='outbound'||m.status==='waiting')&&(m.action==='gather'?!!gathering(w,m.to)&&!allied(w,p,gathering(w,m.to)?.playerId):(HOSTILE.includes(m.action)||m.action==='scout')&&against(w,p,m.to))
 const holderOf=(w:Realm,k:string)=>w.homes[k]??w.holds[k]?.playerId
 // 攻打主城、分城、营寨之前的关节
 function canStorm(c:Context,p:Player,pt:Point){
@@ -328,9 +184,8 @@ function canStorm(c:Context,p:Player,pt:Point){
   check(w.phase>=1,'开荒期内不可攻打主城')
   check(target.calm<=c.now,'此城处于保护期')
  }else check(w.holds[k].calm<=c.now,'此城处于保护期')
- check(adjacent(w,p,pt),'须先占领相邻领地')
 }
-export const suburbs=(w:Realm,allianceId:string,id:string)=>cfg.map.tiles.filter(t=>t.suburb===id&&w.roster[w.owners[key(t)]]?.allianceId===allianceId).length
+const cityReady=(w:Realm,id:string,city:typeof cfg.map.cities[number])=>Object.keys(w.alliances[id].roles).length>=cfg.war.cityMembers[city.tier]
 function targetCity(c:Context,p:Player,pt:Point){
  const w=c.w,city=byId(cfg.map.cities,tile(pt).cityId)
  need(p,city.tier===1?8:9)
@@ -339,8 +194,7 @@ function targetCity(c:Context,p:Player,pt:Point){
  check(!holder||!pactOf(w,holder,p.allianceId),'此城属于友盟')
  check(!holder||vassal(p,c.now)?.allianceId!==holder,'臣服期内不可攻击宗主')
  check(city.tier<=openTier(w),'天下大势未达成，此城尚未开放')
- if(city.kind==='gate')check(adjacent(w,p,pt),'须先占领与关隘相邻的领地')
- else check(suburbs(w,p.allianceId!,city.id)>=cfg.war.suburbs[city.tier],'本盟须先占领更多城郊，方可攻打城门')
+ if(!holder)check(cityReady(w,p.allianceId!,city),'同盟人数不足，暂不能攻打此城')
  return city
 }
 const targetName=(w:Realm,pt:Point)=>{
@@ -363,7 +217,7 @@ function summon(c:Context,r:Rally,mate:Player){
   if(!t||busy(mate,w,x)||!t.heroIds.every(h=>vigor(w,mate.heroes[h],c.now)>=toll(mate,c.now)))return false
   refill(mate,t);return t.troops.every(n=>n>0)
  })
- if(!teamId||!way(w,mate,mate.home,r.target)?.length)return false
+ if(!teamId||!distance(mate.home,r.target))return false
  enlist(c,mate,r,{teamId});c.mail(mate,'已加入集结',`${teamId}队已加入集结，前往${targetName(w,r.target)}。`)
  return true
 }
@@ -449,28 +303,38 @@ export function world(c:Context,p:Player,type:string,d:Data){
    }
   }else if(m.hush)standDown(c,m)
   else retire(c,m)
-  return {march:w.marches[m.id]??{...m,status:'done',end:c.now},player:p}
+  return {march:w.marches[m.id]?publicMarch(m):{...publicMarch(m),status:'done',end:c.now},player:p}
  }
  if(type==='map.powers'){
-  // 天下势力：每盟所占格子的下标，未入盟者另计
-  const lands:Record<string,number[]>={}
-  for(const [k,id] of [...Object.entries(w.owners),...Object.entries(w.homes)])(lands[w.roster[id]?.allianceId??'']??=[]).push(index(unkey(k)))
-  return {lands,alliances:values(w.alliances).map(a=>({id:a.id,name:a.name,friend:a.id===p.allianceId||!!pactOf(w,a.id,p.allianceId)})),
+  const homes:Record<string,number[]>={}
+  for(const [k,id] of Object.entries(w.homes))(homes[w.roster[id]?.allianceId??'']??=[]).push(index(unkey(k)))
+  return {homes,alliances:values(w.alliances).map(a=>({id:a.id,name:a.name,friend:a.id===p.allianceId||!!pactOf(w,a.id,p.allianceId)})),
    cities:Object.fromEntries(Object.entries(w.cities).filter(([,x])=>x.allianceId).map(([id,x])=>[id,x.allianceId])),tier:openTier(w)}
  }
+ if(type==='map.search')return searchSites(w,p.home,d)
  if(type==='troop.muster')return book(c,p,d)
- if(type.startsWith('pave.'))return lay(c,p,type,d)
  if(/^(hold|vassal|city)\.|^map\.(move|wander)/.test(type))return estate(c,p,type,d,type.startsWith('hold.')||type==='map.move'?coordinate(d):null,spawn)
  const pt=coordinate(d),k=key(pt)
  if(type==='map.view'){
   const radius=integer(d.radius,0,18),near=(x:Point)=>distance(x,pt)<=radius
   const friend=(id:string|undefined)=>allied(w,p,id)
-  return {tiles:disc(pt,radius).map(i=>{const t=cfg.map.tiles[i],x=key(t),id=w.owners[x]??w.homes[x];return {q:t.q,r:t.r,owner:w.owners[x]??null,ownerName:w.roster[id]?.name??null,truce:w.truce[x]??0,home:w.homes[x]??null,shield:w.homes[x]&&(w.roster[id]?.shield??0)>c.now?w.roster[id].shield!:0,...(w.homes[x]?{power:c.might(w.homes[x])}:{}),friend:friend(id)}}),
-   cities:cfg.map.cities.filter(near).map(t=>({id:t.id,cityId:t.id,q:t.q,r:t.r,...w.cities[t.id],...townNow(w,t.id,c.now),holder:w.alliances[w.cities[t.id].allianceId??'']?.name??null,suburbs:p.allianceId&&t.kind==='city'?suburbs(w,p.allianceId,t.id):0})),
+  const tiles=[],nodes=[],camps=[]
+  const working=new Map(values(w.marches).filter(m=>m.status==='working').map(m=>[key(m.to),m]))
+  for(const i of disc(pt,radius)){
+   const at=point(i),x=key(at),id=w.homes[x]
+   if(id){
+    const info=w.roster[id],old=info.keep===undefined?c.player(id):undefined,shield=info.shield??old?.protectedUntil??0
+    tiles.push({...at,home:id,ownerName:info.name,keep:info.keep??old!.buildings.keep,skin:info.skin??old?.skin??'',
+     shield:shield>c.now?shield:0,alliance:w.alliances[info.allianceId??'']?.name??null,power:c.might(id),friend:friend(id)})
+   }else if(w.holds[x]||w.builds[x])tiles.push(at)
+   if(w.nodes[x])nodes.push(nodeView(w,at,c.now,p,working.get(x)??null))
+   if(w.camps[x])camps.push({...at,...w.camps[x]})
+  }
+  return {tiles,nodes,camps,
+   cities:cfg.map.cities.filter(near).map(t=>({id:t.id,cityId:t.id,q:t.q,r:t.r,region:tile(t).region,...w.cities[t.id],...townNow(w,t.id,c.now),holder:w.alliances[w.cities[t.id].allianceId??'']?.name??null})),
    builds:values(w.builds).filter(near).map(b=>({...b,allianceName:w.alliances[b.allianceId].name,foe:b.allianceId!==p.allianceId})),
    holds:values(w.holds).filter(near).map(h=>({...holdOut(w,h),hp:holdNow(w,h,c.now),friend:friend(h.playerId)})),
-   camps:Object.entries(w.camps).map(([k,x])=>({...unkey(k),...x})).filter(near),
-   marches:values(w.marches).filter(m=>(!m.hush||friend(m.playerId))&&(near(m.to)||near(m.from)||m.playerId===p.id||w.owners[key(m.to)]===p.id||w.homes[key(m.to)]===p.id)).map(m=>m.playerId===p.id?m:veil(m))}
+   marches:values(w.marches).filter(m=>(!m.hush||friend(m.playerId))&&(near(m.to)||near(m.from)||m.playerId===p.id||w.homes[key(m.to)]===p.id)).map(publicMarch)}
  }
  if(type==='map.home'){
   // 看一座主城：城防、臣服与休养
@@ -482,64 +346,49 @@ export function world(c:Context,p:Player,type:string,d:Data){
  if(type==='march.plan'){
   // 出征前估算：路程用时、断粮减损与此地地利
   const m=d.teamId?values(w.marches).find(m=>m.playerId===p.id&&m.teamId===d.teamId&&m.status==='stationed'):undefined
-  const path=way(w,p,m?m.to:p.home,pt)
-  return {seconds:path?.length?pace(w,p,path,typeof d.teamId==='string'&&Object.hasOwn(p.teams,d.teamId)?p.teams[d.teamId]:undefined):null,ground:scene(w,pt),hunger:hunger(w,p,pt),cost:toll(p,c.now)}
- }
- if(type==='map.abandon'){
-  check(!w.builds[k]&&!w.holds[k],'此地建有工事或城寨，不能放弃')
-  check(w.owners[k]===p.id&&!values(w.marches).some(m=>key(m.to)===k&&guards(m)),'领地不属于你或仍有驻军')
-  p.lands=p.lands.filter(x=>key(x)!==k);delete w.owners[k];delete w.truce[k]
-  c.local('map.update',{...pt,owner:null},[pt],[p.id])
-  return {player:p}
+  const from=m?m.to:p.home,team=typeof d.teamId==='string'&&Object.hasOwn(p.teams,d.teamId)?p.teams[d.teamId]:undefined
+  return {seconds:distance(from,pt)?pace(w,p,from,pt,team):null,ground:scene(w,pt),hunger:hunger(w,p,pt),cost:toll(p,c.now)}
  }
  const action=str(d.action)
- check(passable(pt)&&[...TIRING,'garrison','scout'].includes(action),'行军目标无效')
- if(action==='occupy')check(!barred(w,p,pt),'须连接己方或盟友领地，且目标空闲、领地未满')
- if(action==='contest'){
-  need(p,8)
-  const id=w.owners[k]
-  check(id&&!allied(w,p,id),'此地并非敌方领地')
-  check(!loyal(w,p,id,c.now),'臣服期内不可攻击宗主')
-  check(!w.builds[k],'须先拆除此地的工事')
-  check(!w.holds[k],'须先攻破此地的城寨')
-  check(!guarded(w,p,c.player(id),false,c.now),refusal(c.player(id),c.now))
-  check(c.now>=(w.truce[k]??0),'此地处于保护期')
-  check(canContest(c,p,pt),'须连接己方或盟友领地，且领地未满')
+ check([...TIRING,'garrison','scout','gather'].includes(action),'行军目标无效')
+ const collecting=action==='gather'?gathering(w,pt):undefined
+ if(action==='gather'){
+  check(w.nodes[k],'资源点已消失')
+  const blocked=gatherBlock(c,p,collecting);check(!blocked,blocked)
  }
  if(action==='scout'){
-  const id=holderOf(w,k)??w.owners[k],o=id&&!allied(w,p,id)?c.player(id):null
+  const id=holderOf(w,k),o=id&&!allied(w,p,id)?c.player(id):null
   check(!o||!shielded(o,c.now)||!guarded(w,p,o,!!w.homes[k],c.now),'对方处于免战状态')
  }
- if(action==='garrison')check(allied(w,p,w.owners[k]??w.homes[k])||isBase(w,p,pt),'仅可驻守己方或盟友领地')
- if(action==='raid'){check(w.camps[k],'此处据点已被清除');check(p.stamina>=cfg.war.campStamina,'体力不足');p.stamina-=cfg.war.campStamina}
+ if(action==='garrison')check(canPost(w,p,pt),'只能驻守己方或盟友的城池与城寨')
+ if(action==='raid'){
+  check(w.camps[k],'野怪已消失');checkRaid(p,w.camps[k].level)
+  check(p.stamina>=cfg.war.campStamina,'体力不足');p.stamina-=cfg.war.campStamina
+ }
  if(action==='raze'){
   need(p,8)
   const b=w.builds[k]
   check(b&&b.allianceId!==p.allianceId&&!pactOf(w,p.allianceId,b.allianceId),'此处没有敌方工事')
   check(vassal(p,c.now)?.allianceId!==b.allianceId,'臣服期内不可攻击宗主')
  }
- if(['sweep','farm','drill'].includes(action))check(w.owners[k]===p.id,'只能在自己的领地上操作')
  if(action==='relieve')check(allied(w,p,w.homes[k])&&w.homes[k]!==p.id&&vassal(c.player(w.homes[k]),c.now),'此城未处于臣服状态')
  if(action==='siege'){check(!tile(pt).cityId,'请选择敌方主城，中立城池需集结攻占');canStorm(c,p,pt)}
- const march=makeMarch(c,p,d,pt,action,{times:['farm','drill'].includes(action)?integer(d.times??1,1,cfg.war.work.maxTimes):1,...(d.arrive===undefined||d.arrive===null?{}:{arrive:integer(d.arrive,0,1e15)})})
- // 主动进犯即放弃新手保护
- if(HOSTILE.includes(action))provoke(c,p)
+ const march=makeMarch(c,p,d,pt,action,d.arrive===undefined||d.arrive===null?undefined:integer(d.arrive,0,1e15))
+ if(HOSTILE.includes(action)||collecting)provoke(c,p)
  else if(action==='scout'&&shielded(p,c.now)&&against(w,p,pt))expose(c,p)
  if(d.stay===true)march.stay=true;else delete march.stay
- if(march.hush)c.push('march.update',{...march},[p.id])
+ if(march.hush)c.push('march.update',publicMarch(march),[p.id])
  else setOff(c,march)
- return {march,player:p}
+ return {march:publicMarch(march),player:p}
 }
 
-// 城下、山前、林间、水畔、旱原、青野；旱州与舆图底色一致（见 art/build_map.py 的 dry）
+// 山河仅作地图风景。
 const DRY=[3,5,7]
 export function scene(w:Realm,at:Point):Ground{
  const t=tile(at),k=key(at)
- if(t.cityId||t.suburb||w.homes[k]||w.holds[k])return 'wall'
- if(t.terrain==='river')return 'river'
+ if(t.cityId||w.homes[k]||w.holds[k])return 'wall'
  if(t.terrain==='forest')return 'wood'
- const near=neighbors(at).map(tile)
- return near.some(x=>x.terrain==='mountain')?'rock':near.some(x=>x.terrain==='river')?'river':DRY.includes(t.region)?'steppe':'plain'
+ return DRY.includes(t.region)?'steppe':'plain'
 }
 type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,site?:Point,prize?:number}
 // 胜负未分便整队再战，至多几合
@@ -581,30 +430,25 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,terms:Terms=
  return won&&sum(team.troops)>0
 }
 // 抵达时对方已在庇护之下：不战而返
-const rebuffed=(c:Context,p:Player,pt:Point,target:Player)=>c.mail(p,shielded(target,c.now)?'免战中':'未能交战',`（${pt.q}，${pt.r}）归属${target.name}，${refusal(target,c.now)}，队伍已返回。`)
-function landPosts(w:Realm,owner:Player,pt:Point){
- const k=key(pt)
- return values(w.marches).filter(g=>guards(g)&&distance(g.to,pt)<=1&&allied(w,owner,g.playerId)&&(key(g.to)===k||allied(w,owner,w.owners[key(g.to)])))
-  .sort((a,b)=>distance(a.to,pt)-distance(b.to,pt))
-}
+const rebuffed=(c:Context,p:Player,pt:Point,target:Player)=>c.mail(p,shielded(target,c.now)?'免战中':'未能交战',`（${displayX(pt)}，${pt.r}）归属${target.name}，${refusal(target,c.now)}，队伍已返回。`)
 const castlePosts=(w:Realm,target:Player,k:string)=>values(w.marches).filter(g=>guards(g)&&key(g.to)===k&&allied(w,target,g.playerId))
 const townPosts=(w:Realm,k:string,holder:string)=>values(w.marches).filter(g=>g.status==='stationed'&&key(g.to)===k&&w.roster[g.playerId]?.allianceId===holder)
 const homeTeams=(w:Realm,target:Player)=>values(target.teams).filter(t=>sum(t.troops)>0&&!busy(target,w,t.teamId))
 const militia=(target:Player,h?:Realm['holds'][string])=>cfg.map.guards[Math.min(7,h?byId(cfg.war.holds,h.kind).guard+h.level-2:Math.floor(target.buildings.wall/3))].enemy
 function watch(c:Context,p:Player,pt:Point){
  const w=c.w,k=key(pt),t=tile(pt),home=w.homes[k],hold=w.holds[k],site=w.camps[k]
- const id=holderOf(w,k)??w.owners[k],o=id?c.player(id):undefined,city=t.cityId?byId(cfg.map.cities,t.cityId):undefined
+ const id=holderOf(w,k),o=id?c.player(id):undefined,city=t.cityId?byId(cfg.map.cities,t.cityId):undefined
  const holder=city?w.cities[city.id].allianceId:null
- const kind=home?'home':hold?'hold':city?city.kind as 'city'|'gate':site?'camp':'land'
- const target=home?'主城':hold?hold.name:city?city.name:site?byId(cfg.war.camps,site.kind).name:t.level?`${t.level}级${cfg.labels[t.resource!]}地`:'空地'
+ const kind=home?'home':hold?'hold':city?city.kind as 'city'|'gate':site?'camp':'empty'
+ const target=home?'主城':hold?hold.name:city?city.name:site?byId(cfg.war.camps,site.kind).name:'空地'
  const base=scoutTier(p.buildings.drill),wallGap=cfg.logistics.scout.wallGap
  const tier=o&&o.id!==p.id?Math.max(0,base-Number(o.buildings.wall-p.buildings.drill>=wallGap)):base
  const report:ScoutReport={...pt,at:c.now,by:p.name,target,owner:o?.name??(holder?w.alliances[holder]?.name:null)??null,kind,tier}
  const leader=holder?Object.keys(w.alliances[holder]?.roles??{}).find(id=>w.alliances[holder].roles[id]==='leader'):undefined
  const recipient=o??(leader?c.player(leader):undefined)
  if(recipient&&recipient.id!==p.id){
-  c.mail(recipient,'侦察警报',`${p.name}侦察了${target}（${pt.q}，${pt.r}）。`,{},'scout')
-  c.alert(recipient,'{0}侦察了{1}（{2}，{3}）',p.name,target,pt.q,pt.r)
+  c.mail(recipient,'侦察警报',`${p.name}侦察了${target}（${displayX(pt)}，${pt.r}）。`,{},'scout')
+  c.alert(recipient,'{0}侦察了{1}（{2}，{3}）',p.name,target,displayX(pt),pt.r)
   c.push('scout.alert',{name:p.name,target,...pt,at:c.now},[recipient.id])
  }
  if(o&&o.id!==p.id&&!allied(w,p,o.id)&&shielded(o,c.now)&&guarded(w,p,o,!!home,c.now)){
@@ -633,52 +477,13 @@ function watch(c:Context,p:Player,pt:Point){
   if(holder)posts(townPosts(w,k,holder))
   open.push(...city.waves.slice(state.broken).map(team=>({team})))
  }else if(site)open.push({team:cfg.map.guards[site.level-1].enemy})
- else if(t.level){
-  if(o)posts(landPosts(w,o,pt))
-  open.push({team:guardOf(cfg.map.guards[t.level-1],pt),wall:o?cfg.map.garrisonBonus:0})
- }
  const loot=home&&o?Object.fromEntries(Object.entries(o.resources).map(([id,n])=>[id,Math.floor(n*cfg.war.home.loot/100)])):undefined
  c.mail(p,'侦察报告','打开报告查看侦察结果。',{},'scout',scout(c,p,report,lines,open,o?.id,loot))
-}
-// 驻军守本地，也策应相邻的友方领地；守得住便继续驻扎
-function contest(c:Context,p:Player,team:Team,pt:Point){
- const w=c.w,k=key(pt)
- if(!canContest(c,p,pt)){
-  const id=w.owners[k]
-  if(id&&!allied(w,p,id)&&guarded(w,p,c.player(id),false,c.now))rebuffed(c,p,pt,c.player(id))
-  return
- }
- const owner=c.player(w.owners[k]),level=tile(pt).level
- const place=`${cfg.map.regions[tile(pt).region-1].name}（${pt.q}，${pt.r}）`
- const line_=landPosts(w,owner,pt)
- for(const g of line_){
-  const defender=c.player(g.playerId),line=defender.teams[g.teamId]
-  if(!sum(line.troops)){retire(c,g);continue}
-  const win=fight(c,p,team,line,'领地争夺战',{defender,wall:cfg.map.garrisonBonus,at:pt})
-  if(!sum(line.troops)||win)retire(c,g)
-  if(!win){
-   defender.merit+=10
-   if(owner.id!==defender.id)c.mail(owner,'盟友协防成功',`${defender.name}在${place}击退了${p.name}。`)
-   return
-  }
- }
- if(!fight(c,p,team,guardOf(cfg.map.guards[level-1],pt),'领地争夺战',{at:pt})){
-  record(owner,'defend')
-  c.mail(owner,'领地击退来敌',`${p.name}进犯${place}，被当地乡勇击退。`)
-  return
- }
- owner.lands=owner.lands.filter(x=>key(x)!==k)
- const war=score(c,p,owner.allianceId,level*cfg.war.score.tile)
- w.owners[k]=p.id;w.truce[k]=c.now+ms(w,cfg.map.truceSeconds/(war?2:1))
- p.lands.push(pt);p.merit+=level*2;record(p,'occupy');record(p,'seize')
- c.alert(owner,'{0}级领地被{1}夺取',level,p.name)
- c.mail(owner,'领地失守',`${level}级领地${place}被${p.name}占领。保护期结束后可夺回，派队驻守可保护本地及相邻领地。`)
- c.local('map.update',{...pt,owner:p.id,ownerName:p.name,truce:w.truce[k]},[pt],[owner.id,p.id])
 }
 // 攻打主城、分城、营寨：击退驻军与城中诸队，再毁城防；城防归零方告失守
 function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>={}){
  const w=c.w,k=key(m.to),id=holderOf(w,k)
- if(!id){c.mail(p,'目标已消失',`（${m.to.q}，${m.to.r}）已无城寨，队伍已返回。`);return}
+ if(!id){c.mail(p,'目标已消失',`（${displayX(m.to)}，${m.to.r}）已无城寨，队伍已返回。`);return}
  if(allied(w,p,id))return
  const target=c.player(id),home=!!w.homes[k],h=w.holds[k]
  if(guarded(w,p,target,home,c.now)){rebuffed(c,p,m.to,target);return}
@@ -712,10 +517,10 @@ function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>
  for(const g of values(w.marches))if(guards(g)&&key(g.to)===k)retire(c,g)
  if(--h.level<1){
   delete w.holds[k];c.local('map.update',{...m.to,hold:null},[m.to],[id])
-  c.mail(target,'城寨被毁',`${h.name}（${m.to.q}，${m.to.r}）已被${p.name}摧毁，领地保留。`)
+  c.mail(target,'城寨被毁',`${h.name}（${displayX(m.to)}，${m.to.r}）已被${p.name}摧毁。`)
  }else{
   h.hp=holdMax(h);h.calm=c.now+ms(w,cfg.war.home.calmHours*3600);showHold(c,h)
-  c.mail(target,'城寨失守',`${h.name}（${m.to.q}，${m.to.r}）被${p.name}攻破，降为${h.level}级。`)
+  c.mail(target,'城寨失守',`${h.name}（${displayX(m.to)}，${m.to.r}）被${p.name}攻破，降为${h.level}级。`)
  }
 }
 // 拔寨：先破守军，再毁工事
@@ -733,7 +538,7 @@ function raze(c:Context,p:Player,m:March,team:Team){
  b.hp-=Math.round(sum(team.troops)*power(c,p,team,m.to));Object.assign(flare(c,m),{win:true,fell:b.hp<=0})
  if(b.hp>0){c.local('map.update',{q:b.q,r:b.r,build:b},[b],Object.keys(w.alliances[b.allianceId].roles));return}
  score(c,p,b.allianceId,cfg.war.score.raze);honor(p,cfg.war.honor.rally);p.merit+=20;record(p,'raze')
- for(const id of Object.keys(w.alliances[b.allianceId].roles))c.mail(c.player(id),'工事被毁',`${titleOf(w,p)}拆除了我盟的${kindOf(b).name}（${b.q}，${b.r}）。`)
+ for(const id of Object.keys(w.alliances[b.allianceId].roles))c.mail(c.player(id),'工事被毁',`${titleOf(w,p)}拆除了我盟的${kindOf(b).name}（${displayX(b)}，${b.r}）。`)
  razed(c,b,p)
 }
 // 攻城值倍率：科技、装备词条、器械与附近的器械营
@@ -744,48 +549,42 @@ function power(c:Context,p:Player,team:Team,pt:Point,engine:Record<string,number
  return arms*(1+(bonus(p,c.w,'siege')+gear+(engine.siege??0)+(near(c.w,p.allianceId,'works',pt)?40:0))/100)*(grand(c.w,c.now)?2:1)
 }
 function raid(c:Context,p:Player,m:March,team:Team){
- const w=c.w,k=key(m.to),site=w.camps[k]
- if(!site)return
- const kind=byId(cfg.war.camps,site.kind)
- if(!fight(c,p,team,cfg.map.guards[site.level-1].enemy,kind.name,{site:m.to}))return
- delete w.camps[k];record(p,'camp');count(w,'camps');honor(p,4)
- const gather=1+bonus(p,w,'gather')/100,loot:Record<string,number>={}
- for(const [id,n] of Object.entries(kind.loot)){
-  const x=n*site.level*gather,whole=Math.floor(x)+(randomInt(1000)<x%1*1000?1:0)
-  if(whole)loot[id]=whole
+ const site=c.w.camps[key(m.to)]
+ if(m.siteLost||!site||site.level>p.mobLevel+1)return
+ if(fight(c,p,team,cfg.map.guards[site.level-1].enemy,byId(cfg.war.camps,site.kind).name,{site:m.to})){
+  raidWin(c,p,m);honor(p,4)
  }
- earn(p,w,loot)
- c.mail(p,'据点已清除',kind.note)
- c.local('map.update',{...m.to,camp:null},[m.to],[p.id])
 }
-function pitch(c:Context){
- const w=c.w,W=cfg.war
- w.camps={}
- for(let i=0,n=0;i<4000&&n<W.campCount;i++){
-  const t=cfg.map.tiles[randomInt(SIZE)],k=key(t)
-  if(!t.level||t.suburb||w.holds[k]||w.owners[k]||w.homes[k]||w.camps[k])continue
-  w.camps[k]={kind:W.camps[randomInt(W.camps.length)].id,level:t.level};n++
+function gather(c:Context,p:Player,m:March,team:Team){
+ const w=c.w,pt=m.to,site=w.nodes[key(pt)],other=gathering(w,pt)
+ if(m.siteLost||!site)return false
+ const blocked=gatherBlock(c,p,other)
+ if(blocked){c.mail(p,'未能采集',blocked);return false}
+ if(other){
+  const defender=c.player(other.playerId),line=defender.teams[other.teamId]
+  provoke(c,p);brawl(c,defender)
+  const won=fight(c,p,team,line,'资源点争夺',{at:pt,defender})
+  if(won||!sum(line.troops))returnHome(c,other)
+  if(!won||!w.nodes[key(pt)])return false
+  record(p,'gatherWin')
  }
- w.campsAt=c.now+ms(w,W.campHours*3600)
- c.push('camps',{})
+ work(c,p,m,team);notify(c,m);return true
 }
 // 刚与人动过手，一时不得挂免战牌
 const brawl=(c:Context,p:Player)=>{p.truceAt=Math.max(p.truceAt,c.now+ms(c.w,cfg.war.truce.feud*3600))}
 function arrival(c:Context,m:March){
- const p=c.player(m.playerId),w=c.w,team=p.teams[m.teamId],pt=m.to,k=key(pt),t=tile(pt)
+ const p=c.player(m.playerId),w=c.w,team=p.teams[m.teamId],pt=m.to,k=key(pt)
  if(m.hush){setOff(c,m);return}
- if(m.status==='returning'){if(atHome(p,pt)||!isBase(w,p,pt)){if(atHome(p,pt)){remove(c,m);for(const r of values(w.rallies))if(summon(c,r,p))break}else{delete m.base;returnHome(c,m)}}else settle(c,m);return}
- if(m.status==='working'){harvest(c,p,m);return}
+ if(m.status==='returning'){if(atHome(p,pt)||!isBase(w,p,pt)){if(atHome(p,pt)){deliverGather(c,p,m);remove(c,m);for(const r of values(w.rallies))if(summon(c,r,p))break}else{delete m.base;returnHome(c,m)}}else settle(c,m);return}
+ if(m.status==='working'){returnHome(c,m);return}
  fulfil(c,p,m)
  switch(m.action){
  case 'scout':record(p,'scout');watch(c,p,pt);break
  case 'garrison':
   if(atHome(p,pt)){remove(c,m);return}
-  if(allied(w,p,w.owners[k]??w.homes[k])||isBase(w,p,pt)){record(p,'garrison');settle(c,m);return}
+  if(canPost(w,p,pt)){record(p,'garrison');settle(c,m);return}
   break
- case 'farm':case 'drill':
-  if(w.owners[k]!==p.id)break
-  Object.assign(m,{status:'working',start:c.now,end:c.now+ms(w,cfg.war.work[m.action].seconds*(m.times??1))});notify(c,m);return
+ case 'gather':if(gather(c,p,m,team))return;break
  case 'relieve':{
   const mate=w.homes[k]?c.player(w.homes[k]):null
   if(!mate||!vassal(mate,c.now)||!allied(w,p,mate.id))break
@@ -795,38 +594,9 @@ function arrival(c:Context,m:March){
   }
   break
  }
- case 'occupy':case 'sweep':{
-  const occupy=m.action==='occupy'
-  let why=occupy?barred(w,p,pt):undefined
-  if(m.pave&&friendly(w,p,w.owners[k]??'')){onward(c,p,m);return}
-  if(occupy?why:w.owners[k]!==p.id){if(m.pave){onward(c,p,m,why);return}break}
-  const guard=cfg.map.guards[t.level-1]
-  if(fight(c,p,team,guardOf(guard,pt),occupy?'拓土之战':'肃清游骑',{at:pt})){
-   if(occupy){
-    w.owners[k]=p.id;delete w.camps[k];p.lands.push(pt);record(p,'occupy');if(m.pave)m.pave.won++
-    c.local('map.update',{...pt,owner:p.id,ownerName:p.name},[pt],[p.id])
-   }else earn(p,w,{xp:t.level*80,[t.resource!]:guard.hourly})
-  }else why='未能击破守军'
-  if(m.pave){onward(c,p,m,why);return}
-  break
- }
- case 'contest':brawl(c,p);contest(c,p,team,pt);break
  case 'siege':brawl(c,p);siege(c,p,m,team);break
  case 'raid':raid(c,p,m,team);break
  case 'raze':brawl(c,p);raze(c,p,m,team);break
- }
- conclude(c,m)
-}
-// 屯田得本地与相邻己方领地数个时辰的产出；练兵得将略
-function harvest(c:Context,p:Player,m:March){
- const w=c.w,t=tile(m.to),n=m.times??1
- if(w.owners[key(m.to)]===p.id){
-  const got:Record<string,number>={},gather=1+bonus(p,w,'gather')/100
-  if(m.action==='farm'){
-   for(const x of [t,...neighbors(m.to).filter(x=>w.owners[key(x)]===p.id).map(tile)])got[x.resource!]=(got[x.resource!]??0)+Math.round(cfg.map.guards[x.level-1].hourly*cfg.war.work.farm.hours*n*(x===t?1:.4)*gather)
-  }else got.xp=Math.round(t.level*cfg.war.work.drill.xp*n*gather)
-  earn(p,w,got);record(p,m.action,n)
-  c.mail(p,m.action==='farm'?'屯田完成':'练兵完成',`${m.teamId}队在（${m.to.q}，${m.to.r}）已完成任务，收益已入库。`)
  }
  conclude(c,m)
 }
@@ -839,7 +609,7 @@ export function hasten(c:Context,p:Player,id:string){
  check((m.hurry??0)<cfg.war.hurry,`每次行军最多加速${cfg.war.hurry}次`)
  check(m.end-now>1,'即将到达，无需加速')
  Object.assign(m,{start:now-Math.floor((now-m.start)/2),end:now+Math.ceil((m.end-now)/2),hurry:(m.hurry??0)+1})
- notify(c,m);return m
+ notify(c,m);return publicMarch(m)
 }
 // 鸣金：即刻回到本来要回的营地
 export function withdraw(c:Context,p:Player,id:string){
@@ -849,14 +619,14 @@ export function withdraw(c:Context,p:Player,id:string){
  check(!m.hush,'队伍尚未出发，直接召回即可')
  if(m.status!=='returning')retire(c,m)
  m.end=c.now;arrival(c,m)
- return w.marches[m.id]??{...m,status:'done',end:c.now}
+ return w.marches[m.id]?publicMarch(m):{...publicMarch(m),status:'done',end:c.now}
 }
 function resolveRally(c:Context,r:Rally){
  const w=c.w,group=r.marchIds.map(id=>w.marches[id]).filter(Boolean)
  if(group.length<2){cancelRally(c,r);return}
  if(group[0].status==='waiting'){
   // 全军以最慢的一路为准，同时抵达
-  r.end=c.now+Math.max(...group.map(m=>{const p=c.player(m.playerId);return ms(w,pace(w,p,way(w,p,m.from,m.to,false)??[],p.teams[m.teamId]))}))
+  r.end=c.now+Math.max(...group.map(m=>{const p=c.player(m.playerId);return ms(w,pace(w,p,m.from,m.to,p.teams[m.teamId]))}))
   for(const m of group){
    m.status='outbound';m.start=c.now;m.end=r.end;record(c.player(m.playerId),'rally');notify(c,m)
    const p=c.player(m.playerId);if(r.kind!=='city')provoke(c,p)
@@ -880,7 +650,7 @@ function resolveRally(c:Context,r:Rally){
 // 攻城三步：逐支击破守军（含驻军），守军尽没后城防才会受损，归零即易主。守军与城防会随时间复原
 function storm(c:Context,r:Rally,group:March[],engine:Record<string,number>){
  const w=c.w,city=byId(cfg.map.cities,tile(r.target).cityId),state=w.cities[city.id],a=w.alliances[r.allianceId],holder=state.allianceId
- if(holder===a.id||holder&&pactOf(w,holder,a.id))return
+ if(holder===a.id||holder&&pactOf(w,holder,a.id)||!holder&&!cityReady(w,a.id,city))return
  Object.assign(state,townNow(w,city.id,c.now),{at:c.now})
  const posts=()=>townPosts(w,key(r.target),holder!)
  for(const m of group){
@@ -922,10 +692,11 @@ function storm(c:Context,r:Rally,group:March[],engine:Record<string,number>){
  }
  c.push('map.update',{...r.target,...state,holder:w.alliances[state.allianceId??'']?.name??null,cityId:city.id},[...new Set([...Object.keys(w.roster),...members])])
 }
-export function arrivals(c:Context){
+export function arrivals(c:Context,through=c.now){
  warTick(c);holdTick(c)
- if(c.w.campsAt<=c.now)pitch(c)
  for(const r of values(c.w.rallies))if(r.depart<=c.now&&r.end<=c.now)resolveRally(c,r)
- for(const m of values(c.w.marches))if(!m.rallyId&&m.status!=='stationed'&&m.status!=='waiting'&&(m.hush?m.start:m.end)<=c.now&&c.w.marches[m.id])arrival(c,m)
- trendTick(c)
+ const due=values(c.w.marches).filter(m=>!m.rallyId&&m.status!=='stationed'&&m.status!=='waiting'&&(m.hush?m.start:m.end)<=c.now)
+ due.sort((a,b)=>Number(b.status==='working')-Number(a.status==='working'))
+ for(const m of due)if(c.w.marches[m.id]&&(m.hush?m.start:m.end)<=c.now)arrival(c,m)
+ refreshSites(c,through);trendTick(c)
 }

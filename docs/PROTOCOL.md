@@ -48,15 +48,13 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
 | tech.research | techId | player |
 | quest.claim / daily.claim / daily.chest / sign.claim / achv.claim / event.claim | 对应 id | rewards, player |
-| map.enter | - | 出生点, player |
-| map.view | q, r, radius(<=18) | tiles[]（含 owner、home、ownerName、truce 安民截止时刻、shield 主城免战或新手保护的截止时刻，0 为无）, cities[]（hp、守军、城郊、holder）, holds[], builds[], camps, marches[]（视野内的与自己的全部） |
-| march.plan | q, r, teamId? | seconds（无路则 null）, hunger, cost 体力, ground 战场（见 grounds.json） |
-| pave.plan | q, r, teamId? | cells[]{q,r,level}, room 领地余额；带 teamId 另有 odds[] 各格拿下的把握, left 余兵比例, cost, have 体力, seconds, stop{at,text}（止步于第几格之后，无则 null） |
-| pave.start | teamId, cells[]{q,r}（照预览原样送回）, stay? | march（自己的行军带 pave{cells,leg,won,force}，他人看不到）, player |
-| march.start | teamId, q, r, action(occupy/contest/garrison/sweep/siege/scout/raid/raze/farm/drill/relieve), stay?（true 为战后驻留）, times?（作业轮数 1-5）, arrive?（约定抵达时刻，毫秒整数） | march |
-| march.recall | marchId | march |
-| map.abandon | q, r | player |
-| map.powers / map.home | - / q, r | 各盟势力 / 主城城防与臣服状态，shield {from,until}；对方燃着遮烟幕时 hp、max 为 null |
+| map.enter | - | spawn:{q,r}, player |
+| map.view | q, r, radius(0–18) | tiles[]（仅主城、工事、城寨所在格）, nodes[], camps[], cities[], builds[], holds[], marches[]（视野内及自己的行军） |
+| map.search | kind（food/wood/stone/iron/coin、mob 或具体野怪种类）, level(1–8) | 距自己的主城最近的 `{q,r}`，同距按格子下标取先，无结果时为 null |
+| march.plan | q, r, teamId? | seconds（同格为 null）, hunger, cost 武将体力, ground 战场 |
+| march.start | teamId, q, r, action(gather/raid/garrison/siege/scout/raze/relieve), stay?（驻守有效地点）, arrive?（约定抵达时刻，毫秒整数） | march, player |
+| march.recall | marchId | march, player |
+| map.powers / map.home | - / q, r | `{homes:{同盟ID:主城格子下标[]},alliances,cities:{城关ID:同盟ID},tier}`（未入盟键为空串） / 主城城防与臣服状态，shield {from,until}；对方燃着遮烟幕时 hp、max 为 null |
 | map.move / map.wander | q, r / - | player |
 | hold.raise / hold.upgrade / hold.remove | kind(branch/stockade), q, r, name / q, r | … |
 | city.brace / vassal.ransom / valor.claim | - | player |
@@ -86,7 +84,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | report.list / report.get | - / reportId | reports / report |
 | rank.list | kind(player 功勋/alliance 积分/power 个人战力/might 同盟战力) | rows |
 | season.info | - | season |
-| dev.grant / dev.skipChapter / dev.land | 仅 DEV=1 | player |
+| dev.grant / dev.skipChapter / dev.corps | 仅 DEV=1 | player |
 
 | chat.report | channel, messageId, reason(辱骂/广告/诈骗/色情/其他) | player；主城 5 级起，每日 10 次；5 人举报同一句自动禁言一小时 |
 | player.block / player.unblock | playerId | player |
@@ -94,17 +92,17 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 认证响应中的 `realmId` 为上次所在区，尚未建角为空串。注册、密码登录、游客登录、绑定与改密都会签发新令牌，上一枚立即失效。认证成功后处理旧在线连接，推送 `{push:"kicked",data:{message}}` 后以 4001 关闭。未绑定的旧设备账号只能调用 account.bind、account.logout、net.ping，其余返回 `BIND`。错误码 `AUTH` 表示认证未通过，`RATE` 表示限流，`TAKEN` 表示用户名或区内角色名已使用，`FULL` 表示区已满。密码错误与用户名不存在共用一条提示。
 
 服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
-**邮件**：`player`（含 `player.update`）带 `mailUnread` 和 `mailBadge`。后者含未读、待领及转存提示。`mail.new` 推送 `{id,title,at,kind,read,attachment,hasReport,pending,badge,reserve?}`，铺路兼带 `text`。点开的 `mail` 包含正文 `text`、待领 `rewards`、`claimed`、`attached?` 及可选 `payload`。物资装不下时保留余量。每页至多 25 封，邮箱主体上限 200 封。
+**邮件**：`player`（含 `player.update`）带 `mailUnread` 和 `mailBadge`。后者含未读、待领及转存提示。`mail.new` 推送 `{id,title,at,kind,read,attachment,hasReport,pending,badge,reserve?}`。点开的 `mail` 包含正文 `text`、待领 `rewards`、`claimed`、`attached?` 及可选 `payload`。物资装不下时保留余量。每页至多 25 封，邮箱主体上限 200 封。
 
 **商城**：`/config` 的 `mall` 带 `daily,couponsPerYuan,tiers[]{id,yuan,coupon,enabled},packs[]{id,name,period,price,limit,gives}`。客户端按礼包 ID 合并配置与 `mall.info` 的限购数据。周期 `day/week/season/lifetime` 对应北京时间每日零点、周一零点、区服换季和终身。刷新时刻是服务器毫秒时间戳，终身礼包的 `resetAt` 为 null。玩家快照带整数 `coupon`、已拥有的非默认外观 ID 数组 `skins`、当前外观 ID `skin` 和布尔值 `mallDaily`（今日已领）。`/config` 的 `skins[]` 为 `{id,name,from?}`，默认 ID 为 `''`。`beta` 在角色进区或恢复会话时自动入账，并发一次系统邮件。旧档补字段，点券与外观跨赛季保留。
 
-**侦察报告**：`payload:{q,r,at,by,target,owner,kind,tier,blocked?}`。`kind` 为 home/hold/city/gate/camp/land。被遮烟或免战牌阻挡时 `blocked` 为 veil/shield，只含基础字段。一档起有 `strength:[min,max]` 与 `reinforced`；二档起有 `teamCount`、`composition`（四系百分比）、适用目标的 `wall:{hp,max,defense?}` 与 `odds:[{teamId,power,verdict}]`（verdict 为战力档 ID，无兵时为 null）；三档起 `strength` 改为准确整数，并有 `teams:[{units:[{heroId,troop,troops}]}]`。四档追加适用的 `loot`、`formation`，各将追加 `level,stars,rank,branch?`；五档追加援军队伍的 `owner` 和各将的 `skills,gear`。公开守军放在 `publicTeams`，照实提供完整阵容。城关的城防公开。收件人收到 `scout.alert:{name,target,q,r,at}`，同一事件另写入急报及邮件。
+**侦察报告**：`payload:{q,r,at,by,target,owner,kind,tier,blocked?}`。`kind` 为 home/hold/city/gate/camp/empty，历史报告可保留旧的 land。被遮烟或免战牌阻挡时 `blocked` 为 veil/shield，只含基础字段。一档起有 `strength:[min,max]` 与 `reinforced`；二档起有 `teamCount`、`composition`（四系百分比）、适用目标的 `wall:{hp,max,defense?}` 与 `odds:[{teamId,power,verdict}]`（verdict 为战力档 ID，无兵时为 null）；三档起 `strength` 改为准确整数，并有 `teams:[{units:[{heroId,troop,troops}]}]`。四档追加适用的 `loot`、`formation`，各将追加 `level,stars,rank,branch?`；五档追加援军队伍的 `owner` 和各将的 `skills,gear`。公开守军放在 `publicTeams`，照实提供完整阵容。城关的城防公开。收件人收到 `scout.alert:{name,target,q,r,at}`，同一事件另写入急报及邮件。
 
 分享时 `chat.send` 只允许 `channel:'alliance'`，并带 `link:{kind:'scout',id:mailId}`。聊天消息中的链接改为分享 ID，使用 `scout.shared` 读取原报告快照。
 **天赋**：`player.heroes[heroId].talents` 仍按 `valor`、`bastion`、`insight` 记录等级，缺字段的旧档补空对象。可用点数为等级除以 `rules.talentEvery` 向下取整，再减去已用点数。服务器校验武将归属、点数和每项上限。
 **招募**：`/config` 的 `pools[]` 中每池有 `id,name,desc,featured[],featuredRate,single,ten,rates,pity,window,scene,regular[],dailyFree,fated[][]`。概率用百分数。名单为武将 ID，`fated` 非空时按 `player.week` 轮换天命常规名单。`window` 为 null 或 `{start,end}`，用实际服务器时间，含开始时刻，不含结束时刻。当前仅普通池接受 `free:true` 单抽。`player.pity` 为普通池进度，`player.poolPity[poolId]` 为其他池进度，缺省 0。`featured` 表示本次结果来自该池重点名单。武将配置的 `base` 为人物 ID，`form` 为空串或形态名。羁绊的 `heroIds` 为人物 ID；编队、战力试排、沙盘所用的 `heroIds` 仍为武将 ID，同一队不得有相同 `base`。
 
-**战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
+**战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、地图守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 
 城内资源：`player.pending{建筑编号:存量}` 可含小数，收取只入库整数；`player.stations{建筑编号:武将编号}` 缺键表示空置。`player.city` 含 `rates{建筑编号:每游戏小时产量}`、`rateUntil`（下一处可能改变产速的时刻，0 为无）、`candidates{建筑编号:{武将编号:{output,civic,city}}}`、`bonuses{build,train,clinic,wall,forge}`（建造、征兵、疗伤的合计速度加成，以及驻守的城防上限与锻造减免百分比）、`wallMax`。候选名单列出未编队武将，客户端排除其他建筑已驻守的武将。`output` 为该建筑的基础和特长产量加成之和，`civic` 为其中的特长贡献，无特长或不对口为 0，`city` 为按基础产量加成计算的全城加成，三项均用百分数。气泡从 `player.updatedAt` 快照估算，最多推算到 `rateUntil`，实际收取以回复为准。`team.save` 拒绝尚未撤下驻守的武将。
 
@@ -122,14 +120,16 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 `POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
 
-推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除；带 home 时并带 shield，挂牌、落牌也以 {q,r,shield} 告知。迁城先推旧址（home:null），再推新址。
-march 在途时带 `path`（所经之路的转折点 [[q,r],…]，含起终点；半途召回则自折返处起）、`size`（出发时总兵力）、`troops`（三将兵种），外人可见；驻扎后无 path。
-`clash`：图上交锋，{q, r, kind: land/city/home/hold/camp, marchId, playerId, win, fell, bouts, troops:[攻方兵种], foe:[守方兵种], foeRank?, foeBranch?}，只发给当事人与看得见该格的人。一次行军只发一条，先于同时的 map.update、march.update 送达；win 为攻方得胜，fell 为城寨就此失守，bouts 为交战合数，无人守御时为 0、foe 为空；foeRank、foeBranch 为首战守方（守军或玩家）品阶最高的一部，无人守御时没有。
+**世界**：`map.view.tiles` 每项含 `q,r`，主城格另含 `home`（角色 ID）、`ownerName`、`keep`、`skin`（默认空串）、`shield`（保护截止时刻，0 为无）、`alliance`（同盟名或 null）、`power`、`friend`。工事和城寨详细数据分别在 `builds` 与 `holds`。城关带 `region`、`hp`、`broken`、`allianceId` 与 `holder`。
+- `nodes:[{q,r,kind,level,left,total,playerId?,name?,ally?,end?}]`，采集时带队主、友方关系与结束时刻，`left` 按当前采集进度更新。`camps:[{q,r,kind,level,mob:true}]`，种类见 `war.camps`。角色 `mobLevel` 为本季已击败的最高等级，0 表示尚未首胜。
+- `march.status` 为 `outbound`、`returning`、`waiting`、`stationed` 或 `working`。采集时 `load` 为当前这次预计负重，返程时为实际负重，到主城才入库。召回可带部分物资。行军在途以 `path:[[q,r],[q,r]]` 给出直线起终点，半途召回从折返处起。行军带出发兵力 `size` 和三将兵种 `troops`。
+- 推送有 player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle。每个现实整点，`camps:{next}` 通知已刷新资源点和野怪并给下次刷新时刻，地图用原视野重拉 `map.view`。单点变化以 `map.update:{q,r,node?,camp?,build?,hold?}` 推送，对应字段为 null 表示移除。节点推送的 `ally` 通过 `map.view` 取得。迁城先推旧址（`home:null`），再推新址。主城保护变化带 `shield`。
+- `clash`：图上交锋，`{q,r,kind,marchId,playerId,win,fell,bouts,troops,foe,foeRank?,foeBranch?}`。kind 为 node/city/home/hold/camp。发给当事人与看得见该格的人。一次行军一条，先于同时的 map.update、march.update 送达。win 为攻方得胜，fell 为城寨或工事失守，bouts 为交战合数，foe 为守方兵种。无人守御时 bouts 为 0、foe 为空。foeRank、foeBranch 为首战守方品阶最高的一部，无人守御时省略。
 兵种品阶：数据见 shared/corps.json。战报 sides[s][i] 带 rank 与 branch?（五阶起）；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield5a"；march 带 rank 与 branch?（以全队品阶最高的一部为准，同阶取靠前者；五阶以下或尚未择支则无 branch），外人可见的品阶仅此两项；守军 enemy.rank 为其品阶，分支由武将编号定，奇为 b、偶为 a，只关样貌名号，不带特性加成。同盟 requests 带 kind(build/corps) 与 target。旧战报没有这些字段。
 
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses, ground, terrain:[{side,id,text}]}`。ground 为战场；terrain 为生效的地利，side 0 攻 1 守，text 为中文键。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。
 武将、战法、羁绊、装备、成就在 server/scripts/content.ts 手工维护，改后运行 `node scripts/catalog.ts` 重新生成 shared/。
-坐标：轴向六边形 (q,r)，地图存储为 odd-r 偏移，换算写在 shared/hex 说明中。
+坐标请求和响应使用轴向六边形 `q,r`。显示 `x=q+floor(r/2), y=r`，静态 `map.tiles` 按 `y*150+x` 索引，各格含 `terrain,region,level,cityId`。
 
 道具：`shared/items.json`，每项 {id, name, desc, kind, icon, batch?, hours?, percent?, value?, resource?}；规则数值在 `war.truce / relocate / hurry / buffCap / parting`。角色字段 bag（道具与份数）、buffs（yield/drill/veil 的截止时刻）、shield（免战牌 {from,until}，无则 null；protectedUntil 恒为庇护的总截止时刻，新手保护与免战牌共用）、truceAt（此前不得再挂牌）。奖励里的道具 id 与物资混写，入账时自归行囊。march.hurry 为本段已急行次数。

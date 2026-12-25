@@ -9,8 +9,6 @@ import {sqlite} from '../src/storage.ts'
 import {Game} from '../src/game.ts'
 import {DAY,type Data} from '../src/config.ts'
 import type {Realm,Player} from '../src/model.ts'
-import {neighbors,index} from '../src/hex.ts'
-import {cfg} from '../src/config.ts'
 import {guest,team} from './support.ts'
 
 test('SQLite reopen catches up overdue march, queue, phase and auth state',t=>{
@@ -28,15 +26,15 @@ test('SQLite reopen catches up overdue march, queue, phase and auth state',t=>{
   call('dev.skipChapter',{chapter:4})
   call('team.save',team)
   call('city.upgrade',{building:'farm'})
-  const {spawn}=call('map.enter')
-  const dest=neighbors(spawn).find(p=>cfg.map.tiles[index(p)].level===1)!
-  call('march.start',{...dest,action:'occupy',teamId:'1'})
+  call('map.enter')
+  const dest=call('map.search',{kind:'mob',level:1})
+  call('march.start',{...dest,action:'raid',teamId:'1'})
   game.db.close();time+=8*DAY/60;game=open()
   game.tick()
   const resumed=game.request(null,'auth.resume',{token}).data as {player:Player}
   assert.equal(resumed.player.id,session.id)
   assert.equal(resumed.player.buildings.farm,2)
-  assert.deepEqual(resumed.player.lands,[dest])
+  assert.equal(resumed.player.mobLevel,1)
   assert.equal(call('season.info').season.phase,'争州')
   assert.equal(call('report.list').reports.length,1)
   assert.deepEqual(game.db.get<Realm>('realm:'+session.realmId)?.marches,{})
@@ -81,8 +79,8 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  assert.equal((await a.request('troop.train',{count:-2,troop:'bow'})).ok,false)
  assert.equal((await a.request('state.get',{admin:true})).ok,false)
  assert.equal(alice.mail,undefined)
- assert.equal(alice.mailUnread,2)
- const mail=(await a.request('mail.list')).data.mails[0].id
+ assert.equal(alice.mailUnread,3)
+ const mail=(await a.request('mail.list')).data.mails.find((m:any)=>m.attachment).id
  assert.equal((await b.request('mail.claim',{id:mail})).ok,false)
  assert.equal((await a.request('mail.claim',{id:mail})).ok,true)
  assert.equal((await a.request('mail.claim',{id:mail})).ok,false)

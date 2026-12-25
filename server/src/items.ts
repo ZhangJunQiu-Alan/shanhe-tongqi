@@ -41,7 +41,7 @@ function site(c:Context,p:Player,id:string,d:Data):{to:Point|null,why:string|nul
  const at=d.q===undefined&&d.r===undefined?null:coordinate(d)
  if(id!=='move_any')return berth(c.w,p,id==='move_ally',at)
  check(at,'请先在地图上选择位置')
- return {to:at,why:landing(c.w,p,at)}
+ return {to:at,why:landing(c.w,at)}
 }
 export function item(c:Context,p:Player,type:string,d:Data){
  const w=c.w,now=c.now,x=byId(cfg.items,d.itemId),{id}=x

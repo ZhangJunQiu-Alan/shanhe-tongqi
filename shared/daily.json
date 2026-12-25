@@ -156,8 +156,8 @@
     },
     {
       "id": "d10",
-      "name": "占领土地",
-      "metric": "occupy",
+      "name": "采集物资",
+      "metric": "gather",
       "target": 1,
       "points": 20,
       "rewards": {
@@ -168,7 +168,7 @@
     },
     {
       "id": "d11",
-      "name": "清剿据点",
+      "name": "击败野怪",
       "metric": "camp",
       "target": 1,
       "points": 20,

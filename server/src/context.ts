@@ -1,7 +1,7 @@
 import type {Storage} from './storage.ts'
 import {cfg,values,check,type Amounts} from './config.ts'
 import {uid,ms,refit,type Realm,type Player,type Mail,type MailKind,type Clash} from './model.ts'
-import {capacity,cityView,landCap,settle,teamCap} from './economy.ts'
+import {capacity,cityView,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
 import {code} from './corps.ts'
 import {key,type Point} from './hex.ts'
@@ -23,7 +23,7 @@ export function nextWake(w:Realm){
  for(const h of values(w.holds))if(h.end)next=Math.min(next,h.end)
  for(const x of w.pacts)if(x.state==='ending')next=Math.min(next,x.end)
  for(const x of w.wars)next=Math.min(next,x.end)
- return Math.min(next,w.campsAt,deadline(w),successionWake(w))
+ return Math.min(next,w.sitesAt,deadline(w),successionWake(w))
 }
 export class Context {
  db:Storage
@@ -32,6 +32,7 @@ export class Context {
  players=new Map<string,Player>()
  pushes:Push[]=[]
  battles=0
+ sitesChanged=false
  clashes=new Map<string,Clash>()
  online:(realmId:string,id:string)=>boolean
  constructor(db:Storage,w:Realm,t:number,online:(realmId:string,id:string)=>boolean=()=>false){this.db=db;this.w=w;this.now=t;this.online=online}
@@ -58,7 +59,7 @@ export class Context {
  }
  // 地图上的动静：当事人必达，其余只给看得见的人
  local(push:string,data:unknown,near:Point[],to:(string|null|undefined)[]=[]){
-  for(const pt of near)to.push(this.w.owners[key(pt)],this.w.homes[key(pt)])
+  for(const pt of near)to.push(this.w.homes[key(pt)],this.w.holds[key(pt)]?.playerId)
   this.pushes.push({push,data,near,to:[...new Set(to.filter(id=>typeof id==='string'))]})
  }
  // 天下大事：全区可见的大动静
@@ -72,7 +73,7 @@ export class Context {
   const mail:Mail={id:uid(),at:this.now,title,text,rewards:{...rewards},read:false,claimed:false,...(kind?{kind}:{}),...(payload?{payload}:{})}
   p.mail.unshift(mail)
   trimMail(p,true)
-  this.push('mail.new',{...mailHeader(mail),badge:mailBadge(p),...(title.startsWith('铺路')?{text}:{}),...(Object.keys(p.mailReserve).length?{reserve:true}:{})},[p.id])
+  this.push('mail.new',{...mailHeader(mail),badge:mailBadge(p),...(Object.keys(p.mailReserve).length?{reserve:true}:{})},[p.id])
   return mail
  }
  // 离线也要知道的急报，由手机在后台来取
@@ -95,14 +96,14 @@ export class Context {
  flush(){
   if(this.battles)tally(this.db,this.now,d=>{d.battles+=this.battles})
   for(const [id,p] of this.players){
-   p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w),store:capacity(p,this.w)}
+   p.caps={teams:teamCap(p,this.w),store:capacity(p,this.w)}
    p.city=cityView(p,this.w)
    appraise(p,this.w)
    this.db.put('player:'+id,p)
-   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil,power:p.power!.total,seen:p.seen}
+   this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil,power:p.power!.total,seen:p.seen,keep:p.buildings.keep,skin:p.skin??''}
    this.push('player.update',publicPlayer(p,this.now),[id])
   }
-  this.db.put('realm:'+this.w.id,this.w,nextWake(this.w))
+  this.db.put('realm:'+this.w.id,this.w,nextWake(this.w),!this.sitesChanged)
   return this.pushes
  }
 }

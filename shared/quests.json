@@ -77,8 +77,8 @@
   {
     "id": "q2-1",
     "chapter": 2,
-    "chapterName": "山河初见",
-    "name": "迁入出生州",
+    "chapterName": "出城",
+    "name": "进入大地图",
     "metric": "enter",
     "target": 1,
     "goto": "map",
@@ -94,9 +94,9 @@
   {
     "id": "q2-2",
     "chapter": 2,
-    "chapterName": "山河初见",
-    "name": "占领一块资源地",
-    "metric": "occupy",
+    "chapterName": "出城",
+    "name": "击败一只野怪",
+    "metric": "camp",
     "target": 1,
     "goto": "map",
     "rewards": {
@@ -111,7 +111,7 @@
   {
     "id": "q2-3",
     "chapter": 2,
-    "chapterName": "山河初见",
+    "chapterName": "出城",
     "name": "为武将提升等级",
     "metric": "level",
     "target": 1,
@@ -124,7 +124,7 @@
   {
     "id": "q2-4",
     "chapter": 2,
-    "chapterName": "山河初见",
+    "chapterName": "出城",
     "name": "扩建林场",
     "metric": "forest",
     "target": 2,
@@ -141,7 +141,7 @@
   {
     "id": "q2-5",
     "chapter": 2,
-    "chapterName": "山河初见",
+    "chapterName": "出城",
     "name": "将主城升至三级",
     "metric": "keep",
     "target": 3,
@@ -159,10 +159,10 @@
   {
     "id": "q3-1",
     "chapter": 3,
-    "chapterName": "渡口试锋",
-    "name": "累计占领两块地",
-    "metric": "occupy",
-    "target": 2,
+    "chapterName": "采集物资",
+    "name": "完成一次采集",
+    "metric": "gather",
+    "target": 1,
     "goto": "map",
     "rewards": {
       "wood": 1615,
@@ -176,7 +176,7 @@
   {
     "id": "q3-2",
     "chapter": 3,
-    "chapterName": "渡口试锋",
+    "chapterName": "采集物资",
     "name": "通过渡口第三关",
     "metric": "stage",
     "target": 3,
@@ -190,7 +190,7 @@
   {
     "id": "q3-3",
     "chapter": 3,
-    "chapterName": "渡口试锋",
+    "chapterName": "采集物资",
     "name": "修整农田",
     "metric": "farm",
     "target": 2,
@@ -207,7 +207,7 @@
   {
     "id": "q3-4",
     "chapter": 3,
-    "chapterName": "渡口试锋",
+    "chapterName": "采集物资",
     "name": "扩建仓库",
     "metric": "store",
     "target": 2,
@@ -224,7 +224,7 @@
   {
     "id": "q3-5",
     "chapter": 3,
-    "chapterName": "渡口试锋",
+    "chapterName": "采集物资",
     "name": "将主城升至四级",
     "metric": "keep",
     "target": 4,
@@ -242,7 +242,7 @@
   {
     "id": "q4-1",
     "chapter": 4,
-    "chapterName": "歃盟守望",
+    "chapterName": "加入同盟",
     "name": "加入或创建同盟",
     "metric": "join",
     "target": 1,
@@ -259,7 +259,7 @@
   {
     "id": "q4-2",
     "chapter": 4,
-    "chapterName": "歃盟守望",
+    "chapterName": "加入同盟",
     "name": "扩建兵营至二级",
     "metric": "barracks",
     "target": 2,
@@ -276,7 +276,7 @@
   {
     "id": "q4-3",
     "chapter": 4,
-    "chapterName": "歃盟守望",
+    "chapterName": "加入同盟",
     "name": "完成一次征兵",
     "metric": "train",
     "target": 1,
@@ -289,7 +289,7 @@
   {
     "id": "q4-4",
     "chapter": 4,
-    "chapterName": "歃盟守望",
+    "chapterName": "加入同盟",
     "name": "在书院完成一项研究",
     "metric": "research",
     "target": 1,
@@ -302,7 +302,7 @@
   {
     "id": "q4-5",
     "chapter": 4,
-    "chapterName": "歃盟守望",
+    "chapterName": "加入同盟",
     "name": "将主城升至五级",
     "metric": "keep",
     "target": 5,
@@ -434,8 +434,8 @@
     "id": "q6-2",
     "chapter": 6,
     "chapterName": "备粮修垒",
-    "name": "累计占领五块地",
-    "metric": "occupy",
+    "name": "累计完成五次采集",
+    "metric": "gather",
     "target": 5,
     "goto": "map",
     "rewards": {
@@ -499,8 +499,8 @@
   {
     "id": "q7-1",
     "chapter": 7,
-    "chapterName": "旌旗相望",
-    "name": "在己方领地驻守",
+    "chapterName": "驻守与进阶",
+    "name": "驻守盟友主城或己方城寨",
     "metric": "garrison",
     "target": 1,
     "goto": "map",
@@ -516,7 +516,7 @@
   {
     "id": "q7-2",
     "chapter": 7,
-    "chapterName": "旌旗相望",
+    "chapterName": "驻守与进阶",
     "name": "在兵营进阶任一兵种",
     "metric": "corps",
     "target": 1,
@@ -529,7 +529,7 @@
   {
     "id": "q7-3",
     "chapter": 7,
-    "chapterName": "旌旗相望",
+    "chapterName": "驻守与进阶",
     "name": "提升一次战法等级",
     "metric": "skill",
     "target": 1,
@@ -542,7 +542,7 @@
   {
     "id": "q7-4",
     "chapter": 7,
-    "chapterName": "旌旗相望",
+    "chapterName": "驻守与进阶",
     "name": "通过北麓第四关",
     "metric": "stage",
     "target": 12,
@@ -556,7 +556,7 @@
   {
     "id": "q7-5",
     "chapter": 7,
-    "chapterName": "旌旗相望",
+    "chapterName": "驻守与进阶",
     "name": "将主城升至九级",
     "metric": "keep",
     "target": 9,
@@ -654,8 +654,8 @@
     "id": "q9-1",
     "chapter": 9,
     "chapterName": "百战砺兵",
-    "name": "累计占领八块地",
-    "metric": "occupy",
+    "name": "累计完成八次采集",
+    "metric": "gather",
     "target": 8,
     "goto": "map",
     "rewards": {
@@ -842,7 +842,7 @@
     "id": "q11-4",
     "chapter": 11,
     "chapterName": "旧史新火",
-    "name": "清剿三处据点",
+    "name": "击败三只野怪",
     "metric": "camp",
     "target": 3,
     "goto": "map",
@@ -1099,7 +1099,7 @@
     "id": "q15-1",
     "chapter": 15,
     "chapterName": "众志成城",
-    "name": "清剿三十处据点",
+    "name": "击败三十只野怪",
     "metric": "camp",
     "target": 30,
     "goto": "map",

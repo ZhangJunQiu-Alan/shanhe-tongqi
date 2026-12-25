@@ -6,6 +6,7 @@ import type {Context} from './context.ts'
 import type {Player} from './model.ts'
 import {key} from './hex.ts'
 import {leave,wipeLetters} from './social.ts'
+import {showNode,stopGathering} from './nodes.ts'
 import {returnHome} from './world.ts'
 
 export type Account={id:string,username?:string,password?:string,device?:string,secretHash?:string,tokenHash?:string,roles:Record<string,string>,last:string}
@@ -73,13 +74,15 @@ export function bind(db:Storage,a:Account,name:string,digest:string){
 export function removeAccount(db:Storage,a:Account){
  for(const k of [a.device,a.username&&'username:'+a.username.toLowerCase(),a.tokenHash&&'token:'+a.tokenHash,'account:'+a.id])if(k)db.remove(k)
 }
-// 注销：让出盟主之位，归还土地，抹去角色与战报，不可恢复
+// 注销：让出盟主之位，移除主城与城寨，抹去角色与战报，不可恢复
 export function erase(c:Context,p:Player){
  const w=c.w
  const marches=values(w.marches).filter(m=>m.playerId===p.id)
  check(marches.every(m=>m.status!=='waiting'),'请先召回全部队伍')
  for(const m of marches){
+  if(m.status==='working')stopGathering(c,m)
   delete w.marches[m.id]
+  if(m.status==='working')showNode(c,m.to,p.id)
   c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to])
  }
  const a=p.allianceId?w.alliances[p.allianceId]:null
@@ -92,11 +95,11 @@ export function erase(c:Context,p:Player){
   }
   leave(c,a,p.id)
  }
- for(const pt of [...p.lands,...(p.home?[p.home]:[])]){
+ for(const pt of [...values(w.holds).filter(h=>h.playerId===p.id),...(p.home?[p.home]:[])]){
   const k=key(pt)
-  for(const m of values(w.marches))if((m.status==='stationed'||m.status==='working')&&key(m.to)===k)returnHome(c,m)
-  delete w.owners[k];delete w.truce[k];delete w.homes[k];delete w.builds[k];delete w.holds[k]
-  c.local('map.update',{...pt,owner:null,home:null,build:null,hold:null},[pt])
+  for(const m of values(w.marches))if(m.status==='stationed'&&key(m.to)===k)returnHome(c,m)
+  delete w.homes[k];delete w.holds[k]
+  c.local('map.update',{q:pt.q,r:pt.r,home:null,hold:null},[pt])
  }
  wipeLetters(c,p)
  for(const x of values(w.alliances))x.applications=x.applications.filter(id=>id!==p.id)

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { N, index, point } from '../src/hex.ts'
-import { chart, birth } from './terrain.ts'
+import { N, point } from '../src/hex.ts'
+import { chart, birth, gates, gateTiers } from './terrain.ts'
 import { en, pair, t } from './lang.ts'
 import { heroes, tactics, bonds, starters, talents, id as named } from './content.ts'
 import { affixes, equipment, gearRules, sets, slots } from './gear.ts'
@@ -27,7 +27,7 @@ const effect=(id:string,n:number)=>{
   const resource=resources[[1,2,3,4,6].indexOf(ids.indexOf(id))]
   if(resource) output[resource]=240+180*n
   else Object.assign(output,({
-    keep:{landCap:4+3*n,unitCap:280+100*n},store:{capacity:6000+2400*n*n},
+    keep:{unitCap:280+100*n},store:{capacity:6000+2400*n*n},
     barracks:{trainRate:5+n,reserveCap:4000+n*2000},drill:{teams:1+Math.floor(n/4),command:12+n},
     hall:{drawXp:5*n},academy:{researchBonus:3*n},forge:{forgeBonus:2*n},
     clinic:{healRate:4+n},wall:{defense:3*n},embassy:{members:15+2*n}
@@ -53,7 +53,7 @@ const later=`三班营造=Three-Shift Building|build|24
 轻装疾行=Light Packs|march|20
 撞木包铁=Iron-Shod Rams|siege|23
 募兵乡册=Village Muster Rolls|train|7
-以战养战=Living off the Enemy|gather|16
+采集效率=Gathering Efficiency|gather|16
 重甲锻接=Welded Plate|guard|19
 长兵短用=Half-Pike Drill|force|17
 沙盘推演=Sand-Table Study|mind|18
@@ -63,9 +63,9 @@ const later=`三班营造=Three-Shift Building|build|24
 配重抛石=Counterweights|siege|13
 金疮新方=New Wound Salve|clinic|21
 千仓万箱=Countless Bins|capacity|16
-屯田军户=Soldier-Farmers|harvest|11
+城内增产=City Production|harvest|11
 新兵速成=Quick Recruits|train|7
-搜山检海=Search Hill and Shore|gather|18
+高效采集=Efficient Gathering|gather|18
 连环锁甲=Linked Mail|guard|9
 破阵枪诀=Breaker Spear|force|17
 奇正相生=Regular and Surprise|mind|8
@@ -158,19 +158,19 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 编成第一支队伍=Form your first team|team|1|team
 通过渡口第一关=Clear the first ferry stage|stage|1|campaign
 改建主城至二级=Raise the Keep to level 2|keep|2|city
-# 山河初见=First Sight of the Land|城门洞开，天下就在脚下。先寻一块落脚之地，再问远方。=The gate stands open and the world is at your feet. Find a place to stand before you ask what is far away.
-迁入出生州=Settle in your home province|enter|1|map
-占领一块资源地=Occupy a resource tile|occupy|1|map
+# 出城=Into the World|进入地图，派队伍击败一只野怪。=Enter the map and send a team to defeat a monster.
+进入大地图=Enter the world map|enter|1|map
+击败一只野怪=Defeat one monster|camp|1|map
 为武将提升等级=Level up a hero|level|1|hero
 扩建林场=Expand the Lumber Camp|forest|2|city
 将主城升至三级=Raise the Keep to level 3|keep|3|city
-# 渡口试锋=Tested at the Ferry|炊烟既起，渡口却传来马蹄。木要足，仓要满，人马也该见见阵仗了。=Smoke rises from the kitchens, and hoofbeats from the ferry. You will need timber, full stores, and soldiers who have seen a fight.
-累计占领两块地=Occupy 2 tiles in total|occupy|2|map
+# 采集物资=Gather resources|派队伍采集物资，回城后入库。=Send a team to gather supplies and bring them home.
+完成一次采集=Complete one gathering trip|gather|1|map
 通过渡口第三关=Clear the third ferry stage|stage|3|campaign
 修整农田=Improve the Farm|farm|2|city
 扩建仓库=Expand the Storehouse|store|2|city
 将主城升至四级=Raise the Keep to level 4|keep|4|city
-# 歃盟守望=Sworn Together|独木难支。有人愿与你共守烽烟，也有人正等你递出盟书。=One post cannot hold a roof. Some would keep watch beside you, and some are waiting for you to offer them the oath.
+# 加入同盟=Join an Alliance|加入同盟后可以和盟友互助、集结攻城。=Join an alliance to help allies and rally against cities.
 加入或创建同盟=Join or found an alliance|join|1|alliance
 扩建兵营至二级=Expand the Barracks to level 2|barracks|2|city
 完成一次征兵=Train soldiers once|train|1|troop
@@ -185,12 +185,12 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 将主城升至六级=Raise the Keep to level 6|keep|6|city
 # 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
 修筑三级城墙=Build the City Wall to level 3|wall|3|city
-累计占领五块地=Occupy 5 tiles in total|occupy|5|map
+累计完成五次采集=Complete 5 gathering trips|gather|5|map
 通过渡口第八关=Clear the eighth ferry stage|stage|8|campaign
 将主城升至七级=Raise the Keep to level 7|keep|7|city
 将主城升至八级=Raise the Keep to level 8|keep|8|city
-# 旌旗相望=Banners in Sight|领地渐广，处处要人把守。胜负不只在沙场，也在平日的积累。=Your land is growing and all of it needs guarding. Battles are won on ordinary days as well.
-在己方领地驻守=Garrison your own land|garrison|1|map
+# 驻守与进阶=Garrison and Promote|派队驻守盟友主城，并在兵营进阶兵种。=Garrison an ally’s Keep and promote a troop line at the Barracks.
+驻守盟友主城或己方城寨=Garrison an ally’s Keep or your stronghold|garrison|1|map
 在兵营进阶任一兵种=Promote any troop line at the barracks|corps|1|troop
 提升一次战法等级=Improve a tactic once|skill|1|tactic
 通过北麓第四关=Clear North Slope stage 4|stage|12|campaign
@@ -202,7 +202,7 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 通过北麓第八关=Clear North Slope stage 8|stage|16|campaign
 将主城升至十级=Raise the Keep to level 10|keep|10|city
 # 百战砺兵=Tempered by War|旌旗已连成片。能走多远，要看麾下之人磨砺到了几分。=The banners stand in rows now. How far they go depends on how well the people under them have been tempered.
-累计占领八块地=Occupy 8 tiles in total|occupy|8|map
+累计完成八次采集=Complete 8 gathering trips|gather|8|map
 完成一次武将修为提升=Cultivate a hero once|cultivate|1|hero
 累计完成六项研究=Finish 6 studies in total|research|6|tech
 通过危城第八关=Clear Rain on the Wall stage 8|stage|24|campaign
@@ -217,7 +217,7 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 重演一场名战=Refight one legendary battle|legend|1|legend
 登上百战台五层=Reach floor 5 of the Terrace|tower|5|tower
 强化装备三次=Enhance gear 3 times|enhance|3|equip
-清剿三处据点=Clear 3 camps|camp|3|map
+击败三只野怪=Defeat 3 monsters|camp|3|map
 通过赤流第八关=Clear Burning River stage 8|stage|48|campaign
 # 擂上知交=Friends Made in the Ring|不打不相识。擂台上的对手，往往比酒桌上的朋友更记得你。=You never know a man until you have fought him. An opponent in the ring remembers you better than a friend at table.
 打擂三场=Fight 3 arena bouts|arena|3|arena
@@ -238,7 +238,7 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 通过雪岭第八关=Clear The Lone Army stage 8|stage|72|campaign
 将主城升至十八级=Raise the Keep to level 18|keep|18|city
 # 众志成城=A Wall of People|城墙是石头砌的，守城靠的不是石头。=Walls are made of stone. It is not the stone that holds them.
-清剿三十处据点=Clear 30 camps|camp|30|map
+击败三十只野怪=Defeat 30 monsters|camp|30|map
 登上百战台四十层=Reach floor 40 of the Terrace|tower|40|tower
 通过关口第八关=Clear The Narrow Pass stage 8|stage|80|campaign
 通过平原第八关=Clear Sunset on the Plain stage 8|stage|88|campaign
@@ -267,8 +267,8 @@ const quests=questLines.flatMap(([,...tasks],c)=>tasks.map((task,i)=>{
     rewards:{...bounty(metric,amount,c),...(i===tasks.length-1?{tokens:c>5?2:1}:{})}}
 }))
 const daily={
-  online,tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|占领土地=Occupy a tile|清剿据点=Clear a camp|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
-    id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate occupy camp tower arena enhance')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
+  online,tasks:names('收取物资=Collect goods|招募武将=Recruit a hero|完成征兵=Train soldiers|升级建筑=Upgrade a building|挑战战役=Fight a battle|提升武将=Level up a hero|研究科技=Finish a study|锻造装备=Forge gear|捐献物资=Donate to the alliance|采集物资=Gather resources|击败野怪=Defeat a monster|登百战台=Climb the Terrace|擂台切磋=Fight in the arena|强化装备=Enhance gear').map((name,i)=>({
+    id:'d'+(i+1),name,metric:words('collect draw train build fight level research forgeCount donate gather camp tower arena enhance')[i],target:1,points:20,rewards:{coin:180,elixir:2,manual:2}})),
   chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4,chest_food:1},{tokens:1,speedups:3},{speedups:5,elixir:8,vigor:1},{tokens:1,writ1:1,haste:1},{tokens:2,writ1:1,elixir:12,stamina:1}][i-1] as Record<string,number>})),
   sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10,chest_stone:1},{tokens:2,writ1:1,yield:1},{manual:12,ore:8,drill:1},{writ1:2,elixir:15,mortar:1},{shards:30,steel:3,recall:1},{tokens:5,writ8:1,truce8:1}][i-1] as Record<string,number>}))
 }
@@ -294,21 +294,19 @@ const cities=sites.map(({x,y,tier},i)=>{
   return {id:'c'+(i+1),kind:'city',name:cityNames[i],...point(y*N+x),tier,enemy:waves[0],waves,hp:wallOf[tier],perk:{stat,value:Math.round(+value*(tier>3?1.5:1))}}
 })
 const terrain=words('plain forest mountain river pass')
-const {tiles,roads,gates}=chart(731563,cities)
-// 关隘：无主时人人可过，一旦有主，只放行本盟与友盟
 for(const [i,g] of gates.entries()){
-  const tier=g.between.includes(5)?3:2,waves=garrison(tier,i+7),id='g'+(i+1)
-  cities.push({id,kind:'gate',name:gateNames[i],q:g.q,r:g.r,tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'march',value:2}})
-  tiles[index(g)].cityId=id
+  const tier=gateTiers[i],waves=garrison(tier,i+7),id='g'+(i+1)
+  cities.push({id,kind:'gate',name:gateNames[i],...point(g),tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'',value:0}})
 }
-// 土地守军：同级六种阵容，由坐标决定；越肥的地越难啃
-const landFoe=(level:number,k:number)=>{
+const tiles=chart(731563,cities)
+// 同级守军强度沿用旧配置。
+const mapFoe=(level:number,k:number)=>{
   const e=enemy([2,8,16,25,35,46,57,68][level-1],level*6+k,range(3,j=>heroes.filter(h=>level>5||h.quality==='良'||h.quality==='优')[(level*17+k*23+j*31)%60].id))
   const troops=e.troops.map(n=>Math.round(n*(1+level*.04)))
   return {...e,rank:[1,1,1,1,1,3,5,6][level-1],troops}
 }
-const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
-  guards:range(8,i=>({level:i,enemy:landFoe(i,0),foes:range(6,k=>landFoe(i,k)),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
+const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,
+  guards:range(8,i=>({level:i,enemy:mapFoe(i,0),foes:range(6,k=>mapFoe(i,k))})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,gateSpeed:{each:5,max:25},garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
 const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,pickHeroes(heroes.slice(0,100),range(3,j=>i*13+j*29)),i===70?.982:1),rank:floorRank(i)},
   rewards:(i%10===0?{tokens:3,steel:4,shards:25,writ1:1}:i%5===0?{shards:12,whet:3,speedups:3}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))

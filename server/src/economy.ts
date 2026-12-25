@@ -1,6 +1,5 @@
 import {cfg,check,byId,resources,values,integer,object,own,str,sum,type Amounts,type Data} from './config.ts'
 import {ms,dayOf,weekOf,uid,type Player,type Realm,type Job} from './model.ts'
-import {index} from './hex.ts'
 import {promoted,promotion,settled} from './corps.ts'
 
 export function need(p:Player,n:number){
@@ -29,12 +28,11 @@ export function bonus(p:Player,w:Realm,stat:string){
  const local=stationBonus(p,stat)+sum(p.techs.map(id=>byId(cfg.techs,id)).filter(t=>t.stat===stat).map(t=>t.bonus))
  if(!a)return local
  const shared=cfg.season.allianceTechs.find(t=>t.id===stat)
- return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
+ return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+(stat==='march'?Math.min(cfg.map.gateSpeed.max,a.cities.filter(id=>id.startsWith('g')).length*cfg.map.gateSpeed.each):0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
 }
-// 分城扩充领地、收税，并多带一支队伍
+// 分城收税，并多带一支队伍
 const branches=(p:Player,w:Realm)=>values(w.holds).filter(h=>h.playerId===p.id&&h.kind==='branch'&&!h.end)
 const branch=byId(cfg.war.holds,'branch')
-export const landCap=(p:Player,w:Realm)=>effect(p,'keep').landCap+sum(branches(p,w).map(h=>h.level*branch.land))
 export const teamCap=(p:Player,w:Realm)=>effect(p,'drill').teams+branches(p,w).length
 export const capacity=(p:Player,w:Realm)=>Math.floor(effect(p,'store').capacity*(1+bonus(p,w,'capacity')/100))
 const home=cfg.war.home
@@ -80,14 +78,13 @@ function calendar(p:Player,w:Realm,t:number){
 const boost=(p:Player,id:'yield'|'drill',t:number)=>(p.buffs[id]??0)>t?byId(cfg.items,id).percent!:0
 export function production(p:Player,w:Realm){
  const pending:Amounts={},direct:Amounts={},levy=p.vassal&&p.vassal.until>p.updatedAt?1-cfg.war.home.levy/100:1
- const lands=p.lands.map(pt=>cfg.map.tiles[index(pt)])
  const harvest=bonus(p,w,'harvest')+boost(p,'yield',p.updatedAt)
  for(const {id,resource} of S.buildings){
   const hero=p.stations[id],base=effect(p,id)[resource]*(1+(hero?stationScore(p,hero,resource).output:0)/100)
-  const land=sum(lands.map(t=>t.resource===resource?cfg.map.guards[t.level-1].hourly:0))+(resource==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0)
+  const income=resource==='coin'?sum(branches(p,w).map(h=>h.level*branch.coin)):0
   const factor=levy*(1+(bonus(p,w,resource)+harvest)/100)
-  direct[resource]=Math.floor(land*factor)
-  pending[id]=Math.floor((base+land)*factor)-direct[resource]
+  direct[resource]=Math.floor(income*factor)
+  pending[id]=Math.floor((base+income)*factor)-direct[resource]
  }
  return {pending,direct}
 }

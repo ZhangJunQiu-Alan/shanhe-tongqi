@@ -43,7 +43,7 @@
   },
   {
     "id": "w4",
-    "name": "清剿据点十处",
+    "name": "击败十只野怪",
     "metric": "camp",
     "target": 10,
     "points": 60,
@@ -113,8 +113,8 @@
   },
   {
     "id": "w9",
-    "name": "屯田十次",
-    "metric": "farm",
+    "name": "采集十次",
+    "metric": "gather",
     "target": 10,
     "points": 60,
     "rewards": {
@@ -127,8 +127,8 @@
   },
   {
     "id": "w10",
-    "name": "练兵八次",
-    "metric": "drill",
+    "name": "采集高级资源八次",
+    "metric": "gatherHigh",
     "target": 8,
     "points": 60,
     "rewards": {

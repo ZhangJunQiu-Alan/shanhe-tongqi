@@ -1,19 +1,19 @@
 import type {Storage} from './storage.ts'
 import {byId,cfg,check,integer,object,resources,str,type Data} from './config.ts'
-import {newRealm,newPlayer,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
+import {ATLAS,newRealm,newPlayer,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
 import {city,claim,earn} from './economy.ts'
 import {fest} from './fest.ts'
 import {heroes} from './heroes.ts'
 import {arena,campaign,legend,tower} from './campaign.ts'
-import {alliance,block,coordinate,social} from './social.ts'
+import {alliance,block,social} from './social.ts'
 import {world,arrivals} from './world.ts'
 import {item,rename,roleName} from './items.ts'
 import {strategy} from './war.ts'
 import {trends} from './trend.ts'
 import {lab} from './lab.ts'
 import {power} from './power.ts'
-import {distance,key,type Point} from './hex.ts'
+import {distance,type Point} from './hex.ts'
 import {phase} from './season.ts'
 import {mark,visit} from './stats.ts'
 import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,rotate,save,seal,username,verify,type Account} from './account.ts'
@@ -32,7 +32,7 @@ const shapes:Record<string,string>={
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
  'mall.info':'','mall.daily':'','mall.buy':'packId','mall.recharge':'tierId','skin.wear':'skinId',
- 'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
+ 'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.search':'kind level','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation branches',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','player.card':'playerId','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
@@ -41,7 +41,7 @@ const shapes:Record<string,string>={
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
  'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'kind before','mail.read':'mailId id','mail.claim':'mailId id','mail.claimAll':'','mail.deleteRead':'','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
- 'dev.grant':'resources items','dev.skipChapter':'chapter','dev.land':'q r','dev.corps':'rank branch'
+ 'dev.grant':'resources items','dev.skipChapter':'chapter','dev.corps':'rank branch'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  switch(type.split('.')[0]){
@@ -71,7 +71,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'war':case 'group':case 'order':case 'pact':case 'build':case 'route':return strategy(c,p,type,d)
  case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':case 'online':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
- case 'map':case 'march':case 'rally':case 'pave':return world(c,p,type,d)
+ case 'map':case 'march':case 'rally':return world(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
  case 'dev':{
   check(dev,'测试接口未开启','FORBIDDEN')
@@ -86,11 +86,6 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
    }
   }else if(type==='dev.corps'){
    for(const l of cfg.corps.lines)p.corps[l.id]={rank:integer(d.rank,1,8),...(d.branch?{branch:byId(l.branches,d.branch).id,both:true}:{})}
-  }else if(type==='dev.land'){
-   const pt=coordinate(d)
-   check(!c.w.owners[key(pt)]&&!c.w.homes[key(pt)])
-   c.w.owners[key(pt)]=p.id;delete c.w.camps[key(pt)];p.lands.push(pt)
-   c.local('map.update',{...pt,owner:p.id,ownerName:p.name},[pt],[p.id])
   }else{
    const n=integer(d.chapter,1,cfg.questChapters.length)
    p.quests=cfg.quests.filter(q=>q.chapter<=n||p.quests.includes(q.id)).map(q=>q.id)
@@ -124,6 +119,13 @@ export class Game {
  constructor(db:Storage,{scale=1,dev=false,guests=dev,now=Date.now,send=(_push:Push)=>{},online=(_realmId:string,_id:string)=>false}:{scale?:number,dev?:boolean,guests?:boolean,now?:()=>number,send?:(push:Push)=>void,online?:(realmId:string,id:string)=>boolean}={}){
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
   this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send;this.online=online
+  const t=now()
+  this.db.transaction(()=>{
+   for(const k of this.db.keys('realm:')){
+    const w=this.db.get<Realm>(k)!
+    if(w.atlas!==ATLAS)this.db.put(k,refitRealm(w,t),nextWake(w))
+   }
+  })
  }
  private deliver(e:Push,realmId:string){
   if(e.near){
@@ -159,12 +161,12 @@ export class Game {
   for(const key of this.db.due(t)){
    if(!key.startsWith('realm:')){this.db.remove(key);continue} // 到期的分享战报
    const events=this.db.transaction(()=>{
-    const w=refitRealm(this.db.get<Realm>(key)!)
+    const w=refitRealm(this.db.get<Realm>(key)!,t)
     const c=new Context(this.db,w,t)
     while(nextWake(w)<=t){
      c.now=nextWake(w)
      phase(c)
-     arrivals(c)
+     arrivals(c,t)
      succession(c)
     }
     return c.flush()
@@ -265,7 +267,7 @@ export class Game {
     check(a?.tokenHash===digest,'请先登录','AUTH')
     const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
     if(!s.id||!w||!this.guests&&!a.username)return this.signed(a)
-    const c=new Context(this.db,refitRealm(w),t),p=c.player(s.id)
+    const c=new Context(this.db,refitRealm(w,t),t),p=c.player(s.id)
     betaSkin(c,p)
     c.flush()
     return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p,t),season:seasonInfo(w,t)}}
@@ -294,7 +296,7 @@ export class Game {
     const events=[]
     for(const [id,role] of Object.entries(a.roles)){
      const w=this.db.get<Realm>('realm:'+id)!
-     const c=new Context(this.db,refitRealm(w),t),p=c.player(role)
+     const c=new Context(this.db,refitRealm(w,t),t),p=c.player(role)
      erase(c,p);events.push({realmId:id,pushes:c.flush()})
     }
     removeAccount(this.db,a)
@@ -314,7 +316,7 @@ export class Game {
     a.last=realmId;save(this.db,a);session=madeSession(a)
    }else w=this.db.get<Realm>('realm:'+session!.realmId)
    check(w&&session!.id,'请先选择区服','AUTH')
-   refitRealm(w)
+   refitRealm(w,t)
    const c=new Context(this.db,w,t,this.online),p=fresh??c.player(session!.id)
    if(fresh){
     c.players.set(p.id,p)
@@ -343,7 +345,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|(march|pave|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.(find|card)|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.(find|card)|[a-z]+\.(info|list|search|history)$)/.test(type)
   for(const group of result.events??[])for(const e of group.pushes)this.deliver(e,group.realmId)
   for(const e of result.pushes??[])if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}

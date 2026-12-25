@@ -93,7 +93,6 @@
       "id": "attack",
       "name": "进攻",
       "actions": [
-        "contest",
         "siege",
         "raze"
       ]
@@ -111,17 +110,14 @@
       "name": "会合",
       "actions": [
         "garrison",
-        "occupy",
-        "farm",
-        "drill"
+        "gather"
       ]
     },
     {
       "id": "clear",
       "name": "清剿",
       "actions": [
-        "raid",
-        "sweep"
+        "raid"
       ]
     },
     {
@@ -135,44 +131,115 @@
   "camps": [
     {
       "id": "bandit",
-      "name": "山寨",
+      "name": "山贼",
       "loot": {
+        "food": 200,
         "xp": 160,
         "steel": 0.25,
         "ore": 1,
-        "haste": 0.02,
-        "chest_iron": 0.03
-      },
-      "note": "占山为王的溃兵，抢来的东西堆了半山。"
+        "tokens": 0.12
+      }
     },
     {
       "id": "caravan",
-      "name": "遇劫商队",
+      "name": "商队劫匪",
       "loot": {
         "coin": 220,
         "tokens": 0.18,
-        "whet": 0.2,
-        "vigor": 0.02,
-        "chest_coin": 0.03
-      },
-      "note": "替他们赶走强人，掌柜自有重谢。"
+        "whet": 0.2
+      }
     },
     {
       "id": "ruins",
-      "name": "残碑旧垒",
+      "name": "废墟守卫",
       "loot": {
+        "stone": 180,
         "manual": 0.8,
         "shards": 0.9,
         "elixir": 1,
-        "mortar": 0.02,
-        "veil": 0.015
-      },
-      "note": "前朝的营垒，地下还埋着没来得及带走的东西。"
+        "tokens": 0.12
+      }
+    },
+    {
+      "id": "horse",
+      "name": "野外骑兵",
+      "loot": {
+        "food": 180,
+        "coin": 55,
+        "ore": 0.75,
+        "tokens": 0.12
+      }
+    },
+    {
+      "id": "shield",
+      "name": "刀盾手",
+      "loot": {
+        "iron": 180,
+        "steel": 0.3,
+        "manual": 1,
+        "tokens": 0.12
+      }
+    },
+    {
+      "id": "bow",
+      "name": "弓手",
+      "loot": {
+        "wood": 200,
+        "whet": 0.25,
+        "manual": 1,
+        "tokens": 0.12
+      }
+    },
+    {
+      "id": "tiger",
+      "name": "老虎",
+      "loot": {
+        "food": 240,
+        "xp": 140,
+        "elixir": 0.5,
+        "tokens": 0.12
+      }
+    },
+    {
+      "id": "bear",
+      "name": "熊",
+      "loot": {
+        "wood": 150,
+        "stone": 90,
+        "ore": 0.8,
+        "tokens": 0.12
+      }
     }
   ],
-  "campCount": 200,
-  "campHours": 8,
   "campStamina": 5,
+  "sites": {
+    "block": [
+      9,
+      13
+    ],
+    "nodes": 10,
+    "mobs": 4,
+    "total": [
+      18000,
+      23500,
+      29000,
+      36000,
+      46000,
+      56000,
+      66000,
+      82000
+    ],
+    "carryShare": 0.11,
+    "seconds": 420,
+    "firstShare": 0.15,
+    "starterRange": 6,
+    "high": 4,
+    "firstWin": {
+      "tokens": 1,
+      "manual": 4,
+      "ore": 2
+    }
+  },
   "groups": 5,
   "maxOrders": 12,
   "orderHours": 12,
@@ -207,7 +274,6 @@
   "grandEvery": 3,
   "score": {
     "win": 3,
-    "tile": 5,
     "raze": 40,
     "city": 200
   },
@@ -218,14 +284,15 @@
     "capture": 80
   },
   "rallyCap": 30,
-  "suburbs": [
+  "cityMembers": [
     0,
-    1,
     2,
     3,
-    3,
-    4
+    5,
+    8,
+    12
   ],
+  "buildRange": 12,
   "waveMinutes": 30,
   "cityRegen": 8,
   "home": {
@@ -252,8 +319,6 @@
     "fall": 4
   },
   "relocate": {
-    "level": 3,
-    "edge": 2,
     "near": 8
   },
   "hurry": 3,
@@ -280,7 +345,6 @@
         10,
         15
       ],
-      "level": 3,
       "maxLevel": 5,
       "cost": {
         "wood": 9000,
@@ -291,10 +355,9 @@
       "seconds": 7200,
       "hp": 4000,
       "range": 12,
-      "land": 5,
       "coin": 300,
       "guard": 6,
-      "note": "第二座家。可驻兵补员，每级领地上限+5、每时铜钱+300，并多带一支队伍。"
+      "note": "可驻守补兵，每级每小时产出300铜钱，并增加一支队伍。"
     },
     {
       "id": "stockade",
@@ -305,7 +368,6 @@
         12,
         16
       ],
-      "level": 1,
       "maxLevel": 1,
       "cost": {
         "wood": 1800,
@@ -315,29 +377,11 @@
       "seconds": 900,
       "hp": 1800,
       "range": 8,
-      "land": 0,
       "coin": 0,
       "guard": 4,
       "note": "前线落脚处。队伍可在此驻扎、补员、再出发，八格之内不愁粮草。"
     }
   ],
-  "work": {
-    "farm": {
-      "seconds": 1800,
-      "hours": 3
-    },
-    "drill": {
-      "seconds": 1200,
-      "xp": 150
-    },
-    "maxTimes": 5
-  },
-  "pave": {
-    "max": 12,
-    "guard": 0.1,
-    "least": 0.35,
-    "trials": 16
-  },
   "maxDelayHours": 12,
   "routes": {
     "limit": 8,

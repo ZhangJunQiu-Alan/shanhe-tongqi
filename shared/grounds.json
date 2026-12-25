@@ -1,8 +1,4 @@
 {
-  "step": {
-    "forest": 1.3,
-    "river": 1.6
-  },
   "list": [
     {
       "id": "plain",

@@ -6,7 +6,6 @@ import {sqlite} from '../src/storage.ts'
 import type {Push} from '../src/context.ts'
 import {guest,setup} from './support.ts'
 import {neighbors} from '../src/hex.ts'
-import {passable} from '../src/world.ts'
 
 test('sensitive words are masked through spacing, width and case, without harming normal words',()=>{
  assert.deepEqual(mask('今夜子时攻城'),{text:'今夜子时攻城',hit:false})
@@ -61,7 +60,7 @@ test('map movement reaches those involved or watching, and nobody else',t=>{
  }
  const a=join('a'),b=join('b'),far=join('far')
  b.call('map.view',{...a.home,radius:5});sent.length=0
- a.call('march.start',{...neighbors(a.home).find(passable)!,teamId:'1',action:'scout'})
+ a.call('march.start',{...neighbors(a.home)[0],teamId:'1',action:'scout'})
  const to=sent.filter(e=>e.push==='march.update').flatMap(e=>e.to)
  assert.ok(to.includes(a.id)&&to.includes(b.id)&&!to.includes(far.id))
  sent.length=0

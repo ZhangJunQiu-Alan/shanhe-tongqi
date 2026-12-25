@@ -94,8 +94,8 @@
   },
   {
     "id": "a10",
-    "name": "初辟田土",
-    "metric": "occupy",
+    "name": "资源采集一",
+    "metric": "gather",
     "target": 3,
     "rewards": {
       "tokens": 1,
@@ -105,8 +105,8 @@
   },
   {
     "id": "a11",
-    "name": "开疆之志",
-    "metric": "occupy",
+    "name": "资源采集二",
+    "metric": "gather",
     "target": 20,
     "rewards": {
       "tokens": 2,
@@ -116,8 +116,8 @@
   },
   {
     "id": "a12",
-    "name": "阡陌相连",
-    "metric": "occupy",
+    "name": "资源采集三",
+    "metric": "gather",
     "target": 60,
     "rewards": {
       "tokens": 3,
@@ -358,7 +358,7 @@
   },
   {
     "id": "a36",
-    "name": "荡寇·一",
+    "name": "击败野怪·一",
     "metric": "camp",
     "target": 5,
     "rewards": {
@@ -369,7 +369,7 @@
   },
   {
     "id": "a37",
-    "name": "荡寇·二",
+    "name": "击败野怪·二",
     "metric": "camp",
     "target": 30,
     "rewards": {
@@ -380,7 +380,7 @@
   },
   {
     "id": "a38",
-    "name": "荡寇·三",
+    "name": "击败野怪·三",
     "metric": "camp",
     "target": 100,
     "rewards": {
@@ -391,7 +391,7 @@
   },
   {
     "id": "a39",
-    "name": "荡寇·四",
+    "name": "击败野怪·四",
     "metric": "camp",
     "target": 250,
     "rewards": {
@@ -402,7 +402,7 @@
   },
   {
     "id": "a40",
-    "name": "荡寇·五",
+    "name": "击败野怪·五",
     "metric": "camp",
     "target": 600,
     "rewards": {
@@ -613,7 +613,7 @@
   },
   {
     "id": "a61",
-    "name": "守土·一",
+    "name": "防守获胜·一",
     "metric": "defend",
     "target": 1,
     "rewards": {
@@ -624,7 +624,7 @@
   },
   {
     "id": "a62",
-    "name": "守土·二",
+    "name": "防守获胜·二",
     "metric": "defend",
     "target": 10,
     "rewards": {
@@ -635,7 +635,7 @@
   },
   {
     "id": "a63",
-    "name": "守土·三",
+    "name": "防守获胜·三",
     "metric": "defend",
     "target": 30,
     "rewards": {
@@ -646,7 +646,7 @@
   },
   {
     "id": "a64",
-    "name": "守土·四",
+    "name": "防守获胜·四",
     "metric": "defend",
     "target": 80,
     "rewards": {
@@ -657,7 +657,7 @@
   },
   {
     "id": "a65",
-    "name": "守土·五",
+    "name": "防守获胜·五",
     "metric": "defend",
     "target": 200,
     "rewards": {
@@ -668,8 +668,8 @@
   },
   {
     "id": "a66",
-    "name": "夺地·一",
-    "metric": "seize",
+    "name": "抢占资源点·一",
+    "metric": "gatherWin",
     "target": 1,
     "rewards": {
       "tokens": 3,
@@ -678,8 +678,8 @@
   },
   {
     "id": "a67",
-    "name": "夺地·二",
-    "metric": "seize",
+    "name": "抢占资源点·二",
+    "metric": "gatherWin",
     "target": 10,
     "rewards": {
       "tokens": 1,
@@ -688,8 +688,8 @@
   },
   {
     "id": "a68",
-    "name": "夺地·三",
-    "metric": "seize",
+    "name": "抢占资源点·三",
+    "metric": "gatherWin",
     "target": 40,
     "rewards": {
       "tokens": 2,
@@ -698,8 +698,8 @@
   },
   {
     "id": "a69",
-    "name": "夺地·四",
-    "metric": "seize",
+    "name": "抢占资源点·四",
+    "metric": "gatherWin",
     "target": 100,
     "rewards": {
       "tokens": 3,
@@ -708,8 +708,8 @@
   },
   {
     "id": "a70",
-    "name": "夺地·五",
-    "metric": "seize",
+    "name": "抢占资源点·五",
+    "metric": "gatherWin",
     "target": 250,
     "rewards": {
       "tokens": 1,
@@ -1068,8 +1068,8 @@
   },
   {
     "id": "a106",
-    "name": "躬耕·一",
-    "metric": "farm",
+    "name": "高级采集·一",
+    "metric": "gatherHigh",
     "target": 3,
     "rewards": {
       "tokens": 1,
@@ -1078,8 +1078,8 @@
   },
   {
     "id": "a107",
-    "name": "躬耕·二",
-    "metric": "farm",
+    "name": "高级采集·二",
+    "metric": "gatherHigh",
     "target": 20,
     "rewards": {
       "tokens": 2,
@@ -1088,8 +1088,8 @@
   },
   {
     "id": "a108",
-    "name": "躬耕·三",
-    "metric": "farm",
+    "name": "高级采集·三",
+    "metric": "gatherHigh",
     "target": 60,
     "rewards": {
       "tokens": 3,
@@ -1098,8 +1098,8 @@
   },
   {
     "id": "a109",
-    "name": "躬耕·四",
-    "metric": "farm",
+    "name": "高级采集·四",
+    "metric": "gatherHigh",
     "target": 150,
     "rewards": {
       "tokens": 1,
@@ -1108,8 +1108,8 @@
   },
   {
     "id": "a110",
-    "name": "躬耕·五",
-    "metric": "farm",
+    "name": "高级采集·五",
+    "metric": "gatherHigh",
     "target": 400,
     "rewards": {
       "tokens": 2,
@@ -1118,8 +1118,8 @@
   },
   {
     "id": "a111",
-    "name": "演兵·一",
-    "metric": "drill",
+    "name": "高级野怪·一",
+    "metric": "campHigh",
     "target": 3,
     "rewards": {
       "tokens": 3,
@@ -1128,8 +1128,8 @@
   },
   {
     "id": "a112",
-    "name": "演兵·二",
-    "metric": "drill",
+    "name": "高级野怪·二",
+    "metric": "campHigh",
     "target": 20,
     "rewards": {
       "tokens": 1,
@@ -1138,8 +1138,8 @@
   },
   {
     "id": "a113",
-    "name": "演兵·三",
-    "metric": "drill",
+    "name": "高级野怪·三",
+    "metric": "campHigh",
     "target": 60,
     "rewards": {
       "tokens": 2,
@@ -1148,8 +1148,8 @@
   },
   {
     "id": "a114",
-    "name": "演兵·四",
-    "metric": "drill",
+    "name": "高级野怪·四",
+    "metric": "campHigh",
     "target": 150,
     "rewards": {
       "tokens": 3,
@@ -1158,8 +1158,8 @@
   },
   {
     "id": "a115",
-    "name": "演兵·五",
-    "metric": "drill",
+    "name": "高级野怪·五",
+    "metric": "campHigh",
     "target": 400,
     "rewards": {
       "tokens": 1,

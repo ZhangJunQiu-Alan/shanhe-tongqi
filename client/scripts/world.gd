@@ -665,7 +665,7 @@ var _want := {"kind": "food", "mob": false, "lv": 1}
 ## 搜索：选好种类与等级，直接带到最近的一处。
 func _seek() -> void:
 	_drop_menu()
-	var top := int(G.player.get("mobTop", G.player.stats.get("mobTop", 0))) + 1
+	var top := int(G.player.get("mobLevel", 0)) + 1
 	UI.sheet("搜索", func(b):
 		UI.tabs(b, [["", "资源"], ["mob", "野怪"]], "mob" if _want.mob else "", func(k): _want.mob = k == "mob")
 		if not _want.mob:

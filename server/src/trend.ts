@@ -1,6 +1,5 @@
 // 天下大势：全区共同推进，逐一揭开；达成则人人可领赏，个别大势提前开放高档城池。
 import {byId,cfg,check,str,type Data} from './config.ts'
-import {index,unkey} from './hex.ts'
 import {ms,type Player,type Realm} from './model.ts'
 import {earn} from './economy.ts'
 import type {Context} from './context.ts'
@@ -9,8 +8,6 @@ export const goalOf=(w:Realm,x:typeof cfg.trends[number])=>Math.max(x.least,Math
 const held=(w:Realm,test:(c:typeof cfg.map.cities[number])=>boolean)=>cfg.map.cities.filter(c=>w.cities[c.id].allianceId&&test(c)).length
 export function measure(w:Realm,metric:string){
  switch(metric){
- case 'lands':return Object.keys(w.owners).length
- case 'rich':return Object.keys(w.owners).filter(k=>cfg.map.tiles[index(unkey(k))].level>=6).length
  case 'cities':return held(w,c=>c.kind==='city')
  case 'gates':return held(w,c=>c.kind==='gate')
  case 'great':return held(w,c=>c.tier===4)

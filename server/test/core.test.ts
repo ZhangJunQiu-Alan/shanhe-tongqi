@@ -17,7 +17,7 @@ test('catalog regeneration, coordinates, references and coverage',()=>{
   const qs=cfg.quests.filter(q=>q.chapter===n)
   assert.ok(qs.length>=4&&qs.length<=7&&qs.every(q=>q.goto))
  }
- cfg.map.tiles.forEach((t,i)=>{assert.equal(index(t),i);assert.equal(index(point(i)),i)})
+ cfg.map.tiles.forEach((t,i)=>{assert.deepEqual(Object.keys(t).sort(),["cityId","level","region","terrain"]);assert.equal(index(point(i)),i)})
  for(const stage of cfg.campaign)assert.equal(army(stage.enemy).length,3)
 })
 test('combat is deterministic and honors counters, morale, casualties',()=>{

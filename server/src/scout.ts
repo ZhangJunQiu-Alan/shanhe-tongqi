@@ -8,7 +8,7 @@ import type {Gear,Player} from './model.ts'
 export type Defending={team:Army,owner?:Player,wall?:number}
 type Unit={heroId:string,troop:string,troops:number,level?:number,stars?:number,rank?:number,branch?:string,skills?:{id:string,level:number}[],gear?:(Pick<Gear,'recipeId'|'level'|'affixes'>|null)[]}
 export type ScoutReport=Point&{
- at:number,by:string,target:string,owner:string|null,kind:'home'|'hold'|'city'|'gate'|'camp'|'land',tier:number,
+ at:number,by:string,target:string,owner:string|null,kind:'home'|'hold'|'city'|'gate'|'camp'|'empty',tier:number,
  blocked?:'veil'|'shield',strength?:number|[number,number],reinforced?:boolean,teamCount?:number,composition?:Amounts,
  wall?:{hp:number,max:number,defense?:number},teams?:{units:Unit[],formation?:string,owner?:string}[],
  publicTeams?:{units:Unit[],formation?:string}[],loot?:Amounts,odds?:{teamId:string,power:number,verdict:string|null}[]

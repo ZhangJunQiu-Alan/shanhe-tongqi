@@ -14,7 +14,6 @@
         },
         "seconds": 12,
         "effect": {
-          "landCap": 7,
           "unitCap": 380
         }
       },
@@ -28,7 +27,6 @@
         },
         "seconds": 20,
         "effect": {
-          "landCap": 10,
           "unitCap": 480
         }
       },
@@ -42,7 +40,6 @@
         },
         "seconds": 75,
         "effect": {
-          "landCap": 13,
           "unitCap": 580
         }
       },
@@ -56,7 +53,6 @@
         },
         "seconds": 240,
         "effect": {
-          "landCap": 16,
           "unitCap": 680
         }
       },
@@ -70,7 +66,6 @@
         },
         "seconds": 600,
         "effect": {
-          "landCap": 19,
           "unitCap": 780
         }
       },
@@ -84,7 +79,6 @@
         },
         "seconds": 1500,
         "effect": {
-          "landCap": 22,
           "unitCap": 880
         }
       },
@@ -98,7 +92,6 @@
         },
         "seconds": 3600,
         "effect": {
-          "landCap": 25,
           "unitCap": 980
         }
       },
@@ -112,7 +105,6 @@
         },
         "seconds": 7200,
         "effect": {
-          "landCap": 28,
           "unitCap": 1080
         }
       },
@@ -126,7 +118,6 @@
         },
         "seconds": 14400,
         "effect": {
-          "landCap": 31,
           "unitCap": 1180
         }
       },
@@ -140,7 +131,6 @@
         },
         "seconds": 25200,
         "effect": {
-          "landCap": 34,
           "unitCap": 1280
         }
       },
@@ -154,7 +144,6 @@
         },
         "seconds": 39600,
         "effect": {
-          "landCap": 37,
           "unitCap": 1380
         }
       },
@@ -168,7 +157,6 @@
         },
         "seconds": 57600,
         "effect": {
-          "landCap": 40,
           "unitCap": 1480
         }
       },
@@ -182,7 +170,6 @@
         },
         "seconds": 79200,
         "effect": {
-          "landCap": 43,
           "unitCap": 1580
         }
       },
@@ -196,7 +183,6 @@
         },
         "seconds": 108000,
         "effect": {
-          "landCap": 46,
           "unitCap": 1680
         }
       },
@@ -210,7 +196,6 @@
         },
         "seconds": 151200,
         "effect": {
-          "landCap": 49,
           "unitCap": 1780
         }
       },
@@ -224,7 +209,6 @@
         },
         "seconds": 201600,
         "effect": {
-          "landCap": 52,
           "unitCap": 1880
         }
       },
@@ -238,7 +222,6 @@
         },
         "seconds": 259200,
         "effect": {
-          "landCap": 55,
           "unitCap": 1980
         }
       },
@@ -252,7 +235,6 @@
         },
         "seconds": 324000,
         "effect": {
-          "landCap": 58,
           "unitCap": 2080
         }
       },
@@ -266,7 +248,6 @@
         },
         "seconds": 396000,
         "effect": {
-          "landCap": 61,
           "unitCap": 2180
         }
       },
@@ -280,7 +261,6 @@
         },
         "seconds": 475200,
         "effect": {
-          "landCap": 64,
           "unitCap": 2280
         }
       }

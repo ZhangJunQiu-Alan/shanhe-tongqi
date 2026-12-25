@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg} from '../src/config.ts'
 import {setup,team} from './support.ts'
-import {index,key,neighbors,type Point} from '../src/hex.ts'
+import {index,neighbors} from '../src/hex.ts'
 
-test('照指引而行：片刻即出城占地，四级入盟，一个时辰内主城六级',t=>{
+test('照指引而行：片刻即出城、打野、采集，四级入盟，一个时辰内主城六级',t=>{
  const {join,start,now,advance}=setup(t)
  const {call,state,realm}=join('settler')
  const wait=()=>{
@@ -45,14 +45,13 @@ test('照指引而行：片刻即出城占地，四级入盟，一个时辰内�
    }
    break
   case 'enter':assert.ok(call('map.enter').spawn);marks.map=minutes();break
-  case 'occupy':
-   for(let tries=0;state().lands.length<q.target&&tries<6;tries++){
-    const w=realm(),level=(n:Point)=>cfg.map.tiles[index(n)].level
-    const spot=[state().home!,...state().lands].flatMap(neighbors).filter(n=>level(n)>0&&!w.owners[key(n)]&&!w.homes[key(n)]&&!cfg.map.tiles[index(n)].cityId).sort((x,y)=>level(x)-level(y))[0]
-    ready();call('march.start',{teamId:'1',...spot,action:'occupy'})
-    advance(120_000)
-   }
-   marks.land??=minutes();break
+  case 'camp':case 'gather':{
+   const spot=call('map.search',{kind:q.metric==='camp'?'mob':'food',level:1})
+   ready();const m=call('march.start',{teamId:'1',...spot,action:q.metric==='camp'?'raid':'gather'}).march
+   while(realm().marches[m.id])advance(realm().marches[m.id].end-now())
+   marks[q.metric]=minutes()
+   break
+  }
   case 'scout':call('map.view',{...state().home,radius:3});{
     const spot=neighbors(state().home!).find(n=>cfg.map.tiles[index(n)].terrain!=='mountain')!
     call('march.start',{teamId:'1',...spot,action:'scout'});advance(120_000)}
@@ -67,7 +66,7 @@ test('照指引而行：片刻即出城占地，四级入盟，一个时辰内�
   }
   call('quest.claim',{id:q.id})
  }
- console.log('出城、占地、入盟、六级（分钟）',marks,minutes())
+ console.log('出城、打野、采集、入盟、六级（分钟）',marks,minutes())
  assert.equal(state().buildings.keep,6)
- assert.ok(marks.map<2&&marks.land<6&&marks.join<15&&minutes()<60)
+ assert.ok(marks.map<2&&marks.camp<6&&marks.gather<18&&marks.join<22&&minutes()<60)
 })
