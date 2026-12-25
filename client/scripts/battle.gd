@@ -17,7 +17,8 @@ var skipping := false
 var area: Control
 ## 士卒与箭矢所在的层，在武将牌之下
 var field: Control
-static var _pace := 1.0
+var more := []
+static var _seen := {} ## 今日已演过全幅特写的武将
 var _zoom: Tween
 var _cut: CutIn
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 	Sfx.music("bgm_battle", 0.8)
 	Sfx.ambience("amb_battle")
 	tree_exited.connect(func():
+		Engine.time_scale = 1.0
 		Sfx.music("bgm_city")
 		Sfx.ambience(""))
 	mouse_filter = MOUSE_FILTER_STOP
@@ -82,11 +84,12 @@ func _ready() -> void:
 	_tools.add_theme_constant_override("separation", 28)
 	add_child(_tools)
 	var sp: Button
-	speed = _pace
+	speed = Sfx.pace
 	var names := {1.0: "一倍速", 2.0: "二倍速", 4.0: "四倍速"}
 	sp = UI.button(names[speed], func():
 		speed = {1.0: 2.0, 2.0: 4.0, 4.0: 1.0}[speed]
-		_pace = speed
+		Sfx.pace = speed
+		Sfx.save()
 		sp.text = names[speed])
 	_tools.add_child(sp)
 	_tools.add_child(UI.button("跳过", func():
@@ -199,7 +202,9 @@ func _cut_in(u: Dictionary, tactic: Dictionary) -> void:
 	c.kind = tactic.get("kind", "force")
 	c.troop = u.troop
 	c.foe = u.top
-	c.full = not u.cast
+	var day: String = str(G.player.get("day", 0)) + u.hero
+	c.full = not u.cast and Sfx.show < 2 and (Sfx.show == 0 or not _seen.has(day))
+	_seen[day] = true
 	c.speed = speed
 	u.cast = true
 	c.words = Voice.text(u.hero, "cast" if c.full else "again")
@@ -281,6 +286,13 @@ func _punch(at: Vector2, amount: float) -> void:
 		_zoom.tween_property(area, "position", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount * (320 - i * 60), 0.03)
 	_zoom.tween_property(area, "position", Vector2.ZERO, 0.04)
 	_zoom.parallel().tween_property(area, "scale", Vector2.ONE, 0.32 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+## 顿帧：落招的一瞬时光一滞，力道才吃得住。
+func _stall(t: float) -> void:
+	if speed > 2.0 or Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = 0.06
+	get_tree().create_timer(t / speed, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 ## 合势：己方战法接连而出，题字报数。
 func _chain(u: Dictionary, n: int) -> void:
@@ -499,6 +511,7 @@ func _play() -> void:
 					for x in foes:
 						at += x.home / foes.size()
 					_punch(at, 0.07 if skill else 0.02)
+					_stall(0.07 if skill else 0.035)
 					if skill:
 						Sfx.buzz(45)
 			for t in a.targets:
@@ -692,12 +705,23 @@ func _result() -> void:
 		p.add_child(UI.amounts(rewards))
 	if r != "win":
 		v.add_child(UI.label("可尝试：提升武将等级、调整兵种克制（盾克弓，弓克枪，枪克骑，骑克盾）、征补兵员。", 28, UI.DIM, true))
+	var on := UI.row(v)
+	for x in more:
+		if x[2] == "" or (x[2] == "win") == (r == "win"):
+			var b := UI.button(x[1], func():
+				finish.call(x[0])
+				queue_free(), true)
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			b.custom_minimum_size.y = 112
+			on.add_child(b)
+	on.visible = on.get_child_count() > 0
 	var foot := UI.row(v)
 	var again := UI.button("重看此战", func():
 		var b = load("res://scripts/battle.gd").new()
 		b.report = report
 		b.rewards = rewards
 		b.drill = drill
+		b.more = more
 		b.finish = finish
 		get_parent().add_child(b)
 		queue_free())
@@ -705,7 +729,7 @@ func _result() -> void:
 		closed.emit()
 		if finish.is_valid():
 			finish.call()
-		queue_free(), true)
+		queue_free(), not on.visible)
 	for b in [again, back]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 104

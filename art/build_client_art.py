@@ -5,7 +5,7 @@ R=Path(__file__).parent; C=R.parent/'client/art'
 def done(f,p): return p.exists() and p.stat().st_mtime>f.stat().st_mtime  # 原图没变就不重做
 def save(im,p,q=88): p.parent.mkdir(parents=True,exist_ok=True); im.convert('RGB').save(p,quality=q)
 for f in (R/'scenes').glob('*.png'):
-    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2','gear_a','gear_b','gear_c','mapwar','icons2') and f.stem[:2] not in ('g_','w_','i_') and not done(f,C/'scenes'/f'{f.stem}.jpg'):
+    if f.stem not in('terrain','buildings','icons','mapobj','appicon','troops','battle_units','materials','ornaments','equip','tech1','tech2','gear_a','gear_b','gear_c','mapwar','icons2') and f.stem[:2] not in ('g_','w_','i_','x_') and not done(f,C/'scenes'/f'{f.stem}.jpg'):
         im=Image.open(f); im.thumbnail((1080,1620)); save(im,C/'scenes'/f'{f.stem}.jpg')
 for f in (R/'heroes').glob('*.png'):
     if done(f,C/'heroes'/f'{f.stem}.jpg'): continue
@@ -62,6 +62,23 @@ grid('w_folk',4,[f'folk{i}' for i in range(1,17)],'map',120)
 grid('w_down',4,[f'{t}_{k}' for k in('fall','down','run_front','run_back') for t in('spear','shield','bow','horse')],'battle',190)
 grid('i_nav',4,'city heroes recruit campaign world daily alliance reports mail chat ranks more compass find atlas trend'.split(),'nav',160)
 grid('i_act',4,'occupy garrison farm drill sweep scout raise move abandon order share build hour speedups writ1 writ8'.split(),'nav',160)
+grid('x_ship',2,['turtle','turtle_fire','skiff_back','skiff_front'],'fx',620)
+grid('x_gate',2,['gate_shut','gate_open','oasis','silkmap'],'fx',620)
+grid('x_arms',3,['halberd','die','stele1','stele2','stele3','banner_red','banner_lily','banner_torn','cannon'],'fx',420)
+grid('x_misc',3,['raven','bridge','chain','candle','wave1','wave2','dune','camp','camp_fire'],'fx',420)
+def glow(name,ids,out):
+    """黑底光效：亮度即不透明度，画的时候叠亮。"""
+    import numpy as np
+    f=R/'scenes'/f'{name}.png'
+    if not f.exists() or done(f,C/out/f'{ids[-1]}.png'): return
+    im=np.asarray(Image.open(f).convert('RGB')).astype(float); w=im.shape[1]/3; h=im.shape[0]/3
+    for i,id_ in enumerate(ids):
+        c=im[int(i//3*h)+4:int((i//3+1)*h)-4,int(i%3*w)+4:int((i%3+1)*w)-4]; a=np.clip((c.max(2)-10)/235,0,1)
+        # 近格边处渐隐，免得露出方框
+        H,W_=a.shape; yy,xx=np.mgrid[0:H,0:W_]; a=a*np.clip(np.minimum.reduce([yy,xx,H-1-yy,W_-1-xx])/(H*.06),0,1)
+        rgb=np.clip(c/np.maximum(c.max(2)/255,.04)[...,None],0,255)
+        o=Image.fromarray(np.dstack([rgb,a*255]).astype('uint8'),'RGBA'); p=C/out/f'{id_}.png'; p.parent.mkdir(parents=True,exist_ok=True); o.save(p)
+glow('x_glow',['slash','boom','muzzle','spray','dustring','eyes','thrust','burst','bolt'],'fx')
 f=R/'scenes/appicon.png'
 if f.exists(): (C/'icon').mkdir(exist_ok=True); Image.open(f).convert('RGB').resize((192,192),Image.LANCZOS).save(C/'icon/192.png')
 def boot():

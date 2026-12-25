@@ -115,6 +115,9 @@ test('formation ownership and campaign replay, rewards, stamina',t=>{
  assert.equal(call('campaign.sweep',{stageId:'stage1'}).rewards.tokens,undefined)
  assert.equal(state().stamina,112)
  advance(300000);assert.equal(state().stamina,113)
+ const once=call('campaign.sweep',{stageId:'stage1'}).rewards.xp
+ assert.equal(call('campaign.sweep',{stageId:'stage1',count:5}).rewards.xp,once*5);assert.equal(state().stamina,113-24)
+ assert.throws(()=>call('campaign.sweep',{stageId:'stage1',count:11}));assert.throws(()=>call('campaign.sweep',{stageId:'stage1',count:0}))
 })
 
 test('战法状态：眩晕跳过行动、封技禁用战法、灼烧持续掉兵、护盾吸收伤害、羁绊生效',()=>{

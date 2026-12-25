@@ -125,7 +125,7 @@ export function newPlayer(w:Realm,t:number):Player{
  items:{tokens:10,manual:12,shards:0,xp:300,ore:4,elixir:0,speedups:6,writ1:0,writ8:0,steel:0,whet:0,honor:0,laurel:0},
  buildings:Object.fromEntries(cfg.buildings.map(b=>[b.id,1])),queues:[],techs:[],
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),
- heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:0,绝:0,神:0},
+ heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},

@@ -80,7 +80,11 @@ func _legend_fight(x: Dictionary, team: String) -> void:
 	if d == null:
 		return
 	UI.close_all()
-	await main.panels.play(d.report, d.rewards)
+	var pick: String = await main.panels.play(d.report, d.rewards, false, [["again", "补员再战", "loss"]] if int(G.player.stamina) >= int(x.stamina) else [])
+	if pick != "":
+		if await G.refill(team):
+			_legend_fight(x, team)
+		return
 	if int(d.stars) > 0:
 		if fresh:
 			await Story.play(main, [{"who": "n", "text": x.after}], "story9", "", x.name)
@@ -128,8 +132,13 @@ func _climb(team: String) -> void:
 	if d == null:
 		return
 	UI.close_all()
-	await main.panels.play(d.report, d.rewards, true)
+	var more := []
+	if int(G.player.stamina) >= int(G.cfg.tower.stamina) and int(G.player.tower) < G.cfg.tower.floors.size():
+		more = [["next", "再登一层", "win"], ["again", "再战", "loss"]]
+	var pick: String = await main.panels.play(d.report, d.rewards, true, more)
 	learned(d.tactic)
+	if pick != "":
+		_climb(team)
 
 func _arena(b: Node) -> void:
 	var d = await G.req("arena.info", {}, true)

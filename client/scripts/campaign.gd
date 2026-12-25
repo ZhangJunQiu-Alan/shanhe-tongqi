@@ -170,10 +170,11 @@ func _stage(i: int, open: bool) -> void:
 				var x: Dictionary = _script(i)
 				await Story.play(main, x.before + x.after, "story%d" % int(s.chapter), s.enemy.heroIds[0], s.name)))
 		if stars == 3:
-			a.add_child(UI.button("扫荡", func():
-				var d = await G.req("campaign.sweep", {"stageId": s.id})
-				if d != null:
-					UI.reward_toast(d.rewards)))
+			for n in [1, 5]:
+				a.add_child(UI.button("扫荡" if n == 1 else "连扫 %d 次" % n, func():
+					var d = await G.req("campaign.sweep", {"stageId": s.id, "count": n})
+					if d != null:
+						UI.reward_toast(d.rewards), false, int(G.player.stamina) >= int(s.stamina) * n))
 		var go := UI.button("点将出战", func(): main.panels.pick_team("点将", func(t): await _fight(s, t)), true)
 		go.size_flags_horizontal = SIZE_EXPAND_FILL
 		go.custom_minimum_size.y = 116
@@ -194,7 +195,13 @@ func _fight(s: Dictionary, team: String) -> void:
 		if i % 8 == 0:
 			await Story.play(main, [{"who": "n", "text": G.cfg.story.chapters[i / 8].intro}], scene, "", G.cfg.story.chapters[i / 8].name)
 		await Story.play(main, _script(i).before, scene, s.enemy.heroIds[0], s.name)
-	await main.panels.play(d.report, d.rewards)
+	var more := []
+	var next: Dictionary = G.cfg.campaign[i + 1] if i + 1 < G.cfg.campaign.size() else {}
+	if not next.is_empty() and G.keep() >= int(next.unlock) and int(G.player.stamina) >= int(next.stamina):
+		more.append(["next", "下一关：%s" % next.name, "win"])
+	if int(G.player.stamina) >= int(s.stamina):
+		more.append(["again", "补员再战", "loss"])
+	var pick: String = await main.panels.play(d.report, d.rewards, false, more)
 	if fresh and int(d.stars) > 0 and is_inside_tree():
 		if Sfx.guide:
 			await Story.play(main, _script(i).after, scene, s.enemy.heroIds[0], s.name)
@@ -202,3 +209,5 @@ func _fight(s: Dictionary, team: String) -> void:
 		if i % 8 == 7:
 			chapter = mini(chapter + 1, 12)
 			refresh()
+	if pick != "" and is_inside_tree() and await G.refill(team):
+		_fight(next if pick == "next" else s, team)

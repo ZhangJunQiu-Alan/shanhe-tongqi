@@ -123,7 +123,7 @@ def go(j):
     style='' if INK in desc else STYLE; key=f'{d}_{n}' if d=='posters' else n
     pr=f"Use your built-in image generation tool to generate exactly ONE image at the highest quality, {"using the attached painting only as the reference for the person" if style=="" else "using the attached image only as the reference for painting style, palette and light"}{" and the person" if d=="posters" and style else ""}. Do not draw it with code.\n{desc}.\n{style}\nThen copy the final image to ./{n}.png in the current directory, verify it exists, and create no other files."
     for t in range(2):
-        try: subprocess.run(['codex','exec','--skip-git-repo-check','-C',f'{R}/art/{d}','-s','workspace-write','-i',ref,'-o',f'{W}/{key}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{key}.log','w'),stderr=subprocess.STDOUT,timeout=700)
+        try: subprocess.run(['codex','exec','-m','gpt-6.2-sol','-c','model_reasoning_effort="medium"','--skip-git-repo-check','-C',f'{R}/art/{d}','-s','workspace-write','-i',ref,'-o',f'{W}/{key}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{key}.log','w'),stderr=subprocess.STDOUT,timeout=700)
         except subprocess.TimeoutExpired: pass
         if os.path.exists(out): return n,'ok'
         if 'usage limit' in open(f'{W}/{key}.log').read()[-600:]: return n,'LIMIT'

@@ -10,7 +10,8 @@ export function campaign(c:Context,p:Player,type:string,d:Data){
  const stage=byId(cfg.campaign,d.stageId),i=cfg.campaign.indexOf(stage)
  need(p,stage.unlock)
  check(i===0||p.stages[cfg.campaign[i-1].id]>0,'请先通过上一关')
- check(p.stamina>=stage.stamina,'体力不足')
+ const times=type==='campaign.sweep'?integer(d.count??1,1,10):1
+ check(p.stamina>=stage.stamina*times,'体力不足')
  const first=!p.stages[stage.id]
  let report,stars=3,tactic=null
  if(type==='campaign.fight'){
@@ -22,14 +23,14 @@ export function campaign(c:Context,p:Player,type:string,d:Data){
   const rate=sum(team.troops)/sum(b.sides[0].map(h=>h.troops))
   stars=b.result!=='win'?0:rate>=.7?3:rate>=.4?2:1
  }else check(p.stages[stage.id]===3,'三星通关后才可扫荡')
- p.stamina-=stage.stamina
- record(p,'fight')
+ p.stamina-=stage.stamina*times
+ record(p,'fight',times)
  const rewards:Amounts={}
  if(stars){
   p.stages[stage.id]=Math.max(p.stages[stage.id]??0,stars)
   if(first){record(p,'stage');tactic=enlighten(p,'s'+(i+1))}
-  const merge=(x:Amounts)=>{for(const [k,n] of Object.entries(x))rewards[k]=(rewards[k]??0)+n}
-  merge(stage.rewards)
+  const merge=(x:Amounts,by=1)=>{for(const [k,n] of Object.entries(x))rewards[k]=(rewards[k]??0)+n*by}
+  merge(stage.rewards,times)
   if(first)merge(stage.first)
   earn(p,c.w,rewards)
  }

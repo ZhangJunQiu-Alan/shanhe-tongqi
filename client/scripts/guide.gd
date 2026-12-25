@@ -113,6 +113,10 @@ func _find() -> Control:
 	elif G.player.buildings.has(q.metric):
 		for j in G.player.queues:
 			if j.kind == "build" and j.target == q.metric:
+				# 余工可免费了结的，教玩家去点「完工」，不必干等
+				for n in get_tree().get_nodes_in_group("g_finish"):
+					if _layer() == null and n.is_visible_in_tree() and not n.is_queued_for_deletion() and n.get_meta("job").id == j.id and main.panels.haste.due(j):
+						return n
 				return null
 		keys += ["upgrade", "quest"]
 	else:
@@ -123,7 +127,8 @@ func _find() -> Control:
 			for m in main.screen.marches.values():
 				if m.playerId == G.player.id and m.action == q.metric and m.status == "outbound":
 					return null
-		keys += PATHS.get(q.metric, ["quest"])
+		# 已有队伍便不再指向编队，否则「调整」与「保存」会来回指个没完
+		keys += PATHS.get(q.metric, ["quest"]).filter(func(k): return q.metric != "stage" or G.player.teams.is_empty() or not k in ["save", "auto", "team"])
 	if done:
 		keys.append("close")
 	var layer := _layer()
@@ -149,6 +154,9 @@ func _process(delta: float) -> void:
 	shade.material.set_shader_parameter("screen", size)
 	var q := G.quest()
 	# 等奖励飞完、弹窗收起再开口
+	# 事已办成便不必再嘱咐
+	if G.quest_value(q) >= int(q.target):
+		said = q.id
 	_calm = _calm + delta if said != q.id and _layer() == null and not UI.has_modal() else 0.0
 	if _calm > 1.7:
 		_calm = 0.0

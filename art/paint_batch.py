@@ -24,7 +24,7 @@ def go(j):
     if os.path.exists(out): return n,'exists'
     pr=f"Use your built-in image generation tool to generate exactly ONE image at the highest quality, using the attached image only as the reference for painting style, palette and light. Do not draw it with code.\n{desc}.\n{STYLE}\nThen copy the final image to ./{n}.png in the current directory, verify it exists, and create no other files."
     for t in range(2):
-        try: subprocess.run(['codex','exec','--skip-git-repo-check','-C',D,'-s','workspace-write','-i',ref,'-o',f'{W}/{n}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{n}.log','w'),stderr=subprocess.STDOUT,timeout=600)
+        try: subprocess.run(['codex','exec','-m','gpt-6.2-sol','-c','model_reasoning_effort="medium"','--skip-git-repo-check','-C',D,'-s','workspace-write','-i',ref,'-o',f'{W}/{n}.md','--',pr],stdin=subprocess.DEVNULL,stdout=open(f'{W}/{n}.log','w'),stderr=subprocess.STDOUT,timeout=600)
         except subprocess.TimeoutExpired: pass
         if os.path.exists(out): return n,'ok'
         if 'usage limit' in open(f'{W}/{n}.log').read()[-600:]: return n,'LIMIT'

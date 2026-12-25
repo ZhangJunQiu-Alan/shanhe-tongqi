@@ -6,6 +6,8 @@ var volume := {"bgm": 0.7, "sfx": 0.9, "voice": 1.0}
 var haptic := true
 var guide := true
 var herald := true
+var pace := 1.0 ## 上次所选的战斗倍速
+var show := 1 ## 战法特写：0 每战皆全幅，1 每将每日一次，2 只用短幅
 var _pool: Array[AudioStreamPlayer] = []
 var _music: Array[AudioStreamPlayer] = []
 var _track := ""
@@ -25,6 +27,8 @@ func _ready() -> void:
 	haptic = f.get_value("audio", "haptic", true)
 	guide = f.get_value("audio", "guide", true)
 	herald = f.get_value("audio", "herald", true)
+	pace = f.get_value("battle", "pace", 1.0)
+	show = f.get_value("battle", "show", 1)
 	for i in 24:
 		var p := AudioStreamPlayer.new()
 		p.bus = "sfx"
@@ -62,6 +66,8 @@ func save() -> void:
 	f.set_value("audio", "haptic", haptic)
 	f.set_value("audio", "guide", guide)
 	f.set_value("audio", "herald", herald)
+	f.set_value("battle", "pace", pace)
+	f.set_value("battle", "show", show)
 	f.save(SAVE)
 
 func _stream(id: String) -> AudioStream:

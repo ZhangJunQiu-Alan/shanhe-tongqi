@@ -442,7 +442,7 @@ func _paint() -> void:
 				if t.get("suburb") != null:
 					_sprite(_any("home1", "city1"), o + jitter * 0.6, S * 1.15, Color(0.94, 0.92, 0.88))
 				else:
-					_estate(o + jitter * 0.6, h, t)
+					_estate(o + jitter, h, t)
 			if camps.has(h):
 				_sprite("c_" + camps[h].kind, o + Vector2(0, 6) * zoom, S * 1.35)
 			if builds.has(h):
@@ -541,9 +541,16 @@ func _ring(o: Vector2, r: float, tone: Color) -> void:
 func _estate(o: Vector2, h: Vector2i, t: Dictionary) -> void:
 	var lv := int(t.level)
 	var n := absi(h.x * 31 + h.y * 17) % 12
+	# 拉远时只留已占之地与三成野地，其余渐隐，免得满屏成行
+	var near := clampf((zoom - 0.62) / 0.16, 0, 1)
+	var tone := Color.WHITE
+	if owners.get(h) == null and n % 3 != 0:
+		tone.a = near
+	if tone.a <= 0:
+		return
 	if n < 3 and owners.get(h) == null and lv < 3:
 		_sprite(_any("deco%d" % (9 + (absi(h.x + h.y * 5) % 8)), ""), o + Vector2(38 - n * 30, -30) * zoom, S * 0.75)
-	_sprite(_any("%s%d" % [t.resource, ceili(lv / 2.0)], t.resource), o, S * (0.62 + 0.13 * lv))
+	_sprite(_any("%s%d" % [t.resource, ceili(lv / 2.0)], t.resource), o, S * (0.62 + 0.13 * lv), tone)
 
 func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = canvas) -> void:
 	text = Lang.say(text)

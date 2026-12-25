@@ -568,15 +568,21 @@ func _eta(l: Label, id: String, at: Dictionary) -> void:
 		l.text = "无路可通" if d.seconds == null else "行军 %s" % UI.duration(G.ms(d.seconds))
 
 ## 播放战报，至玩家返回为止。drill 为演武，不计伤亡。
-func play(report: Dictionary, rewards = {}, drill := false) -> void:
+## more 为战果页上接着打的去处：[标识, 字样, 何种胜负时出现（空为皆可）]；返回玩家所选的标识。
+func play(report: Dictionary, rewards = {}, drill := false, more := []) -> String:
 	var w := G.Waiter.new()
 	var b = preload("res://scripts/battle.gd").new()
 	b.report = report
 	b.rewards = rewards if rewards != null else {}
 	b.drill = drill
-	b.finish = func(): w.done.emit(null)
+	b.more = more
+	var pick := {"id": ""}
+	b.finish = func(id := ""):
+		pick.id = id
+		w.done.emit(null)
 	main.add_child(b)
 	await w.done
+	return pick.id
 
 func daily_ready() -> bool:
 	return ledger.any_ready() or fest.ready()
@@ -794,6 +800,14 @@ func more() -> void:
 			Sfx.save()
 			Herald.refresh(true)
 			show_n.call())
+		var cb := UI.button("", func(): pass)
+		var show_c := func(): cb.text = "战法特写：%s" % ["每战全幅", "每将每日一次全幅", "只用短幅"][Sfx.show]
+		show_c.call()
+		cb.pressed.connect(func():
+			Sfx.show = (Sfx.show + 1) % 3
+			Sfx.save()
+			show_c.call())
+		b.add_child(cb)
 		b.add_child(nb)
 		b.add_child(UI.label("离线时，敌军来犯、盟中集结、营建完工、队伍归营都会在手机上告知。战事约十五分钟查问一次。", 26, UI.DIM, true))
 		var two := UI.row(b)

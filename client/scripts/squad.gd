@@ -20,6 +20,8 @@ var _hit := -9999.0
 var _hard := false
 var _rout := -1.0
 var _fleeing := 0
+var _vel := Vector2.ZERO ## 冲阵的速度：各小队起步有先后，跑起来便拉开
+var _was := Vector2.INF
 ## 倒地与奔逃的单人画，未备时以列阵图拆开代替
 var _fall: Texture2D
 var _down: Texture2D
@@ -64,7 +66,10 @@ func _slot(i: int) -> Vector2:
 	var p: Vector2 = SLOTS[i]
 	return Vector2(p.x, -p.y) if foe else p
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	if _was != Vector2.INF and d > 0:
+		_vel = _vel.lerp((position - _was) / d, 1.0 - exp(-d * 16))
+	_was = position
 	queue_redraw()
 
 func _tint(front: bool) -> Color:
@@ -167,6 +172,15 @@ func _draw() -> void:
 	for i in order:
 		var p := _slot(i)
 		var lean := 0.0
+		var pace := _vel.length()
+		if pace > 60:
+			# 先后参差，马身起伏，向冲处倾身
+			p -= _vel * (0.012 + 0.05 * fmod(i * 0.618, 1.0))
+			p += _vel.orthogonal().normalized() * sin(now * speed / 130.0 + i * 2.3) * 7
+			lean = clampf(_vel.x / 9000.0, -0.16, 0.16) + sin(now * speed / (70.0 if troop == "horse" else 55.0) + i * 1.9) * (0.05 if troop == "horse" else 0.03)
+			for j in 3:
+				var z := fmod(now * speed / 420.0 + j * 0.33 + i * 0.17, 1.0)
+				draw_circle(p - _vel * 0.05 * (0.4 + z) + Vector2(sin(j * 9.0 + i) * 40, 26), 10 + z * 26, Color(0.6, 0.5, 0.38, 0.34 * (1 - z) * minf(pace / 700, 1)))
 		if clash:
 			# 近身：前后排轮番突刺
 			var j := pow(maxf(sin(now * speed / 62.0 + i * 2.1), 0), 3)

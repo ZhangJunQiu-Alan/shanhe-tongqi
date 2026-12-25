@@ -27,6 +27,8 @@ func line(parent: Node, j: Dictionary, prefix: String) -> Control:
 			open(j.id))
 	b.custom_minimum_size = Vector2(124, 68)
 	b.add_theme_font_size_override("font_size", 28)
+	b.set_meta("job", j)
+	b.add_to_group("g_finish")
 	r.add_child(b)
 	var t := Timer.new()
 	t.wait_time = 0.5
