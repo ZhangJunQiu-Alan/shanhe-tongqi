@@ -84,10 +84,7 @@ func _top() -> void:
 		frame.add_theme_stylebox_override(k, UI.skin("slab_hot", 0))
 	frame.pressed.connect(func():
 		Sfx.play("tap")
-		if main.panels.get("card") != null:
-			main.panels.card.open(G.player.id)
-		else:
-			main.power.open())
+		main.panels.letters.card.open(G.player.id))
 	add_child(frame)
 	_portrait = UI.picture("", Vector2.ZERO)
 	_portrait.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 9)

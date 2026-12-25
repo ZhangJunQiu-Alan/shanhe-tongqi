@@ -1230,7 +1230,7 @@ func _acts(h: Vector2i) -> Array:
 		var id: String = homes[h]
 		if rel == "mine":
 			return [["gohome", "进城", func(): main.go("city"), true], more] + _tools(here)
-		var who := ["info", "名片", func(): main.panels.card.open(id) if main.panels.get("card") != null else _tile_panel()]
+		var who := ["info", "名片", func(): main.panels.letters.card.open(id)]
 		if rel == "ally":
 			return [who, ["garrison", "协防", func(): _march(here, "garrison"), true], ["info", "详情", _tile_panel]]
 		return [who, ["attack", "攻城", _tile_panel, true], ["scout", "侦察", func(): _march(here, "scout")]]
@@ -1239,7 +1239,7 @@ func _acts(h: Vector2i) -> Array:
 		var who = x.get("playerId")
 		if who == null:
 			return [more, ["gather", "采集", func(): _march(here, "gather"), true]]
-		var card := ["alliance", "名片", func(): main.panels.card.open(who) if main.panels.get("card") != null else _tile_panel()]
+		var card := ["alliance", "名片", func(): main.panels.letters.card.open(who)]
 		if who == G.player.id:
 			return [more, ["abandon", "召回", func():
 				for m in marches.values():

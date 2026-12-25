@@ -33,7 +33,8 @@ export class Context {
  pushes:Push[]=[]
  battles=0
  clashes=new Map<string,Clash>()
- constructor(db:Storage,w:Realm,t:number){this.db=db;this.w=w;this.now=t}
+ online:(realmId:string,id:string)=>boolean
+ constructor(db:Storage,w:Realm,t:number,online:(realmId:string,id:string)=>boolean=()=>false){this.db=db;this.w=w;this.now=t;this.online=online}
  player(id:string){
   let p=this.players.get(id)
   if(!p){
@@ -72,6 +73,7 @@ export class Context {
   p.mail.unshift(mail)
   trimMail(p,true)
   this.push('mail.new',{...mailHeader(mail),badge:mailBadge(p),...(title.startsWith('铺路')?{text}:{}),...(Object.keys(p.mailReserve).length?{reserve:true}:{})},[p.id])
+  return mail
  }
  // 离线也要知道的急报，由手机在后台来取
  alert(p:Player,text:string,...args:(string|number)[]){

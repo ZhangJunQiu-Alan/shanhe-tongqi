@@ -17,7 +17,6 @@ var academy
 var bag
 var corps
 var mall
-var card
 var _posting := false
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
 const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
@@ -908,7 +907,10 @@ func _ranks(kind: String) -> void:
 			UI.center(n)
 			UI.outline(n, 10, Color(0.1, 0.06, 0.03))
 			medal.add_child(n)
-			r.add_child(UI.label(x.name, 34, UI.BRONZE if x.id == G.player.id else UI.TEXT))
+			if kind in ["power", "player"]:
+				r.add_child(letters.card.name_button(x.id, x.name))
+			else:
+				r.add_child(UI.label(x.name, 34))
 			UI.spacer(r)
 			r.add_child(UI.title(UI.num(x.score), 38)), 0.16)
 

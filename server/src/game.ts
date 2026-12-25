@@ -34,9 +34,9 @@ const shapes:Record<string,string>={
  'mall.info':'','mall.daily':'','mall.buy':'packId','mall.recharge':'tierId','skin.wear':'skinId',
  'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation branches',
- 'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
+ 'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','player.card':'playerId','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
  'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
- 'alliance.reject':'playerId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
+ 'alliance.reject':'playerId','alliance.invite':'playerId','alliance.accept':'allianceId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
  'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text strike','order.heed':'orderId','order.cancel':'orderId',
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
  'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
@@ -47,7 +47,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  switch(type.split('.')[0]){
  case 'player':
   {
-   if(type==='player.find')return social(c,p,type,d)
+   if(type==='player.find'||type==='player.card')return social(c,p,type,d)
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
    rename(c.w,p,d.name);return {player:p}
   }
@@ -119,10 +119,11 @@ export class Game {
  dev:boolean
  guests:boolean // 未注册也可进入，只供开发与测试
  now:()=>number
+ online:(realmId:string,id:string)=>boolean
  send:(push:Push)=>void
- constructor(db:Storage,{scale=1,dev=false,guests=dev,now=Date.now,send=(_push:Push)=>{}}:{scale?:number,dev?:boolean,guests?:boolean,now?:()=>number,send?:(push:Push)=>void}={}){
+ constructor(db:Storage,{scale=1,dev=false,guests=dev,now=Date.now,send=(_push:Push)=>{},online=(_realmId:string,_id:string)=>false}:{scale?:number,dev?:boolean,guests?:boolean,now?:()=>number,send?:(push:Push)=>void,online?:(realmId:string,id:string)=>boolean}={}){
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
-  this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send
+  this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send;this.online=online
  }
  private deliver(e:Push,realmId:string){
   if(e.near){
@@ -314,7 +315,7 @@ export class Game {
    }else w=this.db.get<Realm>('realm:'+session!.realmId)
    check(w&&session!.id,'请先选择区服','AUTH')
    refitRealm(w)
-   const c=new Context(this.db,w,t),p=fresh??c.player(session!.id)
+   const c=new Context(this.db,w,t,this.online),p=fresh??c.player(session!.id)
    if(fresh){
     c.players.set(p.id,p)
     const weeks=Math.min(3,Math.floor((seasonInfo(w,t).day-1)/7))
@@ -342,7 +343,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|(march|pave|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.find|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|pave|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.(find|card)|[a-z]+\.(info|list|search|history)$)/.test(type)
   for(const group of result.events??[])for(const e of group.pushes)this.deliver(e,group.realmId)
   for(const e of result.pushes??[])if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}

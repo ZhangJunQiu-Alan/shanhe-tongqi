@@ -65,10 +65,12 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | lab.run / lab.meta | a, b, ground?（缺省 plain） / - | 胜率、战损、战报 / 武将与阵容统计 |
 | power.detail / power.fest | - / - | power{total,parts}, advice[3]{kind,id,hero?,slot?,gain,ok}（kind：level/star/cultivate/talent/skill/enhance/wear/build/tech/train/corps） / drill[3], trial, tale[4] 时令敌军战力 |
 | power.team | teamId, heroIds[3], formation, branches?[3] | power（按保存时补员）, full（满编）；试排用 |
+| player.card | playerId | {id,name,keep,power,merit,alliance:{id,name,role} 或 null,skin,online,seen,home:{q,r} 或 null,heroes[]:{id,level,stars},friend,blocked,sameAlliance,canInvite} |
 | friend.add/remove/list、player.find | playerId / name | … |
 | route.draw / route.erase | points[], text, color / routeId | alliance |
 | report.shared | id | report（分享后留存 7 天） |
 | alliance.create/search/apply/approve/reject/leave/kick/setRole/donate/tech/help/info/mark | … | alliance |
+| alliance.invite / alliance.accept | playerId / allianceId | {invite:{allianceId,until}} / {alliance,player} |
 | rally.create / rally.join | q, r, teamId, engine(none/ram/ladder/catapult), wait(120/600/1800/3600) / rallyId, teamId | rally |
 | war.info / war.notice / war.declare | - / text / allianceId | … |
 | group.save / group.remove | groupId?, name, leader, members[] / groupId | … |
@@ -76,7 +78,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | pact.offer / pact.accept / pact.refuse / pact.break | allianceId / pactId | … |
 | build.raise / build.repair / build.remove | kind(fort/depot/beacon/barricade/works), q, r / q, r | … |
 | chronicle.list | - | rows |
-| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标、战报或侦察报告） | message(s) |
+| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标、战报或侦察报告） / channel, to? | {message,player?} / {messages,player?} |
 | mail.list | kind?(all/war/scout/system，默认 all), before?（上页 next） | mails[] 摘要、next（游标，无则 null）、reset（游标失效时返回首页）、unread、reserve 转存附件 |
 | mail.read / mail.claim | mailId（兼容 id） | mail（点开即已读）、player；领取时另带 rewards 本次实领、left 是否仍有余量 |
 | mail.claimAll / mail.deleteRead | - | player；一键领取另带 rewards 本次实领、left 是否仍有余量，含转存附件；删除保留待领邮件 |
@@ -108,7 +110,11 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 `/config` 的 `heroes[].civic` 可省略，有特长时为 `food/wood/stone/iron/coin/all`，按武将形态配置。`rules.station.civic` 含特长名称 `names`、按良至神排列的 `single` 和 `all` 基础加成及每星加成 `starStep`。服务器由配置和武将现有星级生成候选分数，旧档无需保存特长字段。
 
-聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
+**玩家名片**：`player.card` 仅查同区玩家。战力由服务器结算，武将按单将战力降序列至多 3 名。空外观为 `''`。在线状态来自当前角色的 WebSocket 连接，`seen` 为最近一次写入的活跃时间（毫秒）。`friend` 与 `blocked` 是查询方对该玩家的状态。`alliance.info` 中每个集结的 `participants` 是参与者的玩家 ID 去重数组。
+
+**入盟邀请**：成功发送时向受邀人推送 `mail.new`，邮件标题为「入盟邀请」。`mail.read` 的 `mail.invite` 为 `{allianceId,until}`。用 `alliance.accept` 接受，服务器复核期限、双方成员状态、同盟解锁等级、屏蔽与容量。期限为三个现实日，每位发送人每个北京时间自然日最多成功发送 30 次。
+
+**聊天消息**：`{id,channel,playerId,name,text,at,link?,keep?,alliance?,role?,hero?}`。新增消息带发言时的主城等级、同盟名、职位 ID、最强武将 ID。未入盟或没有武将时相应字段为 null，旧消息可缺少四个字段。私信的 `chat.message` 推送带 `to`（收件人 ID），私信请求也须带 `to`（会话对方 ID）。读私信历史会清除该会话的未读数，变化时响应带 `player`。聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
 
 `GET /alerts?since=毫秒`，请求头 `Authorization: Bearer 登录令牌`，返回 `{now, alerts:[{at, zh, en}]}`，供手机离线查问战事。
 

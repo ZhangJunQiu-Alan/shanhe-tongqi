@@ -96,9 +96,14 @@ test('HTTP and two WebSocket clients, authorization, validation, private pushes 
  assert.ok(again.ok)
  assert.equal((await a.request('realm.enter',{realmId})).data.player.id,alice.id)
  assert.equal((await a.request('auth.resume',{token:login.data.token})).ok,false)
+ const lookup={playerId:alice.id}
+ assert.equal((await b.request('player.card',lookup)).data.online,true)
+ const disconnected=once(a.ws,'close')
+ a.ws.close();await disconnected
+ assert.equal((await b.request('player.card',lookup)).data.online,false)
  const burst=await Promise.all(Array.from({length:65},()=>b.request('state.get')))
  assert.ok(burst.some(r=>r.error?.code==='RATE'))
- a.ws.close();b.ws.close()
+ b.ws.close()
 })
 
 test('新设备登录会向旧连接推送 kicked 并关闭连接',{timeout:8000},async t=>{

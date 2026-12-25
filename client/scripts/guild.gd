@@ -114,6 +114,9 @@ func _home(b: Node) -> void:
 		var goal: String = ("%s（%d 档关隘）" if town.get("kind", "") == "gate" else "%s（%d 档城池）") % [town.name, int(town.tier)] if not town.is_empty() else ("敌军主城（%d，%d）" if r.get("kind", "") == "home" else "敌军城寨（%d，%d）") % [int(r.target.q), int(r.target.r)]
 		c.add_child(UI.label(goal, 34))
 		c.add_child(UI.label("已集结 %d / %d 队   器械：%s" % [r.marchIds.size(), int(G.cfg.war.rallyCap), G.find(G.cfg.war.engines, r.get("engine", "none")).name], 28, UI.DIM))
+		var participants := UI.grid(c, 4, 8)
+		for id in r.get("participants", [r.leader]):
+			participants.add_child(main.panels.letters.card.name_button(id, who(id)))
 		if G.now() < r.depart:
 			c.add_child(UI.countdown(r.at, r.depart, "出发 "))
 			c.add_child(UI.button("加入集结", func(): main.panels.pick_team("加入集结", func(id, _o):
@@ -332,12 +335,12 @@ func _people(b: Node) -> void:
 	for m in list:
 		var v := UI.card(b)
 		var h := UI.row(v, 8)
-		h.add_child(UI.label("%s  %s" % [UI.nm(a.roles[m.id]), m.name], 31, UI.BRONZE if m.id == G.player.id else UI.TEXT, true))
+		h.add_child(UI.label(UI.nm(a.roles[m.id]), 31, UI.BRONZE))
+		h.add_child(main.panels.letters.card.name_button(m.id, m.name))
 		h.add_child(UI.label("战力 %s   功勋 %s" % [UI.num(m.get("power", 0)), UI.num(m.merit)], 28, UI.DIM))
 		var mine := rank()
 		if m.id == G.player.id:
 			continue
-		main.panels.letters.person(v, m)
 		if mine > 1:
 			continue
 		var r := UI.row(v, 8)

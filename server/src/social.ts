@@ -6,6 +6,7 @@ import type {Context} from './context.ts'
 import type {ScoutReport} from './scout.ts'
 import {disband,honor,tally} from './war.ts'
 import {clean,mask,reasons,speak,MUTE,REPORTERS,type Complaint} from './moderation.ts'
+import {appraise,strongest} from './power.ts'
 
 // 盟友可助之事：营造与兵种进阶
 const aided=(j:Job)=>j.kind==='build'||j.kind==='corps'
@@ -20,12 +21,17 @@ export function guild(w:Realm,p:Player){
 }
 export const roles=['leader','deputy','officer','member']
 export const rank=(a:Alliance,id:string)=>roles.indexOf(own(a.roles,id))
+const canInvite=(a:Alliance|undefined,p:Player)=>!!a&&roles.slice(0,3).includes(a.roles[p.id])
+const room=(a:Alliance)=>Object.keys(a.roles).length<a.capacity
+const blocked=(a:Player,b:Player)=>a.blocked?.includes(b.id)||b.blocked?.includes(a.id)
+const inviteKey=(allianceId:string,playerId:string)=>allianceId+':'+playerId
 export function syncMembers(c:Context,a:Alliance){
  for(const id of Object.keys(a.roles))c.player(id)
 }
 function applyMembership(c:Context,p:Player,a:Alliance,role:string){
  p.allianceId=a.id;a.roles[p.id]=role;record(p,'join')
  for(const other of values(c.w.alliances))other.applications=other.applications.filter(id=>id!==p.id)
+ for(const [k,x] of Object.entries(c.w.invites??{}))if(x.to===p.id)delete c.w.invites![k]
 }
 export function leave(c:Context,a:Alliance,id:string){
  const p=c.player(id)
@@ -37,6 +43,7 @@ export function leave(c:Context,a:Alliance,id:string){
   delete c.w.chat[a.id]
  }
  delete a.roles[id];p.allianceId=null
+ for(const [k,x] of Object.entries(c.w.invites??{}))if(x.from===id||!Object.hasOwn(c.w.alliances,x.allianceId))delete c.w.invites![k]
  for(const g of a.groups){g.members=g.members.filter(x=>x!==id);if(g.leader===id)g.leader=null}
  c.push('alliance.update',null,[id])
 }
@@ -65,11 +72,42 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
   if(a.open)applyMembership(c,p,a,'member');else a.applications.push(p.id)
   break
  }
+ case 'alliance.invite':{
+  a=guild(w,p)
+  check(canInvite(a,p),'无权邀请入盟')
+  const id=str(d.playerId)
+  check(Object.hasOwn(w.roster,id),'未找到该玩家')
+  const target=c.player(id)
+  check(!target.allianceId&&room(a),'同盟已满或对方已有同盟')
+  check(!blocked(p,target),'无法邀请该玩家')
+  const day=Math.floor((c.now+8*3600000)/DAY),quota=p.inviteQuota
+  const count=quota?.day===day?quota.count:0
+  check(count<30,'今日邀请次数已达上限')
+  const invites=w.invites??={},k=inviteKey(a.id,id)
+  for(const [key,x] of Object.entries(invites))if(x.until<=c.now||!Object.hasOwn(w.roster,x.to))delete invites[key]
+  check(!invites[k],'入盟邀请已发送')
+  const invite={allianceId:a.id,until:c.now+3*DAY}
+  invites[k]={...invite,from:p.id,to:id}
+  p.inviteQuota={day,count:count+1}
+  c.mail(target,'入盟邀请',`${p.name}邀请你加入${a.name}。邀请有效期为3天。`).invite=invite
+  return {invite}
+ }
+ case 'alliance.accept':{
+  const id=str(d.allianceId),x=w.invites?.[inviteKey(id,p.id)]
+  check(!p.allianceId,'你已加入同盟')
+  check(x&&x.until>c.now&&Object.hasOwn(w.alliances,id),'入盟邀请已失效')
+  a=w.alliances[id]
+  check(p.id!==x.from&&Object.hasOwn(w.roster,x.from)&&Object.hasOwn(a.roles,x.from),'入盟邀请已失效')
+  check(room(a),'同盟人数已满')
+  check(!blocked(p,c.player(x.from)),'入盟邀请已失效')
+  applyMembership(c,p,a,'member')
+  break
+ }
  default:{
   a=guild(w,p)
   const level=rank(a,p.id)
   switch(type){
-  case 'alliance.info':tally(w,a,c.now);return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id),
+  case 'alliance.info':tally(w,a,c.now);return {alliance:a,members:Object.keys(a.roles).map(id=>({id,...w.roster[id]})),rallies:values(w.rallies).filter(r=>r.allianceId===a.id).map(r=>({...r,participants:[...new Set(r.marchIds.map(id=>w.marches[id]?.playerId).filter(Boolean))]})),
    requests:Object.keys(a.roles).flatMap(id=>c.player(id).queues.filter(aided).map(j=>({playerId:id,queueId:j.id,kind:j.kind,target:j.target,end:j.end})))}
   case 'alliance.approve':case 'alliance.reject':{
    const id=str(d.playerId)
@@ -118,7 +156,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
  }
  }
  c.push('alliance.update',a,Object.keys(a.roles))
- return {alliance:p.allianceId?a:null}
+ return {alliance:p.allianceId?a:null,...(type==='alliance.accept'?{player:p}:{})}
 }
 // 屏蔽只对自己生效，对方不会得知
 export function block(c:Context,p:Player,type:string,id:string){
@@ -157,6 +195,21 @@ function attach(c:Context,p:Player,d:Data):Link|undefined{
 export function social(c:Context,p:Player,type:string,d:Data){
  const w=c.w
  switch(type){
+ case 'player.card':{
+  const id=str(d.playerId)
+  check(Object.hasOwn(w.roster,id),'未找到该玩家')
+  const target=c.player(id),a=target.allianceId?w.alliances[target.allianceId]:undefined
+  const own=p.allianceId?w.alliances[p.allianceId]:undefined
+  appraise(target,w)
+  const power=target.power!
+  const heroes=Object.keys(power.heroes).slice(0,3).map(id=>({id,level:target.heroes[id].level,stars:target.heroes[id].stars}))
+  const quota=p.inviteQuota,day=Math.floor((c.now+8*3600000)/DAY)
+  return {id,name:target.name,keep:target.buildings.keep,power:power.total,merit:target.merit,
+   alliance:a?{id:a.id,name:a.name,role:a.roles[id]}:null,skin:target.skin??'',online:c.online(w.id,id),seen:target.seen,home:target.home,heroes,
+   friend:p.friends.includes(id),blocked:p.blocked?.includes(id)??false,sameAlliance:!!a&&a.id===p.allianceId,
+   canInvite:!!own&&id!==p.id&&!a&&p.buildings.keep>=cfg.rules.gate.alliance&&canInvite(own,p)&&room(own)&&!blocked(p,target)&&
+    (quota?.day!==day||quota.count<30)&&(w.invites?.[inviteKey(own.id,id)]?.until??0)<=c.now}
+ }
  case 'scout.shared':{
   const id=str(d.id),x=c.db.get<{allianceId:string,report:ScoutReport}>('shared:'+id)
   check(x&&p.allianceId===x.allianceId&&Object.hasOwn(guild(w,p).roles,p.id),'侦察报告已过期或不可查看')
@@ -190,8 +243,11 @@ export function social(c:Context,p:Player,type:string,d:Data){
   if(peer)check(peer!==p.id&&Object.hasOwn(w.roster,peer),'未找到该玩家')
   const a=channel==='alliance'?guild(w,p):null
   const history=peer?c.db.get<Message[]>(dmKey(w,p.id,peer))??[]:w.chat[a?.id??'world']??=[]
-  if(peer&&type==='chat.history'&&p.peers[peer]?.unread){p.peers[peer].unread=0;return {messages:history,player:p}}
-  if(type==='chat.history')return {messages:history.filter(m=>!p.blocked?.includes(m.playerId))}
+  if(type==='chat.history'){
+   const messages=history.filter(m=>!p.blocked?.includes(m.playerId))
+   if(peer&&p.peers[peer]?.unread){p.peers[peer].unread=0;return {messages,player:p}}
+   return {messages}
+  }
   if(type==='chat.report'){
    const message=byId(history,d.messageId),reason=str(d.reason)
    need(p,5);check(message.playerId!==p.id&&reasons.includes(reason),'无法举报该消息')
@@ -225,7 +281,9 @@ export function social(c:Context,p:Player,type:string,d:Data){
    c.db.put('shared:'+id,{allianceId:a.id,report:mail.payload},c.now+DAY*cfg.logistics.scout.shareDays)
    link={kind:'scout',id,title:mail.title}
   }else link=attach(c,p,d)
-  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now,...(link?{link}:{})}
+  const member=p.allianceId?w.alliances[p.allianceId]:undefined
+  const message:Message={id:uid(),channel,playerId:p.id,name:p.name,text,at:c.now,keep:p.buildings.keep,
+   alliance:member?.name??null,role:member?.roles[p.id]??null,hero:strongest(p,w)[0]?.id??null,...(link?{link}:{})}
   history.push(message);if(history.length>100)history.shift()
   if(peer){
    const mate=c.player(peer)

@@ -21,9 +21,7 @@ func _ready() -> void:
 	add_child(panels)
 	power.main = self
 	add_child(power)
-	for k in ["mall", "card", "armory", "guild", "expedition", "ledger", "letters", "mailbox", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
-		if not ResourceLoader.exists("res://scripts/%s.gd" % k):
-			continue
+	for k in ["mall", "armory", "guild", "expedition", "ledger", "letters", "mailbox", "trend", "lab", "fest", "haste", "academy", "corps", "bag"]:
 		var n: Node = load("res://scripts/%s.gd" % k).new()
 		n.main = self
 		panels.set(k, n)

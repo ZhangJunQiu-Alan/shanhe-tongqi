@@ -100,6 +100,12 @@ func _read(rows: Node, id: String) -> void:
 	UI.page(m.title, "p_letter", func(b: VBoxContainer):
 		b.add_child(UI.label(main.panels._when(m.at), 28, UI.BRONZE))
 		b.add_child(UI.label(m.text, 34, UI.TEXT, true))
+		if m.has("invite"):
+			var available: bool = G.player.allianceId == null and G.now() < float(m.invite.until)
+			b.add_child(UI.button("接受邀请", func():
+				if await G.req("alliance.accept", {"allianceId": m.invite.allianceId}) != null:
+					UI.close_all()
+					UI.toast("已加入同盟"), true, available))
 		if not m.rewards.is_empty() and not m.claimed:
 			b.add_child(UI.amounts(m.rewards))
 			b.add_child(UI.button("领取附件", func():
