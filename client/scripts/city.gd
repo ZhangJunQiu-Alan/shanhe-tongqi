@@ -207,7 +207,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _float_bubbles(delta: float) -> void:
-	if bubbles.is_empty():
+	if bubbles.is_empty() or not G.player.has("updatedAt"):
 		return
 	var city: Dictionary = G.player.get("city", {})
 	var rates: Dictionary = city.get("rates", {})

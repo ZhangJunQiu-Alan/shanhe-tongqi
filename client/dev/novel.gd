@@ -38,7 +38,7 @@ func _ready() -> void:
 	if only in ["", "city"]:
 		main.go("city")
 		await wait(1.0)
-		await shot("city-bubbles", 2.0)
+		await shot("city-bubbles", 14.0)
 		var heroes := G.sorted_heroes()
 		await G.req("city.station", {"building": "farm", "heroId": heroes.filter(func(h): return G.hero_team(h) == "")[0]})
 		main.panels.building("farm")

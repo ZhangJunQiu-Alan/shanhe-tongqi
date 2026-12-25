@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt2tmh2dloq67"
-valid=false
+uid="uid://cixlgr6fltfdy"
+path="res://.godot/imported/dance2.webp-ee414c068b7392f97543aa1c21bc5d74.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/beauty/dance2.webp"
+dest_files=["res://.godot/imported/dance2.webp-ee414c068b7392f97543aa1c21bc5d74.ctex"]
 
 [params]
 
