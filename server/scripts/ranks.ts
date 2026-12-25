@@ -39,16 +39,24 @@ const lord=(keep:number,ids:string[],grown:number)=>{
 }
 const ranked=(rank:number):Shape=>u=>({rank,branch:rank<cfg.corps.split?undefined:'ab'[Number(u.heroId.slice(1))%2]})
 const own:Shape=u=>({rank:u.rank})
-function row(name:string,foes:Army[],keep:number){
+function row(name:string,foes:Army[],keep:number,anchor?:number[]){
  const each=(mine:Shape,theirs:Shape,grown:number[],n=N)=>trios.map((ids,k)=>rate(i=>[outfit(lord(keep,ids,grown[k]),mine),outfit(army(foes[i%foes.length]),theirs)],n))
  let lo=trios.map(()=>-80),hi=trios.map(()=>400)
- for(let i=0;i<11;i++){const mid=lo.map((x,k)=>(x+hi[k])/2);each(plain,plain,mid,120).forEach((x,k)=>{if(x<50)lo[k]=mid[k];else hi[k]=mid[k]})}
+ for(let i=0;!anchor&&i<11;i++){const mid=lo.map((x,k)=>(x+hi[k])/2);each(plain,plain,mid,120).forEach((x,k)=>{if(x<50)lo[k]=mid[k];else hi[k]=mid[k]})}
+ hi=anchor??hi
  const mean=(mine:Shape,theirs:Shape,more=0)=>f(sum(each(mine,theirs,hi.map(x=>x+more)))/trios.length),r=at(keep)
  console.log(' '+name.padEnd(5,'　'),`主城${String(keep).padStart(2)} 我${r}阶 敌${foes[0].rank}阶 养成${f(sum(hi)/hi.length)}%`,'改前',mean(plain,plain),' 按期',mean(ranked(r),own),' 落后一阶',mean(ranked(Math.max(1,r-1)),own),' 落后两阶',mean(ranked(Math.max(1,r-2)),own),' 从未进阶',mean(plain,own),' 从未进阶而养成多一成',mean(plain,own,10))
 }
-console.log('三、守军配阶前后的胜率%：取改前胜负各半之处')
+console.log('三、守军配阶前后的胜率%：取无品阶加成时胜负各半之处')
+console.log('    第64关、名战12、百战台70层沿用微调兵力前的四队养成基准')
+// 固定三处调整前的养成，避免兵力变动后重新拉回五成。
+const anchors=[
+ [57.109375,32.5,36.71875,41.40625],
+ [-9.6875,-21.875,-17.1875,-16.015625],
+ [58.046875,32.96875,38.359375,43.046875],
+]
 for(const g of cfg.map.guards)row(`${g.level}级地`,g.foes,[2,3,5,7,8,10,12,14][g.level-1])
-for(const i of [1,8,16,24,32,40,48,56,64,72,80,88,96])row(`第${i}关`,[cfg.campaign[i-1].enemy],Math.min(20,Math.max(cfg.campaign[i-1].unlock,2)+1))
-for(const i of [1,6,12,18,24])row('名战'+i,[cfg.legends[i-1].enemy],cfg.legends[i-1].unlock)
-for(const i of [10,30,50,70,100])row(`台${i}层`,[cfg.tower.floors[i-1].enemy],Math.min(20,6+Math.round(i/7)))
+for(const i of [1,8,16,24,32,40,48,56,64,72,80,88,96])row(`第${i}关`,[cfg.campaign[i-1].enemy],Math.min(20,Math.max(cfg.campaign[i-1].unlock,2)+1),i===64?anchors[0]:undefined)
+for(const i of [1,6,12,18,24])row('名战'+i,[cfg.legends[i-1].enemy],cfg.legends[i-1].unlock,i===12?anchors[1]:undefined)
+for(const i of [10,30,50,70,100])row(`台${i}层`,[cfg.tower.floors[i-1].enemy],Math.min(20,6+Math.round(i/7)),i===70?anchors[2]:undefined)
 for(const id of ['c1','c4','c6','c17','c37']){const c=byId(cfg.map.cities,id);row(`${c.tier}档城`,c.waves,[8,9,12,15,18][c.tier-1])}

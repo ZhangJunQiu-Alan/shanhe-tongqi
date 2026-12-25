@@ -105,9 +105,11 @@ export function heroes(p:Player,w:Realm,type:string,d:Data){
  }else{
   const id=str(d.heroId),hero=own(p.heroes,id)
   switch(type){
-  case 'hero.levelup':
+  case 'hero.levelup':{
    check(hero.level<Math.min(cfg.rules.levelCap,p.buildings.keep*5),'已达到当前等级上限')
-   pay(p,{xp:hero.level*cfg.rules.levelXp});hero.level++;record(p,'level');break
+   pay(p,{xp:hero.level*cfg.rules.levelXp});hero.level++;record(p,'level')
+   return {player:p,talentPointsGained:Number(hero.level%cfg.rules.talentEvery===0)}
+  }
   case 'hero.starup':{
    check(hero.stars<cfg.rules.starCap,'已满星')
    pay(p,{shards:cfg.rules.starShards*(hero.stars+1)});hero.stars++;record(p,'star');break

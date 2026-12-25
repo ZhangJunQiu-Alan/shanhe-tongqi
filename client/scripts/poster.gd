@@ -11,6 +11,7 @@ const KEYS := {
 const INK := Color("17130f")
 var hero := ""
 var auto := 0.0 ## 大于零则到时自行收起
+var dismiss_on_tap := false
 var _tapped := false
 var _words: Control
 var _q := ""
@@ -71,7 +72,8 @@ func run() -> void:
 		_: await _plain()
 	if not is_inside_tree():
 		return
-	_tapped = false
+	if not dismiss_on_tap:
+		_tapped = false
 	rush = false
 	var hint := UI.label("轻触继续", 28, Color(INK, 0.6) if _q == "神" else UI.DIM)
 	hint.size = Vector2(size.x, 40)
@@ -226,7 +228,8 @@ func _caption() -> void:
 	line.size = Vector2(size.x - 120, 100)
 	var tactic := UI.label("专属战法「%s」" % G.get_cfg("tactics", c.tacticId).name, 33, tone)
 	tactic.position = Vector2(60, y + 300)
-	Voice.say(hero, "meet")
+	if not dismiss_on_tap:
+		Voice.say(hero, "meet")
 	var i := 0
 	for l in [rank, name_, line, tactic]:
 		_words.add_child(l)

@@ -1,106 +1,106 @@
 // 一百位武将。列：中文名|英文名|阵营|品质|兵种|武力|谋略|统率|速度|战法|英文|类型|强度|目标数|附加效果
 // 阵营：wei shu wu qun（群雄） east（东瀛与朝鲜、大越） west（欧罗巴） orient（西域、埃及、草原与非洲）
 // 前三十六位的次序不可变动：玩家存档以序号为准。
-export const roster=`曹操|Cao Cao|wei|神|horse|84|99|89|82|令行千军|One Order, Ten Thousand Blades|mind|110|2|force:a:15:2
-刘备|Liu Bei|shu|绝|shield|78|89|97|80|携民渡水|Shepherd Across the River|heal|95|2|guard:a:15:2
-孙权|Sun Quan|wu|优|bow|76|95|99|74|坐断江声|Master of the River|heal|0|0|shield:a:55 morale:a:10
-关羽|Guan Yu|shu|神|spear|101|78|92|80|单刀赴约|Alone to the Feast|force|220|1|guard:t:-20:2
-张飞|Zhang Fei|shu|绝|spear|92|55|82|88|当桥一喝|Roar at the Bridge|force|140|1|stun:t:0:1
-赵云|Zhao Yun|shu|天|horse|85|76|80|91|长坂往还|Seven Times Through|force|75|3|shield:s:50
-诸葛亮|Zhuge Liang|shu|神|bow|52|100|78|94|石阵疑云|Maze of Stones|mind|75|2|silence:t:0:1
-周瑜|Zhou Yu|wu|天|bow|72|92|75|90|东风纵火|Fire on the East Wind|mind|60|3|burn:t:22:2
-黄忠|Huang Zhong|shu|优|bow|94|62|74|84|落日强弓|Sunfall Bow|force|190|1|force:s:12:3
-曹仁|Cao Ren|wei|良|shield|75|64|97|60|铁壁据守|Iron Wall|force|0|0|shield:a:75 guard:a:20:2 taunt:s:0:1
-荀彧|Xun Yu|wei|良|shield|50|100|88|66|居中持重|Steady Centre|heal|155|1|morale:w:20
-马超|Ma Chao|shu|绝|horse|90|48|69|97|西凉突骑|Xiliang Lancers|force|95|2|speed:t:-15:2
-孙尚香|Sun Shangxiang|wu|良|bow|81|64|63|82|弓腰飞矢|Arrows at the Gallop|force|110|2|speed:s:15:2
-吕布|Lü Bu|qun|神|horse|102|42|72|98|辕门画戟|Halberd at the Camp Gate|force|130|1|leech:s:20
-郭嘉|Guo Jia|wei|绝|horse|48|93|59|100|遗策定北|Last Counsel|mind|115|1|morale:e:-12
-徐晃|Xu Huang|wei|良|spear|87|64|83|60|长驱破围|Break the Siege Ring|force|175|1|guard:t:-15:2
-张辽|Zhang Liao|wei|绝|horse|85|70|71|86|逍遥突阵|Eight Hundred at Dawn|force|115|2|morale:t:-15
-陆逊|Lu Xun|wu|绝|spear|64|87|69|82|连营火计|Camps in Flame|mind|55|3|burn:t:35:2
-典韦|Dian Wei|wei|优|shield|88|44|90|78|舍身护主|Stand in the Gate|force|125|1|shield:w:100
-姜维|Jiang Wei|shu|优|spear|84|85|75|72|九伐不辍|Nine Campaigns|mind|120|2|mind:t:-15:2
-太史慈|Taishi Ci|wu|良|bow|87|58|73|78|神亭酣战|Duel at Shenting|force|185|1|leech:s:15
-夏侯惇|Xiahou Dun|wei|良|shield|83|52|83|70|拔矢裹创|Tear Out the Arrow|force|165|1|guard:s:20:2
-贾诩|Jia Xu|wei|优|bow|46|92|66|96|洞烛机先|Seen Beforehand|mind|75|1|stun:t:0:1
-甘宁|Gan Ning|wu|良|horse|82|50|60|92|百铃夜袭|Hundred Bells at Night|force|100|2|morale:s:20
-织田信长|Oda Nobunaga|east|天|bow|85|84|69|92|三段轮射|Volley by Ranks|force|75|3|guard:t:-12:2
-亚历山大|Alexander|west|神|horse|89|82|69|96|伙伴铁骑|Companion Charge|force|110|2|morale:s:20
-凯撒|Julius Caesar|west|天|shield|82|90|92|80|临河一掷|Cast the Die|mind|170|1|force:a:15:2 guard:a:15:2
-拿破仑|Napoleon|west|天|bow|84|86|63|93|集群炮火|Grand Battery|mind|85|3|speed:t:-12:2
-贞德|Joan of Arc|west|绝|spear|76|83|89|74|白旗在前|The White Banner|heal|110|2|morale:a:10
-汉尼拔|Hannibal|orient|天|horse|84|96|78|84|雪岭合围|Beyond the Snows|mind|105|2|guard:t:-18:2
-萨拉丁|Saladin|orient|绝|horse|82|79|81|78|沙海仁心|Mercy of the Sands|force|115|2|heal:w:60
-李舜臣|Yi Sun-sin|east|绝|shield|70|85|89|66|龟船截浪|Turtle Ships|mind|90|2|shield:s:70
-阿基米德|Archimedes|west|良|bow|40|93|73|76|聚镜焚帆|Burning Mirrors|mind|100|1|burn:t:50:2
-莱昂尼达|Leonidas|west|优|spear|89|52|99|70|狭关死守|Hold the Narrows|force|95|1|shield:s:80 guard:a:10:2
-特米斯托克利|Themistocles|west|良|spear|62|84|72|70|诱敌入湾|Lure Into the Strait|mind|95|2|speed:t:-15:2
-贝利撒留|Belisarius|west|良|shield|75|75|82|58|以寡御众|Few Against Many|force|100|1|shield:a:48
-司马懿|Sima Yi|wei|天|shield|62|99|91|78|鹰视待时|The Patient Hawk|mind|115|1|poison:t:30:2 reduce:s:20:2
-孙策|Sun Ce|wu|绝|horse|87|70|67|98|江东立帜|Banner Over Jiangdong|force|70|2|amp:a:12:2 morale:s:10
-庞统|Pang Tong|shu|优|bow|50|87|63|88|连环锁江|Chain the Fleet|mind|65|3|speed:t:-18:2 vulner:t:10:1
-法正|Fa Zheng|shu|优|horse|48|92|67|94|定军奇谋|Ruse at Mount Dingjun|mind|105|1|amp:a:14:2
-吕蒙|Lü Meng|wu|优|bow|82|88|78|80|白衣渡江|White-Clad Crossing|mind|125|1|disarm:t:0:1 silence:t:0:1
-鲁肃|Lu Su|wu|优|shield|58|91|87|74|榻上长策|Counsel by the Couch|heal|85|2|morale:a:12
-张郃|Zhang He|wei|优|spear|83|76|77|78|巧变循地|Read the Ground|force|100|2|dodge:s:30:2
-夏侯渊|Xiahou Yuan|wei|优|horse|78|58|58|100|千里奔袭|A Thousand Li by Night|force|65|2|combo:s:0:2
-许褚|Xu Chu|wei|优|shield|89|42|88|76|裸衣酣斗|Duel Without Armour|force|145|1|taunt:s:0:1 leech:s:12
-邓艾|Deng Ai|wei|优|spear|80|95|83|74|阴平凿险|Over the Yinping Cliffs|mind|160|1|guard:t:-22:2
-魏延|Wei Yan|shu|优|horse|91|64|71|90|子午奇锋|Ziwu Gambit|force|150|1|bleed:t:28:2
-陆抗|Lu Kang|wu|优|shield|68|87|93|66|西陵筑围|Ring Around Xiling|mind|75|2|reduce:a:14:2
-孙坚|Sun Jian|wu|优|spear|92|66|83|82|先登破虏|First Over the Wall|force|130|1|amp:s:18:2 shield:s:45
-董卓|Dong Zhuo|qun|优|shield|81|68|83|68|焚都西迁|Burn the Capital|force|70|3|burn:t:18:2
-张角|Zhang Jue|qun|优|bow|44|88|63|86|黄天符水|Yellow Heaven|mind|55|3|poison:t:20:2
-华佗|Hua Tuo|qun|优|bow|40|88|76|82|青囊济世|The Blue Satchel|heal|75|2|cleanse:a:0 regen:a:18:2
-貂蝉|Diaochan|qun|优|bow|56|87|63|98|连环离间|The Linked Snare|mind|80|1|disarm:t:0:2 morale:t:-20
-蔡琰|Cai Yan|qun|优|bow|42|96|79|90|胡笳十八拍|Eighteen Songs of the Reed Pipe|heal|75|2|immune:a:0:1 morale:a:8
-于禁|Yu Jin|wei|良|spear|85|68|93|60|整军毅重|Discipline Holds|force|135|1|guard:a:12:2 cleanse:w:0
-乐进|Yue Jin|wei|良|spear|88|50|78|80|先登陷阵|First to Breach|force|160|1|amp:s:15:2
-荀攸|Xun You|wei|良|bow|46|90|69|80|十二奇策|Twelve Stratagems|mind|90|2|dispel:t:0
-程昱|Cheng Yu|wei|良|shield|60|82|76|62|十面设伏|Ambush on Ten Sides|mind|65|3|vulner:t:8:2
-庞德|Pang De|wei|良|horse|91|50|75|78|抬棺决战|Coffin to the Field|force|170|1|vulner:s:10:2 amp:s:22:2
-黄月英|Huang Yueying|shu|良|bow|48|95|73|82|木牛巧机|Wooden Oxen|heal|80|1|shield:a:36
-严颜|Yan Yan|shu|良|bow|87|58|85|66|断头不屈|No Surrendering Generals|force|155|1|immune:s:0:2 guard:s:15:2
-王平|Wang Ping|shu|良|spear|76|75|85|56|街亭鸣鼓|Drums at Jieting|force|90|2|reduce:a:9:2
-孟获|Meng Huo|shu|良|shield|86|44|88|74|七纵不服|Seven Times Unbowed|force|125|1|regen:s:40:3
-祝融|Lady Zhurong|shu|良|horse|79|54|60|87|飞刀连掷|Flying Blades|force|65|3|bleed:t:16:2
-周泰|Zhou Tai|wu|良|shield|83|48|91|72|浴血护舟|Wounds Like Medals|force|100|1|taunt:s:0:1 shield:s:75
-黄盖|Huang Gai|wu|良|spear|88|68|84|64|苦肉诈降|Feigned Surrender|force|125|1|burn:t:45:2
-程普|Cheng Pu|wu|良|spear|84|72|88|60|三世宿将|Veteran of Three Reigns|force|150|1|morale:a:10
-颜良|Yan Liang|qun|良|horse|88|40|70|90|河北名锋|Pride of Hebei|force|165|1|speed:s:15:2
-高顺|Gao Shun|qun|良|spear|85|58|91|64|陷阵七百|Seven Hundred Who Never Broke|force|145|1|dispel:t:0 amp:s:12:2
-公孙瓒|Gongsun Zan|qun|良|horse|77|58|62|93|白马义从|White Horse Riders|force|85|2|combo:s:0:1
-陈宫|Chen Gong|qun|良|bow|52|89|69|80|孤忠献策|Counsel Unheeded|mind|85|2|amp:w:20:2
-袁绍|Yuan Shao|qun|良|bow|70|78|82|70|四世旌麾|Four Generations of Banners|force|75|3|morale:a:8
-成吉思汗|Genghis Khan|orient|天|horse|81|80|64|104|苍狼合猎|The Great Hunt|force|55|3|combo:s:0:1
-德川家康|Tokugawa Ieyasu|east|优|shield|72|84|98|62|待杜鹃啼|Wait for the Cuckoo|heal|0|0|shield:a:46 regen:a:20:3
-武田信玄|Takeda Shingen|east|优|horse|83|83|74|84|风林火山|Wind, Forest, Fire, Mountain|force|100|2|reduce:s:15:2 speed:s:12:2
-上杉谦信|Uesugi Kenshin|east|优|horse|87|78|69|90|车悬之阵|Turning Wheel|force|75|3|morale:s:15
-丰臣秀吉|Toyotomi Hideyoshi|east|优|spear|64|86|72|86|一夜筑城|Castle in a Night|mind|80|2|shield:w:75 amp:w:12:2
-真田幸村|Sanada Yukimura|east|优|spear|95|66|71|88|赤备突进|The Red Charge|force|170|1|vulner:t:12:2
-巴御前|Tomoe Gozen|east|良|horse|85|52|66|90|粟津最后战|Last Ride at Awazu|force|145|1|dodge:s:25:2
-居鲁士|Cyrus|orient|绝|spear|84|89|91|84|万邦来归|King of the Four Quarters|heal|85|2|amp:a:14:2 cleanse:a:0
-克娄巴特拉|Cleopatra|orient|优|bow|50|88|66|92|金帆夜宴|Barge of Gold|mind|75|2|steal:t:18
-拉美西斯二世|Ramesses II|orient|优|bow|81|76|77|84|卡叠什战车|Chariots of Kadesh|force|100|2|shield:s:55
-西庇阿|Scipio Africanus|west|优|spear|78|87|79|76|扎马让道|Lanes at Zama|mind|100|2|dispel:t:0 speed:t:-10:2
-斯巴达克斯|Spartacus|west|优|shield|93|66|82|80|断锁而起|Break the Chains|force|135|1|cleanse:a:0 amp:a:10:2
-布狄卡|Boudica|west|良|horse|82|60|66|84|焚城之怒|Wrath of the Iceni|force|95|2|burn:t:18:2
-维钦托利|Vercingetorix|west|良|horse|81|76|77|74|坚壁清野|Leave Them Nothing|mind|90|2|poison:t:18:2
-查理大帝|Charlemagne|west|优|shield|88|80|100|66|诸国归冠|Crown of the West|force|135|1|guard:a:14:2 morale:a:6
-理查一世|Richard I|west|优|spear|94|60|84|74|狮心陷敌|Lionheart|force|155|1|thorns:s:25:2
-熙德|El Cid|west|良|horse|87|66|80|70|身后犹胜|Victory After Death|force|150|1|taunt:s:0:1 thorns:s:20:2
-腓特烈大帝|Frederick the Great|west|优|bow|66|94|76|84|斜行序列|Oblique Order|mind|150|1|speed:a:12:2
-苏沃洛夫|Alexander Suvorov|west|优|spear|87|82|65|98|刺刀如风|The Bayonet Is No Fool|force|140|1|speed:a:14:2 morale:s:10
-纳尔逊|Horatio Nelson|west|优|bow|70|87|65|90|直贯敌阵|Cut the Line|mind|90|2|morale:t:-15
-威灵顿|Duke of Wellington|west|优|shield|72|89|103|64|反斜面|The Reverse Slope|mind|115|1|reduce:a:16:2
-古斯塔夫|Gustavus Adolphus|west|优|bow|84|84|76|80|北方雄狮|Lion of the North|force|90|2|combo:s:0:1 guard:t:-10:2
-阿提拉|Attila|orient|优|horse|78|66|52|98|上帝之鞭|Scourge of God|force|55|3|bleed:t:18:2
-帖木儿|Timur|orient|优|horse|85|86|71|80|跛足征途|The Lame Conqueror|force|100|2|poison:t:16:2
-陈兴道|Tran Hung Dao|east|优|spear|72|82|82|68|白藤暗桩|Stakes of Bach Dang|mind|90|2|bleed:t:22:2 speed:t:-10:2
-芝诺比娅|Zenobia|orient|良|bow|74|78|72|78|沙海女王|Queen of Palmyra|force|90|2|dodge:a:12:2
-乙支文德|Eulji Mundeok|east|良|bow|70|81|73|66|萨水放流|Flood at Salsu|mind|60|3|speed:t:-15:2
-恩津加|Queen Nzinga|orient|良|shield|76|75|73|68|不坐之席|The Seat Refused|mind|75|2|disarm:t:0:1`
+export const roster=`曹操|Cao Cao|wei|神|horse|35|85|108|61|令行千军|One Order, Ten Thousand Blades|mind|134|2|force:a:19:2
+刘备|Liu Bei|shu|绝|shield|78|90|71|75|携民渡水|Shepherd Across the River|heal|114|2|guard:a:19:2
+孙权|Sun Quan|wu|优|bow|72|83|92|58|坐断江声|Master of the River|heal|0|0|shield:a:87 morale:a:16
+关羽|Guan Yu|shu|神|spear|86|69|103|50|单刀赴约|Alone to the Feast|force|228|1|guard:t:-56:2
+张飞|Zhang Fei|shu|绝|spear|92|58|64|80|当桥一喝|Roar at the Bridge|force|147|1|stun:t:0:1
+赵云|Zhao Yun|shu|天|horse|82|35|96|74|长坂往还|Seven Times Through|force|79|3|shield:s:53
+诸葛亮|Zhuge Liang|shu|神|bow|35|88|100|50|石阵疑云|Maze of Stones|mind|134|2|silence:t:0:1
+周瑜|Zhou Yu|wu|天|bow|52|90|93|51|东风纵火|Fire on the East Wind|mind|56|3|burn:t:21:2
+黄忠|Huang Zhong|shu|优|bow|82|68|79|78|落日强弓|Sunfall Bow|force|147|1|force:s:10:3
+曹仁|Cao Ren|wei|良|shield|76|39|95|101|铁壁据守|Iron Wall|force|0|0|shield:a:23 guard:a:6:2 taunt:s:0:1
+荀彧|Xun Yu|wei|良|shield|55|100|50|74|居中持重|Steady Centre|heal|169|1|morale:w:21
+马超|Ma Chao|shu|绝|horse|101|59|50|79|西凉突骑|Xiliang Lancers|force|106|2|speed:t:-18:2
+孙尚香|Sun Shangxiang|wu|良|bow|97|66|50|95|弓腰飞矢|Arrows at the Gallop|force|54|2|speed:s:7:2
+吕布|Lü Bu|qun|神|horse|90|77|97|50|辕门画戟|Halberd at the Camp Gate|force|200|1|leech:s:49
+郭嘉|Guo Jia|wei|绝|horse|35|114|50|50|遗策定北|Last Counsel|mind|181|1|morale:e:-19
+徐晃|Xu Huang|wei|良|spear|87|74|85|58|长驱破围|Break the Siege Ring|force|77|1|guard:t:-7:2
+张辽|Zhang Liao|wei|绝|horse|85|55|102|53|逍遥突阵|Eight Hundred at Dawn|force|62|2|morale:t:-8
+陆逊|Lu Xun|wu|绝|spear|63|88|89|58|连营火计|Camps in Flame|mind|40|3|burn:t:25:2
+典韦|Dian Wei|wei|优|shield|90|38|64|98|舍身护主|Stand in the Gate|force|103|1|shield:w:83
+姜维|Jiang Wei|shu|优|spear|35|114|51|50|九伐不辍|Nine Campaigns|mind|62|2|mind:t:-8:2
+太史慈|Taishi Ci|wu|良|bow|77|59|91|90|神亭酣战|Duel at Shenting|force|77|1|leech:s:6
+夏侯惇|Xiahou Dun|wei|良|shield|84|69|74|86|拔矢裹创|Tear Out the Arrow|force|86|1|guard:s:11:2
+贾诩|Jia Xu|wei|优|bow|70|92|50|108|洞烛机先|Seen Beforehand|mind|54|1|stun:t:0:1
+甘宁|Gan Ning|wu|良|horse|86|74|61|108|百铃夜袭|Hundred Bells at Night|force|40|2|morale:s:8
+织田信长|Oda Nobunaga|east|天|bow|103|35|78|50|三段轮射|Volley by Ranks|force|80|3|guard:t:-12:2
+亚历山大|Alexander|west|神|horse|81|62|107|52|伙伴铁骑|Companion Charge|force|151|2|morale:s:27
+凯撒|Julius Caesar|west|天|shield|53|100|82|50|临河一掷|Cast the Die|mind|157|1|force:a:16:2 guard:a:16:2
+拿破仑|Napoleon|west|天|bow|65|74|102|75|集群炮火|Grand Battery|mind|98|3|speed:t:-15:2
+贞德|Joan of Arc|west|绝|spear|40|96|68|61|白旗在前|The White Banner|heal|130|2|morale:a:14
+汉尼拔|Hannibal|orient|天|horse|50|83|84|70|雪岭合围|Beyond the Snows|mind|117|2|guard:t:-20:2
+萨拉丁|Saladin|orient|绝|horse|82|77|63|102|沙海仁心|Mercy of the Sands|force|98|2|heal:w:53
+李舜臣|Yi Sun-sin|east|绝|shield|41|85|89|67|龟船截浪|Turtle Ships|mind|70|2|shield:s:54
+阿基米德|Archimedes|west|良|bow|43|93|60|93|聚镜焚帆|Burning Mirrors|mind|81|1|burn:t:37:2
+莱昂尼达|Leonidas|west|优|spear|90|35|67|107|狭关死守|Hold the Narrows|force|69|1|shield:s:59 guard:a:8:2
+特米斯托克利|Themistocles|west|良|spear|63|86|75|80|诱敌入湾|Lure Into the Strait|mind|53|2|speed:t:-10:2
+贝利撒留|Belisarius|west|良|shield|39|87|86|61|以寡御众|Few Against Many|force|50|1|shield:a:24
+司马懿|Sima Yi|wei|天|shield|38|90|98|50|鹰视待时|The Patient Hawk|mind|138|1|poison:t:36:2 reduce:s:24:2
+孙策|Sun Ce|wu|绝|horse|87|49|95|53|江东立帜|Banner Over Jiangdong|force|70|2|amp:a:13:2 morale:s:10
+庞统|Pang Tong|shu|优|bow|59|99|50|75|连环锁江|Chain the Fleet|mind|50|3|speed:t:-14:2 vulner:t:8:1
+法正|Fa Zheng|shu|优|horse|74|96|50|101|定军奇谋|Ruse at Mount Dingjun|mind|100|1|amp:a:13:2
+吕蒙|Lü Meng|wu|优|bow|46|88|64|84|白衣渡江|White-Clad Crossing|mind|79|1|disarm:t:0:1 silence:t:0:1
+鲁肃|Lu Su|wu|优|shield|35|79|91|91|榻上长策|Counsel by the Couch|heal|91|2|morale:a:14
+张郃|Zhang He|wei|优|spear|83|43|76|96|巧变循地|Read the Ground|force|62|2|dodge:s:18:2
+夏侯渊|Xiahou Yuan|wei|优|horse|101|35|60|63|千里奔袭|A Thousand Li by Night|force|47|2|combo:s:0:2
+许褚|Xu Chu|wei|优|shield|78|65|91|85|裸衣酣斗|Duel Without Armour|force|124|1|taunt:s:0:1 leech:s:11
+邓艾|Deng Ai|wei|优|spear|44|83|76|94|阴平凿险|Over the Yinping Cliffs|mind|110|1|guard:t:-15:2
+魏延|Wei Yan|shu|优|horse|79|39|83|107|子午奇锋|Ziwu Gambit|force|88|1|bleed:t:16:2
+陆抗|Lu Kang|wu|优|shield|63|75|105|77|西陵筑围|Ring Around Xiling|mind|46|2|reduce:a:10:2
+孙坚|Sun Jian|wu|优|spear|80|53|95|76|先登破虏|First Over the Wall|force|100|1|amp:s:14:2 shield:s:35
+董卓|Dong Zhuo|qun|优|shield|81|35|86|87|焚都西迁|Burn the Capital|force|49|3|burn:t:13:2
+张角|Zhang Jue|qun|优|bow|62|88|76|74|黄天符水|Yellow Heaven|mind|35|3|poison:t:13:2
+华佗|Hua Tuo|qun|优|bow|35|88|67|103|青囊济世|The Blue Satchel|heal|51|2|cleanse:a:0 regen:a:12:2
+貂蝉|Diaochan|qun|优|bow|65|99|50|78|连环离间|The Linked Snare|mind|81|1|disarm:t:0:2 morale:t:-22
+蔡琰|Cai Yan|qun|优|bow|45|84|91|64|胡笳十八拍|Eighteen Songs of the Reed Pipe|heal|71|2|immune:a:0:1 morale:a:7
+于禁|Yu Jin|wei|良|spear|85|47|71|97|整军毅重|Discipline Holds|force|82|1|guard:a:7:2 cleanse:w:0
+乐进|Yue Jin|wei|良|spear|92|41|59|94|先登陷阵|First to Breach|force|59|1|amp:s:5:2
+荀攸|Xun You|wei|良|bow|59|90|62|95|十二奇策|Twelve Stratagems|mind|44|2|dispel:t:0
+程昱|Cheng Yu|wei|良|shield|72|93|63|72|十面设伏|Ambush on Ten Sides|mind|33|3|vulner:t:5:2
+庞德|Pang De|wei|良|horse|93|53|52|101|抬棺决战|Coffin to the Field|force|86|1|vulner:s:5:2 amp:s:11:2
+黄月英|Huang Yueying|shu|良|bow|62|83|72|94|木牛巧机|Wooden Oxen|heal|57|1|shield:a:24
+严颜|Yan Yan|shu|良|bow|89|63|66|76|断头不屈|No Surrendering Generals|force|85|1|immune:s:0:2 guard:s:8:2
+王平|Wang Ping|shu|良|spear|88|59|62|102|街亭鸣鼓|Drums at Jieting|force|37|2|reduce:a:4:2
+孟获|Meng Huo|shu|良|shield|89|84|58|108|七纵不服|Seven Times Unbowed|force|59|1|regen:s:18:3
+祝融|Lady Zhurong|shu|良|horse|93|35|56|108|飞刀连掷|Flying Blades|force|22|3|bleed:t:5:2
+周泰|Zhou Tai|wu|良|shield|95|55|50|105|浴血护舟|Wounds Like Medals|force|55|1|taunt:s:0:1 shield:s:41
+黄盖|Huang Gai|wu|良|spear|87|80|64|96|苦肉诈降|Feigned Surrender|force|66|1|burn:t:23:2
+程普|Cheng Pu|wu|良|spear|73|62|97|108|三世宿将|Veteran of Three Reigns|force|70|1|morale:a:5
+颜良|Yan Liang|qun|良|horse|89|66|63|94|河北名锋|Pride of Hebei|force|76|1|speed:s:7:2
+高顺|Gao Shun|qun|良|spear|76|56|90|92|陷阵七百|Seven Hundred Who Never Broke|force|75|1|dispel:t:0 amp:s:6:2
+公孙瓒|Gongsun Zan|qun|良|horse|93|73|50|101|白马义从|White Horse Riders|force|22|2|combo:s:0:1
+陈宫|Chen Gong|qun|良|bow|60|92|58|88|孤忠献策|Counsel Unheeded|mind|38|2|amp:w:9:2
+袁绍|Yuan Shao|qun|良|bow|35|107|50|82|四世旌麾|Four Generations of Banners|force|46|3|morale:a:6
+成吉思汗|Genghis Khan|orient|天|horse|95|43|69|67|苍狼合猎|The Great Hunt|force|83|3|combo:s:0:1
+德川家康|Tokugawa Ieyasu|east|优|shield|56|84|92|60|待杜鹃啼|Wait for the Cuckoo|heal|0|0|shield:a:37 regen:a:15:3
+武田信玄|Takeda Shingen|east|优|horse|61|83|82|81|风林火山|Wind, Forest, Fire, Mountain|force|103|2|reduce:s:16:2 speed:s:13:2
+上杉谦信|Uesugi Kenshin|east|优|horse|87|75|83|68|车悬之阵|Turning Wheel|force|52|3|morale:s:11
+丰臣秀吉|Toyotomi Hideyoshi|east|优|spear|74|98|50|82|一夜筑城|Castle in a Night|mind|64|2|shield:w:61 amp:w:11:2
+真田幸村|Sanada Yukimura|east|优|spear|83|60|81|83|赤备突进|The Red Charge|force|137|1|vulner:t:10:2
+巴御前|Tomoe Gozen|east|良|horse|106|59|50|53|粟津最后战|Last Ride at Awazu|force|85|1|dodge:s:14:2
+居鲁士|Cyrus|orient|绝|spear|53|77|108|74|万邦来归|King of the Four Quarters|heal|87|2|amp:a:15:2 cleanse:a:0
+克娄巴特拉|Cleopatra|orient|优|bow|59|95|62|84|金帆夜宴|Barge of Gold|mind|73|2|steal:t:18
+拉美西斯二世|Ramesses II|orient|优|bow|105|35|50|73|卡叠什战车|Chariots of Kadesh|force|66|2|shield:s:37
+西庇阿|Scipio Africanus|west|优|spear|35|90|71|79|扎马让道|Lanes at Zama|mind|60|2|dispel:t:0 speed:t:-6:2
+斯巴达克斯|Spartacus|west|优|shield|81|40|90|81|断锁而起|Break the Chains|force|103|1|cleanse:a:0 amp:a:8:2
+布狄卡|Boudica|west|良|horse|94|40|71|63|焚城之怒|Wrath of the Iceni|force|35|2|burn:t:7:2
+维钦托利|Vercingetorix|west|良|horse|81|66|87|71|坚壁清野|Leave Them Nothing|mind|49|2|poison:t:9:2
+查理大帝|Charlemagne|west|优|shield|78|62|98|80|诸国归冠|Crown of the West|force|107|1|guard:a:11:2 morale:a:5
+理查一世|Richard I|west|优|spear|94|55|67|62|狮心陷敌|Lionheart|force|118|1|thorns:s:19:2
+熙德|El Cid|west|良|horse|87|51|61|102|身后犹胜|Victory After Death|force|104|1|taunt:s:0:1 thorns:s:13:2
+腓特烈大帝|Frederick the Great|west|优|bow|75|82|83|80|斜行序列|Oblique Order|mind|125|1|speed:a:10:2
+苏沃洛夫|Alexander Suvorov|west|优|spear|96|41|73|55|刺刀如风|The Bayonet Is No Fool|force|111|1|speed:a:11:2 morale:s:9
+纳尔逊|Horatio Nelson|west|优|bow|58|99|50|87|直贯敌阵|Cut the Line|mind|73|2|morale:t:-13
+威灵顿|Duke of Wellington|west|优|shield|59|89|76|69|反斜面|The Reverse Slope|mind|94|1|reduce:a:12:2
+古斯塔夫|Gustavus Adolphus|west|优|bow|62|96|54|83|北方雄狮|Lion of the North|force|87|2|combo:s:0:1 guard:t:-10:2
+阿提拉|Attila|orient|优|horse|102|36|50|84|上帝之鞭|Scourge of God|force|36|3|bleed:t:12:2
+帖木儿|Timur|orient|优|horse|79|86|80|64|跛足征途|The Lame Conqueror|force|72|2|poison:t:13:2
+陈兴道|Tran Hung Dao|east|优|spear|59|82|85|75|白藤暗桩|Stakes of Bach Dang|mind|62|2|bleed:t:15:2 speed:t:-6:2
+芝诺比娅|Zenobia|orient|良|bow|56|90|60|93|沙海女王|Queen of Palmyra|force|49|2|dodge:a:7:2
+乙支文德|Eulji Mundeok|east|良|bow|84|105|50|65|萨水放流|Flood at Salsu|mind|34|3|speed:t:-9:2
+恩津加|Queen Nzinga|orient|良|shield|88|83|50|96|不坐之席|The Seat Refused|mind|12|2|disarm:t:0:1`
 
 // 羁绊：名|英|人数|属性|加成|成员
 export const bondLines=`桃园旧誓|Oath in the Peach Garden|3|force|12|刘备 关羽 张飞

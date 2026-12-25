@@ -123,10 +123,10 @@ const techs=[...early.map((name,i)=>({
 })),...later.map((x,k)=>({id:'tech'+(k+25),name:x.name,stat:x.stat,bonus:x.stat==='siege'||x.stat==='train'||x.stat==='clinic'?12:x.stat==='build'||x.stat==='march'||x.stat==='gather'?10:7,level:12+Math.floor(k/3),icon:x.icon,
   seconds:21600+k*6*3600,cost:{coin:3600+520*k,wood:5200+760*k,iron:4300+640*k}}))].map(x=>({...x,...tree.get(x.id)!}))
 const learnable=tactics.filter(x=>!x.exclusive&&x.grade!=='良'&&+x.id.slice(5)<=165)
-function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id)){
+function enemy(level:number,i:number,heroIds=range(3,j=>heroes[(i*7+j*5)%36].id),strength=1){
   const extra=level>=80?2:level>=40?1:0
   const n=24+Math.min(level,72)*17+Math.max(0,level-72)*13
-  return {heroIds,formation:formations[i%4].id,level,rank:1,troops:range(3,j=>n+j*2),
+  return {heroIds,formation:formations[i%4].id,level,rank:1,troops:range(3,j=>Math.round((n+j*2)*strength)),
     ...(extra?{skills:range(3,j=>range(extra,k=>learnable[(i*5+j*11+k*17)%learnable.length].id))}:{})}
 }
 const pools=['特米斯托克利 黄盖 甘宁 孙尚香|周瑜','徐晃 曹仁 夏侯惇 张辽 典韦|曹操','李舜臣 阿基米德 贞德 贝利撒留|织田信长','黄忠 陆逊 姜维 马超|诸葛亮','莱昂尼达 萨拉丁 汉尼拔 凯撒 亚历山大|拿破仑',
@@ -142,7 +142,7 @@ const campaign=range(96,i=>{
   const chapter=Math.ceil(i/8),stage=(i-1)%8+1,c=chapters[chapter-1],s=c.stages[stage-1]
   const level=i<=40?Math.ceil(i*1.7):28+i
   return {id:'stage'+i,chapter,stage,chapterName:c.name,name:s.name,unlock:[1,4,5,6,8,9,11,12,14,15,17,18][chapter-1],
-    enemy:{...enemy(level,i,stageHeroes(chapter,stage)),rank:guardRank([1,4,5,6,8,9,11,12,14,15,17,18][chapter-1]+1)},stamina:4,
+    enemy:{...enemy(level,i,stageHeroes(chapter,stage),i===64?1.004:1),rank:guardRank([1,4,5,6,8,9,11,12,14,15,17,18][chapter-1]+1)},stamina:4,
     rewards:{xp:125+i*21,shards:2+i%3,ore:1+i%2,food:100+i*12,coin:50+i*7,...(i%4===0?{speedups:1}:{}),...(i>40?{whet:i%2,steel:i%4===0?1:0}:{})} as Record<string,number>,
     first:{tokens:stage===8?4:1,manual:3,...(stage===8?{writ1:2}:{speedups:2}),wood:170+i*35,stone:160+i*35,...(i>40?{steel:2}:{})} as Record<string,number>}
 }).map(s=>({...s,rewards:Object.fromEntries(Object.entries(s.rewards).filter(([,n])=>n))}))
@@ -217,7 +217,7 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 通过赤流第八关=Clear Burning River stage 8|stage|48|campaign
 # 擂上知交=Friends Made in the Ring|不打不相识。擂台上的对手，往往比酒桌上的朋友更记得你。=You never know a man until you have fought him. An opponent in the ring remembers you better than a friend at table.
 打擂三场=Fight 3 arena bouts|arena|3|arena
-点亮三处将路=Light 3 steps of a general's road|talent|3|hero
+升级天赋三次=Upgrade talents 3 times|talent|3|hero
 重演五场名战=Refight 5 legendary battles|legend|5|legend
 通过官渡第八关=Clear Last Lamp stage 8|stage|56|campaign
 将主城升至十六级=Raise the Keep to level 16|keep|16|city
@@ -311,9 +311,9 @@ const landFoe=(level:number,k:number)=>{
 const map={width:N,height:N,seed:731563,regions,terrain:names('平原=Plain|森林=Forest|山岭=Mountains|河流=River|关隘=Pass').map((name,i)=>({id:terrain[i],name})),cities,tiles,roads,
   guards:range(8,i=>({level:i,enemy:landFoe(i,0),foes:range(6,k=>landFoe(i,k)),hourly:i*90})),secondsPerStep:15,protectionHours:48,rallySeconds:120,rallyWaits:[120,600,1800,3600],realmCap:200,truceSeconds:1800,garrisonBonus:15,birth}
 // 百战台：层数越高越强，逢十为名将镇层
-const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id)),rank:floorRank(i)},
+const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35),i+3,range(3,j=>heroes[(i*13+j*29)%100].id),i===70?.982:1),rank:floorRank(i)},
   rewards:(i%10===0?{tokens:3,steel:4,shards:25,writ1:1}:i%5===0?{shards:12,whet:3,speedups:3}:{xp:200+i*30,coin:120+i*12,ore:1+i%3}) as Record<string,number>}))
-const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
+const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds,i===11?1.005:1),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,map,season,war,items,grounds,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,

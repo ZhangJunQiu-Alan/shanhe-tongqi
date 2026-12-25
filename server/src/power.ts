@@ -11,14 +11,17 @@ import type {Player,Realm,Team} from './model.ts'
 const P=cfg.power
 // 持续伤害、治疗、护盾之类的加成，只对身怀此类战法者有用
 const has=(t:typeof cfg.tactics[number],...kinds:string[])=>t.fx.some(f=>kinds.includes(f.type))
-const known=new Map(cfg.tactics.map(t=>[t.id,{growth:t.growth,burn:has(t,'burn','poison','bleed'),heal:t.kind==='heal'||has(t,'heal','regen','shield'),shield:has(t,'shield')}]))
+const known=new Map(cfg.tactics.map(t=>[t.id,{growth:t.growth,exclusive:t.exclusive,burn:has(t,'burn','poison','bleed'),heal:t.kind==='heal'||has(t,'heal','regen','shield'),shield:has(t,'shield')}]))
 export const idle=(u:Side[number],k:string)=>(k==='burn'||k==='heal'||k==='shield')&&!u.skills.some(s=>known.get(s.id)![k])
 // 一卒之力：四维、加成与战法，兵力另计
 export function merit(u:Side[number]){
  const S=P.stats
  let n=S.main*Math.log(Math.max(u.force,u.mind,1))+S.minor*Math.log(Math.max(1,Math.min(u.force,u.mind)))+S.guard*Math.log(80+Math.max(0,u.guard))+S.speed*Math.log(Math.max(1,u.speed))
  for(const k in u.mods)if(!idle(u,k))n+=(P.mods[k]??0)*u.mods[k]/100
- for(const s of u.skills)n+=(P.tactics[s.id]??0)*(100+(s.level-1)*known.get(s.id)!.growth)/100
+ for(const s of u.skills){
+  const {growth,exclusive}=known.get(s.id)!,weight=P.tactics[s.id]??0
+  n+=weight+(s.level-1)*growth*(exclusive?(P.training??weight):weight)/100
+ }
  return Math.exp(n)
 }
 const scaled=(x:number)=>x>0?Math.round(P.unit*x**P.exponent):0

@@ -5,9 +5,9 @@ import {lore} from './lore.ts'
 import {general,tactic} from './tactics.ts'
 const rows=roster.split('\n').map(l=>l.split('|'))
 const bios=new Map(lore.split('\n').map(l=>{const [n,...x]=l.split('|');return [n,x]}))
-// 前三十六位的专属战法占 skill1-36，其后可传授战法占 37-52，新增内容依次续编
-const own=(i:number)=>'skill'+(i<36?i+1:i+17)
-const taught=(i:number)=>'skill'+(i<16?i+37:i+rows.length+1)
+// 原名册与通用战法保留编号，百将之后的专属战法从 skill208 起。
+const own=(i:number)=>'skill'+(i<36?i+1:i<100?i+17:i+108)
+const taught=(i:number)=>'skill'+(i<16?i+37:i+101)
 export const heroes=rows.map((r,i)=>{
   const [bio,bioEn,line,lineEn]=bios.get(r[0])??[]
   if(!lineEn)throw new Error('缺少小传 '+r[0])
@@ -28,7 +28,7 @@ export const bonds=bondLines.split('\n').map((l,i)=>{
   return {id:'bond'+(i+1),name:t(name,english),need:+need,stat,bonus:+bonus,heroIds:id(members)}
 })
 export const starters=id('曹仁 太史慈 荀彧')
-// 将路：每五级得一点，三条路各五层，换季随等级重置
+// 天赋：每五级得一点，三条路各五层，换季随等级重置
 export const talents=[
   {id:'valor',name:pair('骁勇=Valour'),nodes:[['force',4],['normal',8],['first',12],['leech',6],['skill',10]]},
   {id:'bastion',name:pair('坚城=Bastion'),nodes:[['guard',4],['reduce',4],['shield',12],['thorns',8],['reduce',7]]},

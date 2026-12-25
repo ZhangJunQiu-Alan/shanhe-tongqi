@@ -39,17 +39,37 @@ function pair():[Side,Side]{
   return rnd()<.5?[a,b]:[b,a]
  }
 }
+export function heroWinRate(id:string,samples=320){
+ let score=0,n=0,seed=19867
+ const pick=()=>cfg.heroes[((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%cfg.heroes.length].id
+ for(let i=0;i<samples;i++){
+  const a=[id,pick(),pick()],b=[pick(),pick(),pick()]
+  if(new Set([...a,...b]).size<6)continue
+  if(Math.floor(i/3)%3===0)a.push(a.shift()!)
+  if(Math.floor(i/3)%3===1)a.unshift(a.pop()!)
+  const level=[5,30,60][i%3],troops=[1500,1500,1500],formation=cfg.formations[i%4].id
+  const [x,y]=[a,b].map(heroIds=>army({heroIds,formation,troops,level}))
+  const result=battle(i%2?[y,x]:[x,y],i*7919).result
+  score+=result==='draw'?.5:(result==='win')!==Boolean(i%2)?1:0;n++
+ }
+ return score/n
+}
 const won=(r:string)=>r==='win'?1:r==='loss'?0:.5
-function fit(n:number){
- const names=['troops','main','minor','guard','speed',...MODS,...cfg.tactics.map(t=>t.id)],at=new Map(names.map((k,i)=>[k,i])),scale=new Map(cfg.tactics.map(t=>[t.id,t.growth]))
+export function fit(n:number, log=false){
+ seed=20261225
+ const names=['troops','main','minor','guard','speed','training',...MODS,...cfg.tactics.map(t=>t.id)],at=new Map(names.map((k,i)=>[k,i])),skills=new Map(cfg.tactics.map(t=>[t.id,t]))
  const feats=(u:Side[number])=>{
   const x:[number,number][]=[[0,Math.log(u.troops+cfg.power.reserve)],[1,Math.log(Math.max(u.force,u.mind))],[2,Math.log(Math.min(u.force,u.mind))],[3,Math.log(80+u.guard)],[4,Math.log(u.speed)]]
   for(const [k,v] of Object.entries(u.mods))if(!idle(u,k))x.push([at.get(k)!,v/100])
-  for(const s of u.skills)x.push([at.get(s.id)!,(100+(s.level-1)*scale.get(s.id)!)/100])
+  for(const s of u.skills){
+   const t=skills.get(s.id)!,growth=(s.level-1)*t.growth/100
+   x.push([at.get(s.id)!,t.exclusive?1:1+growth])
+   if(t.exclusive&&growth)x.push([at.get('training')!,growth])
+  }
   return x
  }
  const data=Array.from({length:n},()=>{const s=pair();return {x:s.map(side=>side.map(feats)),y:won(battle(s,int(0,2**31)).result)}})
- const w:number[]=names.map((_,i)=>i===0||i===1?1:i===3?.8:i<5?.05:i<5+MODS.length?.5:.1),m=w.map(()=>0),v=w.map(()=>0);let k=8,mk=0,vk=0,bias=0,step=0
+ const w:number[]=names.map((_,i)=>i===0||i===1?1:i===3?.8:i<5?.05:i<6+MODS.length?.5:.1),m=w.map(()=>0),v=w.map(()=>0);let k=8,mk=0,vk=0,bias=0,step=0
  for(let epoch=0;epoch<14;epoch++){
   const lr=.012*.72**epoch
   let loss=0
@@ -65,22 +85,22 @@ function fit(n:number){
    step++
    const adam=(g:number,m:number,v:number)=>{const a=.9*m+.1*g,b=.999*v+.001*g*g;return [a,b,lr*(a/(1-.9**step))/(Math.sqrt(b/(1-.999**step))+1e-8)]}
    // 兵力一项定为一次方，其余相对于它
-   for(let j=1;j<w.length;j++){const [a,b,d]=adam(g[j]/64,m[j],v[j]);m[j]=a;v[j]=b;w[j]=Math.max(j<5+MODS.length?0:.004,w[j]-d)}
+   for(let j=1;j<w.length;j++){const [a,b,d]=adam(g[j]/64,m[j],v[j]);m[j]=a;v[j]=b;w[j]=Math.max(j===5||j>=6+MODS.length?.004:0,w[j]-d)}
    {const [a,b,d]=adam(gk/64,mk,vk);mk=a;vk=b;k-=d*30}
    bias-=lr*gb/64
   }
-  console.log('第',epoch+1,'轮 损失',(loss/n).toFixed(4),'斜率',k.toFixed(2),'先手',bias.toFixed(3))
+  if(log)console.log('第',epoch+1,'轮 损失',(loss/n).toFixed(4),'斜率',k.toFixed(2),'先手',bias.toFixed(3))
  }
  const r=(x:number)=>Math.round(x*1e4)/1e4,c=(k:string)=>r(w[at.get(k)!])
- return {...cfg.power,slope:r(k),stats:Object.fromEntries(names.slice(1,5).map(k=>[k,c(k)])),mods:Object.fromEntries(MODS.map(k=>[k,c(k)])),tactics:Object.fromEntries(cfg.tactics.map(t=>[t.id,c(t.id)]))}
+ return {...cfg.power,slope:r(k),training:c('training'),stats:Object.fromEntries(names.slice(1,5).map(k=>[k,c(k)])),mods:Object.fromEntries(MODS.map(k=>[k,c(k)])),tactics:Object.fromEntries(cfg.tactics.map(t=>[t.id,c(t.id)]))}
 }
 if(import.meta.main&&process.argv[2]==='fit'){
- const made=fit(Number(process.argv[3]??250000))
+ const made=fit(Number(process.argv[3]??250000),true)
  Object.assign(cfg.power,made)
  writeFileSync(new URL('../../shared/power.json',import.meta.url),JSON.stringify(made,null,1)+'\n')
  console.log(made.stats,made.mods)
 }
-// ---- 验证：真实养成的队伍（建筑、科技、装备、将路、羁绊俱全），对阵玩家与各处守军，战场随机 ----
+// ---- 验证：真实养成的队伍（建筑、科技、装备、天赋、羁绊俱全），对阵玩家与各处守军，战场随机 ----
 export function grown(depth:number):{p:Player,team:Team}{
  const p=newPlayer(realm,0),keep=Math.max(1,Math.round(depth*20)),near=(n:number)=>Math.max(0,Math.round(n*depth*(.6+rnd()*.5)))
  for(const b in p.buildings)p.buildings[b]=keep
