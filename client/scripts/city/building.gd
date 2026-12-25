@@ -1,0 +1,176 @@
+extends Node
+## 建筑面板：等级、效果、升级条件、驻守。
+var main
+
+var _posting := false
+const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "招募操练士卒。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "钻研农工与兵法。", "forge": "锻造兵器甲胄。", "clinic": "救治伤兵，重返行伍。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
+const EFFECTS := {"unitCap": "单将带兵", "capacity": "仓储上限", "trainRate": "每秒征兵", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造减耗%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
+const STATION_BONUS := {"train": "全城征兵速度 +%d%%", "build": "全城建造速度 +%d%%", "wall": "城防上限 +%d%%", "forge": "锻造费用 -%d%%", "clinic": "全城疗伤速度 +%d%%"}
+## 建筑小景：取自城池画的对应位置，与城内所见一致。
+func _view(id: String) -> TextureRect:
+	var t := AtlasTexture.new()
+	var look: int = preload("res://scripts/city/city.gd").look(int(G.player.buildings[id]))
+	t.atlas = UI.tex("res://art/scenes/%s.jpg" % ["city2_low", "city2", "city2_high"][look])
+	var full := t.atlas.get_size()
+	var s := Vector2(290, 290)
+	var at: Vector2 = preload("res://scripts/city/city.gd").SPOTS[id] * full - Vector2(s.x / 2, s.y * 0.62)
+	t.region = Rect2(at.clamp(Vector2.ZERO, full - s), s)
+	var p := UI.picture("", Vector2(300, 300))
+	p.texture = t
+	return p
+
+func building(id: String) -> void:
+	var c := G.get_cfg("buildings", id)
+	if G.keep() < int(c.unlock):
+		UI.toast("%s需主城 %d 级" % [c.name, int(c.unlock)])
+		return
+	UI.modal(c.name, func(b):
+		var lv := int(G.player.buildings[id])
+		var station := G.find(G.cfg.rules.get("station", {}).get("buildings", []), id)
+		var city: Dictionary = G.player.get("city", {})
+		var bonuses: Dictionary = city.get("bonuses", {})
+		var h := UI.row(b)
+		h.add_child(_view(id))
+		var v := UI.col(h)
+		v.add_child(UI.label("%d 级" % lv, 40, UI.BRONZE))
+		v.add_child(UI.label(BLURB[id], 30, UI.DIM, true))
+		if lv < 10:
+			v.add_child(UI.label("%d 级解锁新外观" % (3 if lv < 3 else 10), 26, UI.BRONZE))
+		if id == "drill":
+			main.panels.mailbox.scout_levels(b)
+		var now_e: Dictionary = c.levels[lv - 1].effect
+		if not station.is_empty() and not city.is_empty():
+			_station_line(b, station, city)
+		if id == "wall" and city.has("wallMax"):
+			b.add_child(UI.label("城防上限 %s" % UI.num(city.wallMax), 32, UI.BRONZE))
+		if id == "forge" and int(bonuses.get("forge", 0)) > 0:
+			b.add_child(UI.label(STATION_BONUS.forge % int(bonuses.forge), 32, UI.BRONZE))
+		var open := {"hall": func(): main.go("recruit"), "barracks": main.panels.barracks, "academy": func(): main.panels.academy.open(), "forge": main.panels.forge, "clinic": main.panels.barracks, "embassy": main.panels.alliance, "drill": func():
+			await main.go("heroes")
+			main.screen.show_teams()}
+		if lv >= c.levels.size():
+			b.add_child(UI.label("已达最高等级", 32))
+		else:
+			var n: Dictionary = c.levels[lv]
+			for k in now_e:
+				if now_e[k] == n.effect[k]:
+					continue
+				var title: String = "基础时产" if k == station.get("resource", "") else EFFECTS.get(k, "%s时产" % UI.nm(k))
+				var rate := 1.0 + float(bonuses.get({"trainRate": "train", "healRate": "clinic"}.get(k, ""), 0)) / 100.0
+				b.add_child(UI.label("%s  %s → %s" % [title, String.num(float(now_e[k]) * rate, 2), String.num(float(n.effect[k]) * rate, 2)], 32))
+			var job := {}
+			var busy := 0
+			for j in G.player.queues:
+				if j.kind == "build":
+					busy += 1
+					if j.target == id:
+						job = j
+			if not job.is_empty():
+				main.panels.haste.line(b, job, "扩建中  ")
+				b.add_child(UI.button("取消", func(): await G.req("city.cancel", {"queueId": job.id})))
+			else:
+				b.add_child(UI.label("所需物资", 28, UI.BRONZE))
+				b.add_child(UI.amounts(n.cost, true))
+				var seconds := ceili(float(n.seconds) * 100 / (100 + int(bonuses.get("build", 0))))
+				b.add_child(UI.label("工期 %s" % UI.duration(G.ms(seconds)), 28, UI.DIM))
+				var why := ""
+				var blocked := false
+				if id != "keep" and G.keep() < lv + 1:
+					why = "需先将主城升至 %d 级" % (lv + 1)
+					blocked = true
+				elif id == "keep" and lv + 1 >= int(G.cfg.rules.wallFrom) and int(G.player.buildings.wall) < lv:
+					why = "需先将城墙升至 %d 级" % lv
+					blocked = true
+				elif busy >= int(G.cfg.rules.queues):
+					why = "建造队列已满"
+				elif not UI.affordable(n.cost):
+					why = "物资不足"
+				if why != "":
+					b.add_child(UI.label(why, 28, Color("d2705c")))
+				if blocked:
+					var to: String = "wall" if id == "keep" else "keep"
+					b.add_child(UI.button("前往%s" % G.get_cfg("buildings", to).name, func():
+						UI.close_all()
+						main.screen.focus(to)
+						building(to), true))
+					if open.has(id):
+						b.add_child(UI.button("进入%s" % c.name, func():
+							UI.close_all()
+							open[id].call()))
+					return
+				b.add_child(UI.button("升至 %d 级" % (lv + 1), func():
+					if await G.req("city.upgrade", {"building": id}) != null:
+						UI.close_all(), true, why == ""))
+		if open.has(id):
+			b.add_child(UI.button("进入%s" % c.name, func():
+				UI.close_all()
+				open[id].call())), 0.6)
+
+func _station_line(b: Node, station: Dictionary, city: Dictionary) -> void:
+	var id: String = station.id
+	var hero: String = G.player.stations.get(id, "")
+	b.add_child(UI.label("当前时产 %s" % UI.num(city.rates[id]), 32, UI.BRONZE))
+	var r := UI.row(b, 14)
+	if hero == "":
+		r.add_child(UI.wide(UI.label("未驻守", 30, UI.DIM)))
+	else:
+		r.add_child(_station_face(hero, 80))
+		var v := UI.col(r, 4)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UI.label(G.get_cfg("heroes", hero).name, 30))
+		var score: Dictionary = city.candidates[id][hero]
+		v.add_child(UI.label("本建筑产量 +%d%%" % int(score.output), 28, UI.BRONZE))
+		v.add_child(UI.label(STATION_BONUS[station.stat] % int(score.city), 28, UI.BRONZE))
+	r.add_child(UI.button("驻守" if hero == "" else "更换", func(): _station_page(station)))
+
+func _station_face(id: String, width: float) -> TextureRect:
+	var p := UI.picture("", Vector2(width, width))
+	p.texture = UI.portrait(id, Vector2(width, width), 0.55)
+	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	return p
+
+func _station_page(station: Dictionary) -> void:
+	var id: String = station.id
+	UI.modal("选择驻守武将", func(b):
+		var current: String = G.player.stations.get(id, "")
+		var scores: Dictionary = G.player.city.candidates[id]
+		var ids := scores.keys().filter(func(h): return h == current or h not in G.player.stations.values())
+		ids.sort_custom(func(a, z):
+			if scores[a].output != scores[z].output:
+				return scores[a].output > scores[z].output
+			if scores[a].civic != scores[z].civic:
+				return scores[a].civic > scores[z].civic
+			return a < z)
+		var actions := UI.row(b, 12)
+		var best: String = ids[0] if not ids.is_empty() else ""
+		actions.add_child(UI.wide(UI.button("一键驻守", func(): await _post_station(id, best), true, best != "" and best != current)))
+		if current != "":
+			actions.add_child(UI.wide(UI.button("撤下", func(): await _post_station(id, null))))
+		if ids.is_empty():
+			b.add_child(UI.label("没有可驻守的武将", 30, UI.DIM))
+		for h in ids:
+			var hero: Dictionary = G.player.heroes[h]
+			var c := G.get_cfg("heroes", h)
+			var r := UI.row(b, 14)
+			r.add_child(_station_face(h, 100))
+			var v := UI.col(r, 4)
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			v.add_child(UI.label("%s  %d 级  ★%d" % [c.name, int(hero.level), int(hero.stars)], 30, UI.QUALITY[c.quality]))
+			if c.has("civic"):
+				var specialty: String = G.cfg.rules.station.civic.names[c.civic]
+				var extra := int(scores[h].civic)
+				var detail := "%s  %s产量 +%d%%" % [specialty, UI.nm(station.resource), extra] if extra > 0 else specialty
+				v.add_child(UI.label(detail, 28, UI.BRONZE if extra > 0 else UI.DIM, true))
+			v.add_child(UI.label("本建筑产量 +%d%%" % int(scores[h].output), 27, UI.BRONZE))
+			v.add_child(UI.label(STATION_BONUS[station.stat] % int(scores[h].city), 27, UI.DIM))
+			r.add_child(UI.button("驻守中" if h == current else "驻守", func(): await _post_station(id, h), false, h != current)), 0.72)
+
+func _post_station(id: String, hero) -> void:
+	if _posting:
+		return
+	_posting = true
+	var page := UI.top_modal()
+	var result = await G.req("city.station", {"building": id, "heroId": hero})
+	_posting = false
+	if result != null and UI.top_modal() == page:
+		UI.close_modal()

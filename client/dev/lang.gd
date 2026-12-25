@@ -2,7 +2,7 @@ extends SceneTree
 ## 逐条填入样例文字，核对英文界面不残留中文。godot --headless --path client --script res://dev/lang.gd
 func _init() -> void:
 	var en: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://lang.json")).en
-	var b = load("res://scripts/lang.gd").Book.new()
+	var b = load("res://scripts/core/lang.gd").Book.new()
 	b.fill(en)
 	var han := RegEx.create_from_string("[一-龥]")
 	var bad := 0

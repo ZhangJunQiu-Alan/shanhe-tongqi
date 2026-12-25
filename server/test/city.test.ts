@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {byId,cfg,DAY,resources} from '../src/config.ts'
-import {capacity,effect,production,wallNow} from '../src/economy.ts'
-import {newHero} from '../src/model.ts'
+import {byId,cfg,DAY,resources} from '../src/core/config.ts'
+import {capacity,effect,production,wallNow} from '../src/city/economy.ts'
+import {newHero} from '../src/core/model.ts'
 import {setup,strong,team} from './support.ts'
 
 const HOUR=3600000

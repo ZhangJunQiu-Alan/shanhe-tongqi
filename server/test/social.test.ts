@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mask} from '../src/moderation.ts'
-import {Game} from '../src/game.ts'
-import {sqlite} from '../src/storage.ts'
-import type {Push} from '../src/context.ts'
+import {mask} from '../src/core/moderation.ts'
+import {Game} from '../src/core/game.ts'
+import {sqlite} from '../src/core/storage.ts'
+import type {Push} from '../src/core/context.ts'
 import {guest,setup} from './support.ts'
-import {neighbors} from '../src/hex.ts'
+import {neighbors} from '../src/core/hex.ts'
 
 test('sensitive words are masked through spacing, width and case, without harming normal words',()=>{
  assert.deepEqual(mask('今夜子时攻城'),{text:'今夜子时攻城',hit:false})

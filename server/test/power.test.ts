@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,values} from '../src/config.ts'
-import {advise,appraise,armyPower,heroPower,marked,odds,playerPower,teamPower} from '../src/power.ts'
-import {newHero,newPlayer,newRealm,type Player} from '../src/model.ts'
+import {cfg,DAY,values} from '../src/core/config.ts'
+import {advise,appraise,armyPower,heroPower,marked,odds,playerPower,teamPower} from '../src/heroes/power.ts'
+import {newHero,newPlayer,newRealm,type Player} from '../src/core/model.ts'
 import {digest,grown,survey} from '../scripts/power.ts'
 import {rivals,setup,strong} from './support.ts'
 

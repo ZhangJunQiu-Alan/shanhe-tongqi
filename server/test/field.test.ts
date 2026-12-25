@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,values} from '../src/config.ts'
-import {distance,index,key,neighbors,point,type Point} from '../src/hex.ts'
-import {army,battle,terrain,type Ground} from '../src/battle.ts'
-import {scene} from '../src/world.ts'
+import {cfg,values} from '../src/core/config.ts'
+import {distance,index,key,neighbors,point,type Point} from '../src/core/hex.ts'
+import {army,battle,terrain,type Ground} from '../src/battle/battle.ts'
+import {scene} from '../src/world/combat.ts'
 import {rivals,team,type Seat} from './support.ts'
 
 type Env=ReturnType<typeof rivals>

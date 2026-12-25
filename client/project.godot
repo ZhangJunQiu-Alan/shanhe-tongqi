@@ -13,12 +13,12 @@ run/max_fps=60
 config/features=PackedStringArray("4.7", "Mobile")
 
 [autoload]
-Watch="*res://scripts/watch.gd"
-Lang="*res://scripts/lang.gd"
-Sfx="*res://scripts/sfx.gd"
-G="*res://scripts/g.gd"
-UI="*res://scripts/ui.gd"
-Herald="*res://scripts/herald.gd"
+Watch="*res://scripts/core/watch.gd"
+Lang="*res://scripts/core/lang.gd"
+Sfx="*res://scripts/core/sfx.gd"
+G="*res://scripts/core/g.gd"
+UI="*res://scripts/ui/ui.gd"
+Herald="*res://scripts/core/herald.gd"
 
 [debug]
 settings/gdscript/always_track_call_stacks=true

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY} from '../src/config.ts'
-import {effect} from '../src/economy.ts'
-import {army,battle} from '../src/battle.ts'
-import {foe,force,strength} from '../src/fest.ts'
+import {cfg,DAY} from '../src/core/config.ts'
+import {effect} from '../src/city/economy.ts'
+import {army,battle} from '../src/battle/battle.ts'
+import {foe,force,strength} from '../src/daily/fest.ts'
 import {setup,strong,team} from './support.ts'
 
 const ready=(t:Parameters<typeof setup>[0])=>{

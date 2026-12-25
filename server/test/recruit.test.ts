@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {byId,cfg,DAY} from '../src/config.ts'
-import {army} from '../src/battle.ts'
-import {candidates,fated,rarity} from '../src/heroes.ts'
-import {newHero} from '../src/model.ts'
+import {byId,cfg,DAY} from '../src/core/config.ts'
+import {army} from '../src/battle/battle.ts'
+import {candidates,fated,rarity} from '../src/heroes/heroes.ts'
+import {newHero} from '../src/core/model.ts'
 import {setup,team} from './support.ts'
 
 const normal=byId(cfg.pools,'normal'),beauty=byId(cfg.pools,'beauty')

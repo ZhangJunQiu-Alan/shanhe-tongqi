@@ -1,4 +1,4 @@
-"""把战场单兵、倒卒、旗帜与尘土拼成一张图集：client/art/battle/army.png，并写出 client/scripts/army_sheet.gd。"""
+"""把战场单兵、倒卒、旗帜与尘土拼成一张图集：client/art/battle/army.png，并写出 client/scripts/battle/army_sheet.gd。"""
 from pathlib import Path
 from collections import deque
 import numpy as np
@@ -103,7 +103,7 @@ for n,(im,*_) in sorted(cells.items(),key=lambda e:-e[1][0].height):
     if x+im.width+PAD>W: x=PAD; y+=shelf+PAD; shelf=0
     sheet.paste(im,(x,y)); spot[n]=(x,y); x+=im.width+PAD; shelf=max(shelf,im.height)
 H=(y+shelf+PAD+3)//4*4; assert H<=2304,H; sheet=sheet.crop((0,0,W,H)); sheet.save(C/'battle/army.png')
-with open(R/'client/scripts/army_sheet.gd','w') as f:
+with open(R/'client/scripts/battle/army_sheet.gd','w') as f:
     f.write('class_name ArmySheet\n## 由 art/army_atlas.py 生成，勿手改。每格：图集中的左、上、宽、高（占比），场上宽、高，落脚处的横、纵（占比）。\n\nconst CELLS := {\n')
     for n,(im,k,ax,ay) in cells.items():
         a,b=spot[n]; f.write('\t"%s": [%s],\n'%(n,', '.join('%.5f'%v for v in (a/W,b/H,im.width/W,im.height/H,im.width*k,im.height*k,ax,ay))))

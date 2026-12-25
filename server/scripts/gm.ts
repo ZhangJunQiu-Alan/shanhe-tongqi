@@ -1,12 +1,12 @@
 // 管理员工具，可在服务器运行时使用。
 // node scripts/gm.ts list | mute 玩家ID 小时 | unmute 玩家ID | rename 玩家ID 新名 | dismiss 消息ID
 //   | stats [天数] | crashes [条数或特征]
-import {sqlite} from '../src/storage.ts'
-import type {Player,Realm} from '../src/model.ts'
-import type {Complaint} from '../src/moderation.ts'
-import {cfg,DAY} from '../src/config.ts'
-import {blank,chapter,day,dayKey,steps} from '../src/stats.ts'
-import {crashes} from '../src/crash.ts'
+import {sqlite} from '../src/core/storage.ts'
+import type {Player,Realm} from '../src/core/model.ts'
+import type {Complaint} from '../src/core/moderation.ts'
+import {cfg,DAY} from '../src/core/config.ts'
+import {blank,chapter,day,dayKey,steps} from '../src/core/stats.ts'
+import {crashes} from '../src/core/crash.ts'
 const db=sqlite(process.env.DB),[,,cmd,id,arg]=process.argv
 const edit=(fn:(p:Player)=>void)=>db.transaction(()=>{
  const p=db.get<Player>('player:'+id)

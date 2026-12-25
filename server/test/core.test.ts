@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,values} from '../src/config.ts'
+import {cfg,DAY,values} from '../src/core/config.ts'
 import {heroWinRate} from '../scripts/power.ts'
-import {army,battle,counter} from '../src/battle.ts'
-import {fated,rarity} from '../src/heroes.ts'
+import {army,battle,counter} from '../src/battle/battle.ts'
+import {fated,rarity} from '../src/heroes/heroes.ts'
 import {setup,team} from './support.ts'
-import {index,point} from '../src/hex.ts'
+import {index,point} from '../src/core/hex.ts'
 import {catalog} from '../scripts/catalog.ts'
 
 test('catalog regeneration, coordinates, references and coverage',()=>{

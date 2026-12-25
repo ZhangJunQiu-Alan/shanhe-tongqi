@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,values} from '../src/config.ts'
-import {disc,key,point} from '../src/hex.ts'
-import {hunger} from '../src/war.ts'
-import {refit,refitRealm,type Player} from '../src/model.ts'
+import {cfg,DAY,values} from '../src/core/config.ts'
+import {disc,key,point} from '../src/core/hex.ts'
+import {hunger} from '../src/alliance/war.ts'
+import {refit,refitRealm,type Player} from '../src/core/model.ts'
 import {catalog} from '../scripts/catalog.ts'
 import {rivals,setup,strong,team} from './support.ts'
 

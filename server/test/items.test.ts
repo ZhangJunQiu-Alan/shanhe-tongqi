@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {byId,cfg,resources,sum,values,type Data} from '../src/config.ts'
-import {distance,index,key,point,type Point} from '../src/hex.ts'
-import {capacity,production} from '../src/economy.ts'
-import {vigor} from '../src/heroes.ts'
-import {landing,wallMax,wallNow} from '../src/estate.ts'
-import {refit,type March,type Player} from '../src/model.ts'
+import {byId,cfg,resources,sum,values,type Data} from '../src/core/config.ts'
+import {distance,index,key,point,type Point} from '../src/core/hex.ts'
+import {capacity,production} from '../src/city/economy.ts'
+import {vigor} from '../src/heroes/heroes.ts'
+import {landing,wallMax,wallNow} from '../src/world/estate.ts'
+import {refit,type March,type Player} from '../src/core/model.ts'
 import {rivals,setup,team,type Seat} from './support.ts'
 
 const HOUR=3600000,T=cfg.war.truce

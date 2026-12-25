@@ -10,7 +10,7 @@ var _last := 0
 
 func _ready() -> void:
 	await ready_up(1.0)
-	b = load("res://scripts/battle.gd").new()
+	b = load("res://scripts/battle/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.ground = arg("ground", "plain")
 	var who := arg("heroes").split(",", false)

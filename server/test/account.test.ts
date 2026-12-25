@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Game,type Session} from '../src/game.ts'
-import {hash} from '../src/account.ts'
-import {newPlayer,newRealm,type Realm} from '../src/model.ts'
-import {sqlite} from '../src/storage.ts'
-import {cfg,DAY,Failure} from '../src/config.ts'
+import {Game,type Session} from '../src/core/game.ts'
+import {hash} from '../src/account/account.ts'
+import {newPlayer,newRealm,type Realm} from '../src/core/model.ts'
+import {sqlite} from '../src/core/storage.ts'
+import {cfg,DAY,Failure} from '../src/core/config.ts'
 import {setup} from './support.ts'
 
 const creds={username:'Settler_1',password:'first password'}

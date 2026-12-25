@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,sum,type Amounts} from '../src/config.ts'
-import {capacity} from '../src/economy.ts'
-import {disc,displayX,distance,key,neighbors,point,index} from '../src/hex.ts'
-import {uid,type Mail,type March,type Player} from '../src/model.ts'
-import type {ScoutReport} from '../src/scout.ts'
+import {cfg,DAY,sum,type Amounts} from '../src/core/config.ts'
+import {capacity} from '../src/city/economy.ts'
+import {disc,displayX,distance,key,neighbors,point,index} from '../src/core/hex.ts'
+import {uid,type Mail,type March,type Player} from '../src/core/model.ts'
+import type {ScoutReport} from '../src/world/scout.ts'
 import {setup,rivals,team,type Seat} from './support.ts'
 
 const HOUR=3600000

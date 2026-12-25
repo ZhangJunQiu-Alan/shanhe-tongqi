@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,values} from '../src/config.ts'
-import {index,key,point} from '../src/hex.ts'
-import {route} from '../src/world.ts'
-import {openTier} from '../src/trend.ts'
+import {cfg,DAY,values} from '../src/core/config.ts'
+import {index,key,point} from '../src/core/hex.ts'
+import {route} from '../src/world/march.ts'
+import {openTier} from '../src/alliance/trend.ts'
 import {rivals,team,type Seat} from './support.ts'
 
 const HOUR=3600000

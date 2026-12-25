@@ -1,4 +1,4 @@
-import {N,index} from '../src/hex.ts'
+import {N,index} from '../src/core/hex.ts'
 
 export const birth=[1,9,3,7]
 // 沿用旧舆图的关隘编号和位置。

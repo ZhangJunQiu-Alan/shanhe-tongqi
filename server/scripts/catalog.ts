@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { N, point } from '../src/hex.ts'
+import { N, point } from '../src/core/hex.ts'
 import { chart, birth, gates, gateTiers } from './terrain.ts'
 import { en, pair, t } from './lang.ts'
 import { heroes, tactics, bonds, starters, talents, id as named } from './content.ts'
@@ -13,7 +13,7 @@ import { items } from './items.ts'
 import { logistics } from './logistics.ts'
 import {gacha,pools as recruitPools} from './pools.ts'
 import {mall,skins} from './mall.ts'
-import {pickHeroes} from '../src/lineup.ts'
+import {pickHeroes} from '../src/heroes/lineup.ts'
 import './phrases.ts'
 
 const range = <T>(n:number,f:(i:number)=>T)=>Array.from({length:n},(_,i)=>f(i+1))

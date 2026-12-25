@@ -92,8 +92,8 @@ func _ready() -> void:
 				list.append([cell.call("%s_%s" % [TROOPS[j], kind]), o, tall, Color(tone, 1 + Crest.mark(TROOPS[j], k[0], k[1]))])
 	batch(UI.tex("res://art/map/host.png"), UI.shader("host"), list)
 	await shot("图上小卒", 0.6)
-	if ResourceLoader.exists("res://scripts/army_sheet.gd"):
-		var cells: Dictionary = load("res://scripts/army_sheet.gd").CELLS
+	if ResourceLoader.exists("res://scripts/battle/army_sheet.gd"):
+		var cells: Dictionary = load("res://scripts/battle/army_sheet.gd").CELLS
 		for side in ["mine", "foe"]:
 			fresh(Color("8b8a5c"))
 			list = []

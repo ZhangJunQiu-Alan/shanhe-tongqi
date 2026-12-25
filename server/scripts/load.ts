@@ -4,8 +4,8 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {WebSocket} from 'ws'
-import {listen} from '../src/server.ts'
-import {sqlite} from '../src/storage.ts'
+import {listen} from '../src/core/server.ts'
+import {sqlite} from '../src/core/storage.ts'
 if(process.env.LOAD_DIR){
  const app=await listen({port:0,host:'127.0.0.1',scale:60,dev:true,trust:true,db:sqlite(join(process.env.LOAD_DIR,'load.sqlite'))})
  process.send!({port:app.port})

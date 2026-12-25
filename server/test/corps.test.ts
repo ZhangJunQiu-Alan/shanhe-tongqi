@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,byId} from '../src/config.ts'
-import {army,battle} from '../src/battle.ts'
-import {dueRank,foeRank} from '../src/corps.ts'
-import {refit,newRealm,newPlayer,type Player} from '../src/model.ts'
+import {cfg,byId} from '../src/core/config.ts'
+import {army,battle} from '../src/battle/battle.ts'
+import {dueRank,foeRank} from '../src/city/corps.ts'
+import {refit,newRealm,newPlayer,type Player} from '../src/core/model.ts'
 import {rivals,setup,strong,team} from './support.ts'
-import {advise,armyPower,heroPower,teamPower} from '../src/power.ts'
-import {key,neighbors,index} from '../src/hex.ts'
+import {advise,armyPower,heroPower,teamPower} from '../src/heroes/power.ts'
+import {key,neighbors,index} from '../src/core/hex.ts'
 
 const HOUR=3_600_000
 function ready(t:Parameters<typeof setup>[0]){

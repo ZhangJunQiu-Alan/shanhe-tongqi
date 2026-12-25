@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg} from '../src/config.ts'
+import {cfg} from '../src/core/config.ts'
 import {setup,team} from './support.ts'
-import {index,neighbors} from '../src/hex.ts'
+import {index,neighbors} from '../src/core/hex.ts'
 
 test('照指引而行：片刻即出城、打野、采集，四级入盟，一个时辰内主城六级',t=>{
  const {join,start,now,advance}=setup(t)

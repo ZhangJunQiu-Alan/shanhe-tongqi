@@ -1,10 +1,10 @@
-import {sqlite} from '../src/storage.ts'
-import {Game} from '../src/game.ts'
-import {values} from '../src/config.ts'
-import {disc,distance,point,type Point} from '../src/hex.ts'
-import {emptySite} from '../src/nodes.ts'
-import type {Player,Realm} from '../src/model.ts'
-import type {Data} from '../src/config.ts'
+import {sqlite} from '../src/core/storage.ts'
+import {Game} from '../src/core/game.ts'
+import {values} from '../src/core/config.ts'
+import {disc,distance,point,type Point} from '../src/core/hex.ts'
+import {emptySite} from '../src/world/nodes.ts'
+import type {Player,Realm} from '../src/core/model.ts'
+import type {Data} from '../src/core/config.ts'
 import type {TestContext} from 'node:test'
 
 export const team={teamId:'1',heroIds:['h10','h21','h11'],troops:[360,360,360],formation:'wedge'}

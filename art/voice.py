@@ -32,7 +32,7 @@ H={x['id']:x for x in json.load(open(f'{R}/shared/heroes.json'))}
 def en():
     d=json.load(open(f'{R}/client/lang.json')); return d.get('en',d)
 def lines():
-    s=open(f'{R}/client/scripts/voice.gd').read(); E=en(); out=[]
+    s=open(f'{R}/client/scripts/battle/voice.gd').read(); E=en(); out=[]
     for h,b in re.findall(r'"(h\d+)": \{(.+?)\}',s):
         t={'meet':H[h]['line'],**dict(re.findall(r'"(\w+)": "([^"]+)"',b))}
         for k,z in t.items():

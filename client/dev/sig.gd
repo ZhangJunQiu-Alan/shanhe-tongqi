@@ -4,7 +4,7 @@ extends "res://dev/tour.gd"
 func _ready() -> void:
 	await ready_up(0.8)
 	var only := Array(arg("only").split(",", false))
-	var b = load("res://scripts/battle.gd").new()
+	var b = load("res://scripts/battle/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.rounds = []
 	if has("act"):

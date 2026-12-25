@@ -4,10 +4,10 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Worker} from 'node:worker_threads'
-import {beijingDay,cfg,DAY} from '../src/config.ts'
-import {Game} from '../src/game.ts'
-import type {Player} from '../src/model.ts'
-import {sqlite} from '../src/storage.ts'
+import {beijingDay,cfg,DAY} from '../src/core/config.ts'
+import {Game} from '../src/core/game.ts'
+import type {Player} from '../src/core/model.ts'
+import {sqlite} from '../src/core/storage.ts'
 import {guest,setup} from './support.ts'
 
 test('每日领券与每日补给共用北京时间日界，不受试玩倍率影响',t=>{
@@ -117,7 +117,7 @@ test('并发重复购买只扣款及发货一次',async t=>{
    catch(error){parentPort.postMessage(error.code)}
   }finally{db.close()}
  })()`
- const workerData={session,now,file,gate,game:new URL('../src/game.ts',import.meta.url).href,storage:new URL('../src/storage.ts',import.meta.url).href}
+ const workerData={session,now,file,gate,game:new URL('../src/core/game.ts',import.meta.url).href,storage:new URL('../src/core/storage.ts',import.meta.url).href}
  const results=await Promise.all([0,1].map(()=>new Promise<string>((resolve,reject)=>{
   const worker=new Worker(script,{eval:true,workerData})
   worker.once('message',resolve);worker.once('error',reject)

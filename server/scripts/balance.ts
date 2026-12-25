@@ -9,8 +9,8 @@ const cli=(file:string)=>execFileSync(process.execPath,[fileURLToPath(new URL(fi
 const rounds=Number(process.argv[2]??5),games=Number(process.argv[3]??110000)
 if(!Number.isInteger(rounds)||rounds<1||!Number.isInteger(games)||games<50000)throw new Error('用法：node scripts/balance.ts [迭代次数] [拟合场数 ≥ 50000]')
 cli('./catalog.ts')
-const {byId,cfg}=await import('../src/config.ts')
-const {merit}=await import('../src/power.ts')
+const {byId,cfg}=await import('../src/core/config.ts')
+const {merit}=await import('../src/heroes/power.ts')
 const {fit,heroWinRate}=await import('./power.ts')
 const tiers=['良','优','绝','天','神'],stats=['force','mind','guard','speed'] as const
 const roster=cfg.heroes.map((h,i)=>({h,t:byId(cfg.tactics,h.tacticId),r:rows[i],main:h.force>h.mind?'force' as const:'mind' as const}))

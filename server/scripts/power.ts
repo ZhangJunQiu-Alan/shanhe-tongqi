@@ -2,12 +2,12 @@
 // 用法：node scripts/power.ts fit [场数]   重新拟合（战法、武将或战斗规则改动之后）
 //       node scripts/power.ts              只验证：战力比与胜率的对应
 import {writeFileSync} from 'node:fs'
-import {cfg,type Amounts} from '../src/config.ts'
-import {army,battle,terrain,type Army,type Ground,type Side} from '../src/battle.ts'
-import {effect} from '../src/economy.ts'
-import {forged} from '../src/gear.ts'
-import {newHero,newPlayer,newRealm,type Player,type Team} from '../src/model.ts'
-import {idle,odds,sidePower} from '../src/power.ts'
+import {cfg,type Amounts} from '../src/core/config.ts'
+import {army,battle,terrain,type Army,type Ground,type Side} from '../src/battle/battle.ts'
+import {effect} from '../src/city/economy.ts'
+import {forged} from '../src/heroes/gear.ts'
+import {newHero,newPlayer,newRealm,type Player,type Team} from '../src/core/model.ts'
+import {idle,odds,sidePower} from '../src/heroes/power.ts'
 
 const MODS=['normal','skill','reduce','burn','heal','shield','morale','leech','first','thorns','dodge','counter'] as const
 const TOP:Amounts={normal:40,skill:35,reduce:25,burn:50,heal:45,shield:30,morale:45,leech:20,first:35,thorns:10,dodge:12,counter:25}

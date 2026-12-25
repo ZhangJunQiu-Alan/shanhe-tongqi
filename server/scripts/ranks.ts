@@ -1,7 +1,7 @@
 // 兵种进阶体检：阶差、分支与守军配阶前后的胜率。用法：node scripts/ranks.ts [每项场数]
-import {byId,cfg,sum} from '../src/config.ts'
-import {army,battle,type Army} from '../src/battle.ts'
-import {lineOf} from '../src/corps.ts'
+import {byId,cfg,sum} from '../src/core/config.ts'
+import {army,battle,type Army} from '../src/battle/battle.ts'
+import {lineOf} from '../src/city/corps.ts'
 const N=Number(process.argv[2]??600)
 let seed=7
 const roll=(n:number)=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n

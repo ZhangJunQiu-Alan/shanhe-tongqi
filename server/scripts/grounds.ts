@@ -1,6 +1,6 @@
 // 地利平衡：各战场上，纯一兵种之队对四兵种随机混编的胜率。用法：node scripts/grounds.ts [场数]
-import {cfg} from '../src/config.ts'
-import {army,battle,terrain,type Ground} from '../src/battle.ts'
+import {cfg} from '../src/core/config.ts'
+import {army,battle,terrain,type Ground} from '../src/battle/battle.ts'
 const N=Number(process.argv[2]??4000)
 let seed=7
 const roll=(n:number)=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n

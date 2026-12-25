@@ -65,7 +65,7 @@ func _ready() -> void:
 		for x in [["h6", "天"], ["h4", "神"], ["h9", "优"], ["h5", "绝"]]:
 			if has("one") and not x[1] in ["天", "绝"]:
 				continue
-			var s = preload("res://scripts/reveal.gd").new()
+			var s = preload("res://scripts/recruit/reveal.gd").new()
 			s.results = [{"heroId": x[0], "quality": x[1], "duplicate": false, "stars": 0, "shards": 0}]
 			main.add_child(s)
 			await wait(0.7)
@@ -78,7 +78,7 @@ func _ready() -> void:
 			print("FULL %s 最慢帧 %.0fms" % [x[1], _worst * 1000])
 			s.queue_free()
 	if only in ["", "rise"]:
-		var s = preload("res://scripts/reveal.gd").new()
+		var s = preload("res://scripts/recruit/reveal.gd").new()
 		s.results = [{"heroId": "h10", "quality": "良", "duplicate": true, "stars": 2, "shards": 0}, {"heroId": "h6", "quality": "天", "duplicate": true, "stars": 3, "shards": 0}, {"heroId": "h4", "quality": "神", "duplicate": true, "stars": 5, "shards": 120}, {"heroId": "h9", "quality": "优", "duplicate": false, "stars": 0, "shards": 0}]
 		main.add_child(s)
 		await wait(0.5)

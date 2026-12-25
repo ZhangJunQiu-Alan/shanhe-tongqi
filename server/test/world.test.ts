@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cfg,DAY,values} from '../src/config.ts'
-import {point,distance} from '../src/hex.ts'
+import {cfg,DAY,values} from '../src/core/config.ts'
+import {point,distance} from '../src/core/hex.ts'
 import {guest,setup} from './support.ts'
 
 function allies(t:Parameters<typeof setup>[0]){
