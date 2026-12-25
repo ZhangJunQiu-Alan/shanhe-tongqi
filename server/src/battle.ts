@@ -33,6 +33,15 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
  })
 }
 export type Side=ReturnType<typeof army>
+// 地利：按战场增减两军各部，返回生效的条目
+export type Edge={side:number,id:string,text:string}
+export function terrain(sides:[Side,Side],ground:Ground):Edge[]{
+ return byId(cfg.grounds.list,ground).rules.flatMap(r=>sides.flatMap((units,side)=>{
+  const hit=r.side===undefined||r.side===side?units.filter(u=>u.troops>0&&(!r.troop||u.troop===r.troop)):[]
+  for(const u of hit)for(const [k,v] of Object.entries(r.mods))u.mods[k]=(u.mods[k]??0)+v
+  return hit.length?[{side,id:r.id,text:r.text}]:[]
+ }))
+}
 export function counter(a:string,b:string){
  const troop=byId(cfg.troops,a)
  return troop.counter===b?1+troop.bonus/100:1
@@ -238,9 +247,9 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   const lost=u.max-u.troops,dead=Math.round(lost*.3)
   return {id:u.id,lost,dead,wounded:lost-dead}
  })
- return {seed,sides,rounds,ground:'plain' as Ground,result:totals[0]===totals[1]?'draw':totals[0]>totals[1]?'win':'loss',losses}
+ return {seed,sides,rounds,ground:'plain' as Ground,terrain:[] as Edge[],result:totals[0]===totals[1]?'draw':totals[0]>totals[1]?'win':'loss',losses}
 }
-// 战场景致，只供回放取景
+// 战场景致：回放取景与地利都看它
 export type Ground='plain'|'steppe'|'wood'|'rock'|'river'|'wall'
 export const grounds:Ground[]=['plain','wood','rock','river','wall']
 export type Report=ReturnType<typeof battle>

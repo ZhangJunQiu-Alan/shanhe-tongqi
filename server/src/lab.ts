@@ -1,6 +1,6 @@
 // 沙盘：阵容推演与全区对战统计。
 import {byId,cfg,check,integer,object,own,str,type Data} from './config.ts'
-import {army,battle,type Army,type Report} from './battle.ts'
+import {army,battle,terrain,type Army,type Ground,type Report} from './battle.ts'
 import {effect,need} from './economy.ts'
 import type {Player,Team} from './model.ts'
 import type {Context} from './context.ts'
@@ -44,12 +44,12 @@ export function lab(c:Context,p:Player,type:string,d:Data){
   const top=(x:Record<string,Tab>,least:number)=>Object.entries(x).filter(([,v])=>v.n>=least).sort((a,b)=>(b[1].win+2)/(b[1].n+4)-(a[1].win+2)/(a[1].n+4)).slice(0,30).map(([id,v])=>({id,...v}))
   return {heroes:top(m.heroes,3),squads:top(m.squads,2),duel:p.lifetime.duel??0,win:p.lifetime.duelWin??0}
  }
- const a=side(c,p,d.a),b=side(c,p,d.b),tally={win:0,draw:0,loss:0},n=60
+ const a=side(c,p,d.a),b=side(c,p,d.b),ground=byId(cfg.grounds.list,d.ground??'plain').id as Ground,edges=terrain([a,b],ground),tally={win:0,draw:0,loss:0},n=60
  let kept=0,left=0,rounds=0,sample:Report|null=null
  for(let i=0;i<n;i++){
   const r=battle([a,b]);tally[r.result as 'win']++;rounds+=r.rounds.length
   kept+=r.losses.slice(0,3).reduce((s,x)=>s+x.lost,0);left+=r.losses.slice(3).reduce((s,x)=>s+x.lost,0)
-  sample??=r
+  sample??=Object.assign(r,{ground,terrain:edges})
  }
  const full=a.reduce((s,u)=>s+u.troops,0)
  return {...tally,n,rounds:rounds/n,lossRate:kept/n/full,killRate:left/n/full,report:{...sample!,side:0}}

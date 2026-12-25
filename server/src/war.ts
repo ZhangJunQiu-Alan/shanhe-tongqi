@@ -1,6 +1,6 @@
 // 同盟战争：外交、宣战、军令、分组、军事建筑、断粮与州郡积分。
 import {byId,cfg,check,integer,object,own,str,sum,values,type Amounts,type Data} from './config.ts'
-import {distance,index,key,type Point} from './hex.ts'
+import {disc,distance,index,key,type Point} from './hex.ts'
 import {dayOf,ms,uid,type Alliance,type Build,type March,type Player,type Realm} from './model.ts'
 import {need,record} from './economy.ts'
 import {clean} from './moderation.ts'
@@ -40,10 +40,9 @@ export function hunger(w:Realm,p:Player,pt:Point){
 }
 export const starved=(n:number):Amounts=>n?{force:-n,mind:-n,guard:-n,speed:-n}:{}
 export const near=(w:Realm,allianceId:string|null,kind:string,pt:Point)=>values(w.builds).find(b=>b.allianceId===allianceId&&b.kind===kind&&!b.end&&distance(b,pt)<=byId(W.structures,kind).range)
-// 路上每一格靠近敌方拒马，便多耗几步
-export function drag(w:Realm,p:Player,path:Point[]){
- const walls=values(w.builds).filter(b=>b.kind==='barricade'&&!b.end&&b.allianceId!==p.allianceId&&!pactOf(w,p.allianceId,b.allianceId))
- return walls.length?path.filter(pt=>walls.some(b=>distance(b,pt)<=byId(W.structures,'barricade').range)).length*W.slow:0
+// 敌方拒马左近诸格：每一格多耗几步
+export function snares(w:Realm,p:Player){
+ return new Set(values(w.builds).filter(b=>b.kind==='barricade'&&!b.end&&b.allianceId!==p.allianceId&&!pactOf(w,p.allianceId,b.allianceId)).flatMap(b=>disc(b,byId(W.structures,'barricade').range)))
 }
 // 烽燧示警
 export function beacons(c:Context,m:March){
