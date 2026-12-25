@@ -36,12 +36,15 @@ const effect=(id:string,n:number)=>{
 }
 // 主城工期（秒）：前六级一气呵成，十三级起按天计。其余建筑约为其一两成
 const works=[12,20,75,240,600,1500,3600,7200,14400,25200,39600,57600,79200,108000,151200,201600,259200,324000,396000,475200]
-const buildings=ids.map((id,i)=>({id,name:titles[i],unlock:[1,1,1,1,1,1,2,4,4,1,4,5,4,3,7][i],
+// 主城各级的前置：城墙须紧随其后，另有一座建筑轮番跟上
+const alongside:Record<number,string>={4:'forest',5:'farm',6:'store',8:'academy',9:'barracks',10:'store',11:'clinic',12:'drill',14:'barracks',15:'forge',16:'quarry',17:'mine',18:'store',19:'academy',20:'barracks'}
+const ahead=(n:number):{id:string,level:number}[]=>n<3?[]:[{id:'wall',level:n-1},...alongside[n]?[{id:alongside[n],level:n-1}]:[]]
+const buildings=ids.map((id,i)=>({id,name:titles[i],unlock:[1,1,1,1,1,1,2,4,4,1,4,5,4,2,7][i],
   levels:range(20,n=>{
     const base=Math.round((i===0?114:52)*n**2.2)
     const seconds=works[n-1]
     return {level:n,cost:{wood:base,stone:Math.ceil(base*.83),food:Math.ceil(base*.51),iron:Math.ceil(base*.32)},
-      seconds:i===0?seconds:Math.ceil(seconds*(.13+i*.009)),effect:effect(id,n)}
+      seconds:i===0?seconds:Math.ceil(seconds*(.13+i*.009)),effect:effect(id,n),needs:i===0?ahead(n):[] as {id:string,level:number}[]}
   })}))
 const troops=words('shield spear bow horse').map((id,i)=>({id,name:names('盾兵=Shields|枪兵=Spears|弓兵=Archers|骑兵=Cavalry')[i],counter:words('bow horse spear shield')[i],bonus:15,
   siege:[1.25,1.1,.85,.6][i],cost:{food:2,iron:i===0?2:1,wood:i===2?2:1}}))
@@ -162,13 +165,13 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 进入大地图=Enter the world map|enter|1|map
 击败一只野怪=Defeat one monster|camp|1|map
 为武将提升等级=Level up a hero|level|1|hero
-扩建林场=Expand the Lumber Camp|forest|2|city
+修筑二级城墙=Build the City Wall to level 2|wall|2|city
 将主城升至三级=Raise the Keep to level 3|keep|3|city
 # 采集物资=Gather resources|派队伍采集物资，回城后入库。=Send a team to gather supplies and bring them home.
 完成一次采集=Complete one gathering trip|gather|1|map
 通过渡口第三关=Clear the third ferry stage|stage|3|campaign
-修整农田=Improve the Farm|farm|2|city
-扩建仓库=Expand the Storehouse|store|2|city
+扩建林场至三级=Expand the Lumber Camp to level 3|forest|3|city
+修筑三级城墙=Build the City Wall to level 3|wall|3|city
 将主城升至四级=Raise the Keep to level 4|keep|4|city
 # 加入同盟=Join an Alliance|加入同盟后可以和盟友互助、集结攻城。=Join an alliance to help allies and rally against cities.
 加入或创建同盟=Join or found an alliance|join|1|alliance
@@ -180,11 +183,11 @@ const questLines=`安家落户=A Roof and a Hearth|战火方歇，旧城残破�
 派出斥候=Send out a scout|scout|1|map
 为同盟捐献一次=Donate once to your alliance|donate|1|alliance
 锻造一件装备=Forge a piece of gear|forgeCount|1|equip
-扩建四级校场=Build the Drill Ground to level 4|drill|4|city
+修筑五级城墙=Build the City Wall to level 5|wall|5|city
 通过渡口第五关=Clear the fifth ferry stage|stage|5|campaign
 将主城升至六级=Raise the Keep to level 6|keep|6|city
 # 备粮修垒=Grain and Walls|四邻皆在观望。高墙未必能退敌，却能让城中百姓睡得安稳。=The neighbours are watching. A high wall may not turn an enemy away, but it lets people sleep.
-修筑三级城墙=Build the City Wall to level 3|wall|3|city
+扩建四级校场=Build the Drill Ground to level 4|drill|4|city
 累计完成五次采集=Complete 5 gathering trips|gather|5|map
 通过渡口第八关=Clear the eighth ferry stage|stage|8|campaign
 将主城升至七级=Raise the Keep to level 7|keep|7|city
@@ -253,7 +256,9 @@ const questChapters=questLines.map(([head],i)=>{const [name,intro]=head.split('|
 // 主线奖励随事而异：营造给物资与加速令，征战给将魂阅历，招募给求贤令，各有所盼；章末另加求贤令
 const bounty=(metric:string,amount:number,c:number):Record<string,number>=>{
   const goods={wood:amount,food:amount,iron:amount,stone:amount},haste:Record<string,number>=c<5?{speedups:2+c}:c<10?{writ1:1}:{writ1:3}
-  if(ids.includes(metric))return {...goods,coin:220+c*100,...haste}
+  if(ids.includes(metric)){ // 前置建筑也要用料，营造章节多给些
+    const n=Math.round(amount*(c<6?1.5:1.2));return {wood:n,food:n,iron:n,stone:n,coin:220+c*100,...haste}
+  }
   if(/stage|legend|tower|arena/.test(metric))return {shards:10+c*3,xp:400+c*300,...haste}
   if(/draw|team/.test(metric))return {tokens:2,xp:300+c*150}
   if(/level|cultivate|skill|talent/.test(metric))return {manual:5+c,elixir:4+c*2}
@@ -315,7 +320,7 @@ const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.f
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,corps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
   gacha,pools:recruitPools,map,season,war,items,grounds,logistics,mall,skins,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
     cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels:{...labels,coupon:'点券'} as Record<string,string>,
-  rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,wallFrom:7,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+  rules:{starters,gate:{map:2,quest:1,alliance:4},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
     station:{buildings:[{id:'farm',resource:'food',stat:'train'},{id:'forest',resource:'wood',stat:'build'},{id:'quarry',resource:'stone',stat:'wall'},{id:'mine',resource:'iron',stat:'forge'},{id:'houses',resource:'coin',stat:'clinic'}],
       output:{base:5,max:40,qualityStep:3,levelsPerPoint:4,starStep:2},city:{base:2,max:10},
       civic:{names:{food:'务农',wood:'伐木',stone:'采石',iron:'采矿',coin:'理财',all:'治政'},single:[15,18,20,23,25],all:[8,9,10,12,13],starStep:1},

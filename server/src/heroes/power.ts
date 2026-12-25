@@ -1,7 +1,7 @@
 // 战力：一把尺量所有兵马。系数由 scripts/power.ts 从大量对阵中拟合，故战力之比可直接换算成胜算。
 import {byId,cfg,check,resources,str,sum,values,type Amounts,type Data} from '../core/config.ts'
 import {army,type Army,type Side} from '../battle/battle.ts'
-import {effect} from '../city/economy.ts'
+import {effect,lacking} from '../city/economy.ts'
 import {enhanceCost,gearBonus,recipe} from './gear.ts'
 import {choose,freshCorps,promotion} from '../city/corps.ts'
 import {checkForms,refill} from './heroes.ts'
@@ -108,7 +108,7 @@ export function advise(p:Player,w:Realm):Advice[]{
  const now=playerPower(p,w).total,building=p.queues.filter(j=>j.kind==='build')
  for(const b of cfg.buildings){
   const next=b.levels[p.buildings[b.id]]
-  if(!next||keep<b.unlock||building.some(j=>j.target===b.id)||(b.id==='keep'?next.level>=R.wallFrom&&p.buildings.wall<next.level-1:next.level>keep))continue
+  if(!next||keep<b.unlock||building.some(j=>j.target===b.id)||(b.id==='keep'?!!lacking(p,next):next.level>keep))continue
   const grown={...p,buildings:{...p.buildings,[b.id]:next.level}}
   offer({kind:'build',id:b.id,gain:b.id==='keep'?playerPower(grown,w).total-now:Math.round(works(grown)-works(p))},next.cost as Amounts,building.length<R.queues)
  }

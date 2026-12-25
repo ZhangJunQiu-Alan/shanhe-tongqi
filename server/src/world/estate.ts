@@ -8,7 +8,7 @@ export {wallMax,wallNow} from '../city/economy.ts'
 import {clean} from '../core/moderation.ts'
 import {returnHome} from './march.ts'
 import {checkBuild,warOf} from '../alliance/war.ts'
-import {emptySite} from './nodes.ts'
+import {clearing,crowded,emptySite} from './nodes.ts'
 import type {Context} from '../core/context.ts'
 
 const W=cfg.war,HOUR=3600
@@ -73,8 +73,8 @@ export function stuck(c:Context,p:Player){
  return !calm(w,p.id)?'请先召回全部队伍':vassal(p,c.now)?'臣服期内不可迁城':
   values(w.marches).some(m=>m.action==='siege'&&m.status==='outbound'&&!m.hush&&key(m.to)===key(p.home!))?'敌军已在途中，此时不可迁城':null
 }
-export function landing(w:Realm,pt:Point):string|null{
- return emptySite(w,pt)?null:'请选择空地'
+export function landing(w:Realm,pt:Point,self=''):string|null{
+ return emptySite(w,pt)?crowded(w,pt,true,self):'请选择空地'
 }
 export function berth(w:Realm,p:Player,ally:boolean,at:Point|null):{to:Point|null,why:string|null}{
  if(ally){
@@ -84,11 +84,11 @@ export function berth(w:Realm,p:Player,ally:boolean,at:Point|null):{to:Point|nul
   if(at&&(w.homes[key(at)]===p.id||!mates.includes(w.homes[key(at)])))return {to:null,why:'此处并非盟友的主城'}
   const by=at??(chief&&seat(chief))??near[0]
   if(!by)return {to:null,why:'盟友尚未入驻大地图'}
-  const list=disc(by,W.relocate.near).map(point).filter(t=>!landing(w,t)).sort((x,y)=>distance(x,by)-distance(y,by))
+  const list=disc(by,W.relocate.near).map(point).filter(t=>!landing(w,t,p.id)).sort((x,y)=>distance(x,by)-distance(y,by))
   return list[0]?{to:{q:list[0].q,r:list[0].r},why:null}:{to:null,why:'盟友城外已无空地'}
  }
  const region=cfg.map.tiles[index(p.home!)].region
- const pool=cfg.map.tiles.flatMap((t,i)=>t.region===region?[point(i)]:[]).filter(t=>distance(t,p.home!)>W.relocate.near&&!landing(w,t))
+ const pool=cfg.map.tiles.flatMap((t,i)=>t.region===region?[point(i)]:[]).filter(t=>distance(t,p.home!)>W.relocate.near&&!landing(w,t,p.id))
  const t=pool.length?pool[randomInt(pool.length)]:null
  return t?{to:t,why:null}:{to:null,why:'本州已无可迁城的空地'}
 }
@@ -97,6 +97,7 @@ export function resettle(c:Context,p:Player,to:Point){
  for(const m of values(w.marches))if(m.status==='stationed'&&key(m.to)===key(old))returnHome(c,m)
  delete w.homes[key(old)]
  w.homes[key(to)]=p.id;p.home=to
+ clearing(c,to)
  c.local('map.update',{...old,home:null,shield:0},[old],[p.id])
  c.local('map.update',{...to,home:p.id,ownerName:p.name,keep:p.buildings.keep,shield:p.protectedUntil>c.now?p.protectedUntil:0},[to],[p.id])
 }
@@ -113,7 +114,7 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
   checkBuild(w,p,at!)
   pay(p,kind.cost)
   const h:Hold={...at!,id:uid(),kind:kind.id,playerId:p.id,name:d.name?clean(str(d.name,8)):kind.name,level:1,start:c.now,end:c.now+ms(w,kind.seconds),hp:kind.hp,at:c.now,calm:0}
-  w.holds[k]=h;record(p,'settle');showHold(c,h);break
+  w.holds[k]=h;clearing(c,h);record(p,'settle');showHold(c,h);break
  }
  case 'hold.upgrade':{
   const h=own(w.holds,k),kind=holdKind(h.kind)
@@ -128,7 +129,7 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
   delete w.holds[k];c.local('map.update',{...at!,hold:null},[at!],[p.id]);break
  }
  case 'map.move':{
-  const why=landing(w,at!);check(!why,why??'')
+  const why=landing(w,at!,p.id);check(!why,why??'')
   const bar=stuck(c,p);check(!bar,bar??'')
   check(c.now>=p.moved+ms(w,W.move.hours*HOUR),'迁城须间隔一日')
   pay(p,{coin:W.move.coin*p.buildings.keep})

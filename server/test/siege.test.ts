@@ -95,7 +95,7 @@ test('分城与营寨：完工生效，可补给并增加队伍，可升级可�
  a.call('hold.upgrade',spot);assert.equal(a.realm().holds[key(spot)].level,2)
  a.call('hold.remove',spot);assert.equal(a.realm().holds[key(spot)],undefined)
  // 敌人可以拔除
- const f=free(home);fresh(e,a);fresh(e,e.c);a.call('hold.raise',{kind:'stockade',...f});advance(cfg.war.holds[1].seconds*1000)
+ const f=free(home,2);fresh(e,a);fresh(e,e.c);a.call('hold.raise',{kind:'stockade',...f});advance(cfg.war.holds[1].seconds*1000)
  change(w=>{w.holds[key(f)].hp=1;w.holds[key(f)].at=e.now()});e.c.call('team.save',full)
  march(e,e.c,{action:'siege',...f});assert.equal(a.realm().holds[key(f)],undefined)
 })

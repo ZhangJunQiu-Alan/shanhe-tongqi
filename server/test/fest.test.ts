@@ -33,17 +33,27 @@ test('加速令通用于各队列，可混用；不足五分钟免费完工',t=>
  a.call('troop.train',{troop:'bow',count:500})
  a.call('queue.speed',{queueId:a.state().queues[0].id,items:{writ8:1}});assert.equal(a.state().queues.length,0)
 })
-test('主城七级起须城墙先行',t=>{
- const {e,a}=ready(t),p=a.state();p.buildings.keep=8;p.buildings.wall=7;e.db.put('player:'+p.id,p)
- assert.throws(()=>a.call('city.upgrade',{building:'keep'}),/城墙/)
+test('主城升级须前置建筑达标，先城墙，再轮番一座',t=>{
+ const {e,a}=ready(t),p=a.state();p.buildings.keep=7;p.buildings.wall=6;p.buildings.academy=6
+ const set=()=>e.db.put('player:'+p.id,p),up=()=>a.call('city.upgrade',{building:'keep'})
+ set();assert.throws(up,/城墙升至 7 级/)
+ p.buildings.wall=7;set();assert.throws(up,/书院升至 7 级/)
+ p.buildings.academy=7;set();up()
+ // 前置都在当时的主城等级之内，不会互相卡死
+ for(const l of cfg.buildings[0].levels)for(const x of l.needs){
+  const b=cfg.buildings.find(b=>b.id===x.id)!
+  assert.ok(x.level<l.level&&b.unlock<l.level)
+ }
 })
-test('在线礼按时长累计，断线不计，次日重来',t=>{
+test('在线礼按时长累计，断线不计，次日重来；换外观、重登都不能再领',t=>{
  const {e,a}=ready(t),gifts=cfg.daily.online
  assert.throws(()=>a.call('online.claim'))
  for(let i=0;i<gifts[0].minutes*6;i++){e.advance(10_000);a.state()}
  assert.deepEqual(a.call('online.claim').rewards,gifts[0].rewards)
  e.advance(3600_000);a.state()
  assert.throws(()=>a.call('online.claim'))
+ const got=a.state().daily.gifts;a.call('skin.wear',{skinId:''});e.game.request(null,'auth.resume',{token:a.auth.token})
+ assert.equal(a.state().daily.gifts,got);assert.throws(()=>a.call('online.claim'))
  e.advance(DAY);assert.equal(a.state().daily.online??0,0)
 })
 test('演武每日三次，只计胜场，胜后可扫荡',t=>{

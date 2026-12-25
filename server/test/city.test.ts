@@ -170,7 +170,7 @@ test('五种驻守加成用于服务器队列、城防和锻造，并对旧存�
   assert.equal(before[pool][k]-forged[pool][k],Math.ceil(n*(100-pct('mine')-(k==='coin'?effect(p,'forge').forgeBonus:0))/100))
  }
  assert.ok(production(active,w).pending.mine>production(old,w).pending.mine)
- e.advance(cfg.season.days*DAY)
+ e.advance(w.start+cfg.season.days*DAY-e.now())
  const next=a.state()
  assert.equal(next.season,2)
  assert.deepEqual(next.stations,{})

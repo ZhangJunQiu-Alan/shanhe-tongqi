@@ -5,6 +5,7 @@ import {check,values} from '../core/config.ts'
 import type {Context} from '../core/context.ts'
 import type {Player} from '../core/model.ts'
 import {key} from '../core/hex.ts'
+import {nameKey,wellNamed} from './names.ts'
 import {leave} from '../alliance/alliance.ts'
 import {wipeLetters} from '../social/social.ts'
 import {showNode,stopGathering} from '../world/nodes.ts'
@@ -17,8 +18,13 @@ export const random=()=>randomBytes(32).toString('base64url')
 export const credentialsError='用户名或密码错误'
 
 export function username(value:unknown){
- check(typeof value==='string'&&value===value.trim()&&/^[a-z0-9_]{4,20}$/i.test(value),'用户名须为 4–20 位字母、数字或下划线')
- return value
+ return wellNamed(value)
+}
+export const usernameKey=(name:string)=>'username:'+nameKey(name)
+// 别人的用户名不可拿来作角色名
+export function reserved(db:Storage,a:Account,name:string){
+ const id=db.get<string>(usernameKey(name))
+ check(!id||id===a.id,'该名称已被其他玩家使用','TAKEN')
 }
 export function password(value:unknown){
  check(typeof value==='string'&&value.isWellFormed()&&[...value].length>=8&&[...value].length<=64,'密码须为 8–64 个字符')
@@ -65,7 +71,7 @@ export function rotate(db:Storage,a:Account){
  return token
 }
 export function bind(db:Storage,a:Account,name:string,digest:string){
- const k='username:'+name.toLowerCase()
+ const k=usernameKey(name)
  check(!db.get(k),'用户名已被使用','TAKEN')
  if(a.device)db.remove(a.device)
  delete a.device;delete a.secretHash
@@ -73,7 +79,7 @@ export function bind(db:Storage,a:Account,name:string,digest:string){
  return rotate(db,a)
 }
 export function removeAccount(db:Storage,a:Account){
- for(const k of [a.device,a.username&&'username:'+a.username.toLowerCase(),a.tokenHash&&'token:'+a.tokenHash,'account:'+a.id])if(k)db.remove(k)
+ for(const k of [a.device,a.username&&usernameKey(a.username),a.tokenHash&&'token:'+a.tokenHash,'account:'+a.id])if(k)db.remove(k)
 }
 // 注销：让出盟主之位，移除主城与城寨，抹去角色与战报，不可恢复
 export function erase(c:Context,p:Player){

@@ -9,7 +9,7 @@ import {N,type Point,disc,distance,index,key,point} from '../core/hex.ts'
 import {type March,type Player,type Realm,type Team,ms,uid} from '../core/model.ts'
 import {ready,tire} from '../heroes/heroes.ts'
 import {braced,built,guarded,loyal,refusal,rookie} from './estate.ts'
-import {emptySite,gathering,nodeView,seedStarter,showNode,starterRoom,stopGathering} from './nodes.ts'
+import {crowded,emptySite,gathering,nodeView,seedStarter,showNode,starterRoom,stopGathering} from './nodes.ts'
 import {randomInt} from 'node:crypto'
 import {arrival} from './combat.ts'
 
@@ -51,7 +51,7 @@ export function spawn(c:Context,p:Player){
  const w=c.w,start=randomInt(SIZE)
  for(let i=0;i<SIZE;i++){
   const pos=point((start+i)%SIZE),t=tile(pos)
-  if(t.level!==1||!disc(pos,1).every(i=>emptySite(w,point(i)))||!starterRoom(w,pos))continue
+  if(t.level!==1||!disc(pos,1).every(i=>emptySite(w,point(i)))||crowded(w,pos,true)||!starterRoom(w,pos))continue
   if(disc(pos,3).some(i=>w.homes[key(point(i))]))continue
   w.homes[key(pos)]=p.id;p.home=pos
   for(const node of seedStarter(w,pos)){

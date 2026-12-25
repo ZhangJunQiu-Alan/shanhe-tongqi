@@ -6,7 +6,7 @@ import {need,record} from '../city/economy.ts'
 import {clean} from '../core/moderation.ts'
 import {coordinate} from '../social/social.ts'
 import {guild,rank} from './alliance.ts'
-import {emptySite} from '../world/nodes.ts'
+import {clearing,crowded,emptySite} from '../world/nodes.ts'
 import type {Context} from '../core/context.ts'
 
 const W=cfg.war
@@ -108,6 +108,7 @@ export function warTick(c:Context){
 }
 export function checkBuild(w:Realm,p:Player,pt:Point){
  check(emptySite(w,pt),'请选择空地')
+ const near=crowded(w,pt,false);check(!near,near??'')
  const a=p.allianceId?w.alliances[p.allianceId]:undefined
  const range=W.buildRange
  check(p.home&&distance(p.home,pt)<=range||a&&(values(w.builds).some(b=>b.allianceId===a.id&&b.kind==='fort'&&!b.end&&distance(b,pt)<=range)||a.cities.some(id=>distance(byId(cfg.map.cities,id),pt)<=range)),'须在主城、本盟要塞或城池12格内建造')
@@ -236,7 +237,7 @@ export function strategy(c:Context,p:Player,type:string,d:Data){
   check(a.funds>=kind.cost,'同盟资金不足')
   a.funds-=kind.cost
   const b:Build={...pt,id:uid(),kind:kind.id,allianceId:a.id,by:p.id,start:c.now,end:c.now+ms(w,kind.seconds),hp:kind.hp}
-  w.builds[k]=b;record(p,'raise')
+  w.builds[k]=b;clearing(c,b);record(p,'raise')
   c.local('map.update',{...pt,build:b},[pt],Object.keys(a.roles))
   break
  }

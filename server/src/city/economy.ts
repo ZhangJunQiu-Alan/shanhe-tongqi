@@ -39,10 +39,11 @@ const home=cfg.war.home
 export const regrow=(w:Realm,hp:number,at:number,max:number,percent:number,now:number)=>Math.min(max,hp+Math.floor((now-at)*w.scale/3600000*max*percent/100))
 export const wallMax=(p:Player)=>Math.floor((home.base+p.buildings.wall*home.perLevel)*(100+stationBonus(p,'wall'))/100)
 export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regrow(w,p.wall.hp,p.wall.at,wallMax(p),home.regen,now)
-export function earn(p:Player,w:Realm,rewards:Amounts){
+// over：任务奖励照数发给，不因仓满作废
+export function earn(p:Player,w:Realm,rewards:Amounts,over=false){
  const cap=capacity(p,w)
  for(const [id,n] of Object.entries(rewards)){
-  if(resources.includes(id))p.resources[id]=Math.max(p.resources[id],Math.min(cap,p.resources[id]+n))
+  if(resources.includes(id))p.resources[id]=over?p.resources[id]+n:Math.max(p.resources[id],Math.min(cap,p.resources[id]+n))
   else if(cfg.items.some(x=>x.id===id))p.bag[id]=(p.bag[id]??0)+n
   else p.items[id]=(p.items[id]??0)+n
  }
@@ -64,6 +65,8 @@ export function enlighten(p:Player,source:string){
 export function record(p:Player,id:string,n=1){
  for(const d of [p.stats,p.lifetime,p.daily,p.eventStats,p.weekly])d[id]=(d[id]??0)+n
 }
+// 前置建筑中头一座未达标的
+export const lacking=(p:Player,next:{needs:{id:string,level:number}[]})=>next.needs.find(x=>p.buildings[x.id]<x.level)
 function calendar(p:Player,w:Realm,t:number){
  const f=p.fest,at=Math.floor((dayOf(w,t)-1)/cfg.fest.tale.days),run=Math.floor((dayOf(w,t)-1)/cfg.fest.trial.days)
  if(f.taleAt!==at)Object.assign(f,{taleAt:at,tale:0,relics:0,bought:{}})
@@ -190,7 +193,8 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   const b=byId(cfg.buildings,d.building),next=b.levels[p.buildings[b.id]]
   need(p,b.unlock);check(next,'已达最高等级')
   if(b.id!=='keep')need(p,next.level)
-  else check(next.level<cfg.rules.wallFrom||p.buildings.wall>=next.level-1,'须先升级城墙')
+  const lack=lacking(p,next)
+  if(lack)check(false,`须先将${byId(cfg.buildings,lack.id).name}升至 ${lack.level} 级`)
   queue('build',b.id,1,next.cost,next.seconds)
   break
  }

@@ -12,6 +12,7 @@ import type {Context} from '../core/context.ts'
 const S=cfg.war.sites,HOUR=3600000
 const kinds=cfg.war.camps.map(c=>c.id)
 const marks=['food','wood','stone','iron','coin','mob']
+const siteKeys=cfg.map.tiles.map((_,i)=>key(point(i)))
 const hourAfter=(now:number)=>(Math.floor(now/HOUR)+1)*HOUR
 export function emptySite(w:Realm,pt:Point){
  const i=index(pt),k=key(pt)
@@ -24,34 +25,71 @@ function add(w:Realm,i:number,kind:string){
  if(kind==='mob')w.camps[k]={kind:kinds[randomInt(kinds.length)],level,mob:true}
  else w.nodes[k]={kind,level,left:S.total[level-1],total:S.total[level-1]}
 }
+// ---- 占地：图上物件都比一格大，彼此须留出余地，画面才不会叠在一起 ----
+// 城池四周留空的圈数，大城更广
+export const cityReach=(tier:number)=>tier>3?2:1
+const cityLand=new Set(cfg.map.cities.flatMap(c=>disc(c,cityReach(c.tier))))
+const cityYard=new Set(cfg.map.cities.flatMap(c=>disc(c,cityReach(c.tier)+1)))
+const around=(pt:Point,n:number,hit:(k:string)=>unknown)=>disc(pt,n).some(i=>hit(siteKeys[i]))
+// 点位：四邻不得有城寨或别的点位
+const roomy=(w:Realm,i:number)=>dry(i)&&!cityLand.has(i)&&emptySite(w,point(i))&&!around(point(i),1,k=>w.homes[k]||w.holds[k]||w.builds[k]||w.nodes[k]||w.camps[k])
+// 主城与城寨落在何处不妥；四邻无人的点位可以让开
+export function crowded(w:Realm,pt:Point,home:boolean,self=''){
+ if((home?cityYard:cityLand).has(index(pt))||around(pt,1,k=>w.homes[k]&&w.homes[k]!==self||w.holds[k]||w.builds[k])||home&&around(pt,2,k=>w.homes[k]&&w.homes[k]!==self))return '离其他城寨太近，请换一处空地'
+ if(around(pt,1,k=>w.nodes[k]&&gathering(w,unkey(k))))return '附近有队伍正在采集，请换一处空地'
+ return null
+}
+export function clearing(c:Context,pt:Point){
+ const w=c.w
+ for(const i of disc(pt,1)){
+  const k=siteKeys[i]
+  if(!w.nodes[k]&&!w.camps[k])continue
+  delete w.nodes[k];delete w.camps[k];c.sitesChanged=true
+  for(const m of values(w.marches))if(m.status==='outbound'&&(m.action==='raid'||m.action==='gather')&&key(m.to)===k)m.siteLost=true
+  c.local('map.update',{...point(i),node:null,camp:null},[point(i)])
+ }
+}
 function starterSlots(home:Point){
  return disc(home,S.starterRange).filter(i=>dry(i)&&cfg.map.tiles[i].level===1&&distance(home,point(i))>1)
 }
-export function starterRoom(w:Realm,home:Point){
- return starterSlots(home).filter(i=>emptySite(w,point(i))&&discsClear(w,point(i))).length>=marks.length
-}
-export function seedStarter(w:Realm,home:Point){
- const slots=starterSlots(home),missing=new Set(marks)
+function starterLacks(w:Realm,slots:number[]){
+ const missing=new Set(marks)
  for(const i of slots){
   const k=siteKeys[i],n=w.nodes[k]
   if(n)missing.delete(n.kind)
   if(w.camps[k])missing.delete('mob')
  }
- const added:Point[]=[]
- const room=slots.filter(i=>emptySite(w,point(i))&&discsClear(w,point(i)))
+ return missing
+}
+// 依次取用，取一处便划去其四邻
+function pack(slots:number[]){
+ const out:number[]=[],gone=new Set<number>()
+ for(const i of slots)if(!gone.has(i)){out.push(i);for(const x of disc(point(i),1))gone.add(x)}
+ return out
+}
+export function starterRoom(w:Realm,home:Point){
+ const slots=starterSlots(home)
+ return pack(slots.filter(i=>roomy(w,i))).length>=starterLacks(w,slots).size
+}
+export function seedStarter(w:Realm,home:Point){
+ const slots=starterSlots(home),missing=starterLacks(w,slots),room=slots.filter(i=>roomy(w,i)),added:Point[]=[]
+ // 随手摆放偶尔摆不下，多试几回；仍不成则按次序排
+ let spots=pack(room)
+ for(let n=0;n<8;n++){const other=pack(shuffled(room));if(other.length>=missing.size){spots=other;break}}
  for(const kind of missing){
-  const n=room.length
-  if(!n)break
-  const pick=randomInt(n),i=room[pick]
-  room[pick]=room[n-1];room.pop()
+  const i=spots.pop()
+  if(i===undefined)break
   add(w,i,kind);added.push(point(i))
  }
  return added
 }
-const discsClear=(w:Realm,pt:Point)=>disc(pt,1).every(i=>!w.homes[key(point(i))])
+function shuffled(a:number[]){
+ const out=[...a]
+ for(let i=out.length-1;i>0;i--){const j=randomInt(i+1);[out[i],out[j]]=[out[j],out[i]]}
+ return out
+}
 const blocks:number[][]=[]
 const [width,height]=S.block
-const siteKeys=cfg.map.tiles.map((_,i)=>key(point(i)))
 for(let y=0;y<N;y+=height)for(let x=0;x<N;x+=width){
  const cells:number[]=[]
  for(let r=y;r<Math.min(y+height,N);r++)for(let c=x;c<Math.min(x+width,N);c++)cells.push(r*N+c)
@@ -68,23 +106,23 @@ export function refreshSites(c:Context,through=c.now){
  if(w.sitesAt<=through)return
  w.nodes=Object.fromEntries(Object.entries(w.nodes).filter(([k])=>active.has(k)))
  w.camps={}
- const nearHomes=new Set(Object.keys(w.homes).flatMap(k=>disc(unkey(k),1)))
  c.sitesChanged=true
  for(const k of Object.keys(w.homes)){
   const home=unkey(k)
   if(cfg.map.tiles[index(home)].level===1)seedStarter(w,home)
  }
+ const taken=new Set([...cityLand,...[w.homes,w.holds,w.builds,w.nodes,w.camps].flatMap(x=>Object.keys(x)).flatMap(k=>disc(unkey(k),1))])
  for(const block of blocks){
-  const pool=block.filter(i=>{
-   if(!dry(i))return false
-   const k=siteKeys[i]
-   return !nearHomes.has(i)&&!cfg.map.tiles[i].cityId&&!w.nodes[k]&&!w.camps[k]&&!w.holds[k]&&!w.builds[k]
-  })
+  const pool=block.filter(i=>dry(i)&&!taken.has(i))
   const target=(n:number)=>Math.round(n*block.length/(width*height))
   const draw=(kind:string)=>{
-   if(!pool.length)return
-   const n=randomInt(pool.length),i=pool[n]
-   pool[n]=pool[pool.length-1];pool.pop();add(w,i,kind)
+   while(pool.length){
+    const n=randomInt(pool.length),i=pool[n]
+    pool[n]=pool[pool.length-1];pool.pop()
+    if(taken.has(i))continue
+    add(w,i,kind);for(const x of disc(point(i),1))taken.add(x)
+    return
+   }
   }
   const reserved=block.filter(i=>dry(i)&&w.nodes[siteKeys[i]]).length,mobs=block.filter(i=>dry(i)&&w.camps[siteKeys[i]]).length
   const first=randomInt(resources.length)

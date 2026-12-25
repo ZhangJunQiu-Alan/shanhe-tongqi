@@ -2,7 +2,7 @@
 import {byId,cfg,check,integer,own,str,values,type Amounts,type Data} from '../core/config.ts'
 import {ms,type Player,type Realm} from '../core/model.ts'
 import {vigor} from '../heroes/heroes.ts'
-import {clean} from '../core/moderation.ts'
+import {nameKey,placeholder,roleName} from '../account/names.ts'
 import {coordinate} from '../social/social.ts'
 import {berth,landing,resettle,shielded,stuck,wallMax,wallNow} from '../world/estate.ts'
 import {foul,hasten,withdraw} from '../world/march.ts'
@@ -12,25 +12,15 @@ import type {Context} from '../core/context.ts'
 const T=cfg.war.truce,HOUR=3600
 type Item=typeof cfg.items[number]
 // 初次定名无须更名帖
-const unnamed=(p:Player)=>/^城主[0-9a-f]{6}$/.test(p.name)
+const unnamed=(p:Player)=>placeholder(p.name)
 function spend(p:Player,id:string,n=1){
  check((p.bag[id]??0)>=n,'该道具数量不足','COST')
  p.bag[id]-=n
  if(!p.bag[id])delete p.bag[id]
 }
-export const nameKey=(name:string)=>name.normalize('NFKC').toLowerCase()
-export function roleName(w:Realm,name:unknown){
- check(typeof name==='string','请输入 2–8 个汉字、字母或数字')
- const to=name.normalize('NFKC').trim()
- check([...to].length>=2&&[...to].length<=8,'请输入 2–8 个汉字、字母或数字')
- clean(to)
- check(/^[\p{L}\p{N}]+$/u.test(to),'请输入 2–8 个汉字、字母或数字')
- check(!/^城主[0-9a-f]{6}$/i.test(to)&&!values(w.roster).some(p=>nameKey(p.name)===nameKey(to)),'该区已有同名角色','TAKEN')
- return to
-}
 export function rename(w:Realm,p:Player,name:unknown,free=unnamed(p)){
- check(typeof name!=='string'||nameKey(name.trim())!==nameKey(p.name),'与当前昵称相同')
- const to=roleName(w,name)
+ check(typeof name!=='string'||nameKey(name)!==nameKey(p.name),'与当前昵称相同')
+ const to=roleName(w,name,p.id)
  if(!free)spend(p,'rename')
  p.name=to
 }
@@ -41,7 +31,7 @@ function site(c:Context,p:Player,id:string,d:Data):{to:Point|null,why:string|nul
  const at=d.q===undefined&&d.r===undefined?null:coordinate(d)
  if(id!=='move_any')return berth(c.w,p,id==='move_ally',at)
  check(at,'请先在地图上选择位置')
- return {to:at,why:landing(c.w,at)}
+ return {to:at,why:landing(c.w,at,p.id)}
 }
 export function item(c:Context,p:Player,type:string,d:Data){
  const w=c.w,now=c.now,x=byId(cfg.items,d.itemId),{id}=x

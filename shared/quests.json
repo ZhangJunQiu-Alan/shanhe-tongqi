@@ -65,10 +65,10 @@
     "target": 2,
     "goto": "city",
     "rewards": {
-      "wood": 535,
-      "food": 535,
-      "iron": 535,
-      "stone": 535,
+      "wood": 803,
+      "food": 803,
+      "iron": 803,
+      "stone": 803,
       "coin": 220,
       "speedups": 2,
       "tokens": 1
@@ -125,15 +125,15 @@
     "id": "q2-4",
     "chapter": 2,
     "chapterName": "出城",
-    "name": "扩建林场",
-    "metric": "forest",
+    "name": "修筑二级城墙",
+    "metric": "wall",
     "target": 2,
     "goto": "city",
     "rewards": {
-      "wood": 940,
-      "food": 940,
-      "iron": 940,
-      "stone": 940,
+      "wood": 1410,
+      "food": 1410,
+      "iron": 1410,
+      "stone": 1410,
       "coin": 320,
       "speedups": 3
     }
@@ -147,10 +147,10 @@
     "target": 3,
     "goto": "city",
     "rewards": {
-      "wood": 940,
-      "food": 940,
-      "iron": 940,
-      "stone": 940,
+      "wood": 1410,
+      "food": 1410,
+      "iron": 1410,
+      "stone": 1410,
       "coin": 320,
       "speedups": 3,
       "tokens": 1
@@ -191,15 +191,15 @@
     "id": "q3-3",
     "chapter": 3,
     "chapterName": "采集物资",
-    "name": "修整农田",
-    "metric": "farm",
-    "target": 2,
+    "name": "扩建林场至三级",
+    "metric": "forest",
+    "target": 3,
     "goto": "city",
     "rewards": {
-      "wood": 1615,
-      "food": 1615,
-      "iron": 1615,
-      "stone": 1615,
+      "wood": 2423,
+      "food": 2423,
+      "iron": 2423,
+      "stone": 2423,
       "coin": 420,
       "speedups": 4
     }
@@ -208,15 +208,15 @@
     "id": "q3-4",
     "chapter": 3,
     "chapterName": "采集物资",
-    "name": "扩建仓库",
-    "metric": "store",
-    "target": 2,
+    "name": "修筑三级城墙",
+    "metric": "wall",
+    "target": 3,
     "goto": "city",
     "rewards": {
-      "wood": 1615,
-      "food": 1615,
-      "iron": 1615,
-      "stone": 1615,
+      "wood": 2423,
+      "food": 2423,
+      "iron": 2423,
+      "stone": 2423,
       "coin": 420,
       "speedups": 4
     }
@@ -230,10 +230,10 @@
     "target": 4,
     "goto": "city",
     "rewards": {
-      "wood": 1615,
-      "food": 1615,
-      "iron": 1615,
-      "stone": 1615,
+      "wood": 2423,
+      "food": 2423,
+      "iron": 2423,
+      "stone": 2423,
       "coin": 420,
       "speedups": 4,
       "tokens": 1
@@ -265,10 +265,10 @@
     "target": 2,
     "goto": "city",
     "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
+      "wood": 3840,
+      "food": 3840,
+      "iron": 3840,
+      "stone": 3840,
       "coin": 520,
       "speedups": 5
     }
@@ -308,10 +308,10 @@
     "target": 5,
     "goto": "city",
     "rewards": {
-      "wood": 2560,
-      "food": 2560,
-      "iron": 2560,
-      "stone": 2560,
+      "wood": 3840,
+      "food": 3840,
+      "iron": 3840,
+      "stone": 3840,
       "coin": 520,
       "speedups": 5,
       "tokens": 1
@@ -368,15 +368,15 @@
     "id": "q5-4",
     "chapter": 5,
     "chapterName": "整军出关",
-    "name": "扩建四级校场",
-    "metric": "drill",
-    "target": 4,
+    "name": "修筑五级城墙",
+    "metric": "wall",
+    "target": 5,
     "goto": "city",
     "rewards": {
-      "wood": 3775,
-      "food": 3775,
-      "iron": 3775,
-      "stone": 3775,
+      "wood": 5663,
+      "food": 5663,
+      "iron": 5663,
+      "stone": 5663,
       "coin": 620,
       "speedups": 6
     }
@@ -404,10 +404,10 @@
     "target": 6,
     "goto": "city",
     "rewards": {
-      "wood": 3775,
-      "food": 3775,
-      "iron": 3775,
-      "stone": 3775,
+      "wood": 5663,
+      "food": 5663,
+      "iron": 5663,
+      "stone": 5663,
       "coin": 620,
       "speedups": 6,
       "tokens": 1
@@ -417,15 +417,15 @@
     "id": "q6-1",
     "chapter": 6,
     "chapterName": "备粮修垒",
-    "name": "修筑三级城墙",
-    "metric": "wall",
-    "target": 3,
+    "name": "扩建四级校场",
+    "metric": "drill",
+    "target": 4,
     "goto": "city",
     "rewards": {
-      "wood": 5260,
-      "food": 5260,
-      "iron": 5260,
-      "stone": 5260,
+      "wood": 7890,
+      "food": 7890,
+      "iron": 7890,
+      "stone": 7890,
       "coin": 720,
       "writ1": 1
     }
@@ -470,10 +470,10 @@
     "target": 7,
     "goto": "city",
     "rewards": {
-      "wood": 5260,
-      "food": 5260,
-      "iron": 5260,
-      "stone": 5260,
+      "wood": 7890,
+      "food": 7890,
+      "iron": 7890,
+      "stone": 7890,
       "coin": 720,
       "writ1": 1
     }
@@ -487,10 +487,10 @@
     "target": 8,
     "goto": "city",
     "rewards": {
-      "wood": 5260,
-      "food": 5260,
-      "iron": 5260,
-      "stone": 5260,
+      "wood": 7890,
+      "food": 7890,
+      "iron": 7890,
+      "stone": 7890,
       "coin": 720,
       "writ1": 1,
       "tokens": 1
@@ -562,10 +562,10 @@
     "target": 9,
     "goto": "city",
     "rewards": {
-      "wood": 7015,
-      "food": 7015,
-      "iron": 7015,
-      "stone": 7015,
+      "wood": 8418,
+      "food": 8418,
+      "iron": 8418,
+      "stone": 8418,
       "coin": 820,
       "writ1": 1,
       "tokens": 2
@@ -641,10 +641,10 @@
     "target": 10,
     "goto": "city",
     "rewards": {
-      "wood": 9040,
-      "food": 9040,
-      "iron": 9040,
-      "stone": 9040,
+      "wood": 10848,
+      "food": 10848,
+      "iron": 10848,
+      "stone": 10848,
       "coin": 920,
       "writ1": 1,
       "tokens": 2
@@ -716,10 +716,10 @@
     "target": 12,
     "goto": "city",
     "rewards": {
-      "wood": 11335,
-      "food": 11335,
-      "iron": 11335,
-      "stone": 11335,
+      "wood": 13602,
+      "food": 13602,
+      "iron": 13602,
+      "stone": 13602,
       "coin": 1020,
       "writ1": 1,
       "tokens": 2
@@ -774,10 +774,10 @@
     "target": 15,
     "goto": "city",
     "rewards": {
-      "wood": 13900,
-      "food": 13900,
-      "iron": 13900,
-      "stone": 13900,
+      "wood": 16680,
+      "food": 16680,
+      "iron": 16680,
+      "stone": 16680,
       "coin": 1120,
       "writ1": 1
     }
@@ -934,10 +934,10 @@
     "target": 16,
     "goto": "city",
     "rewards": {
-      "wood": 19840,
-      "food": 19840,
-      "iron": 19840,
-      "stone": 19840,
+      "wood": 23808,
+      "food": 23808,
+      "iron": 23808,
+      "stone": 23808,
       "coin": 1320,
       "writ1": 3,
       "tokens": 2
@@ -1014,10 +1014,10 @@
     "target": 17,
     "goto": "city",
     "rewards": {
-      "wood": 23215,
-      "food": 23215,
-      "iron": 23215,
-      "stone": 23215,
+      "wood": 27858,
+      "food": 27858,
+      "iron": 27858,
+      "stone": 27858,
       "coin": 1420,
       "writ1": 3,
       "tokens": 2
@@ -1086,10 +1086,10 @@
     "target": 18,
     "goto": "city",
     "rewards": {
-      "wood": 26860,
-      "food": 26860,
-      "iron": 26860,
-      "stone": 26860,
+      "wood": 32232,
+      "food": 32232,
+      "iron": 32232,
+      "stone": 32232,
       "coin": 1520,
       "writ1": 3,
       "tokens": 2
@@ -1163,10 +1163,10 @@
     "target": 19,
     "goto": "city",
     "rewards": {
-      "wood": 30775,
-      "food": 30775,
-      "iron": 30775,
-      "stone": 30775,
+      "wood": 36930,
+      "food": 36930,
+      "iron": 36930,
+      "stone": 36930,
       "coin": 1620,
       "writ1": 3,
       "tokens": 2
@@ -1209,10 +1209,10 @@
     "target": 20,
     "goto": "city",
     "rewards": {
-      "wood": 34960,
-      "food": 34960,
-      "iron": 34960,
-      "stone": 34960,
+      "wood": 41952,
+      "food": 41952,
+      "iron": 41952,
+      "stone": 41952,
       "coin": 1720,
       "writ1": 3
     }

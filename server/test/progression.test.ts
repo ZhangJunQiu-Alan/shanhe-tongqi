@@ -28,12 +28,20 @@ test('照指引而行：片刻即出城、打野、采集，四级入盟，一�
   const troops=kinds.map(k=>Math.min(cap,Math.floor(p.troops[k]/kinds.filter(x=>x===k).length)))
   call('team.save',{...team,troops})
  }
+ // 照面板所列，先补齐前置
+ const raise=(id:string,to:number)=>{
+  while(state().buildings[id]<to){
+   const next=cfg.buildings.find(b=>b.id===id)!.levels[state().buildings[id]]
+   for(const x of next.needs)raise(x.id,x.level)
+   call('city.collect');call('city.upgrade',{building:id});wait()
+  }
+ }
  const marks:Record<string,number>={}
  const minutes=()=>(now()-start)/60000
  for(const q of cfg.quests.filter(q=>q.chapter<=5)){
   advance(4000)
   if(q.metric in state().buildings){
-   while(state().buildings[q.metric]<q.target){call('city.upgrade',{building:q.metric});wait()}
+   raise(q.metric,q.target)
   }else switch(q.metric){
   case 'collect':call('city.collect');break
   case 'draw':call('recruit.draw',{count:1,free:true});break

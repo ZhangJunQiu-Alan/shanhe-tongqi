@@ -13,9 +13,9 @@ import {deliverGather,gatherBlock,gathering,raidWin,work} from './nodes.ts'
 import {type Defending,type ScoutReport,scout,scoutTier} from './scout.ts'
 import {atHome,canPost,conclude,flare,guards,holderOf,isBase,notify,remove,retire,returnHome,setOff,settle,tile,titleOf} from './march.ts'
 import {summon} from './rally.ts'
-import {Terms} from './world.ts'
 
 // 山河仅作地图风景。
+export type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,site?:Point,prize?:number}
 const DRY=[3,5,7]
 export function scene(w:Realm,at:Point):Ground{
  const t=tile(at),k=key(at)

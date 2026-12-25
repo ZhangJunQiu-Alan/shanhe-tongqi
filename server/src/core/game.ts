@@ -10,15 +10,17 @@ import {arena,campaign,legend,tower} from '../battle/campaign.ts'
 import {alliance} from '../alliance/alliance.ts'
 import {block,social} from '../social/social.ts'
 import {world,arrivals} from '../world/world.ts'
-import {item,rename,roleName} from '../shop/items.ts'
+import {item,rename} from '../shop/items.ts'
+import {fromUsername,nameKey,placeholder,roleName} from '../account/names.ts'
 import {strategy} from '../alliance/war.ts'
 import {trends} from '../alliance/trend.ts'
 import {lab} from '../battle/lab.ts'
 import {power} from '../heroes/power.ts'
 import {distance,type Point} from './hex.ts'
 import {phase} from './season.ts'
+import {midnight,repace} from './pace.ts'
 import {mark,visit} from './stats.ts'
-import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,rotate,save,seal,username,verify,type Account} from '../account/account.ts'
+import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,reserved,rotate,save,seal,username,usernameKey,verify,type Account} from '../account/account.ts'
 import {mailAction,publicPlayer,supplies} from '../social/mail.ts'
 import {betaSkin,mall} from '../shop/mall.ts'
 import {succession} from '../alliance/succession.ts'
@@ -51,7 +53,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   {
    if(type==='player.find'||type==='player.card')return social(c,p,type,d)
    if(type==='player.block'||type==='player.unblock')return block(c,p,type,str(d.playerId))
-   rename(c.w,p,d.name);return {player:p}
+   rename(c.w,p,d.name);if(p.home)c.local('map.update',{...p.home,ownerName:p.name},[p.home],[p.id]);return {player:p}
   }
  case 'item':return item(c,p,type,d)
  case 'mail':return mailAction(c,p,type,d)
@@ -122,6 +124,19 @@ export class Game {
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
   this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.now=now;this.send=send;this.online=online
   const t=now()
+  if(this.db.keys('realm:').some(k=>this.db.get<Realm>(k)!.scale!==scale)){
+   this.tick(t) // 先按旧倍率把到期的事了结，再换倍率
+   this.db.transaction(()=>{
+    for(const k of this.db.keys('realm:')){
+     const w=refitRealm(this.db.get<Realm>(k)!,t)
+     if(w.scale===scale)continue
+     const players=Object.keys(w.roster).map(id=>this.db.get<Player>('player:'+id)).filter(p=>!!p)
+     repace(w,players,scale,t)
+     for(const p of players)this.db.put('player:'+p.id,p)
+     this.db.put(k,w,nextWake(w))
+    }
+   })
+  }
   this.db.transaction(()=>{
    for(const k of this.db.keys('realm:')){
     const w=this.db.get<Realm>(k)!
@@ -186,7 +201,7 @@ export class Game {
  async requestAccount(session:Session|null,type:string,d:unknown,source='',connected=()=>true):Promise<Result>{
   const input=inputOf(type,d)
   if(type==='auth.login'){
-   const name=typeof input.username==='string'&&/^[a-z0-9_]{4,20}$/i.test(input.username)?input.username.toLowerCase():''
+   const name=typeof input.username==='string'&&input.username.length<=64&&input.username.isWellFormed()?nameKey(input.username):''
    const value=typeof input.password==='string'&&input.password.length<=128&&input.password.isWellFormed()?input.password:''
    const at=this.now()
    const limits=([['name:'+name,5],['source:'+source,12]] as const).map(([k,max])=>{
@@ -195,7 +210,7 @@ export class Game {
    })
    for(const {max,slot} of limits)check(slot.used<max,'登录过于频繁','RATE')
    for(const {k,slot} of limits){slot.used++;this.loginLimits.set(k,slot)}
-   const id=this.db.get<string>('username:'+name),a=id&&load(this.db,id)
+   const id=this.db.get<string>(usernameKey(name)),a=id&&load(this.db,id)
    const digest=a?a.password:undefined
    const valid=await verify(value,digest)
    return this.db.transaction(()=>{
@@ -223,7 +238,7 @@ export class Game {
   check(type==='auth.register'||type==='account.bind','不支持的消息类型','UNKNOWN')
   const name=username(input.username),value=password(input.password)
   if(type==='account.bind')check(!this.account(session).username,'账号已绑定')
-  check(!this.db.get('username:'+name.toLowerCase()),'用户名已被使用','TAKEN')
+  check(!this.db.get(usernameKey(name)),'用户名已被使用','TAKEN')
   const digest=await seal(value)
   return this.db.transaction(()=>{
    check(connected(),'连接已断开','NET')
@@ -231,6 +246,13 @@ export class Game {
    check(!a.username,'账号已绑定')
    return this.signed(a,bind(this.db,a,name,digest),type==='account.bind'?session!.realmId:a.last)
   })
+ }
+ // 早先只取了用户名的老角色，仍顶着「城主xxxxxx」；进城时改用用户名
+ private christen(c:Context,p:Player,a:Account){
+  const name=placeholder(p.name)&&fromUsername(c.w,a.username,p.id)
+  if(!name)return
+  p.name=name
+  for(const list of Object.values(c.w.chat))for(const m of list)if(m.playerId===p.id)m.name=name
  }
  private signed(a:Account,token?:string,realmId=a.last,secret?:string):Result{
   return {session:madeSession(a,realmId),data:{username:a.username??'',realmId,dev:this.dev,token,secret}}
@@ -245,7 +267,7 @@ export class Game {
   }
   const worlds=order.map(id=>this.db.get<Realm>('realm:'+id)!)
   if(worlds.every(w=>Object.keys(w.roster).length>=cfg.map.realmCap)){
-   const w=newRealm(t,this.scale)
+   const w=newRealm(this.scale===1?midnight(t):t,this.scale);w.sitesAt=t
    this.db.put('realm:'+w.id,w,nextWake(w));this.db.put('realmOrder',[...order,w.id]);worlds.push(w)
   }
   return worlds
@@ -270,7 +292,7 @@ export class Game {
     const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
     if(!s.id||!w||!this.guests&&!a.username)return this.signed(a)
     const c=new Context(this.db,refitRealm(w,t),t),p=c.player(s.id)
-    betaSkin(c,p)
+    betaSkin(c,p);this.christen(c,p,a)
     c.flush()
     return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p,t),season:seasonInfo(w,t)}}
    }
@@ -311,8 +333,10 @@ export class Game {
     check(w,'未找到所在赛区')
     if(!role){
      check(Object.keys(w.roster).length<cfg.map.realmCap,'该区已满，请选择其他区','FULL')
-     if(input.name===undefined)return {session:session!,data:{needsName:true}}
-     const name=roleName(w,input.name)
+     // 用户名即角色名；重名时才另取
+     const name=input.name===undefined?fromUsername(w,a.username):roleName(w,input.name)
+     if(!name)return {session:session!,data:{needsName:true}}
+     reserved(this.db,a,name)
      fresh=newPlayer(w,t);fresh.name=name;a.roles[realmId]=fresh.id
     }
     a.last=realmId;save(this.db,a);session=madeSession(a)
@@ -326,10 +350,11 @@ export class Game {
     if(weeks)c.mail(p,'新手补给','领取物资和加速令，加快主城建设。',{wood:500*weeks,food:500*weeks,stone:500*weeks,iron:500*weeks,speedups:2*weeks})
    }
    supplies(c,p,!!fresh)
-   if(type==='realm.enter')betaSkin(c,p)
-   // 在线时长：两次来信相隔不过一分钟，便算一直在线
+   if(type==='realm.enter'){betaSkin(c,p);this.christen(c,p,a)}
+   if(type==='player.rename'||type==='item.use'&&input.itemId==='rename')reserved(this.db,a,String(input.name??''))
+   // 在线时长按现实计，不随区服倍率；两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
-   if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
+   if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap/1000
    visit(this.db,p,t,!!fresh)
    p.seen=t
    if(w.roster[p.id])w.roster[p.id].seen=t

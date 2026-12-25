@@ -115,7 +115,6 @@ export function world(c:Context,p:Player,type:string,d:Data){
  return {march:publicMarch(march),player:p}
 }
 
-export type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,site?:Point,prize?:number}
 export function arrivals(c:Context,through=c.now){
  warTick(c);holdTick(c)
  for(const r of values(c.w.rallies))if(r.depart<=c.now&&r.end<=c.now)resolveRally(c,r)

@@ -15,7 +15,7 @@ const enter=(g:Game,s:Session,realmId:string,name?:string)=>g.request(s,'realm.e
 test('注册、大小写不敏感登录与重名，失败同时按用户名和来源限次',async t=>{
  const {db,game,advance}=setup(t)
  const register=(username:string,password=creds.password)=>game.requestAccount(null,'auth.register',{username,password})
- await assert.rejects(register('bad!'),/用户名/)
+ await assert.rejects(register('bad!'),/1–8 个汉字/)
  await assert.rejects(register('valid','short'),/密码/)
  const a=await register(creds.username)
  await assert.rejects(register('settler_1'),matches('TAKEN'))
@@ -43,8 +43,8 @@ test('选区、满员、同区名字唯一，过开荒仍可加入并领取补�
  const late=await game.requestAccount(null,'auth.register',creds)
  assert.equal(list(game,late.session).selected,realmId)
  assert.equal(list(game,late.session).realms[0].day,9)
- assert.deepEqual(enter(game,late.session,realmId).data,{needsName:true})
- assert.throws(()=>enter(game,late.session,realmId,'甲'),/2–8/)
+ assert.deepEqual(list(game,late.session).realms[0].role,null)
+ assert.throws(()=>enter(game,late.session,realmId,'甲乙丙丁戊己庚辛壬'),/1–8/)
  assert.throws(()=>enter(game,late.session,realmId,'代练王'),/不当用语/)
  const a=enter(game,late.session,realmId,'青山')
  const player=(a.data as any).player
