@@ -2,6 +2,7 @@
 # 打安卓包。首次运行需联网取得 Godot 的 Gradle 工程（约 200 MB）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[ -s client/server.txt ] || { echo "缺少 client/server.txt（默认服务器地址），装上会连不到试玩服"; exit 1; }
 V=$(godot --version | cut -d. -f1-4); V=${V%.official*}
 SRC=build/android_source_$V.zip; T=client/android/build
 if [ ! -f "$SRC" ]; then

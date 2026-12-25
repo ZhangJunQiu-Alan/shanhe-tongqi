@@ -144,6 +144,7 @@ static func password_field(box: Container, hint: String) -> LineEdit:
 	var row := UI.row(box)
 	var field := UI.field(hint, 64, 88, "", true)
 	field.secret = true
+	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD # 免得输入法记住密码
 	row.add_child(field)
 	var toggle := UI.button("显示", func():
 		field.secret = not field.secret

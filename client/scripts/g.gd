@@ -48,7 +48,33 @@ var _syncing := false
 func now() -> float:
 	return Time.get_unix_time_from_system() * 1000.0 + offset
 
-func _process(_delta: float) -> void:
+## 软键盘弹出时整屏上移，使正在填的一栏连同所在的框露在键盘之上。
+func _lift(delta: float) -> void:
+	var root := get_tree().root
+	var up := 0.0
+	var focus := root.gui_get_focus_owner()
+	var keys := float(DisplayServer.virtual_keyboard_get_height()) if focus is LineEdit or focus is TextEdit else 0.0
+	if keys > 0.0:
+		var tall := root.get_visible_rect().size.y
+		var line := tall - keys * tall / maxf(1.0, root.size.y) - 20.0
+		var field := focus.get_global_rect()
+		var bottom := field.end.y
+		var box := focus.get_parent()
+		while box is Control:
+			if box is PanelContainer:
+				bottom = maxf(bottom, box.get_global_rect().end.y)
+				break
+			box = box.get_parent()
+		up = clampf(bottom - line, 0.0, maxf(field.end.y - line, field.position.y - 260.0))
+	var now := -root.global_canvas_transform.origin.y
+	if is_equal_approx(now, up):
+		return
+	now = lerpf(now, up, 1.0 - exp(-delta * 18.0))
+	root.global_canvas_transform = Transform2D(0.0, Vector2(0, -(up if absf(up - now) < 0.5 else now)))
+
+func _process(delta: float) -> void:
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		_lift(delta)
 	if _dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_dirty = false
 		player_changed.emit()

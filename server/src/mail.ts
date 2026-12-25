@@ -53,7 +53,7 @@ export function mailAction(c:Context,p:Player,type:string,d:Data){
  if(type==='mail.claimAll'){
   const rewards:Amounts={}
   for(const m of [...p.mail].reverse())if(pending(m)){
-   m.attached=true;add(rewards,claimPart(p,c.w,m.rewards));m.claimed=!has(m.rewards)
+   m.attached=true;m.read=true;add(rewards,claimPart(p,c.w,m.rewards));m.claimed=!has(m.rewards)
   }
   add(rewards,claimPart(p,c.w,p.mailReserve))
   return {player:p,rewards,left:has(p.mailReserve)||p.mail.some(pending)}
