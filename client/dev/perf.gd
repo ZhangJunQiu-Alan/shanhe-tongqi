@@ -51,6 +51,7 @@ func _ready() -> void:
 	await ready_up()
 	print("BOOT 登录到进城 %d ms" % (Time.get_ticks_msec() - t0))
 	RenderingServer.viewport_set_measure_render_time(vp, true)
+	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await rich(10, 3)
 	await enlist()

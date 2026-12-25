@@ -8,6 +8,7 @@ boot_splash/minimum_display_time=700
 config/icon="res://art/icon/192.png"
 config/name="山河同契"
 run/main_scene="res://main.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "Mobile")
 
 [autoload]

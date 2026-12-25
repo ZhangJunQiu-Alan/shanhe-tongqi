@@ -43,7 +43,17 @@ func settle(now: Dictionary) -> void:
 	while _people.size() > want:
 		_people.pop_back()
 
+var _lag := 0.0
+var _view := Rect2() ## 画中此刻露在屏上的部分
+
 func _process(d: float) -> void:
+	# 小人与炊烟每秒走三十步已足够顺；被遮住时歇着
+	_lag += d
+	if _lag < 0.03 or not is_visible_in_tree():
+		return
+	d = minf(_lag, 0.2)
+	_lag = 0.0
+	_view = Rect2(-global_position, get_viewport_rect().size).grow(60)
 	_t += d
 	for p in _people:
 		var road: Array = ROADS[p.road]
@@ -74,6 +84,8 @@ func _lamps() -> void:
 		var n := mini(lv, 12)
 		var spot: Vector2 = LAMPS[id][0] * size
 		var wide: float = LAMPS[id][1] * size.x
+		if not _view.intersects(Rect2(spot, Vector2.ZERO).grow(wide)):
+			continue
 		var big := 1.0 + maxf(lv - 12, 0) * 0.09
 		if night > 0.05:
 			var pool := Vector2(wide * (0.5 + n / 16.0), size.y * 0.075)
@@ -103,6 +115,8 @@ func _walk() -> void:
 			continue
 		var p: Dictionary = _people[i]
 		var a := _on_road(ROADS[p.road], p.at)
+		if not _view.has_point(a * size):
+			continue
 		var b := _on_road(ROADS[p.road], clampf(p.at + p.dir * 0.02, 0, 1))
 		var tall := lerpf(20, 46, clampf((a.y - 0.24) / 0.6, 0, 1)) * size.y / 2400.0
 		out.append([a * size + Vector2(p.side * tall * 1.1, 0), tall, (b - a) * size, p])
@@ -151,6 +165,8 @@ func _smoke() -> void:
 			continue
 		var at: Vector2 = c[2] * size
 		var big: float = c[3] * size.y / 2400.0
+		if not _view.intersects(Rect2(at + Vector2(0, -105) * big, Vector2.ZERO).grow(230 * big)):
+			continue
 		for j in 9:
 			var k := fmod(_t * 0.085 + j / 9.0 + i * 0.37, 1.0)
 			var p := at + Vector2(sin(_t * 0.5 + i + k * 4) * 16 * k + k * k * 80, -k * 210) * big

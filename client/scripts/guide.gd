@@ -39,6 +39,8 @@ var speaking := false
 var _rect := Rect2()
 var _wait := 0.0
 var _calm := 0.0
+var _look := 0.0
+var _marked := false ## 箭头还画在屏上
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -149,14 +151,22 @@ func _find() -> Control:
 
 func _process(delta: float) -> void:
 	_wait += delta
-	var was := target
-	target = _find()
+	var was = target if is_instance_valid(target) else null
+	# 每秒找十次足矣；目标一旦收起或失效便立刻重找
+	_look -= delta
+	if _look <= 0 or target != null and (was == null or was.is_queued_for_deletion() or not was.is_visible_in_tree()):
+		_look = 0.1
+		target = _find()
+	shade.visible = speaking or float(shade.material.get_shader_parameter("dark")) > 0.005
 	if target == null:
 		if speaking:
 			_hush()
 		_rect = Rect2()
-		queue_redraw()
+		if _marked:
+			queue_redraw()
+		_marked = false
 		return
+	_marked = true
 	var goal := target.get_global_rect().grow(14)
 	_rect = goal if was == null or _rect.size == Vector2.ZERO else Rect2(_rect.position.lerp(goal.position, minf(delta * 16, 1)), _rect.size.lerp(goal.size, minf(delta * 16, 1)))
 	shade.material.set_shader_parameter("hole", Vector4(_rect.position.x, _rect.position.y, _rect.size.x, _rect.size.y))
