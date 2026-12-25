@@ -4,9 +4,9 @@ import numpy as np
 from PIL import Image, ImageFilter as F
 R=Path(__file__).parent
 def trim(im,tier,k=0):
-    """二档细金缘；三档阔金缘。旗面仍是原来的红，照旧可换作敌我之色。"""
-    v=np.asarray(im.convert('RGBA')).astype(float); r,g,b,a=[v[...,i] for i in range(4)]; k=k or im.width/300
-    cloth=((r>np.maximum(g,b)*1.7)&(a>120)); cloth[:,:int(im.width*.07) if k>=.5 else 0]=False; ys=np.nonzero(cloth.any(1))[0]
+    """二档细金缘；三档阔金缘。k：小件的线宽比例，给了便不避左侧旗杆。旗面仍是原来的红，照旧可换作敌我之色。"""
+    pole=0 if k else int(im.width*.07); v=np.asarray(im.convert('RGBA')).astype(float); r,g,b,a=[v[...,i] for i in range(4)]; k=k or im.width/300
+    cloth=((r>np.maximum(g,b)*1.7)&(a>120)); cloth[:,:pole]=False; ys=np.nonzero(cloth.any(1))[0]
     m=Image.fromarray((cloth*255).astype('uint8')).filter(F.MaxFilter(5)).filter(F.MinFilter(5))
     def inner(px): return np.asarray(m.filter(F.MinFilter(int(px*k)//2*2+1)).filter(F.GaussianBlur(.7*k)),float)/255
     # 缘用牙白泥金，内侧压一道玄线：旗面染作金黄时也看得出
