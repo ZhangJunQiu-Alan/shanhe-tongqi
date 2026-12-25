@@ -19,6 +19,7 @@ var next_fall := 0.0
 var next_volley := 0.0
 var files := [] ## 每列自前而后的士卒
 var army: Army
+var poles: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _tween: Tween
 
 func _ready() -> void:
@@ -30,12 +31,12 @@ func count() -> int:
 		n += f.size()
 	return n
 
-## 按剩余兵力减员，前排先倒，后排补上；全军覆没则半数倒下，余者弃阵而逃。
+## 按剩余兵力减员（略放缓，残局不致太空），前排先倒，后排补上；全军覆没则半数倒下，余者弃阵而逃。
 func thin(left: float, most: float) -> void:
 	if routed:
 		return
 	var have := count() - due.size()
-	var n := ceili(full * left / maxf(most, 1)) if left > 0 else 0
+	var n := ceili(full * pow(left / maxf(most, 1), 0.8)) if left > 0 else 0
 	if n == 0 and have > 0:
 		n = have / 2
 		get_tree().create_timer(0.3 / army.speed).timeout.connect(flee)

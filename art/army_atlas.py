@@ -44,7 +44,8 @@ def blue(im):
     v=np.asarray(im).astype(float); r,g,b=v[...,0],v[...,1],v[...,2]; m=np.clip((r-np.maximum(g,b)*1.45)/26,0,1)[...,None]
     l=(r*.6+g*.3+b*.1)[...,None]; v[...,:3]+=(l*np.array([.42,.78,1.5])-v[...,:3])*m; return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 def bright(im,k=1.22,g=.9):
-    v=np.asarray(im).astype(float); l=v[...,:3].mean(2,keepdims=True); v[...,:3]=(l+(v[...,:3]-l)*.84).clip(0,255); v[...,:3]=255*(v[...,:3]/255)**g*k; return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
+    v=np.asarray(im).astype(float); l=v[...,:3].mean(2,keepdims=True); dull=np.clip((1.34-v[...,:1]/np.maximum(v[...,1:2],1))*6,0,1)*(v[...,2:3]<l) # 铁甲去黄
+    v[...,:3]=((l+(v[...,:3]-l)*(.84-.42*dull))*[1.02,.95,.98]).clip(0,255); v[...,:3]=255*(v[...,:3]/255)**g*k; return Image.fromarray(v.clip(0,255).astype('uint8'),'RGBA')
 
 for side,name in (('mine','army_back'),('foe','army_front')):
     im=key(Image.open(B/f'{name}.png').resize((1536,1024),Image.LANCZOS)); a=np.asarray(im)[...,3]; lab,n=blobs(a); own={}
@@ -74,7 +75,7 @@ for side,name in (('mine','army_back'),('foe','army_front')):
             cells[f'{side}_{t}_{p}']=(o,k,x,y)
 def prop(n,path,tall,x,y,size,f=lambda i:i):
     im=f(Image.open(C/path).convert('RGBA')); im=im.crop(im.getchannel('A').point(lambda v:255*(v>30)).getbbox()); im.thumbnail((size,size),Image.LANCZOS); cells[n]=(im,tall/im.height,x,y)
-prop('flag_mine','fx/banner_red.png',236,.03,.97,330,lambda i:bright(i,1.25)); prop('flag_foe','fx/banner_red.png',236,.03,.97,330,lambda i:bright(blue(i),1.25))
+prop('flag_mine','fx/banner_red.png',206,.03,.97,330,lambda i:bright(i,1.25)); prop('flag_foe','fx/banner_red.png',206,.03,.97,330,lambda i:bright(blue(i),1.25))
 prop('broken','map/broken.png',50,.5,.7,150); prop('splash','fx/spray.png',46,.5,.95,120)
 def soft(w,h,power=1.6):
     y,x=np.mgrid[-1:1:h*1j,-1:1:w*1j]; return np.clip(1-np.hypot(x,y),0,1)**power

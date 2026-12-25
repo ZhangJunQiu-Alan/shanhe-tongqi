@@ -151,7 +151,7 @@ func _process(d: float) -> void:
 			for r in line.size():
 				_man(q, line[r], f, r, dt, pose)
 		if not q.routed:
-			_flags(q)
+			_flags(q, dt)
 	_fly(dt)
 	_flush(dt)
 	if clock > _litter_at:
@@ -167,7 +167,7 @@ func _command(q: Squad, dt: float) -> void:
 	if not engaged or q.routed or q.cheer:
 		return
 	if clock > q.next_fall:
-		if q.next_fall > 0 and q.troop != "bow" and q.count() > 4:
+		if q.next_fall > 0 and q.troop != "bow" and not q.acting and q.count() > 4:
 			_slay(q, true)
 		q.next_fall = clock + randf_range(1.1, 2.6)
 	if q.troop == "bow" and clock > q.next_volley and not q.acting:
@@ -285,7 +285,7 @@ func _man(q: Squad, m: Man, f: int, r: int, dt: float, pose: PackedInt32Array) -
 	_add(pose[form], x, y, big, lean, tint, lift, m.b < 0.2)
 
 ## 每队两面旗，插在阵中，高出人头。
-func _flags(q: Squad) -> void:
+func _flags(q: Squad, dt: float) -> void:
 	if q.count() == 0:
 		return
 	for i in 2:
@@ -293,8 +293,12 @@ func _flags(q: Squad) -> void:
 		if line.is_empty():
 			continue
 		var m: Man = line[mini(2 + i, line.size() - 1)]
+		var at := Vector2(m.x + 14, m.y - 3)
+		# 擎旗者倒下，后来者接过，旗不骤移
+		q.poles[i] = at if q.poles[i] == Vector2.ZERO else q.poles[i].lerp(at, 1.0 - exp(-dt * (16.0 if q.acting else 5.0)))
+		at = q.poles[i]
 		var sway := sin(clock * 1.9 + i * 2 + q.home.x) * 0.045 + clampf(m.vx / 5000.0, -0.15, 0.15)
-		_add(_id["flag_foe" if q.foe else "flag_mine"], m.x + 14, m.y - 3, _big(m.y) * (0.84 if i else 1.0), sway, Color(1, 1, 1, 3), 10 * absf(sin(clock * 6)) if q.cheer else 0.0)
+		_add(_id["flag_foe" if q.foe else "flag_mine"], at.x, at.y, _big(at.y) * (0.84 if i else 1.0), sway, Color(1, 1, 1, 3), 10 * absf(sin(clock * 6)) if q.cheer else 0.0)
 
 func _add(f: int, x: float, y: float, k: float, lean: float, c: Color, lift := 0.0, flip := false) -> void:
 	_keys.append((int(y * 4 + 8192) << 16) | _queue.size())
@@ -350,7 +354,7 @@ func _flush(dt: float) -> void:
 		var e: Array = _queue[key & 0xffff]
 		_put(e[0], _screen(e[1], e[2]), e[2] - e[6], e[3], e[4], e[5], e[7])
 	# 接战处尘土不息
-	if engaged and randf() < dt * 16:
+	if engaged and randf() < dt * 26:
 		puff(wide / 2 + randf_range(-500, 500), mid + randf_range(-60, 80), 34, 0, -8)
 	var dust: Color = _air.dust
 	var wet := ground == "river"
@@ -366,7 +370,7 @@ func _flush(dt: float) -> void:
 		if wet and i % 2 == 0:
 			_put(_id.splash, _screen(e[0], e[1]), e[1] + 6, e[2] / 26.0 * (0.5 + z * 0.7), 0, Color(1, 1, 1, (1 - z) * 0.8), i % 4 == 0)
 		else:
-			_put(_id.puff, _screen(e[0], e[1]), e[1] + e[2] - z * 30, e[2] / 40.0 * (0.6 + z * 1.5), 0, Color(dust, 0.42 * (1 - z) * minf(z * 6, 1)), false)
+			_put(_id.puff, _screen(e[0], e[1]), e[1] + e[2] - z * 30, e[2] / 40.0 * (0.6 + z * 1.5), 0, Color(dust, 0.5 * (1 - z) * minf(z * 6, 1)), false)
 	_drift()
 	RenderingServer.multimesh_set_buffer(_live.multimesh.get_rid(), _buf)
 	_live.multimesh.visible_instance_count = _n

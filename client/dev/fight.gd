@@ -1,6 +1,6 @@
 extends "res://dev/tour.gd"
 ## 摆拍一场势均力敌的战斗，截开场、接战、混战、放战法、溃败、结算六个时刻，并报绘制次数与帧耗时。不打进安装包。
-## --ground=wood 换地貌；--foe 我方居下手一侧；--fast=2|4 按该倍速整场打完；--strip=起,止 逐帧连拍。
+## --ground=wood 换地貌；--foe 换守方来看；--heroes=h1,h2… 依次换将，看各兵种；--terrain 带地利题字；--fast=2|4 按该倍速整场打完；--strip=起,止 逐帧连拍；--skip=秒 到时按下跳过。
 var b
 var _ms := []
 var _cpu := []
@@ -13,6 +13,9 @@ func _ready() -> void:
 	b = load("res://scripts/battle.gd").new()
 	b.report = JSON.parse_string(FileAccess.get_file_as_string("res://dev/battle.json"))
 	b.report.ground = arg("ground", "plain")
+	var who := arg("heroes").split(",", false)
+	for i in who.size():
+		b.report.sides[i / 3][i % 3].heroId = who[i]
 	if has("foe"):
 		b.report.side = 1
 	if has("terrain"):
@@ -37,6 +40,12 @@ func _ready() -> void:
 				snap("f%02d" % k)
 		await wait(2.2)
 		snap("90-result")
+	elif arg("skip") != "":
+		await wait(float(arg("skip")))
+		b._tools.get_child(1).pressed.emit()
+		await wait(2.5)
+		snap("90-skipped")
+		print("SKIP ", not b.log_label.visible)
 	else:
 		await _six()
 	print("TOOK ", (Time.get_ticks_msec() - t0) / 1000.0)
@@ -125,7 +134,27 @@ func _process(_d: float) -> void:
 	_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
 	_calls.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
+## 场上所报与战报逐条相加须一致。
+func _match() -> void:
+	var sum := {}
+	for r in b.report.rounds:
+		for a in r.actions:
+			for t in a.targets:
+				var x: Dictionary = sum.get_or_add(t.id, {"left": 0, "lost": 0, "dealt": 0})
+				x.left = int(t.troopsLeft)
+				x.lost += int(t.damage)
+				if t.id != a.actor and a.type in ["normal", "combo", "tactic", "open", "follow", "riposte", "tide", "brink", "slay"]:
+					sum.get_or_add(a.actor, {"left": 0, "lost": 0, "dealt": 0}).dealt += int(t.damage)
+	var bad := 0
+	for k in sum:
+		var u: Dictionary = b.units[k]
+		if int(u.hp.value) != sum[k].left or u.lost != sum[k].lost or u.dealt != sum[k].dealt:
+			bad += 1
+			print("MISMATCH ", k, sum[k], " ", u.hp.value, " ", u.lost, " ", u.dealt)
+	print("MATCH 与战报不符 %d 将，共 %d 将" % [bad, sum.size()])
+
 func _say() -> void:
+	_match()
 	for x in [["绘制", _calls], ["整帧毫秒", _ms], ["提交毫秒", _cpu], ["GPU毫秒", _gpu]]:
 		var v: Array = x[1]
 		v.sort()
