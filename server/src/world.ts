@@ -34,6 +34,22 @@ export function route(a:Point,b:Point,shut?:Set<number>){
 export function closed(w:Realm,p:Player){
  return new Set(gates.filter(g=>{const a=w.cities[g.id].allianceId;return a&&a!==p.allianceId&&!pactOf(w,a,p.allianceId)}).map(g=>g.at))
 }
+// 图上所见：途经的转折点、兵力与兵种
+function trace(m:March,team:Team,p:Point[]){
+ m.path=p.filter((x,i)=>!i||i===p.length-1||x.q-p[i-1].q!==p[i+1].q-x.q||x.r-p[i-1].r!==p[i+1].r-x.r).map(x=>[x.q,x.r])
+ m.size=sum(team.troops);m.troops=team.heroIds.map(id=>byId(cfg.heroes,id).troop)
+}
+// 交锋示于图上：一次行军只发一条，此后诸战续记其中，随本次推送一并送出
+function clash(c:Context,m:March,foe:string[]=[]){
+ const w=c.w,k=key(m.to),id=m.id+m.end
+ let x=c.clashes.get(id)
+ if(!x){
+  x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'land',
+   marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe}
+  c.clashes.set(id,x);c.local('clash',x,[m.to],[m.playerId])
+ }
+ return x
+}
 export const steps=(a:Point,b:Point)=>route(a,b)?.length??-1
 // 行军用时（秒）：受科技与拒马影响
 function pace(w:Realm,p:Player,path:Point[]){
@@ -91,8 +107,11 @@ export function returnHome(c:Context,m:March){
  // 营地若已失守，便直接回主城
  const to=m.base&&isBase(c.w,p,m.base)?m.base:p.home!
  if(!atHome(p,to))m.base=to;else delete m.base
- const travel=pace(c.w,p,route(from,to)??[])
+ const back=route(from,to)??[],travel=pace(c.w,p,back)
  const duration=m.status==='outbound'?Math.max(0,Math.min(start-m.start,ms(c.w,travel))):ms(c.w,travel)
+ // 半途召回，图上便从半途折返
+ const out=m.status==='outbound'&&start<m.end?[m.from,...route(m.from,m.to)??[]]:[],here=out[Math.round((out.length-1)*(start-m.start)/(m.end-m.start))]
+ trace(m,p.teams[m.teamId],here?[here,...route(here,to)??[]]:[from,...back])
  Object.assign(m,{from,to,start,end:start+Math.max(1,duration),status:'returning'})
  delete m.rallyId;delete m.hush;delete m.stay;delete m.times
  notify(c,m)
@@ -107,7 +126,7 @@ function settle(c:Context,m:March){
  const p=c.player(m.playerId)
  if(isBase(c.w,p,m.to)&&!atHome(p,m.to))m.base=m.to
  Object.assign(m,{status:'stationed',action:'garrison',from:m.to})
- delete m.rallyId;delete m.hush;delete m.stay;delete m.times
+ delete m.path;delete m.rallyId;delete m.hush;delete m.stay;delete m.times
  notify(c,m)
 }
 // 事毕：愿留且粮道可及，便停在自己的地上待命，否则回营
@@ -154,7 +173,7 @@ function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,{times=1,arr
  check(start>=c.now,'行军来不及在此时抵达')
  check(start<=c.now+ms(w,cfg.war.maxDelayHours*3600),'定时出征至多提前十二小时')
  const m:March=field??{id:uid(),playerId:p.id,teamId:team.teamId,action,from,to:pt,start,end:start+travel,status:'outbound'}
- Object.assign(m,{action,from,to:pt,start,end:start+travel,status:'outbound'})
+ Object.assign(m,{action,from,to:pt,start,end:start+travel,status:'outbound'});trace(m,team,[from,...path])
  if(times>1)m.times=times
  if(start>c.now)m.hush=true
  w.marches[m.id]=m
@@ -368,10 +387,12 @@ function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,{defender,wa
  const mine=at?starved(hunger(w,p,at)):{},theirs=at&&defender?starved(hunger(w,defender,at)):{}
  if(!defender)enemy={...enemy,troops:[...enemy.troops]}
  let won=false
+ const m=values(w.marches).find(m=>m.playerId===p.id&&m.teamId===team.teamId)
  // 胜负未分便整队再战，至多三合
  for(let bout=0;bout<3;bout++){
   const b=battle([army(team,w,p,0,merge(own,mine)),army(enemy,w,defender,wall,merge(foe,theirs))])
   if(at)b.ground=scene(w,at)
+  if(m){const x=clash(c,m,b.sides[1].map(u=>u.troop));x.bouts++;x.win=b.result==='win'}
   casualties(p,team,b);c.report(p,title,b)
   won=b.result==='win'
   const killed=(s:number)=>sum(b.losses.slice(s*3,s*3+3).map(l=>l.lost))
@@ -444,15 +465,16 @@ function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>
  for(const t of inside)if(!fight(c,p,team,t,'城门攻防',{...terms,defender:target,wall}))return
  // 城中无兵，则由乡勇登城
  if(!inside.length&&!fight(c,p,team,cfg.map.guards[home?Math.min(7,Math.floor(target.buildings.wall/3)):Math.min(7,byId(cfg.war.holds,h.kind).guard+h.level-2)].enemy,'城门攻防',{...terms,wall}))return
- const blow=Math.round(sum(team.troops)*power(c,p,team,m.to,engine))
+ const blow=Math.round(sum(team.troops)*power(c,p,team,m.to,engine)),seen=clash(c,m)
  record(p,'batter')
  if(home){
   const left=wallNow(w,target,c.now)-blow
+  seen.fell=left<=0
   target.wall={hp:Math.max(0,left),at:c.now}
   if(left>0){c.mail(target,'城防受损',`${p.name}攻打主城，城防尚余${left}。`);c.mail(p,'城防动摇',`此役毁去城防${blow}，尚余${left}。`);c.alert(target,'主城遭{0}攻打，城防尚余{1}',p.name,left);return}
   score(c,p,target.allianceId,cfg.war.score.raze);subdue(c,p,target);return
  }
- h.hp=holdNow(w,h,c.now)-blow;h.at=c.now
+ h.hp=holdNow(w,h,c.now)-blow;h.at=c.now;seen.fell=h.hp<=0
  if(h.hp>0){c.mail(p,'城防动摇',`此役毁去城防${blow}，尚余${h.hp}。`);showHold(c,h);return}
  score(c,p,target.allianceId,cfg.war.score.raze);p.merit+=20;record(p,'raze')
  c.alert(target,'{0}被{1}攻破',h.name,p.name)
@@ -477,7 +499,7 @@ function raze(c:Context,p:Player,m:March,team:Team){
   if(win||!sum(line.troops))retire(c,g)
   if(!win)return
  }
- b.hp-=Math.round(sum(team.troops)*power(c,p,team,m.to))
+ b.hp-=Math.round(sum(team.troops)*power(c,p,team,m.to));Object.assign(clash(c,m),{win:true,fell:b.hp<=0})
  if(b.hp>0){c.local('map.update',{q:b.q,r:b.r,build:b},[b],Object.keys(w.alliances[b.allianceId].roles));return}
  score(c,p,b.allianceId,cfg.war.score.raze);honor(p,cfg.war.honor.rally);p.merit+=20;record(p,'raze')
  for(const id of Object.keys(w.alliances[b.allianceId].roles))c.mail(c.player(id),'工事被毁',`${titleOf(w,p)}拔除了我盟的${kindOf(b).name}（${b.q}，${b.r}）。`)
@@ -624,6 +646,7 @@ function storm(c:Context,r:Rally,group:March[],engine:Record<string,number>){
    if(standing){state.broken++;state.brokenAt=c.now}
   }
   if(standing)state.hp-=Math.round(sum(team.troops)*power(c,p,team,r.target,engine))
+  if(sum(team.troops))Object.assign(clash(c,m),{win:standing,fell:state.hp<=0})
   if(state.hp<=0)break
  }
  const members=[...Object.keys(a.roles),...holder?Object.keys(w.alliances[holder]?.roles??{}):[]]
