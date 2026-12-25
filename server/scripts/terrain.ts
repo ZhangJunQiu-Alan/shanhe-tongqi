@@ -67,6 +67,29 @@ export function chart(seed:number,cities:{id:string,q:number,r:number,tier:numbe
     if(level&&!suburb)count[type]++
     return {...point(i),region:region[i],terrain:terrain[i],level,resource:level?suburb?'coin':resources[type]:null,cityId:town.get(i)??null as string|null,...(suburb&&level?{suburb:suburb.id}:{})}
   })
+  // 物产成片：同州同级之间两两对调，各州各级的四种数目分毫不动。依山多石铁，近水多粟，林边伐木
+  const slots=all.filter(i=>terrain[i]!=='forest'&&tiles[i].level&&!tiles[i].suburb)
+  const what=all.map(i=>terrain[i]==='forest'?1:tiles[i].resource&&tiles[i].resource!=='coin'?resources.indexOf(tiles[i].resource!):-1)
+  const lure=all.map(i=>{
+    const by=(kind:string)=>near[i].filter(j=>terrain[j]===kind).length,hill=by('mountain'),wet=by('river')
+    return [wet*.5-hill*.5,by('forest')*.15,hill*.5-wet*.4,hill*.5-wet*.4]
+  })
+  const peers=new Map<string,number[]>()
+  for(const i of slots){const k=region[i]+'-'+tiles[i].level;peers.set(k,[...peers.get(k)??[],i])}
+  // 先按疏密不一的中心分片，再逐步降温磨合边缘
+  let dice=20877
+  const roll=()=>(dice=(Math.imul(dice,1664525)+1013904223)>>>0)/4294967296
+  const seeds=all.filter(()=>roll()<.045).map(i=>({...cell(i),kind:Math.floor(roll()*4)}))
+  const patch=all.map(i=>{const {x,y}=cell(i);return seeds.reduce((a,b)=>Math.hypot(a.x-x,a.y-y)<=Math.hypot(b.x-x,b.y-y)?a:b).kind})
+  const pull=(i:number,k:number,not:number)=>near[i].reduce((n,j)=>n+(j!==not&&what[j]===k?1:0),0)+lure[i][k]+(patch[i]===k?1.6:0)
+  const rounds=140
+  for(let n=0;n<rounds;n++)for(const i of slots){
+    const list=peers.get(region[i]+'-'+tiles[i].level)!,j=list[Math.floor(roll()*list.length)],a=what[i],b=what[j],luck=roll()
+    if(a===b)continue
+    const gain=pull(i,b,j)+pull(j,a,i)-pull(i,a,j)-pull(j,b,i)
+    if(gain>0||luck<Math.exp(gain/(.9*(1-n/rounds)+.01))){what[i]=b;what[j]=a}
+  }
+  for(const i of slots)tiles[i].resource=resources[what[i]]
   // 官道：每座城池通往更靠近中原的邻城，已有道路优先复用
   const paved=new Set<number>(),spots=[...town.keys()],heart=(i:number)=>Math.hypot(cell(i).x-mid,cell(i).y-mid)
   const roads=spots.sort((a,b)=>heart(a)-heart(b)).slice(1).map((from,n)=>{

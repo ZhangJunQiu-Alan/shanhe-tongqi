@@ -16,3 +16,8 @@ if grep -q "compress/mode=0" art/{heroes,heroes_s,posters,scenes}/*.jpg.import; 
   sed -i '' 's/compress\/mode=0/compress\/mode=1/; s/compress\/lossy_quality=.*/compress\/lossy_quality=0.92/' art/{heroes,heroes_s,posters,scenes}/*.jpg.import
   godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
 fi
+# 舆图合图与云影也要缩小显示；分布图则不可
+if grep -q "mipmaps/generate=false" art/terrain/{land,cloud}.png.import; then
+  sed -i '' 's/mipmaps\/generate=false/mipmaps\/generate=true/' art/terrain/{land,cloud}.png.import
+  godot --headless --import 2>&1 | grep -E "ERROR|Parse" | head
+fi
