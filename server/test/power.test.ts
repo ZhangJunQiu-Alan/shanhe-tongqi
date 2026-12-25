@@ -22,8 +22,29 @@ test('每一样养成都使单将战力上升，战法与装备也算在内',()=
  up('等级',()=>p.heroes[id].level=20);up('星级',()=>p.heroes[id].stars=2);up('修为',()=>p.heroes[id].cultivation=20)
  up('战法等级',()=>p.tactics[cfg.heroes.find(h=>h.id===id)!.tacticId]=5);up('新战法',()=>p.heroes[id].skills=[cfg.tactics.find(t=>!t.exclusive)!.id])
  up('装备',()=>{p.equipment=[{id:'g',recipeId:'gear1',level:0,affixes:[]}];p.heroes[id].equipment[0]='g'});up('强化',()=>p.equipment[0].level=5)
- up('将路',()=>p.heroes[id].talents={valor:1,bastion:1})
+ up('天赋',()=>p.heroes[id].talents={valor:1,bastion:1})
  for(const t of cfg.tactics)assert.ok(cfg.power.tactics[t.id]>0,t.name+'未拟合，请运行 scripts/power.ts fit')
+})
+test('相同养成的裸装武将分品战力不倒挂',()=>{
+ const w=newRealm(0,1),p=newPlayer(w,0),tiers=['良','优','绝','天','神']
+ w.season=10;p.buildings.keep=12
+ p.heroes=Object.fromEntries(cfg.heroes.map(h=>[h.id,newHero()]))
+ for(const [level,stars,cultivation,tacticLevel] of [[1,0,0,1],[30,2,0,1],[60,5,0,1],[60,5,100,10]]){
+  for(const h of cfg.heroes){
+   Object.assign(p.heroes[h.id],{level,stars,cultivation})
+   p.tactics[h.tacticId]=tacticLevel
+  }
+  const groups=tiers.map(q=>cfg.heroes.filter(h=>h.quality===q).map(h=>heroPower(p,w,h.id)).sort((a,b)=>a-b))
+  const med=(a:number[])=>(a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2
+  groups.forEach((g,i)=>{
+   const label=`${level}级/${stars}星/${cultivation}修为/${tacticLevel}战法 ${tiers[i]}`,ratio=g.at(-1)!/g[0]
+   assert.ok(ratio<=1.105,`${label} 品内差 ${ratio}`)
+   if(!i)return
+   assert.ok(g[0]>groups[i-1].at(-1)!,`${label} 品质倒挂`)
+   const gap=med(g)/med(groups[i-1])
+   assert.ok(gap>=1.08&&gap<=1.12,`${label} 中位战力比 ${gap}`)
+  })
+ }
 })
 test('越往后的守军战力越高，关卡、土地、百战台同一把尺',()=>{
  const rising=(list:number[],what:string)=>list.forEach((n,i)=>assert.ok(!i||n>list[i-1],what+(i+1)))

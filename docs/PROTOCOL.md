@@ -28,12 +28,13 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | troop.train | troop, count | player |
 | corps.promote | troop, branch?（a/b；升五阶时必给，五阶后给另一支为另开；旧档补来的品阶尚无 branch 时，给一支即刻选定，不费物资、不占队列，未选定前不可再进） | player（corps{系:{rank,branch?,both?}}；队列 kind=corps, target=系, count=目标阶, branch?） |
 | troop.heal | - | player |
-| hero.levelup / hero.starup / hero.cultivate | heroId | player |
+| hero.levelup | heroId | player, talentPointsGained（升至 5 的倍数级时为 1，其余为 0） |
+| hero.starup / hero.cultivate | heroId | player |
 | hero.equip | heroId, slot, itemId | player |
 | tactic.learn / tactic.upgrade | heroId, slot, tacticId / tacticId | player |
 | equip.forge / equip.enhance / equip.reforge / equip.lock | recipeId / itemId | player |
 | equip.salvage | itemIds[] | player |
-| hero.talent / hero.retalent | heroId, talentId / heroId | player |
+| hero.talent / hero.retalent | heroId, talentId / heroId | player；升级消耗 1 点，重置清空各项等级并返还点数 |
 | legend.fight / tower.fight | legendId, teamId / teamId | report, rewards, stars?, tactic?, player |
 | arena.info / arena.fight / arena.claim | - / rank, rivalId, teamId / - | … |
 | week.claim / pass.claim / shop.buy | id / - / wareId | rewards, player |
@@ -91,6 +92,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 **侦察报告**：`payload:{q,r,at,by,target,owner,kind,tier,blocked?}`。`kind` 为 home/hold/city/gate/camp/land。被遮烟或免战牌阻挡时 `blocked` 为 veil/shield，只含基础字段。一档起有 `strength:[min,max]` 与 `reinforced`；二档起有 `teamCount`、`composition`（四系百分比）、适用目标的 `wall:{hp,max,defense?}` 与 `odds:[{teamId,power,verdict}]`（verdict 为战力档 ID，无兵时为 null）；三档起 `strength` 改为准确整数，并有 `teams:[{units:[{heroId,troop,troops}]}]`。四档追加适用的 `loot`、`formation`，各将追加 `level,stars,rank,branch?`；五档追加援军队伍的 `owner` 和各将的 `skills,gear`。公开守军放在 `publicTeams`，照实提供完整阵容。城关的城防公开。收件人收到 `scout.alert:{name,target,q,r,at}`，同一事件另写入急报及邮件。
 
 分享时 `chat.send` 只允许 `channel:'alliance'`，并带 `link:{kind:'scout',id:mailId}`。聊天消息中的链接改为分享 ID，使用 `scout.shared` 读取原报告快照。
+**天赋**：`player.heroes[heroId].talents` 仍按 `valor`、`bastion`、`insight` 记录等级，缺字段的旧档补空对象。可用点数为等级除以 `rules.talentEvery` 向下取整，再减去已用点数。服务器校验武将归属、点数和每项上限。
 
 **战力**：player 带 `power:{total,parts:{heroes,troops,buildings,techs,gear},heroes:{武将:战力}}`，teams 各带 `power`（眼下）、`ready`（补员后）、`full`（满编）。/config 里战役、名战、百战台、土地守军（guards[].enemy、foes[]）、城池 waves 的敌军各带 `power`；胜算分档在 `power.verdicts`（我方战力不低于敌方的 ratio 倍即属此档）。map.view 中有主城的格、map.home、friend.list、player.find、alliance.info 的成员、arena.info 的对手带 `power`，他人只给总数。
 

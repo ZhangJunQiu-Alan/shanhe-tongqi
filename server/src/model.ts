@@ -109,12 +109,13 @@ export function refit(p:Player,w:Realm){
   p.book=cfg.tactics.length
   for(const x of cfg.tactics)if(!p.library.includes(x.id)&&passed(p,x.source))p.library.push(x.id)
  }
+ for(const h of values(p.heroes))h.talents??={}
  if(old.library&&typeof p.eventClaimed==='number')return p
  p.library=[...new Set([...openTactics(),...values(p.heroes).flatMap(h=>h.skills)])]
  p.tower??=0;p.legends??={};p.week??=weekOf(w,p.updatedAt);p.weekly??={};p.weekClaimed??=[];p.pass??={points:0,claimed:0};p.bought??={}
  p.eventClaimed=p.eventClaimed?3:0
  for(const id of ['steel','whet','honor','laurel'])p.items[id]??=0
- for(const h of values(p.heroes)){h.talents??={};while(h.equipment.length<4)h.equipment.push(null)}
+ for(const h of values(p.heroes))while(h.equipment.length<4)h.equipment.push(null)
  for(const g of p.equipment){g.level??=0;g.affixes??=[]}
  // 早先通过的关卡，其战法一并补发
  for(const x of cfg.tactics)if(/^s\d/.test(x.source)&&p.stages['stage'+x.source.slice(1)]&&!p.library.includes(x.id))p.library.push(x.id)

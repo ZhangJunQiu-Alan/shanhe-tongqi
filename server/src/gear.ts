@@ -82,7 +82,7 @@ export function wear(p:Player,hero:Hero,d:Data){
 }
 export function talent(p:Player,hero:Hero,d:Data){
  const path=byId(cfg.talents,d.talentId),used=sum(values(hero.talents))
- check((hero.talents[path.id]??0)<path.nodes.length,'此路已走到尽头')
- check(used<Math.floor(hero.level/cfg.rules.talentEvery),'每五级得一点，点数不足')
+ check((hero.talents[path.id]??0)<path.nodes.length,'天赋已满级')
+ check(used<Math.floor(hero.level/cfg.rules.talentEvery),'天赋点不足')
  hero.talents[path.id]=(hero.talents[path.id]??0)+1;record(p,'talent')
 }

@@ -311,7 +311,7 @@ func _tip(b: Node, x: Dictionary) -> void:
 	var hero: String = x.get("hero", x.id)
 	match x.kind:
 		"level", "star", "cultivate", "talent":
-			say = {"level": "%s升级", "star": "%s升星", "cultivate": "%s修行", "talent": "%s点亮将路"}[x.kind] % G.get_cfg("heroes", hero).name
+			say = {"level": "%s升级", "star": "%s升星", "cultivate": "%s提升修为", "talent": "%s升级天赋"}[x.kind] % G.get_cfg("heroes", hero).name
 			go = func(): await _leave("heroes"); main.panels.hero(hero)
 		"skill":
 			say = "精进战法「%s」" % G.get_cfg("tactics", x.id).name

@@ -26,7 +26,7 @@ test('装备：词条、强化、洗练、四件换穿与熔炼',t=>{
  assert.ok(a.call('equip.salvage',{itemIds:[item.id,item.id]}).rewards.ore>0)
  assert.equal(a.state().equipment.length,0)
 })
-test('将路与战法研习：点数受等级约束，未悟得的战法不能传授',t=>{
+test('天赋与战法研习：点数受等级约束，未悟得的战法不能传授',t=>{
  const env=setup(t,true),a=env.join('a');a.high();strong(env,a)
  for(let i=0;i<5;i++)a.call('hero.talent',{heroId:'h10',talentId:cfg.talents[0].id})
  assert.throws(()=>a.call('hero.talent',{heroId:'h10',talentId:cfg.talents[0].id}))
@@ -37,6 +37,20 @@ test('将路与战法研习：点数受等级约束，未悟得的战法不能�
  assert.throws(()=>a.call('shop.buy',{wareId:'book'+locked.id}))
  a.call('tactic.learn',{heroId:'h10',slot:0,tacticId:locked.id})
  for(const x of cfg.tactics)if(!x.exclusive)assert.match(x.source,/^(start|shop|arena|[slt]\d+)$/)
+})
+test('天赋点在升级时发放，旧档点数、稍后分配与重置均由服务器校验',t=>{
+ const env=setup(t,true),a=env.join('talent'),id='h10',p=a.state()
+ p.heroes[id].level=4;delete (p.heroes[id] as Partial<Player['heroes'][string]>).talents
+ p.buildings.keep=3;p.items.xp=9000;env.db.put('player:'+p.id,p)
+ assert.deepEqual(a.state().heroes[id].talents,{})
+ assert.throws(()=>a.call('hero.talent',{heroId:id,talentId:'valor'}))
+ assert.equal(a.call('hero.levelup',{heroId:id}).talentPointsGained,1)
+ for(let lv=6;lv<=10;lv++)assert.equal(a.call('hero.levelup',{heroId:id}).talentPointsGained,Number(lv===10))
+ assert.throws(()=>a.call('hero.talent',{heroId:id,talentId:'valor',level:5}))
+ a.call('hero.talent',{heroId:id,talentId:'valor'});a.call('hero.talent',{heroId:id,talentId:'bastion'})
+ assert.throws(()=>a.call('hero.talent',{heroId:id,talentId:'insight'}))
+ assert.deepEqual(a.call('hero.retalent',{heroId:id}).player.heroes[id].talents,{})
+ assert.equal(a.call('hero.talent',{heroId:id,talentId:'insight'}).player.heroes[id].talents.insight,1)
 })
 test('名战、百战台与擂台：依次解锁，演武不伤兵，名次互换',t=>{
  const env=setup(t,true),a=env.join('a'),b=env.join('b');for(const p of [a,b]){p.high();strong(env,p)}

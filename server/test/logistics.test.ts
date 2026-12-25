@@ -83,8 +83,8 @@ test('邮箱上限：优先删已读，满箱时附件转存并可整领',t=>{
  assert.equal(a.state().mailReserve.tokens,undefined)
 })
 
-test('盟主继任：60 倍速仍等现实 24 小时，先看职位再看功勋',t=>{
- const e=setup(t,true,60),a=e.join('lead'),b=e.join('officer'),c=e.join('deputy-low'),d=e.join('deputy-high'),idle=e.join('deputy-idle')
+test('盟主继任：20 倍速仍等现实 24 小时，先看职位再看功勋',t=>{
+ const e=setup(t,true,20),a=e.join('lead'),b=e.join('officer'),c=e.join('deputy-low'),d=e.join('deputy-high'),idle=e.join('deputy-idle')
  for(const p of [a,b,c,d,idle])p.call('dev.skipChapter',{chapter:7})
  const id=a.call('alliance.create',{name:'继任测试',open:true}).alliance.id
  for(const [p,role] of [[b,'officer'],[c,'deputy'],[d,'deputy'],[idle,'deputy']] as const){

@@ -31,7 +31,7 @@ export function succession(c:Context){
   const x=vacancy(w,a)
   if(!x||x.at>c.now)continue
   const merit=(id:string)=>c.players.get(id)?.merit??w.roster[id].merit
-  const id=x.active.sort((u,v)=>order.indexOf(a.roles[u])-order.indexOf(a.roles[v])||merit(v)-merit(u)||u.localeCompare(v))[0]
+  const id=x.active.sort((u,v)=>order.indexOf(a.roles[u])-order.indexOf(a.roles[v])||merit(v)-merit(u)||(w.roster[v].power??0)-(w.roster[u].power??0)||u.localeCompare(v))[0]
   const successor=c.player(id),former=c.player(x.leader)
   a.roles[former.id]='deputy';a.roles[id]='leader';a.capacity=effect(successor,'embassy').members
   const members=Object.keys(a.roles)

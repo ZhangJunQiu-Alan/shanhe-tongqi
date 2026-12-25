@@ -39,13 +39,13 @@ test('行囊：旧档补齐，新人有礼，所得入囊，换季不失',t=>{
  const p=refit(old,a.realm());assert.deepEqual([p.buffs,p.shield,p.truceAt,p.bag.rename,p.bag.truce8],[{},null,0,1,1])
  assert.equal(sum(values(s.bag)),0)
  a.call('mail.claim',{mailId:s.mail.find(m=>m.title==='欢迎补给')!.id});assert.deepEqual(a.state().bag,{...Object.fromEntries(cfg.items.filter(x=>x.resource).map(x=>[x.id,20])),truce8:1,move_wild:1,haste:2})
- a.call('dev.grant',{items:{haste:3}});assert.equal(a.state().bag.haste,3)
+ a.call('dev.grant',{items:{haste:3}});assert.equal(a.state().bag.haste,5)
  // 所有奖励里的物件都有名有主
  const known=new Set([...resources,...Object.keys(s.items),...cfg.items.map(x=>x.id)])
  for(const x of [...cfg.daily.chests,...cfg.daily.sign,...cfg.weekly,...cfg.pass.levels,...cfg.achievements,...cfg.trends,...cfg.war.valor,...cfg.events.flatMap(x=>x.tiers)])for(const k of Object.keys(x.rewards))assert.ok(known.has(k),k)
  for(const x of cfg.shops.wares)for(const k of Object.keys(x.gives))assert.ok(known.has(k),k)
  for(const x of cfg.war.camps)for(const k of Object.keys(x.loot))assert.ok(known.has(k),k)
- e.advance(cfg.season.days*24*HOUR+1);assert.equal(a.state().season,2);assert.equal(a.state().bag.haste,3)
+ e.advance(cfg.season.days*24*HOUR+1);assert.equal(a.state().season,2);assert.equal(a.state().bag.haste,5)
 })
 test('防漏洞：没有、负数、零、小数、过多、重复提交与错用他物',t=>{
  const e=field(t),{a,use,bag}=e

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cfg,DAY,values} from '../src/config.ts'
+import {heroWinRate} from '../scripts/power.ts'
 import {army,battle,counter} from '../src/battle.ts'
 import {fated,rarity} from '../src/heroes.ts'
 import {setup,team} from './support.ts'
@@ -146,22 +147,10 @@ test('战法状态：眩晕跳过行动、封技禁用战法、灼烧持续掉�
  assert.equal(trio[1].force,Math.round(split[1].force*1.12))
 })
 test('武将强度：各品质分层，无人胜率失衡',()=>{
- const rate=(id:string)=>{
-  let wins=0,n=0
-  const mates=cfg.heroes.filter(h=>h.id!==id)
-  for(let i=0;i<240;i++){
-   const pick=(k:number)=>mates[(i*k+k)%mates.length].id
-   const a=[id,pick(5),pick(11)],b=[pick(7),pick(13),pick(17)]
-   if(new Set(a).size<3||new Set(b).size<3)continue
-   const [x,y]=[a,b].map(heroIds=>army({heroIds,formation:'square',troops:[1500,1500,1500]}))
-   n++;if(battle([x,y],i*7919).result==='win')wins++
-  }
-  return wins/n
- }
- const all=cfg.heroes.map(h=>({name:h.name,quality:h.quality,rate:rate(h.id)}))
+ const all=cfg.heroes.map(h=>({name:h.name,quality:h.quality,rate:heroWinRate(h.id,640)}))
  const mean=(q:string)=>{const r=all.filter(h=>h.quality===q).map(h=>h.rate);return r.reduce((a,b)=>a+b)/r.length}
  console.log('胜率 '+all.sort((a,b)=>b.rate-a.rate).map(h=>h.name+Math.round(h.rate*100)).join(' '))
- assert.ok(mean('神')>mean('绝')&&mean('天')>mean('优')&&mean('绝')>mean('优')&&mean('优')>mean('良'))
+ assert.ok(mean('神')>mean('天')&&mean('天')>mean('绝')&&mean('绝')>mean('优')&&mean('优')>mean('良'))
  // 良将统御消耗只有绝将一半，同等养成下胜率低是有意为之
  assert.ok(all.every(h=>h.rate>.15&&h.rate<.85))
 })
