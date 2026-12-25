@@ -70,6 +70,10 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 `GET /alerts?since=毫秒`，请求头 `Authorization: Bearer 登录令牌`，返回 `{now, alerts:[{at, zh, en}]}`，供手机离线查问战事。
 
+`GET /version` 返回 `{latest, min, url, notes:{zh,en}}`，取自 server/release.json，由 server/data/release.json 逐项覆盖。客户端登录前查询，限三秒；低于 min 则拦下，低于 latest 每个新版提示一次，查不到一律放行。
+
+`POST /crash`，正文 `{reports:[{kind(script/engine/shader/exit), version, model, os, screen, vram, mem, total, text, stack, n}]}`，内存以 MB 计，每次至多 5 条、16 KB；不带任何凭据。返回 200 收下，400/413 内容不合用（客户端丢弃），429 过于频繁（稍后再送）。没有查看接口，只能在服务器上用 `node scripts/gm.ts crashes`。
+
 推送：player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、camps（全图据点重布）。map.update 可带 build、camp，null 表示移除。
 战报：`{seed, sides[2], rounds:[{actions:[{actor,type,tacticId?,targets:[{id,damage,heal,shield,troopsLeft,morale,fx[]}],moraleAfter}]}], result, losses}`。
 type 取 normal / tactic / open / follow / riposte / combo / burn / poison / bleed / regen / stunned / disarmed，战法类带 tacticId；chain 为合势层数；单位 id 为 `边-位`（如 0-1）；shield 为正是获得护盾，为负是护盾吸收；fx 为施加的状态，减益带 `-` 后缀。

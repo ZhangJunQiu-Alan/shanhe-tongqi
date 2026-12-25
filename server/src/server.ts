@@ -1,10 +1,12 @@
-import {createServer,type IncomingMessage} from 'node:http'
+import {createServer,type IncomingMessage,type ServerResponse} from 'node:http'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {WebSocket,WebSocketServer} from 'ws'
 import {cfg,check,Failure,str,object} from './config.ts'
 import {Game,type Session} from './game.ts'
 import {sqlite,type Storage} from './storage.ts'
+import {release,type Release} from './release.ts'
+import {BODY,receive} from './crash.ts'
 
 function limiter(capacity:number,rate:number){
  let left=capacity,last=Date.now()
@@ -15,7 +17,7 @@ function limiter(capacity:number,rate:number){
   left--;return true
  }
 }
-export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false,proxy=false}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean}={}){
+export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqlite(),now=Date.now,trust=false,proxy=false,notice=release}:{port?:number,host?:string,scale?:number,dev?:boolean,db?:Storage,now?:()=>number,trust?:boolean,proxy?:boolean,notice?:()=>Release}={}){
  const sockets=new Map<WebSocket,Session|null>()
  function send(ws:WebSocket,msg:unknown){
   if(ws.readyState!==WebSocket.OPEN)return
@@ -29,11 +31,29 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
  const config=JSON.stringify({...cfg,lang:undefined}),packed=gzipSync(config),tag='"'+createHash('sha1').update(config).digest('hex')+'"'
  // 置于反向代理之后时，真实来源是代理添上的最后一段
  const from=(req:IncomingMessage)=>proxy&&String(req.headers['x-forwarded-for']??'').split(',').at(-1)!.trim()||req.socket.remoteAddress
- const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,at:number}>()
+ const limits=new Map<string,{http:()=>boolean,auth:()=>boolean,requests:()=>boolean,crash:()=>boolean,at:number}>()
  function ip(addr=''){
   let l=limits.get(addr)
-  if(!l){l={http:limiter(30,4),auth:limiter(12,1),requests:limiter(180,50),at:0};limits.set(addr,l)}
+  if(!l){l={http:limiter(30,4),auth:limiter(12,1),requests:limiter(180,50),crash:limiter(6,.05),at:0};limits.set(addr,l)}
   l.at=Date.now();return l
+ }
+ const flood=limiter(30,.2) // 全服错误上报的总闸，灌数据也只到这个速度
+ function report(req:IncomingMessage,res:ServerResponse){
+  const reply=(code:number)=>{if(!res.headersSent)res.writeHead(code,{Connection:'close'}).end('{}')}
+  if(Number(req.headers['content-length'])>BODY){reply(413);req.resume();return}
+  if(!ip(from(req)).crash()||!flood()){reply(429);req.resume();return}
+  const parts:Buffer[]=[];let size=0
+  const late=setTimeout(()=>req.destroy(),10000)
+  req.on('error',()=>{});req.on('close',()=>clearTimeout(late))
+  req.on('data',(b:Buffer)=>{
+   size+=b.length
+   if(size>BODY){parts.length=0;reply(413);res.once('finish',()=>req.destroy())}else parts.push(b)
+  })
+  req.on('end',()=>{
+   if(size>BODY)return
+   try{receive(db,JSON.parse(Buffer.concat(parts).toString()),now());reply(200)}
+   catch(e){if(e instanceof Failure||e instanceof SyntaxError)reply(400);else{console.error(e);reply(500)}}
+  })
  }
  const http=createServer((req,res)=>{
   res.setHeader('Content-Type','application/json; charset=utf-8')
@@ -46,6 +66,8 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,db=sqli
    else res.end(config)
   }
   else if(req.method==='GET'&&req.url==='/health')res.end(JSON.stringify({ok:true,now:now(),timeScale:scale}))
+  else if(req.method==='GET'&&req.url==='/version')res.setHeader('Cache-Control','no-store').end(JSON.stringify(notice()))
+  else if(req.method==='POST'&&req.url==='/crash')report(req,res)
   else if(req.method==='GET'&&req.url?.startsWith('/alerts')){
    try{res.end(JSON.stringify(game.alerts(String(req.headers.authorization??'').replace(/^Bearer /,''),Number(new URL(req.url,'http://x').searchParams.get('since'))||0)))}
    catch{res.writeHead(401);res.end('{}')}

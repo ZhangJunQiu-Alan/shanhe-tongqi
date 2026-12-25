@@ -746,6 +746,8 @@ func more() -> void:
 			Sfx.guide = not Sfx.guide
 			Sfx.save())])
 		b.add_child(UI.label("武将语音由人工智能合成，声线均为虚构。", 26, UI.DIM, true))
+		b.add_child(UI.toggle(func(): return "协助改进（上报错误）：开" if Watch.on else "协助改进（上报错误）：关", func(): Watch.use(not Watch.on)))
+		b.add_child(UI.label("只在出错或闪退时上报版本、机型与系统、内存、所在界面与错误文本，不含名号、聊天与账号。", 26, UI.DIM, true))
 		b.add_child(UI.label("账号", 34))
 		UI.share(b, [UI.button("换机迁移", _transfer), UI.button("隐私与条款", func(): OS.shell_open(TERMS)), UI.button("注销账号", _erase)])
 		if float(s.timeScale) > 1:

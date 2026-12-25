@@ -31,6 +31,15 @@ sudo bash setup.sh game.example.com   # 重复执行即为更新，更新前自�
 ## 客户端
 把 `https://game.example.com` 写进 `client/server.txt` 再运行 `bash native/apk.sh` 导出安装包，玩家便无须填写地址。
 
+## 发新版
+1. 改 `client/project.godot` 的 `config/version`（形如 1.2.3），再运行 `bash native/apk.sh`；版本名与版本码由它写进 `client/export_presets.cfg`，一并提交。版本倒退会停下不打。
+2. 包发出去之后，再改服务器上的 `data/release.json`（腾讯云为 `/var/lib/slg/release.json`），存盘即生效，不必重启。只写要改的几项，其余取自 `server/release.json`：
+```bash
+echo '{"latest":"0.3.0","min":"0.2.0","url":"","notes":{"zh":"更新说明","en":"What is new"}}' | sudo -u slg tee /var/lib/slg/release.json
+```
+- `min` 是仍可进入的最低版，低于它的会被拦下，只在旧包确已不能用时才提高。`url` 留空则提示玩家向发包人索取。
+- 填错的项按没填处理，不会把人拦在门外。0.1.0 的旧包不会查询版本，须另行通知更换。
+
 ## 日常
 | 事项 | 命令 |
 |---|---|
@@ -38,6 +47,10 @@ sudo bash setup.sh game.example.com   # 重复执行即为更新，更新前自�
 | 立即备份 | `sudo systemctl start slg-backup` |
 | 恢复备份 | `sudo systemctl stop slg`，删去 `data/game.sqlite-wal` 与 `-shm`，把备份拷回 `data/game.sqlite` 并改属主为 slg，再启动 |
 | 举报与禁言 | `cd /srv/slg/server && sudo -u slg node scripts/gm.ts list` |
+| 留存与漏斗 | `cd /srv/slg/server && sudo -u slg node scripts/gm.ts stats 14` |
+| 错误与闪退 | 同上，`scripts/gm.ts crashes`；看某一类的堆栈：`crashes 特征` |
+
+腾讯云上的 Node 不在默认路径，上面的 `node` 须写作 `/opt/node26/bin/node`。统计与上报只存在存档里，不对公网开放查看。
 
 备份与服务器在同一块盘上，应再定期拉一份到别处：`scp 'ubuntu@地址:/var/backups/slg/*' .`
 

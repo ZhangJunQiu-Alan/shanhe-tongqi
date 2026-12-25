@@ -14,6 +14,7 @@ import {lab} from './lab.ts'
 import {distance,key,type Point} from './hex.ts'
 import {clean} from './moderation.ts'
 import {phase} from './season.ts'
+import {mark,visit} from './stats.ts'
 import {erase,hash,issue,random,redeem,type Account} from './account.ts'
 
 export type Session={id:string,realmId:string}
@@ -190,7 +191,7 @@ export class Game {
    w??=this.db.get<Realm>('realm:'+session.realmId)
    check(w,'未找到所在赛区')
    refitRealm(w)
-   const c=new Context(this.db,w,t)
+   const c=new Context(this.db,w,t),born=!!p
    if(p){
     c.players.set(p.id,p)
     c.mail(p,'新城落成','城门已开，仓廪已备。随信奉上求贤令与军粮，愿君广纳良才。',{tokens:2,food:250})
@@ -198,8 +199,11 @@ export class Game {
    // 在线时长：两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
    if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
+   visit(this.db,p,t,born)
    p.seen=t
+   const done=mark(p,cfg.quests)
    const data=type.startsWith('auth.')?{...auth,player:p}:route(c,p,type,input,this.dev)
+   done(this.db,t)
    return {session,data,pushes:c.flush()}
   })
   // 回应里已带本人最新数据，不再重复推送

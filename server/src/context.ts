@@ -5,6 +5,7 @@ import {landCap,settle,teamCap} from './economy.ts'
 import type {Report} from './battle.ts'
 import {key,type Point} from './hex.ts'
 import {deadline} from './trend.ts'
+import {tally} from './stats.ts'
 
 // near 有值时，只发给 to 中的人和正在看这片地方的人
 export type Push={push:string,data:unknown,to:string[],near?:Point[]}
@@ -25,6 +26,7 @@ export class Context {
  now:number
  players=new Map<string,Player>()
  pushes:Push[]=[]
+ battles=0
  constructor(db:Storage,w:Realm,t:number){this.db=db;this.w=w;this.now=t}
  player(id:string){
   let p=this.players.get(id)
@@ -62,6 +64,7 @@ export class Context {
   p.alerts.unshift({at:this.now,text,args});p.alerts.length=Math.min(p.alerts.length,20)
  }
  report(p:Player,title:string,b:Report,side=0){
+  if(!side)this.battles++ // 守方另有一份，不重复计
   // result 为攻方视角；won 为收信人视角
   const won=side===0||b.result==='draw'?b.result:b.result==='win'?'loss':'win'
   const count=(s:number)=>b.losses.filter(l=>l.id.startsWith(s+'-')).reduce((n,l)=>n+l.lost,0)
@@ -74,6 +77,7 @@ export class Context {
   return report
  }
  flush(){
+  if(this.battles)tally(this.db,this.now,d=>{d.battles+=this.battles})
   for(const [id,p] of this.players){
    p.caps={land:landCap(p,this.w),teams:teamCap(p,this.w)}
    this.db.put('player:'+id,p)

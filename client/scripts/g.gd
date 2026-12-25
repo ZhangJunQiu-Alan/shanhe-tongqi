@@ -157,6 +157,9 @@ func login(address: String, code := "") -> String:
 	if health == null:
 		return "连不上服务器，请检查地址，并确认手机和电脑在同一个 Wi-Fi"
 	offset = float(health.now) - Time.get_unix_time_from_system() * 1000.0
+	var stale: String = await Watch.gate()
+	if stale != "":
+		return stale
 	var c = await _http("/config")
 	if c == null:
 		return "游戏数据下载失败，请重试"

@@ -35,4 +35,5 @@ if 'Herald' not in s:
     </application>''',1)
     open(p,'w').write(s)
 P
+python3 native/version.py
 (cd client && godot --headless --path . --export-${1:-debug} Android ../build/shanhe.apk)
