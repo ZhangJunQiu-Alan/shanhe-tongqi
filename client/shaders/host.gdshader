@@ -29,7 +29,7 @@ void fragment() {
 		// 赤衣换作敌我之色，肤色与马色不动
 		float top = max(max(c.r, max(c.g, c.b)), 0.01);
 		float cloth = smoothstep(0.42, 0.58, (c.r - max(c.g, c.b)) / top) * (1.0 - smoothstep(0.08, 0.17, abs(c.g - c.b) / top));
-		c.rgb = crest(c.rgb, look, at, 2.7);
+		c.rgb = crest(c.rgb, look, at, 2.5);
 		c.rgb = mix(c.rgb, tone.rgb * (c.r * 1.3 + 0.06), cloth) * 1.22;
 		c.a *= tone.a;
 	}

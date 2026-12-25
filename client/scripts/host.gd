@@ -252,7 +252,7 @@ func _flag(o: Vector2, tone: Color, mark: String, left := false, high := 124.0, 
 
 ## 一军各兵种的品阶：自家照编队与军籍，旁人只知最高一阶。
 func _class(m: Dictionary) -> Dictionary:
-	var out := {"": [int(m.get("rank", 1)), str(m.get("branch", ""))]}
+	var out := {"": Crest.read(m)}
 	var team: Dictionary = G.player.teams.get(m.get("teamId", ""), {}) if m.playerId == G.player.id else {}
 	var corps: Dictionary = G.player.get("corps", {})
 	if team.is_empty() or corps.is_empty():
@@ -573,7 +573,7 @@ func clash(d: Dictionary) -> void:
 		dir = Vector2(0.45 * (1 if dir.x >= 0 else -1), dir.y).normalized()
 	fights.append({"h": h, "o": o, "at": _t, "last": LAST[d.kind] + minf(int(d.bouts), 6) * 0.35, "kind": d.kind, "win": d.win, "fell": d.fell, "bouts": int(d.bouts),
 		"troops": d.troops if d.troops.size() else ["spear", "shield", "bow"], "foe": d.foe, "size": strong, "tone": _tone(mine), "other": foe if foe != _tone(mine) else NEUTRAL, "dir": dir,
-		"corps": _class(m if m.has("playerId") else mine), "foes": {"": [int(d.get("foeRank", 1)), str(d.get("foeBranch", ""))]}, "ids": ids, "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
+		"corps": _class(m if m.has("playerId") else mine), "foes": {"": Crest.read(d, "foeRank", "foeBranch")}, "ids": ids, "then": [], "mine": d.playerId == G.player.id, "beat": 0, "r": _spread(h, d.kind), "name": _name(h, d.kind)})
 	world.land.queue_redraw()
 
 func at_war(h: Vector2i) -> bool:

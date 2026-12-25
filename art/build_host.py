@@ -51,11 +51,12 @@ for n,o in zip(names,cells):
     else: add(n,*shade(fit(o,190),.95,100))
 # 品阶：军旗二档三档的金缘，小卒的背旗（落脚点在杆底）
 o,a=parts['banner']; add('banner2',trim(o,2),a); add('banner3',trim(o,3),a)
-for n in ('back_a','back_b'): o=fit(back(n),110); add(n,o,(int(o.width*(.88 if n=='back_a' else .97)),o.height-2))
+for n in ('back_a','back_b'):
+  for t in ('','3'): o=back(n); o=fit(trim(o,3,.42) if t else o,110); add(n+t,o,(int(o.width*(.88 if n=='back_a' else .97)),o.height-2))
 M=lambda n,s:fit(Image.open(C/f'map/{n}.png').convert('RGBA'),s)
 for n,s in (('ram',190),('tower',190),('cart',170),('post',170),('b_drum',150),('b_banner',200)): add(n,*shade(M(n,s),.95,100))
 for n,s in (('fire',170),('smoke',200)): o=M(n,s); add(n,o,(o.width//2,o.height-4))
-for t in T: o=fit(Image.open(C/f'battle/{t}_down.png').convert('RGBA'),104 if t!='horse' else 130); add(f'{t}_down',o,(o.width//2,int(o.height*.6)))
+for t in T: o=fit(Image.open(R/f'battle/{t}_down.png').convert('RGBA'),104 if t!='horse' else 130); add(f'{t}_down',o,(o.width//2,int(o.height*.6)))
 for n,s in (('boom',230),('dustring',230)): add(n,fit(Image.open(C/f'fx/{n}.png').convert('RGBA'),s))
 # 其余小件直接算出来
 def soft(n,f,rgb=255):

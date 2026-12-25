@@ -168,6 +168,9 @@ func _unit(s: int, i: int, top: bool) -> void:
 	var q := Squad.new()
 	q.troop = c.troop
 	q.foe = top
+	var corps := Crest.read(d)
+	q.rank = corps[0]
+	q.branch = corps[1]
 	var deep := (army.bottom - army.top) * 0.235
 	q.home = Vector2(x, mid + (-deep if top else deep))
 	q.position = q.home

@@ -3,6 +3,7 @@ from pathlib import Path
 from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from crest_kit import trim,back
 R=Path(__file__).parent.parent; C=R/'client/art'; B=R/'art/battle'
 W=2048; PAD=8
 TROOPS=['shield','spear','bow','horse']; POSES=['stand','run1','run2','wind','strike','cheer']
@@ -76,6 +77,10 @@ for side,name in (('mine','army_back'),('foe','army_front')):
 def prop(n,path,tall,x,y,size,f=lambda i:i):
     im=f(Image.open(C/path).convert('RGBA')); im=im.crop(im.getchannel('A').point(lambda v:255*(v>30)).getbbox()); im.thumbnail((size,size),Image.LANCZOS); cells[n]=(im,tall/im.height,x,y)
 prop('flag_mine','fx/banner_red.png',206,.03,.97,330,lambda i:bright(i,1.25)); prop('flag_foe','fx/banner_red.png',206,.03,.97,330,lambda i:bright(blue(i),1.25))
+# 品阶：二档三档的军旗与背旗
+for t in (2,3): prop(f'flag_mine{t}','fx/banner_red.png',206,.03,.97,260,lambda i:bright(trim(i,t),1.25)); prop(f'flag_foe{t}','fx/banner_red.png',206,.03,.97,260,lambda i:bright(blue(trim(i,t)),1.25))
+for n,ax in (('back_a',.88),('back_b',.97)):
+    for t,side in ((t,s) for t in ('','3') for s in ('mine','foe')): im=trim(back(n),3,.42) if t else back(n); im=blue(im) if side=='foe' else im; im.thumbnail((150,150),Image.LANCZOS); cells[f'{n}{t}_{side}']=(im,92/im.height,ax,.99)
 prop('broken','map/broken.png',50,.5,.7,150); prop('splash','fx/spray.png',46,.5,.95,120)
 def soft(w,h,power=1.6):
     y,x=np.mgrid[-1:1:h*1j,-1:1:w*1j]; return np.clip(1-np.hypot(x,y),0,1)**power
@@ -93,11 +98,11 @@ tiny('ember',lambda d:(d.ellipse((30,30,162,162),fill=(255,110,30,70)),d.ellipse
 def arrow(d): d.line([(96,20),(96,180)],fill=(146,110,66,255),width=11); d.polygon([(72,14),(120,14),(110,66),(96,78),(82,66)],fill=(170,52,38,255))
 tiny('stuck',arrow,.86)
 # 高者在前，逐层码放
-sheet=Image.new('RGBA',(W,W)); x=y=PAD; shelf=0; spot={}
+sheet=Image.new('RGBA',(W,W*2)); x=y=PAD; shelf=0; spot={}
 for n,(im,*_) in sorted(cells.items(),key=lambda e:-e[1][0].height):
     if x+im.width+PAD>W: x=PAD; y+=shelf+PAD; shelf=0
     sheet.paste(im,(x,y)); spot[n]=(x,y); x+=im.width+PAD; shelf=max(shelf,im.height)
-H=(y+shelf+PAD+3)//4*4; assert H<=W,H; sheet=sheet.crop((0,0,W,H)); sheet.save(C/'battle/army.png')
+H=(y+shelf+PAD+3)//4*4; assert H<=2304,H; sheet=sheet.crop((0,0,W,H)); sheet.save(C/'battle/army.png')
 with open(R/'client/scripts/army_sheet.gd','w') as f:
     f.write('class_name ArmySheet\n## 由 art/army_atlas.py 生成，勿手改。每格：图集中的左、上、宽、高（占比），场上宽、高，落脚处的横、纵（占比）。\n\nconst CELLS := {\n')
     for n,(im,k,ax,ay) in cells.items():

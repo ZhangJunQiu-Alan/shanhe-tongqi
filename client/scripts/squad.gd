@@ -3,6 +3,8 @@ class_name Squad extends Control
 
 var troop := "spear"
 var foe := false
+var rank := 1
+var branch := ""
 var acting := false
 var clash := false ## 已冲入敌阵，近身搏杀
 var turned := false ## 拨马回阵

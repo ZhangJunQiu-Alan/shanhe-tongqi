@@ -76,14 +76,14 @@ func _ready() -> void:
 	var list := []
 	for i in 5:
 		var k: Array = LOOKS[i]
-		word("图上 " + k[2], Vector2(30, 40 + i * 400), 32)
+		word("图上 " + k[2], Vector2(30, 40 + i * 372), 32)
 		var tone := [Color("d9962a"), Color("4a9450"), Color("c5281c"), Color("d9962a"), Color("c5281c")][i] as Color
 		var wave: Array = cell.call(Crest.flag("banner", k[0]))
 		wave[3] *= -1
-		list.append([wave, Vector2(960, 40 + i * 400 + 300), 230 * Crest.flag_high(k[0]), tone])
+		list.append([wave, Vector2(960, 40 + i * 372 + 300), 230 * Crest.flag_high(k[0]), tone])
 		for j in 4:
 			for n in 3:
-				var o := Vector2(100 + j * 230 + n * 62, 40 + i * 400 + 190 + (n % 2) * 140)
+				var o := Vector2(100 + j * 230 + n * 62, 40 + i * 372 + 190 + (n % 2) * 140)
 				var kind: String = ["we0", "fs1", "wn0"][n]
 				var b := Crest.back(TROOPS[j], k[0], k[1], n)
 				var tall: float = 118.0 * d["%s_%s" % [TROOPS[j], kind]][3] / 108.0
@@ -99,19 +99,19 @@ func _ready() -> void:
 			list = []
 			for i in 5:
 				var k: Array = LOOKS[i]
-				word("战场 " + k[2], Vector2(30, 40 + i * 400), 32)
+				word("战场 " + k[2], Vector2(30, 40 + i * 372), 32)
 				for j in 4:
 					for n in 2:
-						var o := Vector2(130 + j * 220 + n * 90, 40 + i * 400 + 190 + n * 160)
+						var o := Vector2(130 + j * 220 + n * 90, 40 + i * 372 + 190 + n * 160)
 						var c: Array = cells["%s_%s_%s" % [side, TROOPS[j], ["stand", "strike"][n]]]
 						var b := Crest.back(TROOPS[j], k[0], k[1], n)
 						if b != "" and cells.has(b + "_" + side):
 							var q: Array = cells[b + "_" + side]
 							var e := [[q[0], q[1], q[2], q[3], q[4] / q[5], q[6], q[7]], o - Vector2(0, 70 if j == 3 else 44), q[5] * 1.2, Color.WHITE]
 							list.append(e)
-						list.append([[c[0], c[1], c[2], c[3], c[4] / c[5], c[6], c[7]], o, c[5] * 1.2, Color(1, 1, 1, 1 + Crest.mark(TROOPS[j], k[0], k[1]))])
+						list.append([[c[0], c[1], c[2], c[3], c[4] / c[5], c[6], c[7]], o, c[5] * 1.2, Color(1, 1, 1, 1 + Crest.mark(TROOPS[j], k[0], k[1], side == "foe"))])
 				var g: Array = cells.get(Crest.flag("flag_" + side, k[0]), cells["flag_" + side])
-				list.append([[g[0], g[1], g[2], g[3], g[4] / g[5], g[6], g[7]], Vector2(960, 40 + i * 400 + 330), g[5] * 1.2, Color.WHITE])
+				list.append([[g[0], g[1], g[2], g[3], g[4] / g[5], g[6], g[7]], Vector2(960, 40 + i * 372 + 330), g[5] * 1.2, Color.WHITE])
 			batch(UI.tex("res://art/battle/army.png"), UI.shader("army"), list)
 			await shot("战场小卒-" + side, 0.6)
 	print("DONE")

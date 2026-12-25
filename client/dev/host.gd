@@ -1,5 +1,5 @@
 extends "res://dev/tour.gd"
-## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）。不打进安装包。
+## 大地图兵马巡览。默认造景逐段截图并测同屏四十队的代价；加 --real 则走真实服务器：占地，再由两人集结攻城（--role=a|b）；--only=load --rank=8 以八阶之军测代价。不打进安装包。
 var w: Node
 var home: Vector2i
 
@@ -125,7 +125,7 @@ func _load_test(f: Vector2i) -> void:
 		for i in x[2]:
 			var at := f + Vector2i(i % 5 - 2 - (i / 5 - 4) / 2, i / 5 - 4)
 			var to: Vector2i = at + [Vector2i(6, 0), Vector2i(-6, 0), Vector2i(0, 6), Vector2i(0, -6), Vector2i(6, -6)][i % 5]
-			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
+			mk("%s%d" % ["ab"[i % 2], i], "occupy", "outbound", at - (to - at), to, 0.45, {"size": 6000, "rank": int(arg("rank", "1")), "branch": "b", "troops": [["horse", "spear", "bow"], ["shield", "spear", "spear"]][i % 2]})
 		if x[3]:
 			for i in 6:
 				fray(f + [Vector2i(0, 0), Vector2i(0, 4), Vector2i(-2, 2), Vector2i(3, -3), Vector2i(-3, -1), Vector2i(2, 2)][i], "city" if i > 9 else "hold" if i < 2 else "land", true, true, ["a0", "a2", "a4", "a6", "a8", "a10"][i])
