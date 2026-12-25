@@ -62,6 +62,21 @@ func _ready() -> void:
 		await shot("行军近", 0.5)
 		w.zoom = 0.6
 		await shot("行军远", 0.5)
+	if only in ["", "rank"]:
+		# 同一支军三档六样，自上而下：素甲、五阶两支、八阶两支
+		clear()
+		look(f, 1.25)
+		for i in 5:
+			mk("a%d" % i, "occupy", "outbound", f + Vector2i(-6 - i + 2, i * 2 - 4), f + Vector2i(4 - i + 2, i * 2 - 4), 0.62, {"size": 6000, "rank": [1, 5, 5, 8, 8][i], "branch": ["", "a", "b", "a", "b"][i]})
+		await shot("品阶", 1.0)
+		w.zoom = 0.9
+		await shot("品阶远", 0.5)
+		clear()
+		look(f, 1.35)
+		mk("b1", "occupy", "outbound", f + Vector2i(-4, 1), f, 1.0, {"size": 5200, "rank": 8, "branch": "a"})
+		await wait(0.4)
+		w._on_push("clash", {"q": f.x, "r": f.y, "kind": "land", "marchId": "b1", "playerId": "other", "win": true, "fell": false, "bouts": 2, "troops": ["horse", "spear", "bow"], "foe": ["shield", "spear", "bow"], "foeRank": 6, "foeBranch": "b"})
+		await shot("品阶混战", 2.4)
 	if only in ["", "camp"]:
 		clear()
 		look(f)
