@@ -2,7 +2,6 @@ extends GameScreen
 ## 六边形大地图。静态地形取自配置，归属与行军取自服务器。
 
 const S := 74.0
-const LIT := Color(1.45, 1.38, 1.28)
 const ACTS := {"occupy": "占领", "contest": "争夺", "garrison": "驻守", "sweep": "扫荡", "siege": "攻城", "scout": "侦察", "raid": "清剿", "raze": "拔寨", "farm": "屯田", "drill": "练兵", "relieve": "解围"}
 var cam := Vector2.ZERO
 var zoom := 1.0
@@ -30,8 +29,7 @@ const SPARE := 150.0
 var _drawn := Vector3(0, 0, 1) ## 上次重画时的镜头与缩放
 var _seen := [] ## 上一帧的镜头、缩放与画幅
 var _still := 0.0
-var over: Control
-var bursts := []
+var over: Host
 var march_box: VBoxContainer
 var info: Label
 var _press := Vector2.ZERO
@@ -80,10 +78,9 @@ func setup() -> void:
 	add_child(ground)
 	move_child(ground, 0)
 	# 部队单独一层：只有它每帧重画，地貌仅在移动视角时重画
-	over = Control.new()
+	over = Host.new()
+	over.world = self
 	UI.cover(over)
-	over.clip_contents = true
-	over.draw.connect(_paint_over)
 	add_child(over)
 	move_child(over, 2)
 	sky = ColorRect.new()
@@ -176,22 +173,16 @@ func _process(_d: float) -> void:
 		_here = int(t.region)
 		var g := _region(_here)
 		place.text = "%s州 · %s" % [g.name, {"birth": "出生州", "middle": "中州", "heart": "王畿"}.get(g.get("kind", ""), "")]
-	# 图上没有动静时，部队层也歇着
-	var live: bool = marches.size() > 0 or bursts.size() > 0 or _hurt or main.panels.guild.info.get("alliance", {}).get("orders", []).size() > 0
-	if live or _lively:
-		over.queue_redraw()
-	_lively = live
 
 var _here := -1
 var _hurt := false
-var _lively := true
 
 ## 镜头动了：地表随参数走，地貌层整体平移缩放；露出边缘或缩放走样时才重画。
 func _shift(d: float) -> void:
 	var now := [cam, zoom, size]
 	if now == _seen:
 		_still += d
-		if _still > 0.12 and zoom != _drawn.z:
+		if _still > 0.12 and not is_equal_approx(zoom, _drawn.z): # Vector3 只存单精度，直接比永不相等
 			land.queue_redraw()
 		return
 	_still = 0.0
@@ -222,6 +213,8 @@ func _load(c: Vector2i) -> void:
 		return
 	for t in d.tiles:
 		var k := Vector2i(int(t.q), int(t.r))
+		if over.at_war(k): # 胜负未分，先不露底
+			continue
 		owners[k] = t.owner
 		homes[k] = t.home
 		names[k] = t.get("ownerName")
@@ -237,7 +230,8 @@ func _load(c: Vector2i) -> void:
 	for x in d.get("holds", []):
 		holds[Vector2i(int(x.q), int(x.r))] = x
 	for x in d.cities:
-		cities[Vector2i(int(x.q), int(x.r))] = x
+		if not over.at_war(Vector2i(int(x.q), int(x.r))):
+			cities[Vector2i(int(x.q), int(x.r))] = x
 	marches.clear()
 	for m in d.marches:
 		marches[m.id] = m
@@ -245,43 +239,46 @@ func _load(c: Vector2i) -> void:
 	land.queue_redraw()
 
 func _on_push(kind: String, data) -> void:
-	if kind == "map.update":
-		var k := Vector2i(int(data.q), int(data.r))
-		if data.has("owner"):
-			if data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
-				_planted(k)
-			owners[k] = data.owner
-		if data.has("home"):
-			homes[k] = data.home
-		if data.has("ownerName"):
-			names[k] = data.ownerName
-		if data.has("truce"):
-			truces[k] = float(data.truce)
-		for kind_ in [["build", builds], ["camp", camps], ["hold", holds]]:
-			if data.has(kind_[0]):
-				kind_[1].erase(k)
-				if data[kind_[0]] != null:
-					kind_[1][k] = data[kind_[0]]
-		if data.get("build") != null:
-			builds[k]["foe"] = data.build.allianceId != G.player.allianceId
-		if data.get("hold") != null:
-			holds[k]["friend"] = relation(data.hold.playerId) != "enemy"
-		if data.has("cityId") and cities.has(k):
-			cities[k].merge(data, true)
-		land.queue_redraw()
+	if kind == "clash":
+		over.clash(data)
+	elif kind == "map.update":
+		# 此地正在交锋，便等分出胜负再易主
+		over.after(Vector2i(int(data.q), int(data.r)), _change.bind(data))
 	elif kind == "camps":
 		camps.clear()
 		_last_center.x = -999
 	elif kind == "march.update":
-		var was: Dictionary = marches.get(data.id, {})
-		if was.get("status", "") == "outbound" and data.status == "returning" and was.action in ["occupy", "contest", "sweep", "siege", "raid", "raze"] and G.now() >= was.end - 1500:
-			_burst(Vector2i(int(was.to.q), int(was.to.r)), was.action in ["siege", "raze"], data.playerId == G.player.id)
-		if was.has("pave") or data.has("pave"):
+		if marches.get(data.id, {}).has("pave") or data.has("pave"):
 			land.queue_redraw()
 		marches[data.id] = data
 		if data.status == "done":
 			marches.erase(data.id)
 		_march_list()
+
+func _change(data: Dictionary) -> void:
+	var k := Vector2i(int(data.q), int(data.r))
+	if data.has("owner"):
+		if data.owner == G.player.id and owners.get(k) != data.owner and tile(k).get("level", 0) > 0:
+			_planted(k)
+		owners[k] = data.owner
+	if data.has("home"):
+		homes[k] = data.home
+	if data.has("ownerName"):
+		names[k] = data.ownerName
+	if data.has("truce"):
+		truces[k] = float(data.truce)
+	for kind_ in [["build", builds], ["camp", camps], ["hold", holds]]:
+		if data.has(kind_[0]):
+			kind_[1].erase(k)
+			if data[kind_[0]] != null:
+				kind_[1][k] = data[kind_[0]]
+	if data.get("build") != null:
+		builds[k]["foe"] = data.build.allianceId != G.player.allianceId
+	if data.get("hold") != null:
+		holds[k]["friend"] = relation(data.hold.playerId) != "enemy"
+	if data.has("cityId") and cities.has(k):
+		cities[k].merge(data, true)
+	land.queue_redraw()
 
 func refresh() -> void:
 	if info == null:
@@ -469,6 +466,8 @@ func _paint() -> void:
 		land.draw_polyline(s, Color(0.1, 0.06, 0.03, 0.6), 9, true)
 		land.draw_polyline(s, Color("ffe6a6"), 5, true)
 	for x in _tags:
+		if over.fights.any(func(f): return not f.kind in ["land", "camp"] and x[0].distance_to(_screen(f.o + Vector2(0, 62))) < 14 * zoom):
+			continue # 正被围攻的，名牌改由兵马层压在最上
 		_plaque(x[0], x[1], x[2])
 	_paint_trail()
 
@@ -619,15 +618,6 @@ func _plaque(o: Vector2, text: String, color: Color, on: CanvasItem = land) -> v
 	on.draw_rect(Rect2(r.position, Vector2(r.size.x, 3 * zoom)), color)
 	on.draw_string(UI.title_font, o + Vector2(-w / 2, 2 * zoom), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color.lightened(0.45))
 
-## 交锋：金铁声、烟尘与火星，数秒后散去。
-func _burst(h: Vector2i, big: bool, mine: bool) -> void:
-	bursts.append({"h": h, "at": Time.get_ticks_msec(), "big": big})
-	var p := _screen(pos(h.x, h.y))
-	if Rect2(Vector2.ZERO, size).has_point(p):
-		Sfx.play("hit_horse" if big else "hit_spear", 0.06, -5.0)
-		UI.sparks(p, Color("f0a04a"), 60 if big else 30)
-		if mine:
-			Sfx.buzz(30)
 
 ## 夺得一地：插旗声、火星与产出飘字；头一块地隆重些。
 func _planted(h: Vector2i) -> void:
@@ -655,138 +645,6 @@ func _arrive() -> void:
 		UI.banner(place.text.get_slice(" ", 0) if place.text != "" else "天下", "已在此地立下基业，新手保护期内主城不会被攻打", "level")
 		await get_tree().create_timer(1.8).timeout
 		arriving = false)
-
-func _put(id: String, o: Vector2, width: float, flip := false, tone := Color.WHITE) -> bool:
-	var t := _pic(id)
-	if t == null:
-		return false
-	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
-	over.draw_set_transform(o, 0, Vector2(-1 if flip else 1, 1))
-	over.draw_texture_rect(t, Rect2(Vector2(-s.x / 2, -s.y * 0.8), s), false, tone)
-	over.draw_set_transform(Vector2.ZERO)
-	return true
-
-## 队旗：颜色分敌我，字为主将姓氏或行动。
-func _banner(o: Vector2, text: String, color: Color) -> void:
-	text = Lang.say(text).left(1)
-	var z := zoom
-	var sway := sin(Time.get_ticks_msec() / 260.0 + o.x) * 4 * z
-	over.draw_line(o, o + Vector2(0, -92) * z, Color("2a1d13"), 5 * z)
-	var pts := PackedVector2Array([o + Vector2(0, -92) * z, o + Vector2(44 * z + sway, -88 * z), o + Vector2(38 * z + sway, -66 * z), o + Vector2(46 * z + sway, -46 * z), o + Vector2(0, -44) * z])
-	over.draw_colored_polygon(pts, color.darkened(0.25))
-	over.draw_polyline(pts, color.lightened(0.35), 2 * z)
-	over.draw_string(UI.title_font, o + Vector2(8 * z + sway * 0.5, -57 * z), text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * z), Color("f4e6c6"))
-
-func _unit_art(m: Dictionary) -> String:
-	if m.action == "scout":
-		return "rider"
-	if m.action in ["siege", "raze"]:
-		return "tower"
-	if m.playerId == G.player.id and G.player.teams.has(m.teamId):
-		return {"spear": "foot", "shield": "foot", "bow": "archers", "horse": "cavalry"}.get(G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).troop, "foot")
-	return "foot"
-
-## 军令落在图上：插旗为号，盟友一眼可见。
-func _orders() -> void:
-	var g: Dictionary = main.panels.guild.info
-	if g.is_empty() or G.player.allianceId == null:
-		return
-	for x in g.alliance.orders:
-		if float(x.until) < G.now():
-			continue
-		var o := _screen(pos(x.q, x.r))
-		if not Rect2(-120, -120, size.x + 240, size.y + 240).has_point(o):
-			continue
-		var lift := sin(Time.get_ticks_msec() * 0.003) * 6 * zoom
-		_put("b_banner", o + Vector2(0, -20 * zoom + lift), S * 1.1)
-		_plaque(o + Vector2(0, -92 * zoom + lift), G.find(G.cfg.war.orders, x.type).name, Color("e6b25a"), over)
-
-func _paint_over() -> void:
-	_orders()
-	var now := Time.get_ticks_msec()
-	for m in marches.values():
-		if m.status == "done":
-			continue
-		var color: Color = REL[relation(m.playerId)]
-		var mark: String = {"scout": "斥", "siege": "攻", "garrison": "守", "occupy": "拓", "contest": "夺", "sweep": "肃", "raid": "剿", "raze": "拔", "farm": "屯", "drill": "练", "relieve": "援"}[m.action]
-		if m.playerId == G.player.id and m.action != "scout" and G.player.teams.has(m.teamId):
-			mark = G.get_cfg("heroes", G.player.teams[m.teamId].heroIds[0]).name
-		var a := _screen(pos(m.from.q, m.from.r))
-		var b := _screen(pos(m.to.q, m.to.r))
-		if m.status == "stationed":
-			_put("post", b + Vector2(34, 12) * zoom, S * 0.9)
-			_banner(b + Vector2(-30, 18) * zoom, mark, color)
-			continue
-		if m.status == "working":
-			_put("cart" if m.action == "farm" else "b_drum", b + Vector2(34, 12) * zoom, S * 0.9)
-			_banner(b + Vector2(-30, 18) * zoom, mark, color)
-			continue
-		if m.status == "waiting" or m.get("hush", false):
-			_put("camp", a + Vector2(70, 26) * zoom, S * 1.2)
-			_banner(a + Vector2(70, 10) * zoom, mark, color)
-			continue
-		var k := clampf((G.now() - m.start) / maxf(m.end - m.start, 1), 0, 1)
-		var p := a.lerp(b, k)
-		# 未走完的路：流动的箭羽
-		var dir := (b - a).normalized()
-		var left := p.distance_to(b)
-		var gap := 34.0 * zoom
-		var off := fmod(now * 0.045 * zoom, gap)
-		while off < left:
-			var c := p + dir * off
-			var fade := minf(1.0, minf(off, left - off) / (40 * zoom))
-			over.draw_polyline(PackedVector2Array([c - dir * 9 * zoom + dir.orthogonal() * 8 * zoom, c, c - dir * 9 * zoom - dir.orthogonal() * 8 * zoom]), Color(color.lightened(0.3), fade), 5 * zoom)
-			off += gap
-		# 马蹄扬尘
-		for i in 5:
-			var life := fmod(now / 900.0 + i * 0.2, 1.0)
-			over.draw_circle(p - dir * (20 + life * 46) * zoom + Vector2(sin(i * 9.1) * 12, 10 - life * 14) * zoom, (6 + life * 15) * zoom, Color(0.62, 0.53, 0.4, 0.3 * (1 - life)))
-		var bob := Vector2(0, -absf(sin(now / 130.0)) * 4 * zoom)
-		var art := _unit_art(m)
-		# 脚下的暗影与敌我色圈，让部队从地貌里跳出来
-		over.draw_set_transform(p + Vector2(0, 26) * zoom, 0, Vector2(1, 0.42))
-		over.draw_circle(Vector2.ZERO, 74 * zoom, Color(0.05, 0.03, 0.02, 0.5))
-		over.draw_arc(Vector2.ZERO, 74 * zoom, 0, TAU, 40, Color(color.lightened(0.15), 0.85), 5 * zoom, true)
-		over.draw_set_transform(Vector2.ZERO)
-		if m.action == "siege" and m.status == "outbound":
-			# 攻城纵队：投石车殿后，冲车与楼车在前
-			_put("catapult", p + bob - dir * 118 * zoom + Vector2(0, 14) * zoom, S * 1.3, dir.x < 0, LIT)
-			_put("ram", p - bob + dir * 112 * zoom + Vector2(0, 18) * zoom, S * 1.4, dir.x < 0, LIT)
-		elif m.status == "returning" and m.action in ["occupy", "contest", "sweep"]:
-			_put("cart", p - bob - dir * 100 * zoom + Vector2(0, 16) * zoom, S * 1.2, dir.x < 0, LIT)
-		if not _put(art, p + bob + Vector2(0, 16) * zoom, S * (1.5 if art in ["tower", "rider"] else 2.0), dir.x < 0, LIT):
-			_put_token(p + bob, art, color)
-		_banner(p + bob + Vector2(-8, -56) * zoom, mark, color)
-	for x in bursts.duplicate():
-		var age: float = (now - x.at) / (5000.0 if x.big else 2600.0)
-		if age > 1:
-			bursts.erase(x)
-			continue
-		var o := _screen(pos(x.h.x, x.h.y))
-		var fade := 1 - age
-		if not _put("smoke", o + Vector2(0, 10 - age * 40) * zoom, S * (1.1 + age * 0.5), false, Color(1, 1, 1, fade)):
-			for i in 9:
-				var v := Vector2.from_angle(i * 2.4) * (14 + age * 46)
-				over.draw_circle(o + (v * Vector2(1, 0.6) - Vector2(0, age * 70)) * zoom, (16 + age * 26) * zoom, Color(0.2, 0.17, 0.15, 0.42 * fade))
-		if x.big and age < 0.8:
-			for i in 3:
-				var lick := 0.85 + 0.15 * sin(now / 90.0 + i * 2)
-				_put("fire", o + Vector2(-52 + i * 52, 14 + (i % 2) * 14) * zoom, S * (0.55 + 0.12 * (i % 2)) * lick, i == 1, Color(1, 1, 1, minf(1, (0.8 - age) * 4)))
-		if age < 0.7:
-			_put("broken", o + Vector2(0, 30) * zoom, S * 0.9, false, Color(1, 1, 1, 1 - age))
-	# 城防受损的城池起烟
-	for h in cities:
-		var c: Dictionary = cities[h]
-		if c.get("hp") != null and float(c.hp) < float(_city(c.get("cityId", c.get("id", ""))).get("hp", 0)):
-			_put("fire", _screen(pos(h.x, h.y)) + Vector2(30, -10) * zoom, S * 0.7)
-
-func _put_token(o: Vector2, art: String, color: Color) -> void:
-	over.draw_circle(o, 31 * zoom, Color("1a120c"))
-	over.draw_arc(o, 30 * zoom, 0, TAU, 32, color, 5 * zoom, true)
-	var t := UI.tex("res://art/icons/%s.png" % {"cavalry": "horse", "rider": "horse", "archers": "bow", "tower": "shield"}.get(art, "spear"))
-	if t != null:
-		var s := Vector2(46, 46 * float(t.get_height()) / t.get_width()) * zoom
-		over.draw_texture_rect(t, Rect2(o - s / 2, s), false)
 
 func _city(id: String) -> Dictionary:
 	if _towns.is_empty():

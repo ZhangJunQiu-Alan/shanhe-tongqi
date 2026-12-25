@@ -196,3 +196,45 @@ test('a full realm seats every player, and the next newcomer opens a new realm',
  const homes=Object.keys(db.get<any>('realm:'+[...realms][0]).homes)
  assert.equal(homes.length,cfg.map.realmCap)
 })
+
+test('图上行军与交锋：带途经折点，同一次行军只发一条 clash，旁观者限视野内',t=>{
+ const env=setup(t,true),{join,advance,game,now}=env,sent:{push:string,data:any,to:string[]}[]=[]
+ game.send=e=>{if(['clash','march.update','map.update'].includes(e.push))sent.push({...e,data:structuredClone(e.data)})}
+ const a=join('a'),b=join('b'),c=join('c')
+ for(const p of [a,b,c])p.high()
+ const home=a.state().home!,w=a.realm(),far=cfg.map.tiles.find(n=>distance(n,home)>60)!
+ b.call('map.view',{...home,radius:5});c.call('map.view',{q:far.q,r:far.r,radius:5})
+ const pos=neighbors(home).find(n=>cfg.map.tiles[index(n)].level===1&&!w.homes[key(n)])!
+ const m=a.call('march.start',{teamId:'1',action:'occupy',...pos}).march
+ assert.deepEqual(m.path,[[home.q,home.r],[pos.q,pos.r]]);assert.equal(m.size,3450);assert.equal(m.troops.length,3)
+ sent.length=0;advance(15000)
+ const seen=sent.filter(e=>e.push==='clash');assert.equal(seen.length,1)
+ const {to,data:x}=seen[0]
+ assert.deepEqual([x.q,x.r,x.kind,x.playerId,x.marchId,x.win,x.fell],[pos.q,pos.r,'land',a.id,m.id,true,false])
+ assert.ok(x.bouts>=1&&x.foe.length===3);assert.deepEqual(x.troops,m.troops)
+ assert.ok(to.includes(a.id)&&to.includes(b.id)&&!to.includes(c.id))
+ assert.deepEqual(sent.map(e=>e.push),['clash','map.update','march.update'])
+ const back=sent[2].data;assert.deepEqual(back.path,[[pos.q,pos.r],[home.q,home.r]])
+ advance(15000)
+ // 远行：折点首尾相接，相邻两点同在一线；半途召回，自折返处起
+ const goal=cfg.map.tiles.find(n=>distance(n,home)===9&&steps(home,n)>=9)!
+ const s=a.call('march.start',{teamId:'1',action:'scout',q:goal.q,r:goal.r}).march
+ assert.deepEqual([s.path[0],s.path.at(-1)],[[home.q,home.r],[goal.q,goal.r]])
+ let n=0
+ for(let i=1;i<s.path.length;i++){const [q,r]=s.path[i-1],[u,v]=s.path[i];assert.ok(u===q||v===r||u+v===q+r);n+=distance({q,r},{q:u,r:v})}
+ assert.equal(n,steps(home,goal))
+ advance(Math.floor((s.end-now())/3))
+ const r=a.call('march.recall',{marchId:s.id}).march
+ assert.deepEqual(r.path.at(-1),[home.q,home.r]);assert.notDeepEqual(r.path[0],[goal.q,goal.r])
+ // 攻城：集结两队各发一条
+ const ally=allies(t);sent.length=0
+ ally.game.send=e=>{if(e.push==='clash')sent.push({...e,data:structuredClone(e.data)})}
+ const suburb=neighbors(city)[0],p=ally.a.state(),w0=ally.a.realm()
+ p.lands.push(suburb);w0.owners[key(suburb)]=ally.a.id;ally.db.put('player:'+p.id,p);ally.db.put('realm:'+w0.id,w0,ally.now()+1)
+ const rally=ally.a.call('rally.create',target).rally
+ ally.b.call('rally.join',{rallyId:rally.id,teamId:'1'});ally.advance(120000)
+ ally.advance(ally.a.realm().rallies[rally.id].end-ally.now())
+ assert.equal(ally.a.realm().cities[city.id].allianceId,ally.id)
+ assert.ok(sent.length>=1&&sent.length<=2&&new Set(sent.map(e=>e.data.marchId)).size===sent.length)
+ assert.ok(sent.every(e=>e.data.kind==='city')&&sent.at(-1)!.data.fell)
+})
