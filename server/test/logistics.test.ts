@@ -24,7 +24,7 @@ test('开服补给：欢迎礼只发一次，每日按北京时间，新档旧�
  e.advance(midnight-1)
  assert.equal(a.state().mail.filter(m=>m.title==='每日补给').length,1)
  e.advance(1)
- assert.equal(e.db.get<Player>('player:'+a.id)!.mail.length,2)
+ assert.equal(e.db.get<Player>('player:'+a.id)!.mail.filter(m=>m.title==='每日补给').length,1)
  a.call('state.get');a.call('state.get')
  assert.equal(a.state().mail.filter(m=>m.title==='每日补给').length,2)
  const b=e.join('old-supply')

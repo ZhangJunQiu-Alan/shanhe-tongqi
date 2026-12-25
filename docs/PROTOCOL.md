@@ -38,6 +38,11 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | legend.fight / tower.fight | legendId, teamId / teamId | report, rewards, stars?, tactic?, player |
 | arena.info / arena.fight / arena.claim | - / rank, rivalId, teamId / - | … |
 | week.claim / pass.claim / shop.buy | id / - / wareId | rewards, player |
+| mall.info | - | player, dailyResetAt, packs[]{id,left,resetAt} |
+| mall.daily | - | player, rewards{coupon}；同一北京时间自然日重复领取返回 LIMIT |
+| mall.buy | packId | player, rewards, left（购买后本期剩余次数）；限购返回 LIMIT，点券不足返回 COST |
+| mall.recharge | tierId | 内测一律返回 FORBIDDEN，无支付或发货 |
+| skin.wear | skinId（空串为寻常） | player；配置中存在但未拥有的外观返回 FORBIDDEN |
 | recruit.draw | count(1/10), free?, pool?（缺省 normal） | pool, results[]（heroId, quality, duplicate, stars, shards, featured）, player |
 | team.save | teamId, heroIds[3], formation, troops[3], branches?[3]（各将所选分支 a/b/null，须两支俱开；省略则沿用） | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
@@ -88,6 +93,8 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 服务器每 10 秒发送 WebSocket ping，下一次心跳前未收到 pong 即关闭连接。客户端在城内每 10 秒发 `net.ping`，手机侧 5 秒未收到回应即重连。重连认证失败返回登录，连接失败、超时或限流关闭本次连接，按 2/4/8 秒退避，之后每 8 秒重试。
 **邮件**：`player`（含 `player.update`）带 `mailUnread` 和 `mailBadge`。后者含未读、待领及转存提示。`mail.new` 推送 `{id,title,at,kind,read,attachment,hasReport,pending,badge,reserve?}`，铺路兼带 `text`。点开的 `mail` 包含正文 `text`、待领 `rewards`、`claimed`、`attached?` 及可选 `payload`。物资装不下时保留余量。每页至多 25 封，邮箱主体上限 200 封。
+
+**商城**：`/config` 的 `mall` 带 `daily,couponsPerYuan,tiers[]{id,yuan,coupon,enabled},packs[]{id,name,period,price,limit,gives}`。客户端按礼包 ID 合并配置与 `mall.info` 的限购数据。周期 `day/week/season/lifetime` 对应北京时间每日零点、周一零点、区服换季和终身。刷新时刻是服务器毫秒时间戳，终身礼包的 `resetAt` 为 null。玩家快照带整数 `coupon`、已拥有的非默认外观 ID 数组 `skins`、当前外观 ID `skin` 和布尔值 `mallDaily`（今日已领）。`/config` 的 `skins[]` 为 `{id,name,from?}`，默认 ID 为 `''`。`beta` 在角色进区或恢复会话时自动入账，并发一次系统邮件。旧档补字段，点券与外观跨赛季保留。
 
 **侦察报告**：`payload:{q,r,at,by,target,owner,kind,tier,blocked?}`。`kind` 为 home/hold/city/gate/camp/land。被遮烟或免战牌阻挡时 `blocked` 为 veil/shield，只含基础字段。一档起有 `strength:[min,max]` 与 `reinforced`；二档起有 `teamCount`、`composition`（四系百分比）、适用目标的 `wall:{hp,max,defense?}` 与 `odds:[{teamId,power,verdict}]`（verdict 为战力档 ID，无兵时为 null）；三档起 `strength` 改为准确整数，并有 `teams:[{units:[{heroId,troop,troops}]}]`。四档追加适用的 `loot`、`formation`，各将追加 `level,stars,rank,branch?`；五档追加援军队伍的 `owner` 和各将的 `skills,gear`。公开守军放在 `publicTeams`，照实提供完整阵容。城关的城防公开。收件人收到 `scout.alert:{name,target,q,r,at}`，同一事件另写入急报及邮件。
 

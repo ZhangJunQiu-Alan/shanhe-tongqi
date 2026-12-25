@@ -18,6 +18,7 @@ import {phase} from './season.ts'
 import {mark,visit} from './stats.ts'
 import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,rotate,save,seal,username,verify,type Account} from './account.ts'
 import {mailAction,publicPlayer,supplies} from './mail.ts'
+import {betaSkin,mall} from './mall.ts'
 import {succession} from './succession.ts'
 
 export type Session={id:string,realmId:string,accountId:string,tokenHash:string}
@@ -30,6 +31,7 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops branches','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
+ 'mall.info':'','mall.daily':'','mall.buy':'packId','mall.recharge':'tierId','skin.wear':'skinId',
  'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.abandon':'q r','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay times arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId','pave.plan':'q r teamId','pave.start':'teamId cells stay',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation branches',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
@@ -51,6 +53,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
   }
  case 'item':return item(c,p,type,d)
  case 'mail':return mailAction(c,p,type,d)
+ case 'mall':case 'skin':return mall(c,p,type,d)
  case 'state':return {player:p}
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
@@ -262,8 +265,9 @@ export class Game {
     const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
     if(!s.id||!w||!this.guests&&!a.username)return this.signed(a)
     const c=new Context(this.db,refitRealm(w),t),p=c.player(s.id)
+    betaSkin(c,p)
     c.flush()
-    return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p),season:seasonInfo(w,t)}}
+    return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p,t),season:seasonInfo(w,t)}}
    }
    const a=this.account(session)
    if(type==='net.ping')return {session:session!,data:{now:t}}
@@ -317,6 +321,7 @@ export class Game {
     if(weeks)c.mail(p,'新手补给','领取物资和加速令，加快主城建设。',{wood:500*weeks,food:500*weeks,stone:500*weeks,iron:500*weeks,speedups:2*weeks})
    }
    supplies(c,p,!!fresh)
+   if(type==='realm.enter')betaSkin(c,p)
    // 在线时长：两次来信相隔不过一分钟，便算一直在线
    const gap=t-p.seen
    if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap*w.scale/1000
@@ -328,7 +333,7 @@ export class Game {
    const data=type==='realm.enter'?{player:p,season:seasonInfo(w,t)}:route(c,p,type,input,this.dev)
    done(this.db,t)
    const pushes=c.flush()
-   return {session:session!,data:data&&'player' in data?{...data,player:publicPlayer(p)}:data,pushes}
+   return {session:session!,data:data&&'player' in data?{...data,player:publicPlayer(p,t)}:data,pushes}
   })
   // 回应里已带本人最新数据，不再重复推送
   const own=result.data!==null&&typeof result.data==='object'&&'player' in result.data

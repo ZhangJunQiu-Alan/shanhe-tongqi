@@ -27,6 +27,7 @@ function rollover(c:Context){
   for(const h of values(p.heroes)){h.level=1;h.talents={};delete h.rest}
   const fresh=newPlayer(w,c.now)
   const kept:Partial<Player>={id:p.id,name:p.name,createdAt:p.createdAt,heroes:p.heroes,tactics:p.tactics,equipment:p.equipment,
+   coupon:p.coupon,skins:p.skins,skin:p.skin,mallDailyDay:p.mallDailyDay,mallBought:p.mallBought,
    items:{...fresh.items,tokens:p.items.tokens,shards:p.items.shards,manual:p.items.manual,elixir:p.items.elixir,ore:p.items.ore,steel:p.items.steel,whet:p.items.whet,honor:p.items.honor,laurel:p.items.laurel},
    bag:p.bag,library:p.library,legends:p.legends,tower:p.tower,pity:p.pity,poolPity:p.poolPity,achievements:p.achievements,lifetime:p.lifetime,cosmetics:p.cosmetics,allianceId:p.allianceId,blocked:p.blocked,friends:p.friends,peers:p.peers,muster:p.muster,wandered:0,mutedUntil:p.mutedUntil,mail:p.mail,mailReserve:p.mailReserve,supplyDay:p.supplyDay,seen:p.seen,reports:p.reports,signDays:p.signDays}
   Object.assign(p,fresh,kept)

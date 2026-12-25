@@ -19,6 +19,7 @@ export type Player={
  troops:Amounts,wounded:Amounts,corps:Record<string,Corps>,heroes:Record<string,Hero>,tactics:Amounts,equipment:Gear[],
  teams:Record<string,Team>,pity:Amounts,poolPity:Record<string,Amounts>,stamina:number,staminaAt:number,stages:Amounts,
  quests:string[],stats:Amounts,lifetime:Amounts,achievements:string[],cosmetics:string[],
+ coupon:number,skins:string[],skin:string,mallDailyDay:number,mallBought:Record<string,{at:number,n:number}>,
  day:number,daily:Amounts,claimed:string[],signDays:number,lastSign:number,freeUsed:boolean,
  eventIndex:number,eventStats:Amounts,eventClaimed:number,
  library:string[],tower:number,legends:Amounts,week:number,weekly:Amounts,weekClaimed:string[],pass:{points:number,claimed:number},bought:Record<string,{at:number,n:number}>,
@@ -88,6 +89,7 @@ export function refit(p:Player,w:Realm){
  p.fest??=newFest(dayOf(w,p.updatedAt));p.seen??=p.updatedAt;p.items.writ1??=0;p.items.writ8??=0
  p.wall??={hp:-1,at:0};p.calm??=0;p.vassal??=null;p.brace??=null;p.moved??=0;p.wandered??=0;p.muster??=[];p.aims??={};p.alerts??=[];p.peers??={};p.friends??=[];p.valorClaimed??=0;p.trends??=[]
  p.mail??=[];p.mailReserve??={};p.supplyDay??=-1
+ p.coupon??=0;p.skins??=[];p.skin??='';p.mallDailyDay??=-1;p.mallBought??={}
  // 老城主补一份见面礼；更名帖抵往后的改名
  p.bag??={...cfg.war.parting,rename:1};p.buffs??={};p.shield??=null;p.truceAt??=0
  if(!p.pending){
@@ -151,6 +153,7 @@ export function newPlayer(w:Realm,t:number):Player{
  troops:Object.fromEntries(cfg.troops.map(t=>[t.id,1250])),wounded:Object.fromEntries(cfg.troops.map(t=>[t.id,0])),corps:freshCorps(),
  heroes:Object.fromEntries(cfg.rules.starters.map(id=>[id,newHero()])),tactics:{},equipment:[],teams:{},pity:{优:9,绝:0,神:0},poolPity:{},
  stamina:cfg.rules.staminaCap,staminaAt:t,stages:{},quests:[],stats:{},lifetime:{},achievements:[],cosmetics:[],
+ coupon:0,skins:[],skin:'',mallDailyDay:-1,mallBought:{},
  day:dayOf(w,t),daily:{},claimed:[],signDays:0,lastSign:0,freeUsed:false,eventIndex:Math.floor((dayOf(w,t)-1)/3),eventStats:{},eventClaimed:0,
  library:openTactics(),tower:0,legends:{},week:weekOf(w,t),weekly:{},weekClaimed:[],pass:{points:0,claimed:0},bought:{},
  bag:{},buffs:{},shield:null,truceAt:0,home:null,protectedUntil:t+ms(w,cfg.map.protectionHours*3600),lands:[],allianceId:null,merit:0,mail:[],mailReserve:{},supplyDay:-1,reports:[],

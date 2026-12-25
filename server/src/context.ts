@@ -98,7 +98,7 @@ export class Context {
    appraise(p,this.w)
    this.db.put('player:'+id,p)
    this.w.roster[id]={name:p.name,merit:p.merit,allianceId:p.allianceId,shield:p.protectedUntil,power:p.power!.total,seen:p.seen}
-   this.push('player.update',publicPlayer(p),[id])
+   this.push('player.update',publicPlayer(p,this.now),[id])
   }
   this.db.put('realm:'+this.w.id,this.w,nextWake(this.w))
   return this.pushes

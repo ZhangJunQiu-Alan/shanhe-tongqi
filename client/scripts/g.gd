@@ -4,6 +4,7 @@ extends Node
 signal player_changed
 signal pushed(kind: String, data)
 signal connection_changed(online: bool)
+signal game_entered
 
 class Waiter extends RefCounted:
 	signal done(msg)
@@ -399,6 +400,7 @@ func enter_game(d: Dictionary, number: int) -> void:
 		_connected()
 	else:
 		_offline()
+	game_entered.emit()
 
 func session() -> Dictionary:
 	return {"base": ("https://" if secure else "http://") + host, "token": _token}
