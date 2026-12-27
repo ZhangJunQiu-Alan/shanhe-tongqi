@@ -145,7 +145,7 @@ func _raise(j: Dictionary) -> void:
 	_seen[j.id] = true
 	_busy = 3.6
 	await main.get_tree().create_timer(3.4).timeout
-	if not G.find(G.player.queues, j.id).is_empty():
+	if is_instance_valid(main) and not G.find(G.player.get("queues", []), j.id).is_empty():
 		await G.req("queue.finish", {"queueId": j.id}, true)
 
 func _reward(q: Dictionary) -> void:
@@ -158,7 +158,8 @@ func _reward(q: Dictionary) -> void:
 		b.add_child(UI.gains(q.rewards))
 		b.add_child(UI.label("下一章「初次出征」：招募武将，编成队伍，夺回渡口。", 30, UI.DIM, true))
 		b.add_child(UI.button("收下物资", func():
+			var modal := UI.top_modal()
 			var d = await G.req("quest.claim", {"questId": q.id})
 			if d != null:
-				UI.close_all()
+				UI.close_if(modal, true)
 				UI.reward_toast(d.rewards), true)), 0.8)

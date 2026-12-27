@@ -14,6 +14,8 @@ var _page: Control
 func _ready() -> void:
 	G.game_entered.connect(_entry_daily, CONNECT_DEFERRED)
 	G.pushed.connect(func(kind, _data):
+		if kind in ["cosmetic.update", "player.update"] and _tab == "cosmetics" and is_instance_valid(_page) and UI.top_modal() == _page:
+			UI.refresh_modal(true)
 		if kind == "season.update" and is_instance_valid(_page):
 			_load(_page))
 
@@ -65,13 +67,14 @@ func _build(b: Node) -> void:
 	var claimed: bool = G.player.mallDaily
 	var page := UI.top_modal()
 	top.add_child(UI.button("已领取" if claimed else "领取 %s 点券" % UI.num(G.cfg.mall.daily), func(): await _claim(page), true, not claimed))
-	UI.tabs(b, [["packs", "礼包"], ["recharge", "充值"], ["skins", "外观"]], _tab, func(k): _tab = k)
+	UI.tabs(b, [["packs", "礼包"], ["recharge", "充值"], ["skins", "外观"], ["cosmetics", "称号与头像框"]], _tab, func(k): _tab = k)
 	match _tab:
 		"packs":
 			UI.tabs(b, PERIODS, _period, func(k): _period = k)
 			_packs(b)
 		"recharge": _recharge(b)
 		"skins": _skins(b)
+		"cosmetics": _cosmetics(b)
 
 func _claim(origin: Control, close := false) -> void:
 	var d = await G.req("mall.daily")
@@ -229,4 +232,46 @@ func _skins(b: Node) -> void:
 func _wear(id: String) -> void:
 	var page := UI.top_modal()
 	if await G.req("skin.wear", {"skinId": id}) != null and UI.top_modal() == page:
+		UI.refresh_modal(true)
+
+func _cosmetics(b: Node) -> void:
+	var slot := UI.slot(b, 116)
+	var d := G.player
+	var heroes := G.sorted_heroes()
+	var current := UI.row(slot)
+	current.add_child(UI.avatar({"hero": heroes.front() if not heroes.is_empty() else "", "frame": d.frame}, 108))
+	current.add_child(UI.title_plate(d, 255))
+	var names := UI.col(current, 4)
+	names.add_child(UI.label("称号  " + UI.cosmetic(d.title).get("name", "未佩戴"), 29, UI.BRONZE))
+	names.add_child(UI.label("头像框  " + UI.cosmetic(d.frame).get("name", "未佩戴"), 27, UI.DIM))
+	for kind in ["title", "frame"]:
+		b.add_child(UI.title("称号" if kind == "title" else "头像框", 34, UI.BRONZE))
+		var owned: Dictionary = d[kind + "s"]
+		for spec in G.cfg.alliance.cosmetics[kind + "s"]:
+			var x: Dictionary = spec.duplicate()
+			x.until = owned.get(x.id, 0)
+			x.owned = owned.has(x.id) and (x.until == 0 or x.until > G.now())
+			x.worn = x.owned and d[kind] == x.id
+			var row := UI.row(UI.card(b, UI.BRONZE if x.owned else UI.EDGE), 12)
+			var preview := CenterContainer.new()
+			preview.custom_minimum_size = Vector2(235, 124)
+			row.add_child(preview)
+			preview.add_child(UI.title_plate({"title": x.id}) if kind == "title" else UI.image_of(UI.cosmetic_art(x.id), 120))
+			var text := UI.slot(row, 170, 4)
+			text.add_child(UI.label(str(x.name), 31, UI.TEXT if x.owned else UI.DIM))
+			text.add_child(UI.label(str(x.desc), 25, UI.DIM, true))
+			var term := "永久"
+			if int(x.days) > 0:
+				term = "剩余" + UI.duration(x.until - G.now()) if x.owned else "获得后有效%d天" % int(x.days)
+			text.add_child(UI.label("%s · %s" % [x.category, term], 24, UI.DIM))
+			var worn := bool(x.worn)
+			var toggle := UI.button("卸下" if worn else "佩戴" if x.owned else "未获得", _cosmetic_wear.bind(str(x.id), worn), true, x.owned)
+			toggle.custom_minimum_size.x = 168
+			toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(toggle)
+
+func _cosmetic_wear(id: String, worn: bool) -> void:
+	var page := UI.top_modal()
+	var result = await G.req("cosmetic.remove" if worn else "cosmetic.wear", {"id": id})
+	if result != null and UI.top_modal() == page:
 		UI.refresh_modal(true)

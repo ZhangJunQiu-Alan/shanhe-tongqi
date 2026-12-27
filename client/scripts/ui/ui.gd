@@ -257,6 +257,9 @@ func _wire(b: Button, text: String, action: Callable) -> void:
 		if text.contains(k):
 			b.add_to_group("g_" + GUIDE[k])
 	juice(b)
+	_press_once(b, action)
+
+func _press_once(b: Button, action: Callable) -> void:
 	b.pressed.connect(func():
 		if b.has_meta("busy"):
 			return
@@ -550,6 +553,18 @@ func knob() -> Texture2D:
 		_knob = ImageTexture.create_from_image(im)
 	return _knob
 
+func slider() -> HSlider:
+	var sl := HSlider.new()
+	sl.step = 1
+	sl.custom_minimum_size.y = 88
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.add_theme_stylebox_override("slider", skin("bar", 8))
+	for key in ["grabber_area", "grabber_area_highlight"]:
+		sl.add_theme_stylebox_override(key, fill("gold"))
+	for key in ["grabber", "grabber_highlight"]:
+		sl.add_theme_icon_override(key, knob())
+	return sl
+
 ## 竖排文字；英文改为横排，按词换行。
 func vertical(text: String, size: int, color: Color) -> Label:
 	if Lang.en:
@@ -686,6 +701,75 @@ func picture(path: String, size: Vector2) -> TextureRect:
 	t.clip_contents = true
 	return t
 
+func cosmetic(id: String) -> Dictionary:
+	if id != "":
+		for items in [G.cfg.alliance.cosmetics.titles, G.cfg.alliance.cosmetics.frames]:
+			for x in items:
+				if x.id == id:
+					return x
+	return {}
+
+func cosmetic_art(id: String) -> Texture2D:
+	var x := cosmetic(id)
+	return tex("res://art/cosmetics/%s.png" % x.art) if not x.is_empty() else null
+
+func _hide_at(node: Control, until: float) -> void:
+	if until <= 0:
+		return
+	if until <= G.now():
+		node.hide()
+		return
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.autostart = true
+	timer.wait_time = maxf(0.01, (until - G.now()) / 1000.0)
+	timer.timeout.connect(node.hide)
+	node.add_child(timer)
+
+func title_plate(data: Dictionary, width := 230) -> Control:
+	var slot_box := Control.new()
+	slot_box.custom_minimum_size = Vector2(width, width / 5.0)
+	slot_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	slot_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var id := str(data.get("title", ""))
+	var x := cosmetic(id)
+	if not x.is_empty():
+		var plate := image(cosmetic_art(id), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		slot_box.add_child(plate)
+		cover(plate)
+		var text := title(x.name, 30, Color("ffebad"))
+		text.add_theme_font_size_override("font_size", int(width * 0.12))
+		center(text)
+		outline(text, 2)
+		plate.add_child(text)
+		cover(text)
+		_hide_at(plate, data.get("titleUntil", 0))
+	return slot_box
+
+func avatar(data: Dictionary, side: int) -> Control:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(side, side)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hero = data.get("hero")
+	var face_pic := image(portrait(hero, Vector2(side, side), 0.58) if hero else nav_art("heroes"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	box.add_child(face_pic)
+	cover(face_pic)
+	face_pic.clip_contents = true
+	face_pic.offset_left = side * 0.065
+	face_pic.offset_right = -side * 0.065
+	face_pic.offset_top = side * 0.15
+	face_pic.offset_bottom = -side * 0.05
+	var art := cosmetic_art(data.get("frame", ""))
+	if art != null:
+		var border := image(art, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		box.add_child(border)
+		cover(border)
+		_hide_at(border, data.get("frameUntil", 0))
+	return box
+
 ## 立绘头像：取画面上部的脸。
 func face(id: String, size := Vector2(150, 170)) -> Control:
 	var q: String = G.get_cfg("heroes", id).quality
@@ -762,7 +846,7 @@ func affordable(d: Dictionary) -> bool:
 	return true
 
 ## 倒计时进度条；到点后向服务器对一次账。
-func countdown(start: float, end: float, prefix := "") -> Control:
+func countdown(start: float, end: float, prefix := "", finished := Callable()) -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 4)
@@ -778,9 +862,14 @@ func countdown(start: float, end: float, prefix := "") -> Control:
 		var left := end - G.now()
 		l.text = prefix + ("即将完成" if left <= 0 else duration(left))
 		b.value = clampf((G.now() - start) / maxf(end - start, 1), 0, 1)
-		if left <= -200 and not v.has_meta("done"):
-			v.set_meta("done", true)
-			G.sync()
+		if left <= -200:
+			t.stop()
+			if not v.is_inside_tree():
+				t.autostart = false
+			elif finished.is_valid():
+				finished.call()
+			else:
+				G.sync()
 	t.timeout.connect(tick)
 	tick.call()
 	return v
@@ -1016,7 +1105,7 @@ func cell(art: String, text: String, size: Vector2, on: bool, state: String, act
 		b.add_child(q)
 	juice(b, "tab")
 	b.set_meta("cell", true)
-	b.pressed.connect(action)
+	_press_once(b, action)
 	return b
 
 func grid(parent: Node, columns: int, gap := 12) -> GridContainer:
@@ -1043,6 +1132,9 @@ func refresh_modal(force := false) -> void:
 	var m: Control = _modals.back()
 	if m.get_meta("static", false):
 		return
+	if m.has_meta("refresh"):
+		m.get_meta("refresh").call()
+		return
 	var f := get_viewport().gui_get_focus_owner()
 	if not force and f is LineEdit:
 		return
@@ -1051,8 +1143,31 @@ func refresh_modal(force := false) -> void:
 		clear(m.get_meta("foot"))
 	m.get_meta("builder").call(m.get_meta("body"))
 
+## 自带骨架的整页或浮层仍使用同一返回栈。
+func mount_modal(m: Control, refresh: Callable) -> void:
+	m.set_meta("refresh", refresh)
+	m.z_index = 20
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(m)
+	_modals.append(m)
+	Sfx.play("open")
+
 func top_modal() -> Control:
 	return null if _modals.is_empty() else _modals.back()
+
+## 等待回包时原窗可能被释放，不能把它和当前无弹窗都当作 null。
+func view_id() -> int:
+	var view := top_modal()
+	if view == null:
+		view = root.get("screen")
+	return view.get_instance_id() if is_instance_valid(view) else 0
+
+func close_if(modal, all := false) -> void:
+	if is_instance_valid(modal) and top_modal() == modal:
+		if all:
+			close_all()
+		else:
+			close_modal()
 
 func close_modal() -> void:
 	if not _modals.is_empty():

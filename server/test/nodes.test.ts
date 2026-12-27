@@ -139,7 +139,7 @@ test('满载、采空、召回、回城入库与溢出邮件',t=>{
  assert.equal(a.state().stats.gather,3)
 })
 
-test('新手保护、免战及同盟和友盟都禁止抢占；胜队续采，败队带货回城',t=>{
+test('新手保护、免战及同盟都禁止抢占；胜队续采，败队带货回城',t=>{
  const e=rivals(t),{a,b,c,ids}=e,pt=e.free(c.state().home!,2,4)
  supplies(e,a,1850);supplies(e,c,20)
  node(e,a,pt,90000)
@@ -153,8 +153,8 @@ test('新手保护、免战及同盟和友盟都禁止抢占；胜队续采，�
  player(e,c,p=>{p.shield!.from=e.now()})
  assert.throws(attack,/免战/)
  world(e,a,w=>{w.wars=[];w.pacts=[{id:'p',a:ids[0],b:ids[1],state:'active',at:e.now(),end:0,by:a.id}]})
- assert.throws(attack,/盟友/)
- assert.equal(b.call('map.view',{...pt,radius:0}).nodes[0].ally,true)
+ // 友盟停用，旧盟约不再当作盟友
+ assert.notEqual(b.call('map.view',{...pt,radius:0}).nodes[0].ally,true)
  world(e,a,w=>{w.pacts=[]})
  player(e,c,p=>{p.shield=null;p.protectedUntil=0})
  // 将强队移动到附近，保证途中不会在守队采完后才抵达。
@@ -230,6 +230,7 @@ test('野怪逐级解锁，消耗体力，首胜奖每级一次',t=>{
 })
 
 for(const state of ['working','returning'])test('换季清理采集与未入库负重 · '+state,t=>{
+ cfg.season.wipe=true;t.after(()=>{cfg.season.wipe=false}) // V1.2 起换季默认不清档，此为清档路径
  const e=env(t),a=e.join('season');a.high()
  const pt=close(a),now=e.now(),travel=distance(a.state().home!,pt)*cfg.map.secondsPerStep*1000
  player(e,a,p=>{p.mobLevel=3;p.resources.food=0})

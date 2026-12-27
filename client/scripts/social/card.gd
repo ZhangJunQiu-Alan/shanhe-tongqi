@@ -26,25 +26,23 @@ func name_button(player_id: String, text: String) -> Button:
 func _open(player_id: String, message: Dictionary) -> void:
 	_opening += 1
 	var serial := _opening
-	var parent := UI.top_modal()
+	var parent := UI.view_id()
 	var d = await G.req("player.card", {"playerId": player_id})
-	if d != null and serial == _opening and UI.top_modal() == parent:
+	if d != null and serial == _opening and UI.view_id() == parent:
 		show_card(d, message)
-
-func _portrait(id: String, extent: Vector2) -> Control:
-	var portrait := UI.image(UI.portrait(id, extent, 0.58) if id != "" else UI.nav_art("heroes"))
-	portrait.custom_minimum_size = extent
-	return portrait
 
 func show_card(d: Dictionary, message := {}) -> void:
 	var me: bool = d.id == G.player.id
 	var page := UI.modal("玩家名片", func(b):
 		var head := UI.row(b, 20)
-		head.add_child(_portrait(d.heroes[0].id if not d.heroes.is_empty() else "", Vector2(152, 152)))
+		var look := d.duplicate()
+		look.hero = d.heroes[0].id if not d.heroes.is_empty() else ""
+		head.add_child(UI.avatar(look, 168))
 		var profile := UI.col(head, 8)
 		var name_label := UI.title(d.name, 48)
 		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		profile.add_child(name_label)
+		profile.add_child(UI.title_plate(d, 270))
 		if d.alliance == null:
 			profile.add_child(UI.label("未入盟", 30, UI.DIM))
 		else:
@@ -65,7 +63,7 @@ func show_card(d: Dictionary, message := {}) -> void:
 		for hero in d.heroes:
 			var v := UI.col(lineup, 6)
 			v.size_flags_horizontal = 0
-			v.add_child(_portrait(hero.id, Vector2(126, 112)))
+			v.add_child(UI.image_of(UI.portrait(hero.id, Vector2(126, 112), 0.58), 126))
 			v.add_child(UI.mid(UI.label("Lv.%d  ★%d" % [int(hero.level), int(hero.stars)], 27, UI.BRONZE)))
 		var actions := UI.row(b, 7)
 		if not me:
@@ -95,11 +93,15 @@ func _action(icon: String, title: String, press: Callable, enabled := true) -> B
 
 func _more(d: Dictionary, x: Dictionary) -> void:
 	UI.modal("更多", func(b):
+		b.add_child(UI.button("分享名片", func():
+			UI.close_modal()
+			await main.panels.letters.share({"kind": "player", "id": d.id})))
 		b.add_child(UI.button("解除屏蔽" if d.blocked else "屏蔽", func():
+			var modal := UI.top_modal()
 			if await G.req("player.unblock" if d.blocked else "player.block", {"playerId": d.id}) != null:
 				d.blocked = not d.blocked
 				d.canInvite = false
-				UI.close_modal()
+				UI.close_if(modal)
 				main.panels.letters.blocked_changed()))
 		b.add_child(UI.button("举报", func():
 			if x.is_empty():
@@ -118,6 +120,7 @@ func _report(x: Dictionary) -> void:
 				var args := {"channel": x.channel, "messageId": x.id, "reason": reason}
 				if x.channel == "private":
 					args.to = x.playerId
+				var modal := UI.top_modal()
 				if await G.req("chat.report", args) != null:
-					UI.close_modal()
+					UI.close_if(modal)
 					UI.toast("已收到举报，管理员会复核"))), 0.5)

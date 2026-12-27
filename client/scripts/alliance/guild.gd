@@ -1,356 +1,365 @@
 extends Node
-## 同盟：总览、军令与分组、外交与战争、工事、科技、成员。
+## 地图、聊天和同盟页共用这一份成员与战况。
+const Look := preload("look.gd")
+const TABS := [["home", "首页"], ["people", "成员"], ["grow", "发展"], ["arms", "军事"], ["season", "赛季"]]
+const TITLES := {"home": "同盟", "people": "成员", "grow": "同盟发展", "arms": "同盟军事", "season": "同盟赛季"}
+const NAV_SPARE := {"home": "⌂", "people": "人", "grow": "穗", "arms": "⚔", "season": "⚑"}
+const SUBPAGE := {
+	"resources": ["grow", "resources"], "warehouse": ["grow", "resources"], "purse": ["grow", "purse"],
+	"donate": ["home", "donate"], "help": ["home", "help"], "tasks": ["home", "tasks"],
+	"shop": ["home", "shop"], "hunt": ["home", "hunt"], "boss": ["home", "boss"],
+	"notice": ["home", "notice"], "about": ["home", "about"], "profile": ["home", "about"],
+	"recruit": ["people", "recruit"], "mail": ["people", "mail"],
+	"history": ["season", "history"], "logs": ["season", "logs"],
+	"trend": ["season", "trend"], "chronicle": ["season", "chronicle"]}
+const ARMS := {"land": "land", "build": "land", "cities": "cities", "war": "war", "order": "war"}
+const PAGES := {
+	"home": preload("home.gd"), "people": preload("people.gd"), "tech": preload("tech.gd"),
+	"resources": preload("resources.gd"), "land": preload("land.gd"), "cities": preload("cities.gd"),
+	"war": preload("war.gd"), "season": preload("season.gd"), "seek": preload("seek.gd"),
+	"logs": preload("logs.gd"), "town": preload("town.gd"), "profile": preload("profile.gd"),
+	"notice": preload("notice.gd"), "shop": preload("shop.gd"), "tasks": preload("tasks.gd"),
+	"boss": preload("boss.gd"), "hunt": preload("hunt.gd"), "grow": preload("grow.gd"),
+	"arms": preload("arms.gd"), "donate": preload("donate.gd"), "purse": preload("purse.gd"),
+	"help": preload("help.gd"), "recruit": preload("recruit.gd"), "member": preload("member.gd"),
+	"mail": preload("mail.gd"), "chronicle": preload("chronicle.gd"), "about": preload("about.gd"), "history": preload("history.gd")}
 var main
 var tab := "home"
 var info := {}
 var war := {}
+var notices := []
+var league := {}
+var league_failed := false
+var pages := {}
+var _window: Control
+var _pending := false
+var _loading := false
+var _writing := false
+var _opening := false
+var _shell := {}
+var _offsets := {}
+var _display_key := ""
+var _stamp := []
+var _resume := false
+var _ready_data := false
+var _events_loading := false
+var _event_revision := 0
+var _shown_events := -1
+
+func _ready() -> void:
+	G.alliance_changed.connect(_membership)
+	for key in PAGES:
+		pages[key] = PAGES[key].new(self)
+	G.pushed.connect(func(kind, d):
+		var activity: bool = kind in ["boss.cycle", "boss.update", "hunt.batch"] or kind == "map.update" and d is Dictionary and d.has("hunt")
+		if activity and _window in UI._modals and tab == "home":
+			_event_revision += 1
+			changed())
+
+func _membership() -> void:
+	var was_joined := is_instance_valid(_window) and _window in UI._modals
+	for modal in UI._modals:
+		if modal == _window or modal == pages.town.window or modal.has_meta("alliance"):
+			while modal in UI._modals:
+				UI.close_modal()
+			break
+	info = {}
+	war = {}
+	notices = []
+	league = {}
+	league_failed = false
+	main.panels.members = {}
+	pages.help.helped.clear()
+	pages.tasks.data = {}
+	pages.hunt.data = {}
+	pages.boss.info = {}
+	_offsets.clear()
+	_resume = false
+	_ready_data = false
+	_event_revision += 1
+	pages.cities.reset()
+	pages.cities.offsets = {"cities": 0, "land": 0}
+	pages.tech.selected = ""
+	pages.town.data = {}
+	pages.town.window = null
+	_window = null
+	if G.player.allianceId != null:
+		changed()
+	elif was_joined:
+		pages.seek.open.call_deferred()
 
 func open(which := "") -> void:
 	if G.keep() < int(G.cfg.rules.gate.alliance):
-		UI.toast("主城 4 级后开放同盟")
+		UI.toast("主城 %d 级后开放同盟" % int(G.cfg.rules.gate.alliance))
 		return
 	if G.player.allianceId == null:
-		await _seek()
+		await pages.seek.open()
 		return
-	if which != "":
-		tab = which
-	if not await _load():
+	if _opening:
 		return
-	UI.page(info.alliance.name, "p_guild", _build, 0.13)
+	var destination: Array = SUBPAGE.get(which, [])
+	var resume := which == "" and _resume
+	var next: String = tab if resume else destination[0] if not destination.is_empty() else "arms" if ARMS.has(which) else "grow" if which == "tech" else which
+	_resume = false
+	if not TITLES.has(next):
+		next = "home"
+	var active := is_instance_valid(_window) and _window in UI._modals
+	if active:
+		while UI.top_modal() != _window:
+			UI.close_modal()
+	else:
+		_shell = Look.screen(TITLES[next])
+		_window = _shell.modal
+		_window.set_meta("refresh", _render)
+		_display_key = ""
+		_stamp = []
+		_mount_nav()
+	_save_offset()
+	if ARMS.has(which) or which == "arms":
+		pages.arms.section = ARMS.get(which, "land")
+		if which in ["war", "order"]:
+			pages.war.section = "orders" if which == "order" else "rally"
+	tab = next
+	_opening = true
+	_render()
+	if not active or not _ready_data or next in ["home", "season"] and league.is_empty():
+		await refresh()
+	_opening = false
+	_render()
+	if not destination.is_empty() and is_instance_valid(_window) and UI.top_modal() == _window and _ready_data:
+		var key: String = destination[1]
+		match key:
+			"trend": await main.panels.trend.open()
+			"logs": pages.logs.open("event")
+			_: await pages[key].open()
+
+func request(type: String, args := {}, quiet := false):
+	return await G.req(type, args, quiet)
 
 func _load() -> bool:
-	var a = await G.req("alliance.info")
-	var w = await G.req("war.info")
-	if a == null or w == null:
+	var id = G.player.allianceId
+	if id == null:
 		return false
-	info = a
-	war = w
+	var data = await request("alliance.info")
+	if data == null or G.player.get("allianceId") != id:
+		return false
+	var state = await request("war.info")
+	if state == null or G.player.get("allianceId") != id:
+		return false
+	var board = await request("alliance.notices", {}, true)
+	if G.player.get("allianceId") != id:
+		return false
+	info = data
+	war = state
+	if board != null:
+		notices = board.notices
+	_ready_data = true
 	main.panels.members = {}
 	for m in info.members:
 		main.panels.members[m.id] = m
 	return true
 
-func act(type: String, args := {}) -> void:
-	if await G.req(type, args) != null and await _load():
-		UI.refresh_modal(true)
+func _league() -> void:
+	var id = G.player.allianceId
+	var d = await request("league.info")
+	if id != null and G.player.get("allianceId") == id:
+		league_failed = d == null
+		if d != null:
+			league = d
+
+func tasks_ready() -> bool:
+	return not pages.tasks.data.is_empty()
+
+func can(action: String) -> bool:
+	return info.get("alliance", {}).get("id") == G.player.allianceId and action in info.get("can", [])
 
 func rank() -> int:
-	return G.rank_of(info.alliance.roles.get(G.player.id, "member")) if info.has("alliance") else 3
+	return G.rank_of(info.alliance.roles.get(G.player.id, "member")) if info.has("alliance") else 4
 
 func who(id: String) -> String:
-	return main.panels.members[id].name if main.panels.members.has(id) else "离盟者"
+	return main.panels.members[id].name if main.panels.members.has(id) else "已离盟"
 
-func _build(b: Node) -> void:
-	if G.player.allianceId == null or info.is_empty():
-		b.add_child(UI.label("已不在盟中。", 30, UI.DIM))
-		return
-	UI.tabs(b, [["home", "总览"], ["order", "军令"], ["war", "外交"], ["build", "工事"], ["tech", "科技"], ["people", "盟众"]], tab, func(k): tab = k)
-	match tab:
-		"home": _home(b)
-		"order": _orders(b)
-		"war": _war(b)
-		"build": _builds(b)
-		"tech": _tech(b)
-		"people": _people(b)
-
-func _seek() -> void:
-	var found = await G.req("alliance.search", {})
-	if found == null:
-		return
-	UI.modal("同盟", func(b):
-		if G.player.allianceId != null:
-			b.add_child(UI.label("已入盟，请重新打开同盟界面。", 30))
+func town(city_id: String) -> void:
+	if G.player.allianceId != null and info.get("alliance", {}).get("id") != G.player.allianceId:
+		if not await _load():
 			return
-		var r := UI.row(b)
-		# 先拟好一个名字，不愿费神的径直可立
-		var e := UI.field("为同盟取名", 16, 88, "%s%d" % [Lang.say(["长风盟", "临江社", "同契会", "青崖盟", "归鸿社", "听涛会"][hash(G.player.id) % 6]), hash(G.player.id) % 900 + 100], true)
-		r.add_child(e)
-		var make := UI.button("创建（铜钱 %d）" % int(G.cfg.rules.allianceCost), func():
-			if await G.req("alliance.create", {"name": e.text.strip_edges(), "open": true}) != null:
-				UI.close_all()
-				await open(), true)
-		make.add_to_group("g_found")
-		r.add_child(make)
-		b.add_child(UI.label("或申请加入", 28, UI.DIM))
-		for a in found.alliances:
-			var h := UI.row(UI.card(b))
-			var v := UI.col(h, 4)
-			v.add_child(UI.label(a.name, 34))
-			v.add_child(UI.label("成员 %d/%d   城池 %d" % [int(a.count), int(a.capacity), a.cities.size()], 27, UI.DIM))
-			var free: bool = a.get("open", false) and int(a.count) < int(a.capacity)
-			h.add_child(UI.button("立即入盟" if free else "申请", func():
-				if await G.req("alliance.apply", {"allianceId": a.id}) != null:
-					if G.player.allianceId != null:
-						UI.close_all()
-						await open()
-					else:
-						UI.toast("申请已递交，等候盟中官员批复"), true, int(a.count) < int(a.capacity)))
-		if found.alliances.is_empty():
-			b.add_child(UI.label("本区尚无同盟，何不先立一面旗？", 30, UI.DIM)))
+	await pages.town.open(city_id)
 
-func _home(b: Node) -> void:
-	var a: Dictionary = info.alliance
-	var v := UI.card(b, UI.BRONZE)
-	v.add_child(UI.label("成员 %d/%d   城池 %d   我的职位：%s" % [info.members.size(), int(a.capacity), a.cities.size(), UI.nm(a.roles[G.player.id])], 28, UI.DIM, true))
-	v.add_child(UI.label("同盟资金 %s   州郡积分 %s" % [UI.num(a.funds), UI.num(a.points)], 32, UI.BRONZE))
-	v.add_child(UI.label(a.notice if a.notice != "" else "盟主尚未留下盟训。", 32, UI.TEXT, true))
-	if war.grand:
-		v.add_child(UI.label("今日会战：攻城值与破城积分翻倍", 30, Color("e0a552")))
-	if rank() <= 1:
-		var r := UI.row(b)
-		var e := UI.field("写下盟训", 120, 84, a.notice, true)
-		r.add_child(e)
-		r.add_child(UI.button("更换", func():
-			e.release_focus()
-			await act("war.notice", {"text": e.text.strip_edges()})))
-	var used := int(G.player.daily.get("donate", 0))
-	var two := UI.share(b, [UI.button("捐献铜钱 %d（今日 %d/%d）" % [int(G.cfg.rules.donation), used, int(G.cfg.rules.donationLimit)], func(): await act("alliance.donate"), true, used < int(G.cfg.rules.donationLimit)), UI.button("同盟军需", func(): main.panels.ledger.open("guild"))])
-	two.get_child(0).add_to_group("g_donate")
-	if info.rallies.size():
-		b.add_child(UI.title("集结", 38))
-	for r in info.rallies:
-		var c := UI.card(b, UI.RED)
-		var town := G.town(Vector2i(int(r.target.q), int(r.target.r)))
-		var goal: String = ("%s（%d 档关隘）" if town.get("kind", "") == "gate" else "%s（%d 档城池）") % [town.name, int(town.tier)] if not town.is_empty() else ("敌军主城（%d，%d）" if r.get("kind", "") == "home" else "敌军城寨（%d，%d）") % [int(r.target.q), int(r.target.r)]
-		c.add_child(UI.label(goal, 34))
-		c.add_child(UI.label("已集结 %d / %d 队   器械：%s" % [r.marchIds.size(), int(G.cfg.war.rallyCap), G.find(G.cfg.war.engines, r.get("engine", "none")).name], 28, UI.DIM))
-		var participants := UI.grid(c, 4, 8)
-		for id in r.get("participants", [r.leader]):
-			participants.add_child(main.panels.letters.card.name_button(id, who(id)))
-		if G.now() < r.depart:
-			c.add_child(UI.countdown(r.at, r.depart, "出发 "))
-			c.add_child(UI.button("加入集结", func(): main.panels.pick_team("加入集结", func(id, _o):
-				if await G.req("rally.join", {"rallyId": r.id, "teamId": id}) != null:
-					UI.close_all(), {"at": r.target, "action": "rally"}), true))
-	_muster(b)
-	if info.requests.size():
-		b.add_child(UI.title("互助", 38))
-	for q in info.requests:
-		if q.playerId != G.player.id:
-			var h := UI.row(b)
-			h.add_child(UI.label("%s正在晋升%s" % [who(q.playerId), Corps.unit_name(q.target)] if q.get("kind") == "corps" else "%s正在训练%s" % [who(q.playerId), Corps.unit_name(q.target)] if q.get("kind") == "train" else "%s正在营建" % who(q.playerId), 30))
-			UI.spacer(h)
-			h.add_child(UI.button("援手", func(): await act("alliance.help", {"playerId": q.playerId, "queueId": q.queueId})))
-	if rank() <= 1:
-		var wide: bool = a.get("open", false)
-		b.add_child(UI.button("入盟方式：自由加入" if wide else "入盟方式：需要审批", func(): await act("alliance.door", {"open": not wide})))
-	if rank() <= 2 and a.applications.size():
-		b.add_child(UI.title("入盟申请", 38))
-		for id in a.applications:
-			var h := UI.row(b)
-			h.add_child(UI.label("城主 %s" % id.left(6), 30))
-			UI.spacer(h)
-			h.add_child(UI.button("准许", func(): await act("alliance.approve", {"playerId": id}), true))
-			h.add_child(UI.button("婉拒", func(): await act("alliance.reject", {"playerId": id})))
-	UI.share(b, [UI.button("天下大势", main.panels.trend.open), UI.button("天下大事", main.panels.chronicle)])
+func act(type: String, args := {}) -> bool:
+	if _writing:
+		return false
+	_writing = true
+	var result = await request(type, args)
+	if result != null:
+		if result.has("points"):
+			UI.toast("贡献 +%d" % int(result.points))
+		if result.has("rewards"):
+			UI.reward_toast(result.rewards)
+		await refresh()
+	_writing = false
+	return result != null
 
-## 候补：点中的队伍在盟友发起集结时自动应召。
-func _muster(b: Node) -> void:
-	var on: Array = G.player.get("muster", [])
-	b.add_child(UI.title("自动集结", 38))
-	b.add_child(UI.label("选中的队伍在主城且体力充足时，同盟发起集结会自动补兵加入，离线也可生效。指定城池后仅响应对应目标。", 27, UI.DIM, true))
-	if G.player.teams.is_empty():
+# 同一操作可能同时推送作战任务、同盟与玩家变化。
+func changed() -> void:
+	if _pending:
 		return
-	var g := UI.grid(b, 3, 8)
-	for id in G.player.teams:
-		var has: bool = id in on
-		var k := UI.button("第%s队 · %s" % [id, G.find(G.cfg.map.cities, G.player.aims[id]).name] if G.player.get("aims", {}).has(id) else ("第%s队 自动集结中" if has else "第%s队") % id, func():
-			var next := on.duplicate()
-			if has:
-				next.erase(id)
-			else:
-				next.append(id)
-			if await G.req("troop.muster", {"teamIds": next}) != null:
-				UI.refresh_modal(true), has)
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(k)
+	_pending = true
+	await get_tree().create_timer(0.25).timeout
+	if not _pending:
+		return
+	_pending = false
+	if G.player.get("allianceId") == null:
+		return
+	if _writing or _loading:
+		changed()
+	elif _window in UI._modals or pages.town.window in UI._modals or main.current == "world" or not info.is_empty():
+		await refresh()
 
-# ---- 军令与分组 ----
-func _orders(b: Node) -> void:
-	var a: Dictionary = info.alliance
-	b.add_child(UI.label("在大地图上点选地块即可下令。领命后按令行事，记盟勋 %d。官员可号令全盟，组长可号令本组。" % int(G.cfg.war.orderHonor), 27, UI.DIM, true))
-	var live: Array = a.orders.filter(func(o): return o.until > G.now())
-	if live.is_empty():
-		b.add_child(UI.label("眼下没有军令。", 30, UI.DIM))
-	for o in live:
-		var v := UI.card(b, UI.RED)
-		var h := UI.row(v, 16)
-		h.add_child(UI.art("res://art/icons/arrows.png", 84))
-		var c := UI.col(h, 4)
-		var g: Dictionary = G.find(a.groups, o.group) if o.group != null else {}
-		c.add_child(UI.label("%s %s" % [G.find(G.cfg.war.orders, o.type).name, G.xy(o.q, o.r)], 36, Color("f3dfae")))
-		c.add_child(UI.label("%s 下令 · %s · 领命 %d 人，已成 %d 人" % [who(o.by), "全盟" if g.is_empty() else g.name, o.heeded.size(), o.done.size()], 26, UI.DIM, true))
-		if o.text != "":
-			c.add_child(UI.label("“%s”" % o.text, 30, UI.TEXT, true))
-		if float(o.get("strike", 0)) > G.now():
-			c.add_child(UI.label("定时 %s 同时抵达" % G.hour(o.strike), 30, Color("e0a552")))
-		c.add_child(UI.countdown(o.at, o.until, "时限 "))
-		var mine: bool = G.player.id in o.heeded
-		var ours: bool = g.is_empty() or G.player.id in g.members
-		var r := UI.share(v, [UI.button("已成" if G.player.id in o.done else "已领命" if mine else "领命", func(): await act("order.heed", {"orderId": o.id}), true, ours and not mine), UI.button("前往", func(): main.visit(o))])
-		if rank() <= 2 or o.by == G.player.id:
-			r.add_child(UI.button("撤回", func(): await act("order.cancel", {"orderId": o.id})))
-	b.add_child(UI.title("分组", 38))
-	for g in a.groups:
-		var h := UI.row(UI.card(b), 12)
-		var c := UI.col(h, 4)
-		c.add_child(UI.label(g.name, 34, UI.BRONZE))
-		c.add_child(UI.label("组长 %s · %d 人" % [who(g.leader) if g.leader != null else "未定", g.members.size()], 27, UI.DIM))
-		c.add_child(UI.label("、".join(g.members.map(who)), 26, UI.DIM, true))
-		if rank() <= 1:
-			h.add_child(UI.button("调整", func(): _group(g)))
-			h.add_child(UI.button("解散", func(): await act("group.remove", {"groupId": g.id})))
-	if rank() <= 1 and a.groups.size() < int(G.cfg.war.groups):
-		b.add_child(UI.button("新编一组", func(): _group({}), true))
+func refresh() -> void:
+	if _loading:
+		changed()
+		return
+	_loading = true
+	_pending = false
+	var loaded := G.player.get("allianceId") != null and await _load()
+	if loaded:
+		await pages.cities.reload()
+		if _window in UI._modals and tab in ["home", "season"]:
+			await _league()
+		if (_window in UI._modals and tab == "home") or pages.tasks.window in UI._modals:
+			await pages.tasks.load_data()
+	_refresh_secondary(loaded)
+	_loading = false
+	if UI.top_modal() == _window and _window != null:
+		_render()
+		if loaded and tab == "home":
+			_load_events()
 
-func _group(g: Dictionary) -> void:
-	var s := {"name": g.get("name", ""), "leader": g.get("leader"), "ids": g.get("members", []).duplicate()}
-	UI.modal("编组", func(b):
-		var e := UI.field("组名", 8, 84, s.name)
-		e.text_changed.connect(func(t): s.name = t)
-		b.add_child(e)
-		b.add_child(UI.label("点名入组，再点「组长」指定带队之人。", 27, UI.DIM, true))
-		for m in info.members:
-			var on: bool = m.id in s.ids
-			var h := UI.row(UI.card(b, UI.BRONZE if on else UI.EDGE), 10)
-			h.add_child(UI.label(m.name, 30, UI.TEXT, true))
-			if on:
-				h.add_child(UI.button("组长", func():
-					s.leader = m.id
-					UI.refresh_modal(true), s.leader == m.id))
-			h.add_child(UI.button("移出" if on else "入组", func():
-				if on:
-					s.ids.erase(m.id)
-					if s.leader == m.id:
-						s.leader = null
-				else:
-					s.ids.append(m.id)
-				UI.refresh_modal(true)))
-		b.add_child(UI.button("保存", func():
-			var args := {"name": s.name.strip_edges(), "leader": s.leader, "members": s.ids}
-			if g.has("id"):
-				args.groupId = g.id
-			if await G.req("group.save", args) != null and await _load():
-				UI.close_modal(), true)), 0.8)
+func _refresh_secondary(loaded: bool) -> void:
+	var top := UI.top_modal()
+	if not loaded or top == null or top == _window:
+		return
+	if top.get_meta("guild_live", false) and not Look.editing(top):
+		UI.refresh_modal()
 
-# ---- 外交与战争 ----
-func _war(b: Node) -> void:
-	var me: String = info.alliance.id
-	var busy := {}
-	for x in war.wars:
-		var other: String = x.b if x.a == me else x.a
-		busy[other] = true
-		var v := UI.card(b, UI.RED)
-		var h := UI.row(v, 16)
-		h.add_child(UI.art("res://art/icons/war.png", 90))
-		var c := UI.col(h, 4)
-		c.add_child(UI.label("对%s之战" % x.names[other], 36, Color("f3dfae")))
-		c.add_child(UI.label("战绩  我盟 %d ： %d 敌盟" % [int(x.score.get(me, 0)), int(x.score.get(other, 0))], 30))
-		if x.start > G.now():
-			c.add_child(UI.countdown(x.start - G.ms(G.cfg.war.warPrepHours * 3600), x.start, "备战中，距开战 "))
+func _key() -> String:
+	return "arms/" + pages.arms.section if tab == "arms" else tab
+
+func _save_offset() -> void:
+	if not _display_key.is_empty() and is_instance_valid(_shell.get("scroll")):
+		_offsets[_display_key] = _shell.scroll.scroll_vertical
+
+func select(which: String) -> void:
+	_save_offset()
+	tab = which
+	_render()
+	if tab == "home" and _ready_data:
+		_load_events()
+	if tab in ["home", "season"] and league.is_empty() and not _loading:
+		await refresh()
+
+func military(which: String) -> void:
+	_save_offset()
+	pages.arms.section = which
+	_render()
+
+func visit(at: Dictionary, orders := true) -> void:
+	if _window in UI._modals:
+		_save_offset()
+		_resume = true
+	await main.visit(at, orders)
+
+func _load_events() -> void:
+	if _events_loading or _shown_events == _event_revision:
+		return
+	_events_loading = true
+	var id = G.player.allianceId
+	var revision := _event_revision
+	var boss: bool = await pages.boss._load()
+	if G.player.allianceId != id:
+		_events_loading = false
+		return
+	var hunt: bool = await pages.hunt._load()
+	_events_loading = false
+	if G.player.allianceId == id:
+		if boss and hunt:
+			_shown_events = revision
+		if _window in UI._modals and UI.top_modal() == _window and tab == "home":
+			_render()
+	if revision != _event_revision:
+		changed()
+
+func _mount_nav() -> void:
+	var gear := Look.button("", pages.about.open, "", Vector2(96, 74), 34)
+	gear.tooltip_text = "同盟资料"
+	gear.name = "GuildSettings"
+	gear.add_child(Look.centered(Look.icon("g_gear", 50, "⚙")))
+	UI.cover(gear.get_child(0))
+	_shell.head.add_child(gear)
+	gear.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	gear.offset_left = -110
+	gear.offset_right = -14
+	var military_nav := Look.inset(_shell.body, 16, 16, 12)
+	military_nav.name = "MilitaryNav"
+	_shell.body.move_child(military_nav, 0)
+	pages.arms.navigation(military_nav)
+	var floor_ := PanelContainer.new()
+	var base := UI.box(Color("150e0a", 0.93), Look.BRONZE, 0)
+	base.border_width_top = 2
+	floor_.add_theme_stylebox_override("panel", base)
+	_shell.body.add_child(floor_)
+	var nav := UI.row(floor_, 0)
+	_shell["nav"] = nav
+	nav.name = "GuildNav"
+	for entry in TABS:
+		var k: String = entry[0]
+		var b := Look.button("", select.bind(k), "", Vector2(0, 122))
+		b.name = k
+		b.tooltip_text = entry[1]
+		b.set_meta("tab", true)
+		nav.add_child(UI.wide(b))
+		var v := UI.col(b, 2)
+		UI.cover(v)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(Look.centered(Look.icon("nav_" + k, 62, NAV_SPARE[k])))
+		v.add_child(UI.mid(Look.caption(entry[1], 30, Look.IVORY, true)))
+
+func _render() -> void:
+	if not is_instance_valid(_window) or UI.top_modal() != _window or Look.editing(_window):
+		return
+	var key := _key()
+	var stamp := [key, _ready_data, not _ready_data and (_loading or _opening), info, war, notices, league, league_failed, G.player.get("daily"),
+		G.player.get("resources"), G.player.get("items")]
+	match tab:
+		"home": stamp.append_array([pages.help.helped, pages.tasks.data, pages.boss.info, pages.hunt.data])
+		"arms": stamp.append_array([pages.cities.cache, pages.cities.offsets, pages.war.section])
+	if stamp == _stamp:
+		return
+	var at: int = _shell.scroll.scroll_vertical if _display_key == key else _offsets.get(key, 0)
+	if _display_key != key:
+		_shell.content.modulate.a = 0.0
+		_shell.content.create_tween().tween_property(_shell.content, "modulate:a", 1.0, 0.16)
+	_display_key = key
+	_stamp = stamp.duplicate(true)
+	_shell.title.text = TITLES[tab]
+	_shell.head.get_node("GuildSettings").visible = tab == "home" and _ready_data
+	var military_nav: MarginContainer = _shell.body.get_node("MilitaryNav")
+	military_nav.visible = tab == "arms"
+	if military_nav.visible:
+		var buttons: Array = military_nav.get_child(0).get_children()
+		for i in buttons.size():
+			Look.button_style(buttons[i], "nav_on" if pages.arms.SECTIONS[i][0] == pages.arms.section else "btn_dark")
+	for button in _shell.nav.get_children():
+		Look.button_style(button, "nav_on" if button.name == tab else "")
+		button.get_child(0).modulate = Color.WHITE if button.name == tab else Color(0.8, 0.74, 0.66)
+	Look.redraw(_shell.content, _build, at)
+
+func _build(b: Control) -> void:
+	if not _ready_data:
+		if _loading or _opening:
+			Look.loading(b)
 		else:
-			c.add_child(UI.countdown(x.start, x.end, "距结束 "))
-	for x in war.pacts:
-		var other: String = x.b if x.a == me else x.a
-		busy[other] = true
-		var h := UI.row(UI.card(b, UI.GREEN), 16)
-		h.add_child(UI.art("res://art/icons/pact.png", 90))
-		var c := UI.col(h, 4)
-		c.add_child(UI.label(x.names[other], 36))
-		c.add_child(UI.label({"active": "友盟：互不侵犯，可互相驻防", "ending": "盟约将止", "offer": "等候对方答复" if x.a == me else "愿与我盟结好"}[x.state], 28, UI.DIM, true))
-		if x.state == "ending":
-			c.add_child(UI.countdown(x.end - G.ms(G.cfg.war.breakHours * 3600), x.end))
-		if rank() <= 1:
-			if x.state == "offer" and x.b == me:
-				h.add_child(UI.button("应允", func(): await act("pact.accept", {"pactId": x.id}), true))
-			if x.state == "offer":
-				h.add_child(UI.button("收回" if x.a == me else "谢绝", func(): await act("pact.refuse", {"pactId": x.id})))
-			if x.state == "active":
-				h.add_child(UI.button("解约", func(): await act("pact.break", {"pactId": x.id})))
-	b.add_child(UI.title("诸盟", 38))
-	b.add_child(UI.label("宣战耗资金 %d，备战 %d 小时，交战 %d 小时。战时拆除、攻城均计战绩，保护期内减半。" % [int(G.cfg.war.warCost), int(G.cfg.war.warPrepHours), int(G.cfg.war.warHours)], 27, UI.DIM, true))
-	if war.alliances.is_empty():
-		b.add_child(UI.label("本区眼下只有我盟一家。", 30, UI.DIM))
-	for x in war.alliances:
-		var h := UI.row(UI.card(b), 12)
-		var c := UI.col(h, 4)
-		c.add_child(UI.label(x.name, 34))
-		c.add_child(UI.label("成员 %d   城池 %d" % [int(x.count), int(x.cities)], 27, UI.DIM))
-		if rank() <= 1 and not busy.has(x.id):
-			h.add_child(UI.button("结盟", func(): await act("pact.offer", {"allianceId": x.id})))
-			h.add_child(UI.button("宣战", func(): _declare(x), true, info.alliance.funds >= G.cfg.war.warCost))
-
-func _declare(x: Dictionary) -> void:
-	UI.modal("宣战", func(b):
-		b.add_child(UI.art("res://art/icons/war.png", 180))
-		b.add_child(UI.label("向%s递上战书？此举耗同盟资金 %d，战书一出，不可收回。" % [x.name, int(G.cfg.war.warCost)], 34, UI.TEXT, true))
-		b.add_child(UI.button("递交战书", func():
-			UI.close_modal()
-			await act("war.declare", {"allianceId": x.id}), true)), 0.5)
-
-# ---- 工事 ----
-func _builds(b: Node) -> void:
-	b.add_child(UI.label("离粮源超过 %d 格，每多一格战力减 %d%%，至多减 %d%%。要塞与粮台可把粮道推向前线。" % [int(G.cfg.war.supplyRange), int(G.cfg.war.supplyStep), int(G.cfg.war.supplyMax)], 27, UI.DIM, true))
-	b.add_child(UI.label("官员在大地图上点选本盟城池附近的空地，即可筹建。", 27, UI.BRONZE, true))
-	for k in G.cfg.war.structures:
-		var mine: Array = war.builds.filter(func(x): return x.kind == k.id)
-		var v := UI.card(b, UI.BRONZE if mine.size() else UI.EDGE)
-		var h := UI.row(v, 18)
-		h.add_child(UI.art("res://art/map/b_%s.png" % k.id, 170))
-		var c := UI.col(h, 4)
-		c.add_child(UI.label("%s   %d / %d" % [k.name, mine.size(), int(k.limit)], 36))
-		c.add_child(UI.label(k.note, 27, UI.DIM, true))
-		c.add_child(UI.label("资金 %s   工期 %s   耐久 %s   范围 %d 格" % [UI.num(k.cost), UI.duration(G.ms(k.seconds)), UI.num(k.hp), int(k.range)], 25, UI.BRONZE, true))
-		for x in mine:
-			var r := UI.row(v, 10)
-			if x.end:
-				r.add_child(UI.countdown(x.start, x.end, "%s 建造中 " % G.xy(x.q, x.r)))
-			else:
-				r.add_child(UI.label("%s 耐久 %s" % [G.xy(x.q, x.r), UI.num(x.hp)], 28, UI.TEXT, true))
-				if rank() <= 2 and x.hp < k.hp:
-					r.add_child(UI.button("修缮 %s" % UI.num(ceili((k.hp - x.hp) * k.cost / k.hp / 2)), func(): await act("build.repair", {"q": x.q, "r": x.r})))
-			r.add_child(UI.button("前往", func(): main.visit(x)))
-
-func _tech(b: Node) -> void:
-	var a: Dictionary = info.alliance
-	b.add_child(UI.label("同盟资金 %s" % UI.num(a.funds), 32, UI.BRONZE))
-	for t in G.cfg.season.allianceTechs:
-		var lv := int(a.techs.get(t.id, 0))
-		var cost := (lv + 1) * int(G.cfg.rules.allianceResearch)
-		var h := UI.row(UI.card(b))
-		var v := UI.col(h, 4)
-		v.add_child(UI.label("%s %d级" % [t.name, lv], 34))
-		v.add_child(UI.label("%s +%d%%（每级 +%d%%）" % [UI.nm(t.id), lv * int(t.bonus), int(t.bonus)], 28, UI.DIM))
-		h.add_child(UI.button("提升 %s" % UI.num(cost), func(): await act("alliance.tech", {"techId": t.id}), false, rank() <= 1 and a.funds >= cost and lv < int(t.maxLevel)))
-	if a.cities.size():
-		b.add_child(UI.title("城池之利", 38))
-	for id in a.cities:
-		var c := G.find(G.cfg.map.cities, id)
-		b.add_child(UI.label("%s   %s +%d%%   积分每时 %d   贡赋每时 %d" % [c.name, UI.nm(c.perk.stat), int(c.perk.value), int(G.cfg.war.pointsHour[int(c.tier)]), int(G.cfg.war.tributeHour[int(c.tier)])], 28, UI.TEXT, true))
-
-func _people(b: Node) -> void:
-	var a: Dictionary = info.alliance
-	var list: Array = info.members.duplicate()
-	list.sort_custom(func(x, y): return [G.rank_of(a.roles[x.id]), -x.merit] < [G.rank_of(a.roles[y.id]), -y.merit])
-	for m in list:
-		var v := UI.card(b)
-		var h := UI.row(v, 8)
-		h.add_child(UI.label(UI.nm(a.roles[m.id]), 31, UI.BRONZE))
-		h.add_child(main.panels.letters.card.name_button(m.id, m.name))
-		h.add_child(UI.label("战力 %s   功勋 %s" % [UI.num(m.get("power", 0)), UI.num(m.merit)], 28, UI.DIM))
-		var mine := rank()
-		if m.id == G.player.id:
-			continue
-		if mine > 1:
-			continue
-		var r := UI.row(v, 8)
-		if mine == 0:
-			for role in ["deputy", "officer", "member"]:
-				if a.roles[m.id] != role:
-					r.add_child(UI.button(UI.nm(role), func(): await act("alliance.setRole", {"playerId": m.id, "role": role})))
-		if mine < G.rank_of(a.roles[m.id]):
-			r.add_child(UI.button("移出", func(): await act("alliance.kick", {"playerId": m.id})))
-	b.add_child(UI.button("退出同盟", func():
-		if await G.req("alliance.leave") != null:
-			UI.close_all()
-			UI.toast("已离开同盟")))
+			Look.retry(b, refresh)
+		return
+	pages[tab].build(b)

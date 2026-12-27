@@ -105,10 +105,11 @@ func _store(b: Node) -> void:
 	for x in list:
 		g.add_child(tile(x, func(): item(x.id)))
 
-func _melt(list: Array) -> void:
+func _melt(list: Array) -> bool:
 	var d = await G.req("equip.salvage", {"itemIds": list.slice(0, 50).map(func(x): return x.id)})
 	if d != null:
 		UI.reward_toast(d.rewards)
+	return d != null
 
 func tile(x: Dictionary, act: Callable, on := false) -> Button:
 	var r := G.get_cfg("equipment", x.recipeId)
@@ -171,8 +172,9 @@ func item(id: String) -> void:
 				Sfx.play("build")
 				UI.sparks(UI.root.size * Vector2(0.24, 0.36), Color("8fb0c4"), 40), false, UI.affordable(rules.reforge)))
 		UI.share(b, [UI.button("解锁" if x.get("locked", false) else "上锁", func(): await G.req("equip.lock", {"itemId": id})), UI.button("熔炼", func():
-			await _melt([x])
-			UI.close_modal(), false, who == "" and not x.get("locked", false))]), 0.8)
+			var modal := UI.top_modal()
+			if await _melt([x]):
+				UI.close_if(modal), false, who == "" and not x.get("locked", false))]), 0.8)
 
 func _suit(b: Node, s: Dictionary, who := "") -> void:
 	var n := 0
@@ -209,8 +211,9 @@ func equip(hero: String, at: int) -> void:
 			var h := UI.row(b)
 			h.add_child(UI.button("详情", func(): item(now)))
 			h.add_child(UI.button("卸下", func():
+				var modal := UI.top_modal()
 				if await G.req("hero.equip", {"heroId": hero, "slot": at, "itemId": null}) != null:
-					UI.close_modal()))
+					UI.close_if(modal)))
 		var list := sorted(at).filter(func(x): return x.id != now)
 		if list.is_empty():
 			b.add_child(UI.label("暂无此类装备，可去铁匠铺锻造。", 30, UI.DIM, true))
@@ -230,5 +233,6 @@ func equip(hero: String, at: int) -> void:
 			if who != "":
 				v.add_child(UI.label("由%s佩戴" % G.get_cfg("heroes", who).name, 25, UI.DIM))
 			row.add_child(UI.button("佩戴", func():
+				var modal := UI.top_modal()
 				if await G.req("hero.equip", {"heroId": hero, "slot": at, "itemId": x.id}) != null:
-					UI.close_modal(), true)), 0.8)
+					UI.close_if(modal), true)), 0.8)

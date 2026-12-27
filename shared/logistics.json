@@ -19,8 +19,7 @@
     "page": 25
   },
   "succession": {
-    "gameHours": 72,
-    "realHours": 24
+    "hours": 72
   },
   "supply": {
     "welcome": {

@@ -66,6 +66,6 @@ export function claim(p:Player,w:Realm,type:string,d:Data){
    p.claimed.push(chest.id);rewards=chest.rewards
   }
  }
- earn(p,w,rewards,type==='quest.claim')
+ earn(p,w,rewards,true)
  return {player:p,rewards}
 }

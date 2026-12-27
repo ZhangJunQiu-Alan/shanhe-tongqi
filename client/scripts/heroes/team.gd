@@ -1,6 +1,7 @@
 extends Node
 ## 编队与出征选队。
 var main
+var _picking := false
 
 func team(id: String) -> void:
 	var t: Dictionary = G.player.teams.get(id, {})
@@ -60,8 +61,9 @@ func team(id: String) -> void:
 			_settle(s)
 			UI.refresh_modal(true)))
 		a.add_child(UI.button("保存编队", func():
+			var modal := UI.top_modal()
 			if await G.save_team(id, s.ids, s.f, _arms(s)):
-				UI.close_modal(), true, s.ids.size() == 3 and used <= limit))
+				UI.close_if(modal), true, s.ids.size() == 3 and used <= limit))
 		if G.player.teams.has(id):
 			b.add_child(UI.button("沙盘推演", func(): main.panels.lab.open(id)))
 		b.add_child(UI.label("点选武将上阵", 28, UI.DIM))
@@ -196,10 +198,27 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 	var s := {"arrive": 0.0, "stay": false}
 	var away := {}
 	var strikes := []
+	var kind: String = field.get("action", "")
+	var world: WorldMap = main.screen as WorldMap
+	var hostile := kind in ["siege", "raze"]
 	if not field.is_empty():
-		var d = await G.req("map.view", {"q": field.at.q, "r": field.at.r, "radius": 0}, true)
-		if d == null:
+		if _picking:
 			return
+		var h := Vector2i(int(field.at.q), int(field.at.r))
+		var query := world.view_at(h) if world != null else {"q": h.x, "r": h.y, "radius": 0}
+		var parent := UI.view_id()
+		_picking = true
+		var d = await G.req("map.view", query, true)
+		_picking = false
+		if d == null or UI.view_id() != parent:
+			return
+		var here := func(x): return int(x.q) == h.x and int(x.r) == h.y
+		if kind == "gather":
+			hostile = d.nodes.any(func(x): return here.call(x) and x.get("playerId") != null and not x.get("ally", false))
+		elif kind in ["scout", "rally"]:
+			hostile = d.tiles.any(func(x): return here.call(x) and x.get("home") != null and not x.friend) \
+				or d.holds.any(func(x): return here.call(x) and not x.friend) \
+				or d.cities.any(func(x): return here.call(x) and x.get("allianceId") != null and x.allianceId != G.player.allianceId)
 		var post := Power.guard(d, field)
 		foe = int(post.get("power", 0))
 		rank = int(post.get("rank", 0))
@@ -208,26 +227,23 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 				away[m.teamId] = m
 		for o in main.panels.guild.info.get("alliance", {}).get("orders", []) if G.player.allianceId != null else []:
 			if float(o.get("strike", 0)) > G.now() and int(o.q) == int(field.at.q) and int(o.r) == int(field.at.r):
-				strikes.append([float(o.strike), "军令 %s" % G.hour(o.strike)])
-	var kind: String = field.get("action", "")
-	var world: Node = main.screen if main.current == "world" else null
-	# 与人为敌之举会摘下自家的免战牌，点将时先说明白
-	var hostile := false
-	if world != null and kind in ["gather", "siege", "raze", "scout", "rally"]:
-		var h := Vector2i(int(field.at.q), int(field.at.r))
-		var holder = world.cities.get(h, {}).get("allianceId")
-		hostile = world._rel(h) == "enemy" or world.nodes.get(h, {}).get("playerId") != null and world.nodes[h].playerId != G.player.id or holder != null and holder != G.player.allianceId
+				strikes.append([float(o.strike), "任务 %s" % G.hour(o.strike)])
+	var warn: bool = hostile and not main.panels.bag.shield().is_empty()
 	var sheet := UI.modal(heading, func(b):
 		if kind == "scout":
 			main.panels.mailbox.scout_levels(b)
-		if hostile and main.panels.bag.shield().size() and not G.rookie():
-			b.add_child(UI.label("当前处于免战状态，此操作将解除免战。", 30, Color("e08a72"), true))
+		if kind == "aid":
+			b.add_child(UI.label("援助物资须由主城出发，请选择在主城待命的队伍。", 28, UI.DIM, true))
+		if warn:
+			var notice := UI.slot(b, 48)
+			if not G.rookie() and not main.panels.bag.shield().is_empty():
+				notice.add_child(UI.label("当前处于免战状态，此操作将解除免战。", 30, Color("e08a72"), true))
 		if G.player.teams.is_empty():
 			b.add_child(UI.label("尚未编成队伍。", 32, UI.DIM))
 			b.add_child(UI.button("前往编队", func(): team("1"), true))
 			return
 		# 约时与留驻是会战的讲究，初来乍到者先不必看
-		if world != null and not kind in ["", "rally"] and G.keep() >= 5:
+		if world != null and not kind in ["", "rally", "aid"] and G.keep() >= 5:
 			b.add_child(UI.label("抵达时间", 28, UI.BRONZE))
 			world._times(b, s, "arrive", "立即", strikes)
 		for t in G.player.teams.values():
@@ -249,12 +265,15 @@ func pick_team(heading: String, action: Callable, field := {}, foe := 0, full :=
 
 func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Callable, foe := 0, full := false, rank := 0) -> void:
 	var v := UI.card(b)
-	var war: bool = not field.is_empty() and not field.action in ["garrison", "scout"]
+	var war: bool = field.get("action") in ["siege", "raid", "raze", "relieve", "rally"]
 	var cost := int(G.cfg.rules.vigor.rookie if G.rookie() else G.cfg.rules.vigor.cost) * int(field.get("times", 1)) if war else 0
+	var aid: bool = field.get("action") == "aid"
 	var idle: bool = m.is_empty() or m.status == "stationed"
+	if aid and not m.is_empty():
+		idle = idle and int(m.to.q) == int(G.player.home.q) and int(m.to.r) == int(G.player.home.r)
 	if not field.is_empty():
 		var where: String = "在主城" if m.is_empty() else "驻于 %s" % G.xy(m.to.q, m.to.r) if m.status == "stationed" else "行军中或忙碌中"
-		var h := UI.row(v)
+		var h := UI.row(UI.slot(v, 60) if aid else v)
 		h.add_child(UI.label(where, 28, UI.DIM if m.is_empty() else UI.BRONZE))
 		UI.spacer(h)
 		var eta := UI.label("", 27, UI.DIM)
@@ -281,17 +300,23 @@ func _team_card(b: Node, t: Dictionary, m: Dictionary, field: Dictionary, go: Ca
 	var fit := not war or G.team_vigor(t) >= cost
 	if not fit and idle and main.panels.bag.has("vigor") > 0:
 		v.add_child(UI.button("使用壮行酒，全队体力 +%d（剩余 %d）" % [int(G.get_cfg("items", "vigor").value), main.panels.bag.has("vigor")], func(): await main.panels.bag.toast_to(t.teamId)))
-	r.add_child(UI.button("第%s队\n出征" % t.teamId if fit else "第%s队\n体力不足" % t.teamId, func():
-		# 主城与营地里的队伍先补员；驻在野外的，有多少兵便带多少
-		var base: bool = m.is_empty() or (m.get("base") != null and int(m.base.q) == int(m.to.q) and int(m.base.r) == int(m.to.r))
-		if (field.is_empty() or base) and not await G.refill(t.teamId):
+	var caption := "护送" if aid else "出征" if fit else "体力不足"
+	r.add_child(UI.button("第%s队\n%s" % [t.teamId, caption], func():
+		var modal := UI.top_modal()
+		if modal.has_meta("sending"):
 			return
-		await go.call(), true, idle and fit))
+		modal.set_meta("sending", true)
+		var base: bool = m.is_empty() or (m.get("base") != null and int(m.base.q) == int(m.to.q) and int(m.base.r) == int(m.to.r))
+		if not (field.is_empty() or base) or await G.refill(t.teamId):
+			if is_instance_valid(modal) and UI.top_modal() == modal:
+				await go.call()
+		if is_instance_valid(modal):
+			modal.remove_meta("sending"), true, idle and fit))
 
 ## 该队的路程，以及目的地的地利于它是好是坏。
 func _eta(l: Label, geo: Node, t: Dictionary, field: Dictionary) -> void:
 	var d = await G.req("march.plan", {"teamId": t.teamId, "q": field.at.q, "r": field.at.r}, true)
 	if d != null and is_instance_valid(l):
 		l.text = "无法通行" if d.seconds == null else "行军 %s" % UI.duration(G.ms(d.seconds))
-		if main.current == "world" and not field.action in ["scout", "gather"]:
+		if main.current == "world" and not field.action in ["scout", "gather", "aid"]:
 			main.screen._edges(geo, d.ground, 1 if field.action == "garrison" else 0, t.arms)

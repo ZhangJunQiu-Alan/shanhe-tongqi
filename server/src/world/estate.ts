@@ -3,11 +3,12 @@ import {byId,cfg,check,own,str,values,resources,type Data} from '../core/config.
 import {randomInt} from 'node:crypto'
 import {disc,distance,index,key,point,type Point} from '../core/hex.ts'
 import {ms,uid,type Hold,type Player,type Realm} from '../core/model.ts'
-import {earn,need,pay,plunder,record,regrow,wallMax} from '../city/economy.ts'
+import {capacity,earn,need,pay,plunder,record,regrow,wallMax} from '../city/economy.ts'
 export {wallMax,wallNow} from '../city/economy.ts'
 import {clean} from '../core/moderation.ts'
 import {returnHome} from './march.ts'
 import {checkBuild,warOf} from '../alliance/war.ts'
+import {deposit} from '../alliance/ledger.ts'
 import {clearing,crowded,emptySite} from './nodes.ts'
 import type {Context} from '../core/context.ts'
 
@@ -51,10 +52,11 @@ export function release(c:Context,p:Player){
 // 主城失守：献出一成库存，暂奉对方为主；城池仍归自己
 export function subdue(c:Context,p:Player,target:Player){
  const w=c.w,a=p.allianceId?w.alliances[p.allianceId]:null
- const loot=plunder(target,w)
+ // 仓库装不下的不取
+ const room=capacity(p,w),loot=Object.fromEntries(Object.entries(plunder(target,w)).map(([id,n])=>[id,Math.min(n,Math.max(0,Math.floor(room-p.resources[id])))]))
  for(const [id,n] of Object.entries(loot))target.resources[id]-=n
  earn(p,w,loot)
- if(a)a.funds+=W.home.tribute*target.buildings.keep
+ if(a)deposit(c,a,{coin:W.home.tribute*target.buildings.keep},'tribute',{by:p.id})
  const until=c.now+ms(w,W.home.vassalHours*HOUR)
  target.vassal={by:p.id,allianceId:p.allianceId,name:a?.name??p.name,until}
  target.calm=until+ms(w,W.home.calmHours*HOUR)
@@ -153,7 +155,7 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
   p.shield=p.shield&&p.shield.until>calmed?{from:calmed,until:p.shield.until}:null;p.protectedUntil=p.shield?.until??calmed
   c.local('map.update',{...p.home!,shield:p.protectedUntil},[p.home!],[p.id])
   for(const h of values(p.heroes))delete h.rest
-  earn(p,w,Object.fromEntries(resources.map(r=>[r,W.wander.relief*p.buildings.keep])))
+  earn(p,w,Object.fromEntries(resources.map(r=>[r,W.wander.relief*p.buildings.keep])),true)
   c.chronicle(`${p.name}已放弃主城，开始流浪。`);break
  }
  case 'city.brace':{
@@ -165,7 +167,7 @@ export function estate(c:Context,p:Player,type:string,d:Data,at:Point|null,spawn
  case 'vassal.ransom':{
   const v=vassal(p,c.now);check(v,'当前无需赎回')
   pay(p,Object.fromEntries(resources.slice(0,4).map(r=>[r,W.home.ransom*p.buildings.keep])))
-  if(v.allianceId&&w.alliances[v.allianceId])w.alliances[v.allianceId].funds+=W.home.ransom*p.buildings.keep
+  if(v.allianceId&&w.alliances[v.allianceId])deposit(c,w.alliances[v.allianceId],{coin:W.home.ransom*p.buildings.keep},'ransom')
   release(c,p);break
  }
  }

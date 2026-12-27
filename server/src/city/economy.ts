@@ -1,5 +1,6 @@
 import {type Amounts,type Data,byId,cfg,check,integer,object,own,resources,str,sum,values} from '../core/config.ts'
 import {type Job,type Player,type Realm,MEND,dayOf,ms,uid,weekOf} from '../core/model.ts'
+import {shared} from '../alliance/perks.ts'
 import {add,affinity,barred,campOf,parse,spare,spec,trim} from './corps.ts'
 
 export function need(p:Player,n:number){
@@ -41,8 +42,7 @@ export function bonus(p:Player,w:Realm,stat:string){
  const a=p.allianceId?w.alliances[p.allianceId]:null
  const local=stationBonus(p,stat)+sum(p.techs.map(id=>byId(cfg.techs,id)).filter(t=>t.stat===stat).map(t=>t.bonus))
  if(!a)return local
- const shared=cfg.season.allianceTechs.find(t=>t.id===stat)
- return local+(shared?(a.techs[stat]??0)*shared.bonus:0)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+(stat==='march'?Math.min(cfg.map.gateSpeed.max,a.cities.filter(id=>id.startsWith('g')).length*cfg.map.gateSpeed.each):0)+sum(a.cities.map(id=>byId(cfg.map.cities,id).perk).filter(x=>x.stat===stat).map(x=>x.value))
+ return local+shared(w,a,stat)+(stat==='harvest'?a.cities.length*cfg.season.cityBonus:0)+(stat==='march'?Math.min(cfg.map.gateSpeed.max,a.cities.filter(id=>id.startsWith('g')).length*cfg.map.gateSpeed.each):0)
 }
 // 分城收税，并多带一支队伍
 const branches=(p:Player,w:Realm)=>values(w.holds).filter(h=>h.playerId===p.id&&h.kind==='branch'&&!h.end)
@@ -56,7 +56,7 @@ export const plunder=(p:Player,w:Realm)=>Object.fromEntries(Object.entries(p.res
 export const regrow=(w:Realm,hp:number,at:number,max:number,percent:number,now:number)=>Math.min(max,hp+Math.floor((now-at)*w.scale/3600000*max*percent/100))
 export const wallMax=(p:Player)=>Math.floor((home.base+p.buildings.wall*home.perLevel)*(100+stationBonus(p,'wall'))/100)
 export const wallNow=(w:Realm,p:Player,now:number)=>p.wall.hp<0?wallMax(p):regrow(w,p.wall.hp,p.wall.at,wallMax(p),home.regen,now)
-// over：任务奖励照数发给，不因仓满作废
+// over：奖励、退料与买来的照数发给，不因仓满作废
 export function earn(p:Player,w:Realm,rewards:Amounts,over=false){
  const cap=capacity(p,w)
  for(const [id,n] of Object.entries(rewards)){
@@ -84,12 +84,14 @@ export function record(p:Player,id:string,n=1){
 }
 // 前置建筑中头一座未达标的
 export const lacking=(p:Player,next:{needs:{id:string,level:number}[]})=>next.needs.find(x=>p.buildings[x.id]<x.level)
-function calendar(p:Player,w:Realm,t:number){
+// 援助贡献：日界时按当日净送出折算，记入新一日的 aidDue，由 Context 取角色时入账（旧档已即时发过的 aidPaid 先扣）
+const owing=({daily:D}:Player)=>(D.aidDue??0)+Math.max(0,Math.floor(((D.aidOut??0)-(D.aidIn??0)-(D.aidPaid??0))/cfg.alliance.contribution.aidPer))
+export function calendar(p:Player,w:Realm,t:number){
  const f=p.fest,at=Math.floor((dayOf(w,t)-1)/cfg.fest.tale.days),run=Math.floor((dayOf(w,t)-1)/cfg.fest.trial.days)
  if(f.taleAt!==at)Object.assign(f,{taleAt:at,tale:0,relics:0,bought:{}})
  if(f.trialAt!==run)Object.assign(f,{trialAt:run,trial:0})
  const day=dayOf(w,t),event=Math.floor((day-1)/cfg.events[0].days)
- if(p.day!==day){p.day=day;p.daily={};p.freeUsed=false;p.claimed=[]}
+ if(p.day!==day){const due=owing(p);p.day=day;p.daily=due?{aidDue:due}:{};p.freeUsed=false;p.claimed=[]}
  if(p.eventIndex!==event){p.eventIndex=event;p.eventStats={};p.eventClaimed=0}
  const week=weekOf(w,t)
  if(p.week!==week){p.week=week;p.weekly={};p.weekClaimed=[];p.valorClaimed=0}
@@ -138,17 +140,17 @@ function accrue(p:Player,w:Realm,t:number){
  for(const [id,rate] of Object.entries(rates.pending))p.pending[id]=Math.min(cap,(p.pending[id]??0)+hours*rate)
  p.updatedAt=t
 }
-export function finish(p:Player,w:Realm,j:Job){
+export function finish(p:Player,j:Job){
  p.queues.splice(p.queues.indexOf(j),1)
  if(j.kind==='build'){
   p.buildings[j.target]++
   if(j.target==='keep')p.ruined=[]
-  const a=p.allianceId?w.alliances[p.allianceId]:null
-  if(a?.roles[p.id]==='leader')a.capacity=effect(p,'embassy').members
  }else if(j.kind==='research')p.techs.push(j.target)
  else if(j.kind==='heal')for(const [id,n] of Object.entries(j.units!))add(p.troops,id,n)
  else add(p.troops,j.target,j.count)
  record(p,j.kind)
+ // 办成才算征兵，取消的不算；旧队列开工时已计过，故只认带记号的
+ if(j.fresh)record(p,'trainCount',j.count)
 }
 export function settle(p:Player,w:Realm,t:number){
  if(p.shield&&p.shield.until<=t){p.truceAt=Math.max(p.truceAt,p.shield.until+ms(w,cfg.war.truce.rest*3600));p.shield=null}
@@ -158,13 +160,13 @@ export function settle(p:Player,w:Realm,t:number){
  for(const j of [...p.queues].sort((a,b)=>a.end-b.end)){
   if(j.end>t)break
   accrue(p,w,j.end)
-  finish(p,w,j)
+  finish(p,j)
  }
  accrue(p,w,t)
 }
 export function accelerate(p:Player,w:Realm,j:Job,t:number,seconds:number){
  j.end=Math.max(t,j.end-ms(w,seconds))
- if(j.end===t)finish(p,w,j)
+ if(j.end===t)finish(p,j)
 }
 export function city(p:Player,w:Realm,t:number,type:string,d:Data){
  function queue(kind:Job['kind'],target:string,count:number,cost:Amounts,seconds:number,more:Partial<Job>={},haste=0){
@@ -184,14 +186,15 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
    const pending=p.pending[id]??0,n=Math.min(Math.floor(pending+1e-9),Math.max(0,cap-p.resources[resource]))
    if(n){p.resources[resource]+=n;p.pending[id]=Math.max(0,pending-n);collected[id]=n}
   }
+  let drafted=0
   if(all&&p.buildings.keep<4){
    let room=effect(p,'levy').reserveCap-garrisonSize(p)
    for(const id of ['shield1','spear1','bow1','horse1']){
     const recruits=Math.max(0,Math.min(room,cfg.rules.militiaFloor-(p.troops[id]??0)))
-    add(p.troops,id,recruits);room-=recruits
+    add(p.troops,id,recruits);room-=recruits;drafted+=recruits
    }
   }
-  if(all||Object.keys(collected).length)record(p,'collect')
+  if(drafted||Object.keys(collected).length)record(p,'collect')
   for(const id of ['farm','forest'])if(collected[id])record(p,id+'In')
   return {player:p,collected}
  }
@@ -234,14 +237,14 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   check(['build','train','corps'].includes(j.kind),'该队列无法取消')
   p.queues.splice(p.queues.indexOf(j),1)
   if(j.from)add(p.troops,j.from,j.count)
-  earn(p,w,j.cost)
+  earn(p,w,j.cost,true)
   break
  }
  // 加速令通用于营造、训练、疗伤与研究；所余不足五分钟者可径直完工
  case 'queue.finish':{
   const j=byId(p.queues,d.queueId)
   check(j.end-t<=ms(w,cfg.rules.freeSeconds),'剩余建造时间较长')
-  finish(p,w,j);break
+  finish(p,j);break
  }
  case 'queue.speed':{
   const j=byId(p.queues,d.queueId)
@@ -265,9 +268,8 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   }else check(garrisonSize(p)+n<=effect(p,'levy').reserveCap,'兵员已达上限，请升级征兵处')
   const old=from?spec(d.from as string):null,cost:Amounts={}
   for(const [k,x] of Object.entries(to.cost)){const c=Math.ceil((x-(old?.cost[k]??0))*n*(100-e.thrift)/100);if(c>0)cost[k]=c}
-  queue(up?'corps':'train',d.unit as string,n,cost,(to.seconds-(old?.seconds??0))*n,{camp,...(from?{from:d.from as string}:{})},e.haste+(tier>=cfg.rules.training.elite?e.elite:0))
+  queue(up?'corps':'train',d.unit as string,n,cost,(to.seconds-(old?.seconds??0))*n,{camp,...(from?{from:d.from as string}:{fresh:true})},e.haste+(tier>=cfg.rules.training.elite?e.elite:0))
   if(from){add(p.troops,d.from as string,-n);trim(p,w)}
-  else record(p,'trainCount',n)
   break
  }
  case 'troop.heal':{
@@ -287,7 +289,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   check(!p.techs.includes(tech.id)&&p.buildings.academy>=tech.level,'请检查太史院等级与研究进度')
   const lack=tech.needs.filter(id=>!p.techs.includes(id)).map(id=>`「${byId(cfg.techs,id).name}」`)
   check(!lack.length,`需先研究${lack.join('、')}`)
-  queue('research',tech.id,1,tech.cost,Math.ceil(tech.seconds*100/(100+effect(p,'academy').researchBonus)))
+  queue('research',tech.id,1,tech.cost,Math.ceil(tech.seconds*100/(100+effect(p,'academy').researchBonus+bonus(p,w,'study'))))
   break
  }
  }

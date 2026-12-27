@@ -2,6 +2,7 @@ extends Node
 ## 网络连接与玩家数据。所有数值以服务器为准。
 
 signal player_changed
+signal alliance_changed
 signal pushed(kind: String, data)
 signal connection_changed(online: bool)
 signal game_entered
@@ -127,6 +128,10 @@ func _receive(text: String) -> void:
 		if msg.push == "kicked":
 			return_to_login(msg.data.message)
 			return
+		if msg.push == "cosmetic.update" and not player.is_empty():
+			player.title = msg.data.title
+			player.frame = msg.data.frame
+			_dirty = true
 		if msg.push == "player.update":
 			set_player(msg.data)
 		pushed.emit(msg.push, msg.data)
@@ -141,7 +146,10 @@ func _resolve(id: int, msg: Dictionary) -> void:
 
 func set_player(p) -> void:
 	if typeof(p) == TYPE_DICTIONARY:
+		var changed: bool = not player.is_empty() and player.get("allianceId") != p.get("allianceId")
 		player = p
+		if changed:
+			alliance_changed.emit()
 		_dirty = true
 
 func _fail(code: String, message: String) -> Dictionary:
@@ -155,22 +163,31 @@ func _drop() -> void:
 	for id in _pending.keys():
 		_resolve(id, _fail("NET", "连接已断开"))
 
-func _rpc(type: String, data := {}, seconds := 12.0) -> Dictionary:
+func _rpc(type: String, data := {}, seconds := 12.0, op := "") -> Dictionary:
 	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return _fail("NET", "尚未连接服务器")
 	_seq += 1
 	var id := _seq
 	var w := Waiter.new()
 	_pending[id] = w
-	if _ws.send_text(JSON.stringify({"id": id, "type": type, "data": data})) != OK:
+	var msg := {"id": id, "type": type, "data": data}
+	if op != "":
+		msg.op = op
+	if _ws.send_text(JSON.stringify(msg)) != OK:
 		_pending.erase(id)
 		return _fail("NET", "连接已断开")
 	get_tree().create_timer(seconds).timeout.connect(func():
 		_resolve(id, _fail("TIMEOUT", "服务器没有回应")))
 	return await w.done
 
+## 花费次数或物资的请求带操作号：断线未得回应时，重连后以同一操作号重发一次，服务器只认一回。
+const ONCE := ["boss.attack", "alliance.buy", "alliance.donate", "alliance.study", "alliance.fund", "town.donate", "town.fund"]
+
 func req(type: String, data := {}, quiet := false):
-	var msg := await _rpc(type, data)
+	var op := Crypto.new().generate_random_bytes(12).hex_encode() if type in ONCE else ""
+	var msg := await _rpc(type, data, 12.0, op)
+	if op != "" and not msg.ok and msg.error.code in ["NET", "TIMEOUT"] and await _back_online(30.0):
+		msg = await _rpc(type, data, 12.0, op)
 	if not msg.ok:
 		if msg.error.code == "AUTH" and _in_game and not type.begins_with("account."):
 			return_to_login("登录已过期，请重新登录")
@@ -180,6 +197,14 @@ func req(type: String, data := {}, quiet := false):
 	if typeof(msg.data) == TYPE_DICTIONARY and msg.data.get("player") != null:
 		set_player(msg.data.player)
 	return msg.data
+
+func _back_online(seconds: float) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000)
+	if not online:
+		retry_now()
+	while _in_game and not online and Time.get_ticks_msec() < end:
+		await get_tree().create_timer(0.2).timeout
+	return _in_game and online
 
 func sync() -> void:
 	if _syncing:
@@ -439,7 +464,7 @@ func return_to_login(message := "", erased := false) -> void:
 		return
 	manual_login = true
 	login_notice = message
-	Herald.stop()
+	Herald.reset()
 	online = false
 	_in_game = false
 	_token = ""
@@ -529,9 +554,9 @@ func wearer(id: String) -> String:
 func ms(seconds: float) -> float:
 	return seconds * 1000.0 / float(season.get("timeScale", 1))
 
-## 我在同盟中的职级：0 盟主 1 副盟主 2 官员 3 成员
+## 同盟职位的品级：0 盟主，1 副盟主与战神，2 官员，3 精英成员，4 成员
 func rank_of(role: String) -> int:
-	return ["leader", "deputy", "officer", "member"].find(role)
+	return int(cfg.alliance.ranks.get(role, 4))
 
 func keep() -> int:
 	return int(player.buildings.keep)

@@ -164,7 +164,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site", "opening", "lines"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site", "opening", "lines", "league", "raid", "seek", "look", "flow"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -229,6 +229,7 @@ func rebuild() -> void:
 	var at := current
 	current = "city" if at != "city" else "heroes"
 	await go(at)
+	hud.remove_child(hud.chat_box)
 	hud.queue_free()
 	hud = Hud.new()
 	hud.main = self
@@ -307,6 +308,8 @@ var _lost: Control
 func _on_net(on: bool) -> void:
 	hud.net_label.text = "" if on else "重连中……"
 	if on:
+		panels.guild.changed()
+		panels.trend.refresh()
 		if _lost != null:
 			_lost.queue_free()
 			_lost = null
@@ -348,6 +351,8 @@ func _chapter() -> void:
 func visit(at: Dictionary, orders := true) -> void:
 	UI.close_all()
 	await go("world")
+	if not screen is WorldMap:
+		return
 	var h := Vector2i(int(at.q), int(at.r))
 	if at.has("tier"):
 		await screen.focus_report(h, orders)
@@ -394,7 +399,10 @@ func goto_quest(q: Dictionary) -> void:
 			await go("world")
 			screen.find("mob", 4 if m == "campHigh" else 1)
 		"enter", "scout", "garrison": go("world")
-		"join", "donate", "rally", "heed": panels.alliance()
+		"join": panels.alliance()
+		"donate": panels.guild.open("donate")
+		"rally": panels.guild.open("war")
+		"heed": panels.guild.open("order")
 		"talent": go("heroes")
 		"enhance", "reforge":
 			await go("city")
@@ -419,17 +427,20 @@ func _on_push(kind: String, data) -> void:
 		UI.toast("%s侦察了%s %s" % [data.name, data.target, G.xy(data.q, data.r)])
 	elif kind == "report.new" and current != "campaign":
 		UI.toast("%s：见战报" % data.title)
-	elif kind == "alliance.update" and data is Dictionary and data.get("rally") != null:
-		if data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
+	elif kind == "alliance.update":
+		panels.guild.changed()
+		if data is Dictionary and data.get("rally") != null and data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
 			UI.toast("盟中发起集结，请到同盟界面加入")
 	elif kind == "beacon":
 		Sfx.buzz(60)
 		UI.toast("烽燧示警：%s的军队正逼近 %s" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], G.xy(data.march.to.q, data.march.to.r)])
 	elif kind == "order":
-		panels.guild._load()
-		UI.toast("新军令：%s %s" % [G.find(G.cfg.war.orders, data.order.type).name, G.xy(data.order.q, data.order.r)])
+		panels.guild.changed()
+		UI.toast("新作战任务：%s %s" % [G.find(G.cfg.war.orders, data.order.type).name, G.xy(data.order.q, data.order.r)])
 	elif kind == "chronicle":
 		UI.toast(data.text)
+	elif kind == "trend":
+		panels.trend.refresh()
 	elif kind == "season.update":
 		var s = await G.req("season.info", {}, true)
 		if s != null:

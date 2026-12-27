@@ -6,6 +6,8 @@ func snap(name_: String) -> void:
 	super("%s-%s" % [name_, me])
 
 func _find(n: Node, text: String) -> Button:
+	if n == null:
+		return null
 	for c in n.get_children():
 		if c is Button and not c.disabled and c.is_visible_in_tree() and not c.is_queued_for_deletion() and (c.text.begins_with(text) or c.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(text))):
 			return c
@@ -16,7 +18,7 @@ func _find(n: Node, text: String) -> Button:
 
 func _tap(text: String, seconds := 12.0) -> bool:
 	for i in int(seconds / 0.2):
-		var b := _find(get_tree().root, text)
+		var b := _find(UI.top_modal() if UI.has_modal() else get_tree().root, text)
 		if b != null:
 			b.pressed.emit()
 			print("TAP ", text)
@@ -39,15 +41,17 @@ func _ready() -> void:
 	UI.close_all()
 	var city: Dictionary = G.cfg.map.cities[0]
 	if me == "a":
-		await G.req("alliance.create", {"name": "长风渡"})
+		await G.req("alliance.create", {"name": "长风渡", "mode": "review"})
 		await G.req("dev.land", {"q": int(city.q) + 1, "r": int(city.r)})
 		for i in 200:
-			await main.panels.alliance()
-			if _find(get_tree().root, "准许") != null:
+			await main.panels.guild.open("people")
+			if main.panels.guild.can("approve"):
+				main.panels.guild.pages.recruit.applications()
+			if _find(UI.top_modal(), "同意") != null:
 				break
 			UI.close_all()
 			await wait(0.3)
-		await _tap("准许")
+		await _tap("同意")
 		snap("1-member")
 		UI.close_all()
 		while main.screen.arriving: # 初出城门的运镜走完再挪镜头
@@ -80,6 +84,8 @@ func _ready() -> void:
 		await main.panels.alliance()
 		await wait(0.4)
 		await _tap("申请")
+		if UI._modals.size() > 1:
+			await _tap("提交申请")
 		UI.close_all()
 		for i in 60:
 			if G.player.allianceId != null:
@@ -87,7 +93,7 @@ func _ready() -> void:
 				if d != null and d.rallies.size():
 					break
 			await wait(0.3)
-		await main.panels.alliance()
+		await main.panels.guild.open("war")
 		await wait(0.8)
 		snap("3-rally")
 		await _tap("加入集结")

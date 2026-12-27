@@ -2,7 +2,7 @@ import {sqlite} from '../src/core/storage.ts'
 import {Game} from '../src/core/game.ts'
 import {values} from '../src/core/config.ts'
 import {disc,distance,point,type Point} from '../src/core/hex.ts'
-import {emptySite} from '../src/world/nodes.ts'
+import {crowded,emptySite} from '../src/world/nodes.ts'
 import type {Player,Realm} from '../src/core/model.ts'
 import type {Data} from '../src/core/config.ts'
 import type {TestContext} from 'node:test'
@@ -68,9 +68,9 @@ export function rivals(t:Parameters<typeof setup>[0]){
  for(const id of ids)w.alliances[id].funds=90000
  env.db.put('realm:'+w.id,w)
  const change=(f:(w:Realm)=>void)=>{const w=a.realm();f(w);env.db.put('realm:'+w.id,w,env.now()+1)}
- const free=(near:Point,min=1,max=4)=>{
-  const w=a.realm()
-  return disc(near,max).map(point).filter(n=>distance(n,near)>=min&&emptySite(w,n)).sort((x,y)=>distance(x,near)-distance(y,near))[0]
+ const free=(near:Point,min=1,max=4,home=false)=>{
+  const w=a.realm() // 先取可以筑城寨的空地
+  return disc(near,max).map(point).filter(n=>distance(n,near)>=min&&emptySite(w,n)).sort((x,y)=>+!!crowded(w,x,home)-+!!crowded(w,y,home)||distance(x,near)-distance(y,near))[0]
  }
  return {...env,a,b,c,d,ids,free,change}
 }

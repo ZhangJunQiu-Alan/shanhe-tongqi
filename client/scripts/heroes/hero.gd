@@ -160,7 +160,10 @@ func _grow(b: Node, head: String, cost: Dictionary, act: String, type: String, i
 		var old_power := G.hero_power(id)
 		var result = await G.req(type, {"heroId": id})
 		s.busy = false
-		if result == null or not is_instance_valid(s.page) or UI.top_modal() != s.page:
+		if not is_instance_valid(s.page) or UI.top_modal() != s.page:
+			return
+		if result == null:
+			UI.refresh_modal(true)
 			return
 		var now: Dictionary = result.player.heroes[id]
 		var diff := _growth(now) - _growth(old)
@@ -331,12 +334,13 @@ func _learn(id := "", slot := 0) -> void:
 			if id != "" and has:
 				var used: bool = t.id in G.player.heroes[id].skills
 				r.add_child(UI.button("已学习" if used else "学习", func():
+					var modal := UI.top_modal()
 					if await G.req("tactic.learn", {"heroId": id, "slot": slot, "tacticId": t.id}) != null:
-						UI.close_modal(), true, not used and G.have("manual") >= int(G.cfg.rules.learnManual))), 0.88)
+						UI.close_if(modal), true, not used and G.have("manual") >= int(G.cfg.rules.learnManual))), 0.88)
 
 func _source(x: String) -> String:
 	if x == "shop":
-		return "出处：同盟军需"
+		return "出处：同盟商店"
 	if x == "arena":
 		return "出处：擂台兑换"
 	var n := int(x.substr(1))

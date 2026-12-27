@@ -1,5 +1,6 @@
 import {tally as count} from '../alliance/trend.ts'
-import {allied,fulfil,grand,honor,hunger,kindOf,near,pactOf,razed,score,starved,warOf} from '../alliance/war.ts'
+import {allied,fought as joined,fulfil,grand,hunger,kindOf,near,pactOf,razed,score,starved,warOf} from '../alliance/war.ts'
+import {warNote} from '../alliance/notice.ts'
 import {type Army,type Ground,army,battle,casualties,terrain} from '../battle/battle.ts'
 import {note} from '../battle/lab.ts'
 import {bonus,effect,plunder,record} from '../city/economy.ts'
@@ -11,11 +12,13 @@ import {busy} from '../heroes/heroes.ts'
 import {braced,guarded,holdMax,holdNow,provoke,refusal,release,shielded,showHold,subdue,townNow,vassal,wallMax,wallNow} from './estate.ts'
 import {deliverGather,gatherBlock,gathering,raidWin,work} from './nodes.ts'
 import {type Defending,type ScoutReport,scout,scoutTier} from './scout.ts'
-import {atHome,canPost,conclude,flare,guards,holderOf,isBase,notify,remove,retire,returnHome,setOff,settle,tile,titleOf} from './march.ts'
-import {summon} from './rally.ts'
+import {atHome,canPost,unload,conclude,flare,guards,roomFor,holderOf,isBase,notify,remove,retire,returnHome,setOff,settle,tile,titleOf} from './march.ts'
+import {storm,summon} from './rally.ts'
+import {credit,deed,feat,reckon,toll0,type Toll} from '../alliance/ledger.ts'
 
 // 山河仅作地图风景。
-export type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,site?:Point,prize?:number}
+// wear 为真时，守军折损留在所给的 enemy 上（狩猎野怪批内不复原）
+export type Terms={defender?:Player,wall?:number,own?:Record<string,number>,foe?:Record<string,number>,at?:Point,site?:Point,prize?:number,toll?:Toll,wear?:boolean}
 const DRY=[3,5,7]
 export function scene(w:Realm,at:Point):Ground{
  const t=tile(at),k=key(at)
@@ -34,8 +37,8 @@ function clash(w:Realm,p:Player,team:Team,enemy:Army,{defender,wall=0,own={},foe
  return Object.assign(battle(sides),{ground,terrain:edges})
 }
 export function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,terms:Terms={}){
- const w=c.w,{defender,prize=cfg.war.score.win}=terms
- if(!defender)enemy={...enemy,troops:[...enemy.troops]}
+ const w=c.w,{defender,prize=cfg.war.score.win,toll,wear}=terms
+ if(!defender&&!wear)enemy={...enemy,troops:[...enemy.troops]}
  let won=false
  const m=values(w.marches).find(m=>m.playerId===p.id&&m.teamId===team.teamId)
  for(let bout=0;bout<BOUTS;bout++){
@@ -50,17 +53,26 @@ export function fight(c:Context,p:Player,team:Team,enemy:Army,title:string,terms
    record(defender,'kills',killed(0))
    record(p,'valor',Math.round(killed(1)/10+killed(0)/30));record(defender,'valor',Math.round(killed(0)/10+killed(1)/30))
    count(w,'kills',killed(0)+killed(1));note(c,b,p,defender)
-   if(warOf(w,p.allianceId,defender.allianceId,c.now)){
+   const war=warOf(w,p.allianceId,defender.allianceId,c.now)
+   if(war){
     score(c,p,defender.allianceId,killed(1)/100+(won?prize:0));score(c,defender,p.allianceId,killed(0)/100+(b.result==='loss'?prize:0))
+    if(killed(0)+killed(1)){joined(war,p);joined(war,defender)}
     if(won)p.merit+=10
    }
    if(b.result==='loss')record(defender,'defend')
-  }else enemy.troops=enemy.troops.map((n,i)=>n-b.losses[i+3].lost)
+   const [mine,theirs]=[p,defender].map(x=>w.alliances[x.allianceId??''])
+   if(mine&&theirs&&mine!==theirs)for(const [a,x,hit,hurt] of [[mine,p,killed(1),killed(0)],[theirs,defender,killed(0),killed(1)]] as const){
+    feat(a,x.id,'kill',hit);feat(a,x.id,'valor',Math.round(hit/10+hurt/30));deed(c,a,'kill',hit)
+   }
+   if(toll){toll.lost+=killed(0)+killed(1);if(mine!==theirs){toll.slain+=killed(1);toll.felled+=killed(0)}}
+  }else{enemy.troops=enemy.troops.map((n,i)=>n-b.losses[i+3].lost);if(toll)toll.lost+=killed(0)}
   if(b.result!=='draw'||!sum(team.troops)||!sum(enemy.troops))break
  }
- if(won){p.merit+=10;honor(p,cfg.war.honor.win)}
+ if(won)p.merit+=10
  return won&&sum(team.troops)>0
 }
+// 此次出征是否真的交过手
+export const fought=(c:Context,m:March)=>(c.clashes.get(m.id+m.end)?.bouts??0)>0
 // 抵达时对方已在庇护之下：不战而返
 const rebuffed=(c:Context,p:Player,pt:Point,target:Player)=>c.mail(p,shielded(target,c.now)?'免战中':'未能交战',`（${displayX(pt)}，${pt.r}）归属${target.name}，${refusal(target,c.now)}，队伍已返回。`)
 const castlePosts=(w:Realm,target:Player,k:string)=>values(w.marches).filter(g=>guards(g)&&key(g.to)===k&&allied(w,target,g.playerId))
@@ -84,10 +96,10 @@ function watch(c:Context,p:Player,pt:Point){
   c.push('scout.alert',{name:p.name,target,...pt,at:c.now},[recipient.id])
  }
  if(o&&o.id!==p.id&&!allied(w,p,o.id)&&shielded(o,c.now)&&guarded(w,p,o,!!home,c.now)){
-  c.mail(p,'免战中','目标开启了免战牌，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'shield'});return
+  c.mail(p,'免战中','目标开启了免战牌，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'shield'});return false
  }
  if(o&&o.id!==p.id&&(o.buffs.veil??0)>c.now){
-  c.mail(p,'侦察报告','目标开启了遮烟幕，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'veil'});return
+  c.mail(p,'侦察报告','目标开启了遮烟幕，本次没有获得情报。',{},'scout',{...report,tier:0,blocked:'veil'});return false
  }
  const lines:Defending[]=[],open:Defending[]=[]
  const posts=(marches:March[])=>{
@@ -111,16 +123,17 @@ function watch(c:Context,p:Player,pt:Point){
  }else if(site)open.push({team:cfg.map.guards[site.level-1].enemy})
  const loot=home&&o?plunder(o,w):undefined
  c.mail(p,'侦察报告','打开报告查看侦察结果。',{},'scout',scout(c,p,report,lines,open,o?.id,loot))
+ return true
 }
 // 攻打主城、分城、营寨：击退驻军与城中诸队，再毁城防；城防归零方告失守
-export function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>={}){
+export function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,number>={},toll?:Toll){
  const w=c.w,k=key(m.to),id=holderOf(w,k)
  if(!id){c.mail(p,'目标已消失',`（${displayX(m.to)}，${m.to.r}）已无城寨，队伍已返回。`);return}
  if(allied(w,p,id))return
  const target=c.player(id),home=!!w.homes[k],h=w.holds[k]
  if(guarded(w,p,target,home,c.now)){rebuffed(c,p,m.to,target);return}
  if(braced(target,c.now)||(home?target.calm:h.calm)>c.now){c.mail(p,'目标坚守中','对方处于坚守或保护期，队伍已返回。');return}
- const terms={own:engine,foe:(engine.crack?{guard:-engine.crack}:{}) as Record<string,number>,at:m.to}
+ const terms={own:engine,foe:(engine.crack?{guard:-engine.crack}:{}) as Record<string,number>,at:m.to,toll}
  for(const g of castlePosts(w,target,k)){
   const defender=c.player(g.playerId),line=defender.teams[g.teamId]
   if(!sum(line.troops)){retire(c,g);continue}
@@ -155,23 +168,28 @@ export function siege(c:Context,p:Player,m:March,team:Team,engine:Record<string,
   c.mail(target,'城寨失守',`${h.name}（${displayX(m.to)}，${m.to.r}）被${p.name}攻破，降为${h.level}级。`)
  }
 }
-// 拔寨：先破守军，再毁工事
+// 拔寨：先破守军，再毁工事。动了手即返回真
 function raze(c:Context,p:Player,m:March,team:Team){
  const w=c.w,b=w.builds[key(m.to)]
- if(!b||b.allianceId===p.allianceId||pactOf(w,p.allianceId,b.allianceId))return
+ if(!b||b.allianceId===p.allianceId||pactOf(w,p.allianceId,b.allianceId))return false
+ if(b.kind==='farm'&&!cfg.alliance.farm.raid)return false
+ const foe=w.alliances[b.allianceId],mine=w.alliances[p.allianceId??''],toll=toll0(),end=(fell=false)=>reckon(c,mine,foe,toll,{kind:b.kind==='farm'?'':'build',fell})
+ warNote(c,foe,`${titleOf(w,p)}正在攻打本盟的${kindOf(b).name}。`,b)
  const line_=values(w.marches).filter(g=>guards(g)&&distance(g.to,m.to)<=1&&w.roster[g.playerId]?.allianceId===b.allianceId).sort((x,y)=>distance(x.to,m.to)-distance(y.to,m.to))
  for(const g of line_){
   const defender=c.player(g.playerId),line=defender.teams[g.teamId]
   if(!sum(line.troops)){retire(c,g);continue}
-  const win=fight(c,p,team,line,'拔寨之战',{defender,wall:cfg.map.garrisonBonus,at:m.to})
+  const win=fight(c,p,team,line,'拔寨之战',{defender,wall:cfg.map.garrisonBonus,at:m.to,toll})
   if(win||!sum(line.troops))retire(c,g)
-  if(!win)return
+  if(!win){end();feat(foe,defender.id,'defend');return true}
  }
- b.hp-=Math.round(sum(team.troops)*power(c,p,team,m.to));Object.assign(flare(c,m),{win:true,fell:b.hp<=0})
- if(b.hp>0){c.local('map.update',{q:b.q,r:b.r,build:b},[b],Object.keys(w.alliances[b.allianceId].roles));return}
- score(c,p,b.allianceId,cfg.war.score.raze);honor(p,cfg.war.honor.rally);p.merit+=20;record(p,'raze')
+ b.hp-=Math.round(sum(team.troops)*power(c,p,team,m.to));Object.assign(flare(c,m),{win:true,fell:b.hp<=0});end(b.hp<=0)
+ if(b.hp>0){c.local('map.update',{q:b.q,r:b.r,build:b},[b],Object.keys(w.alliances[b.allianceId].roles));return true}
+ score(c,p,b.allianceId,cfg.war.score.raze);credit(c,w.alliances[p.allianceId??''],p.id,cfg.alliance.contribution.raze,'raze',{id:b.id});p.merit+=20;record(p,'raze')
  for(const id of Object.keys(w.alliances[b.allianceId].roles))c.mail(c.player(id),'工事被毁',`${titleOf(w,p)}拆除了我盟的${kindOf(b).name}（${displayX(b)}，${b.r}）。`)
+ warNote(c,foe,`本盟的${kindOf(b).name}被${titleOf(w,p)}拆除。`,b)
  razed(c,b,p)
+ return true
 }
 // 攻城值倍率：科技、装备词条、器械与附近的器械营
 export function power(c:Context,p:Player,team:Team,pt:Point,engine:Record<string,number>={}){
@@ -182,10 +200,11 @@ export function power(c:Context,p:Player,team:Team,pt:Point,engine:Record<string
 }
 function raid(c:Context,p:Player,m:March,team:Team){
  const site=c.w.camps[key(m.to)]
- if(m.siteLost||!site||site.level>p.mobLevel+1)return
+ if(m.siteLost||!site||site.level>p.mobLevel+1)return false
  if(fight(c,p,team,cfg.map.guards[site.level-1].enemy,byId(cfg.war.camps,site.kind).name,{site:m.to})){
-  raidWin(c,p,m);honor(p,4)
+  raidWin(c,p,m)
  }
+ return true
 }
 function gather(c:Context,p:Player,m:March,team:Team){
  const w=c.w,pt=m.to,site=w.nodes[key(pt)],other=gathering(w,pt)
@@ -195,7 +214,8 @@ function gather(c:Context,p:Player,m:March,team:Team){
  if(other){
   const defender=c.player(other.playerId),line=defender.teams[other.teamId]
   provoke(c,p);brawl(c,defender)
-  const won=fight(c,p,team,line,'资源点争夺',{at:pt,defender})
+  const toll=toll0(),won=fight(c,p,team,line,'资源点争夺',{at:pt,defender,toll})
+  reckon(c,w.alliances[p.allianceId??''],w.alliances[defender.allianceId??''],toll,{})
   if(won||!sum(line.troops))returnHome(c,other)
   if(!won||!w.nodes[key(pt)])return false
   record(p,'gatherWin')
@@ -207,28 +227,47 @@ export const brawl=(c:Context,p:Player)=>{p.truceAt=Math.max(p.truceAt,c.now+ms(
 export function arrival(c:Context,m:March){
  const p=c.player(m.playerId),w=c.w,team=p.teams[m.teamId],pt=m.to,k=key(pt)
  if(m.hush){setOff(c,m);return}
- if(m.status==='returning'){if(atHome(p,pt)||!isBase(w,p,pt)){if(atHome(p,pt)){deliverGather(c,p,m);remove(c,m);for(const r of values(w.rallies))if(summon(c,r,p))break}else{delete m.base;returnHome(c,m)}}else settle(c,m);return}
+ if(m.status==='returning'){if(atHome(p,pt)||!isBase(w,p,pt)){if(atHome(p,pt)){deliverGather(c,p,m);unload(c,p,m);remove(c,m);for(const r of values(w.rallies))if(summon(c,r,p))break}else{delete m.base;returnHome(c,m)}}else settle(c,m);return}
  if(m.status==='working'){returnHome(c,m);return}
- fulfil(c,p,m)
+ // 作战任务在行动生效后方计；攻打城关的在 storm 里记
  switch(m.action){
- case 'scout':record(p,'scout');watch(c,p,pt);break
+ case 'scout':record(p,'scout');if(watch(c,p,pt))fulfil(c,p,m);break
  case 'garrison':
-  if(atHome(p,pt)){remove(c,m);return}
-  if(canPost(w,p,pt)){record(p,'garrison');settle(c,m);return}
+  if(atHome(p,pt)){unload(c,p,m);remove(c,m);return}
+  if(canPost(w,p,pt)&&roomFor(w,m,pt)){record(p,'garrison');fulfil(c,p,m);settle(c,m);return}
   break
- case 'gather':if(gather(c,p,m,team))return;break
+ case 'gather':if(gather(c,p,m,team)){fulfil(c,p,m);return}break
  case 'relieve':{
   const mate=w.homes[k]?c.player(w.homes[k]):null
   if(!mate||!vassal(mate,c.now)||!allied(w,p,mate.id))break
   if(fight(c,p,team,cfg.map.guards[cfg.war.home.relieveLevel-1].enemy,'解围之战',{at:pt})){
-   release(c,mate);honor(p,cfg.war.honor.rally);p.merit+=20;record(p,'relieve')
+   release(c,mate);fulfil(c,p,m);credit(c,w.alliances[p.allianceId??''],p.id,cfg.alliance.contribution.relieve,'relieve',{id:mate.id});p.merit+=20;record(p,'relieve')
    c.mail(mate,'解围成功',`${p.name}率军解围，你已脱离臣服。`)
   }
   break
  }
- case 'siege':brawl(c,p);siege(c,p,m,team);break
- case 'raid':raid(c,p,m,team);break
- case 'raze':brawl(c,p);raze(c,p,m,team);break
+ case 'aid':{
+  const id=w.homes[k],mate=id&&id!==p.id&&p.allianceId&&w.roster[id]?.allianceId===p.allianceId?c.player(id):null
+  if(!mate||!m.goods||m.mateId!==id)break
+  fulfil(c,p,m)
+  const n=sum(values(m.goods)),text=Object.entries(m.goods).map(([k,n])=>`${cfg.labels[k]}${n}`).join('、')
+  unload(c,mate,m,'盟友援助');record(p,'aid')
+  // 贡献在日界按当日净送出结算（见 ledger 的 aided），同一批物资来回倒手不得
+  mate.daily.aidIn=(mate.daily.aidIn??0)+n;p.daily.aidOut=(p.daily.aidOut??0)+n
+  c.mail(mate,'收到援助',`${p.name}送来${text}。`);c.mail(p,'援助送达',`${text}已送达${mate.name}的主城。`);break
+ }
+ case 'siege':{
+  const cityId=tile(pt).cityId
+  if(!cityId){
+   const x=toll0(),id=holderOf(w,k),foe=id?w.alliances[c.player(id).allianceId??'']:undefined
+   brawl(c,p);siege(c,p,m,team,{},x);if(fought(c,m))fulfil(c,p,m);reckon(c,w.alliances[p.allianceId??''],foe,x,{});break
+  }
+  const holder=w.cities[cityId].allianceId
+  if(holder&&holder!==p.allianceId)brawl(c,p)
+  if(p.allianceId&&sum(team.troops))storm(c,{by:p.id,allianceId:p.allianceId,target:pt},[m]);break
+ }
+ case 'raid':if(raid(c,p,m,team))fulfil(c,p,m);break
+ case 'raze':brawl(c,p);if(raze(c,p,m,team))fulfil(c,p,m);break
  }
  conclude(c,m)
 }

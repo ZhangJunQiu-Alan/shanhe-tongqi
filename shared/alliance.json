@@ -1,0 +1,1992 @@
+{
+  "permissions": {
+    "leader": [
+      "donate",
+      "rally",
+      "help",
+      "farm",
+      "mark",
+      "order",
+      "mission",
+      "route",
+      "raise",
+      "plan",
+      "spend",
+      "staff",
+      "invite",
+      "approve",
+      "kick",
+      "door",
+      "notice",
+      "profile",
+      "group",
+      "declare",
+      "upgrade",
+      "hq",
+      "role",
+      "advise",
+      "entrust",
+      "grant"
+    ],
+    "deputy": [
+      "donate",
+      "rally",
+      "help",
+      "farm",
+      "mark",
+      "order",
+      "mission",
+      "route",
+      "raise",
+      "plan",
+      "spend",
+      "staff",
+      "invite",
+      "approve",
+      "kick",
+      "door",
+      "notice",
+      "profile",
+      "group",
+      "declare",
+      "upgrade",
+      "hq"
+    ],
+    "champion": [
+      "donate",
+      "rally",
+      "help",
+      "farm",
+      "mark",
+      "order",
+      "mission",
+      "route",
+      "raise",
+      "plan",
+      "spend",
+      "staff",
+      "invite",
+      "approve",
+      "kick",
+      "door",
+      "notice",
+      "profile",
+      "group",
+      "declare",
+      "upgrade",
+      "hq"
+    ],
+    "officer": [
+      "donate",
+      "rally",
+      "help",
+      "farm",
+      "mark",
+      "order",
+      "mission",
+      "route",
+      "raise",
+      "plan",
+      "spend",
+      "staff"
+    ],
+    "elite": [
+      "donate",
+      "rally",
+      "help",
+      "farm"
+    ],
+    "member": [
+      "donate",
+      "rally",
+      "help",
+      "farm"
+    ]
+  },
+  "ranks": {
+    "leader": 0,
+    "deputy": 1,
+    "champion": 1,
+    "officer": 2,
+    "elite": 3,
+    "member": 4
+  },
+  "quota": {
+    "leader": {
+      "base": 1,
+      "per": 0
+    },
+    "deputy": {
+      "base": 1,
+      "per": 15
+    },
+    "champion": {
+      "base": 1,
+      "per": 0
+    },
+    "officer": {
+      "base": 3,
+      "per": 5
+    },
+    "elite": null
+  },
+  "quotaFrom": 20,
+  "levels": [
+    {
+      "level": 1,
+      "members": 20,
+      "flags": 6,
+      "exp": 1500,
+      "cost": {
+        "coin": 3000
+      }
+    },
+    {
+      "level": 2,
+      "members": 24,
+      "flags": 8,
+      "exp": 5200,
+      "cost": {
+        "coin": 6000
+      }
+    },
+    {
+      "level": 3,
+      "members": 28,
+      "flags": 10,
+      "exp": 10800,
+      "cost": {
+        "coin": 9000
+      }
+    },
+    {
+      "level": 4,
+      "members": 32,
+      "flags": 12,
+      "exp": 18200,
+      "cost": {
+        "coin": 12000
+      }
+    },
+    {
+      "level": 5,
+      "members": 36,
+      "flags": 14,
+      "exp": 27200,
+      "cost": {
+        "coin": 15000
+      }
+    },
+    {
+      "level": 6,
+      "members": 40,
+      "flags": 16,
+      "exp": 37700,
+      "cost": {
+        "coin": 18000
+      }
+    },
+    {
+      "level": 7,
+      "members": 45,
+      "flags": 18,
+      "exp": 49800,
+      "cost": {
+        "coin": 21000
+      }
+    },
+    {
+      "level": 8,
+      "members": 50,
+      "flags": 20,
+      "exp": 63300,
+      "cost": {
+        "coin": 24000
+      }
+    },
+    {
+      "level": 9,
+      "members": 55,
+      "flags": 22,
+      "exp": 78300,
+      "cost": {
+        "coin": 27000
+      }
+    },
+    {
+      "level": 10,
+      "members": 60,
+      "flags": 24,
+      "exp": 0,
+      "cost": {}
+    }
+  ],
+  "branches": [
+    {
+      "id": "economy",
+      "name": "资源发展"
+    },
+    {
+      "id": "build",
+      "name": "建设效率"
+    },
+    {
+      "id": "attack",
+      "name": "军事攻击"
+    },
+    {
+      "id": "defend",
+      "name": "军事防御"
+    },
+    {
+      "id": "march",
+      "name": "行军能力"
+    },
+    {
+      "id": "rally",
+      "name": "集结能力"
+    }
+  ],
+  "techs": [
+    {
+      "id": "harvest",
+      "name": "仓廪有余",
+      "branch": "economy",
+      "stat": "harvest",
+      "bonus": 4,
+      "maxLevel": 10,
+      "level": 1,
+      "needs": [],
+      "cost": {
+        "coin": 600,
+        "food": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "gather",
+      "name": "分工采运",
+      "branch": "economy",
+      "stat": "gather",
+      "bonus": 3,
+      "maxLevel": 10,
+      "level": 2,
+      "needs": [
+        {
+          "id": "harvest",
+          "level": 3
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "wood": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "capacity",
+      "name": "连仓储备",
+      "branch": "economy",
+      "stat": "capacity",
+      "bonus": 3,
+      "maxLevel": 10,
+      "level": 3,
+      "needs": [
+        {
+          "id": "gather",
+          "level": 3
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "stone": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "build",
+      "name": "协力营造",
+      "branch": "build",
+      "stat": "build",
+      "bonus": 2,
+      "maxLevel": 10,
+      "level": 2,
+      "needs": [
+        {
+          "id": "harvest",
+          "level": 2
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "wood": 3000,
+        "stone": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "clinic",
+      "name": "随营医官",
+      "branch": "build",
+      "stat": "clinic",
+      "bonus": 3,
+      "maxLevel": 10,
+      "level": 3,
+      "needs": [
+        {
+          "id": "build",
+          "level": 3
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "food": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "force",
+      "name": "合刃齐攻",
+      "branch": "attack",
+      "stat": "force",
+      "bonus": 4,
+      "maxLevel": 10,
+      "level": 1,
+      "needs": [],
+      "cost": {
+        "coin": 600,
+        "iron": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "siege",
+      "name": "百工攻城",
+      "branch": "attack",
+      "stat": "siege",
+      "bonus": 4,
+      "maxLevel": 10,
+      "level": 2,
+      "needs": [
+        {
+          "id": "force",
+          "level": 3
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "iron": 3000,
+        "wood": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "guard",
+      "name": "连营互保",
+      "branch": "defend",
+      "stat": "guard",
+      "bonus": 4,
+      "maxLevel": 10,
+      "level": 1,
+      "needs": [],
+      "cost": {
+        "coin": 600,
+        "stone": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "march",
+      "name": "轻车熟路",
+      "branch": "march",
+      "stat": "march",
+      "bonus": 4,
+      "maxLevel": 10,
+      "level": 1,
+      "needs": [],
+      "cost": {
+        "coin": 600,
+        "food": 3000
+      },
+      "seconds": 1800
+    },
+    {
+      "id": "rally",
+      "name": "会师有期",
+      "branch": "rally",
+      "stat": "rally",
+      "bonus": 3,
+      "maxLevel": 10,
+      "level": 3,
+      "needs": [
+        {
+          "id": "march",
+          "level": 3
+        }
+      ],
+      "cost": {
+        "coin": 600,
+        "food": 3000,
+        "iron": 3000
+      },
+      "seconds": 1800
+    }
+  ],
+  "tag": {
+    "min": 1,
+    "max": 4
+  },
+  "intro": 120,
+  "notice": 120,
+  "warRepeat": 10,
+  "noticeKeep": 40,
+  "pinMax": 5,
+  "warKeep": 40,
+  "mailDaily": 5,
+  "mailTitle": 16,
+  "mailText": 300,
+  "succession": {
+    "former": "deputy",
+    "erase": [
+      "champion",
+      "officer",
+      "elite",
+      "member"
+    ]
+  },
+  "badge": {
+    "forms": 6,
+    "colors": [
+      "8f2f25",
+      "b06a2c",
+      "8c7a32",
+      "4e7350",
+      "35697a",
+      "3e4f86",
+      "6f4a80",
+      "4b443d"
+    ]
+  },
+  "join": {
+    "applyHours": null,
+    "cooldownHours": null,
+    "note": 40
+  },
+  "donate": {
+    "coin": {
+      "amount": 300,
+      "points": 10
+    },
+    "food": {
+      "amount": 2000,
+      "points": 10
+    },
+    "wood": {
+      "amount": 2000,
+      "points": 10
+    },
+    "stone": {
+      "amount": 2000,
+      "points": 10
+    },
+    "iron": {
+      "amount": 2000,
+      "points": 10
+    }
+  },
+  "cityDonations": 10,
+  "contribution": {
+    "rally": 20,
+    "capture": 50,
+    "mission": 20,
+    "raze": 20,
+    "relieve": 20,
+    "war": {
+      "win": 100,
+      "lose": 40,
+      "draw": 40
+    },
+    "aidPer": 1000,
+    "exp": 1,
+    "clearOn": {
+      "leave": true,
+      "kick": true,
+      "disband": true
+    }
+  },
+  "cityTypes": [
+    {
+      "id": "military",
+      "name": "军事城池",
+      "note": "提升全盟攻击、防御与行军。",
+      "stats": {
+        "force": 2,
+        "guard": 2,
+        "march": 1
+      },
+      "daily": {},
+      "reach": 0
+    },
+    {
+      "id": "economy",
+      "name": "经济城池",
+      "note": "产出粮、木、石、铁，存入同盟仓库。",
+      "stats": {},
+      "daily": {
+        "food": 12000,
+        "wood": 12000,
+        "stone": 9000,
+        "iron": 9000
+      },
+      "reach": 0
+    },
+    {
+      "id": "strategy",
+      "name": "战略城池",
+      "note": "控制更大范围的领土，并提升行军速度。",
+      "stats": {
+        "march": 2
+      },
+      "daily": {},
+      "reach": 3
+    },
+    {
+      "id": "core",
+      "name": "核心城池",
+      "note": "四项战斗属性同时提升，是赛季争夺的中心。",
+      "stats": {
+        "force": 2,
+        "mind": 2,
+        "guard": 2,
+        "speed": 2
+      },
+      "daily": {},
+      "reach": 1
+    },
+    {
+      "id": "tech",
+      "name": "科技城池",
+      "note": "加快同盟科技与全员太史院的研究。",
+      "stats": {
+        "study": 5
+      },
+      "daily": {},
+      "reach": 0
+    }
+  ],
+  "facilities": [
+    {
+      "id": "parade",
+      "name": "演武场",
+      "type": "military",
+      "power": 10,
+      "open": true,
+      "maxLevel": 5,
+      "note": "提升本城的军事加成。"
+    },
+    {
+      "id": "market",
+      "name": "市集",
+      "type": "economy",
+      "power": 10,
+      "open": true,
+      "maxLevel": 5,
+      "note": "提升本城每日产出。"
+    },
+    {
+      "id": "relay",
+      "name": "驿站",
+      "type": "strategy",
+      "power": 10,
+      "open": true,
+      "maxLevel": 5,
+      "note": "提升本城的行军加成与领土范围。"
+    },
+    {
+      "id": "palace",
+      "name": "行宫",
+      "type": "core",
+      "power": 10,
+      "open": true,
+      "maxLevel": 5,
+      "note": "提升本城的核心加成。"
+    },
+    {
+      "id": "library",
+      "name": "书阁",
+      "type": "tech",
+      "power": 10,
+      "open": true,
+      "maxLevel": 5,
+      "note": "提升本城的研究加成。"
+    },
+    {
+      "id": "wall",
+      "name": "城墙",
+      "type": "",
+      "power": 0,
+      "open": false,
+      "maxLevel": 5,
+      "note": "规则待定。"
+    },
+    {
+      "id": "gate",
+      "name": "城门",
+      "type": "",
+      "power": 0,
+      "open": false,
+      "maxLevel": 5,
+      "note": "规则待定。"
+    },
+    {
+      "id": "tower",
+      "name": "箭塔",
+      "type": "",
+      "power": 0,
+      "open": false,
+      "maxLevel": 5,
+      "note": "规则待定。"
+    },
+    {
+      "id": "trap",
+      "name": "陷阱",
+      "type": "",
+      "power": 0,
+      "open": false,
+      "maxLevel": 5,
+      "note": "规则待定。"
+    }
+  ],
+  "statCap": 30,
+  "city": {
+    "maxLevel": 10,
+    "grow": 20,
+    "cost": {
+      "wood": 8000,
+      "stone": 8000,
+      "food": 5000,
+      "iron": 5000
+    },
+    "seconds": 3600,
+    "facilityCost": {
+      "wood": 4000,
+      "stone": 4000,
+      "food": 2500,
+      "iron": 2500
+    },
+    "facilitySeconds": 1800
+  },
+  "capture": {
+    "border": {
+      "city": false,
+      "gate": false
+    },
+    "assault": {
+      "city": "rally",
+      "gate": "instant"
+    }
+  },
+  "protect": {
+    "cityHours": 3,
+    "gateHours": 3
+  },
+  "garrison": {
+    "capacity": null,
+    "foodPerThousandDay": null
+  },
+  "upkeep": {
+    "hours": null,
+    "food": null,
+    "types": {
+      "military": null,
+      "economy": null,
+      "strategy": null,
+      "core": null,
+      "tech": null
+    },
+    "resume": null
+  },
+  "farm": {
+    "limit": null,
+    "range": null,
+    "levels": null,
+    "from": null,
+    "raid": null
+  },
+  "tasks": {
+    "personal": {
+      "daily": [
+        {
+          "id": "donate",
+          "name": "捐献同盟物资",
+          "metric": "donate",
+          "target": 3,
+          "rewards": null
+        },
+        {
+          "id": "build",
+          "name": "捐献城池建设",
+          "metric": "townDonate",
+          "target": 1,
+          "rewards": null
+        },
+        {
+          "id": "help",
+          "name": "帮助盟友",
+          "metric": "help",
+          "target": 3,
+          "rewards": null
+        }
+      ],
+      "weekly": [
+        {
+          "id": "donate",
+          "name": "累计捐献同盟物资",
+          "metric": "donate",
+          "target": 15,
+          "rewards": null
+        },
+        {
+          "id": "build",
+          "name": "累计捐献城池建设",
+          "metric": "townDonate",
+          "target": 5,
+          "rewards": null
+        },
+        {
+          "id": "rally",
+          "name": "参与集结",
+          "metric": "rally",
+          "target": 5,
+          "rewards": null
+        },
+        {
+          "id": "garrison",
+          "name": "驻守盟友或同盟城池",
+          "metric": "garrison",
+          "target": 3,
+          "rewards": null
+        }
+      ]
+    },
+    "shared": {
+      "daily": [
+        {
+          "id": "donate",
+          "name": "全盟捐献",
+          "metric": "donate",
+          "target": 30,
+          "rewards": null
+        },
+        {
+          "id": "study",
+          "name": "全盟科技捐献",
+          "metric": "study",
+          "target": 10,
+          "rewards": null
+        },
+        {
+          "id": "rally",
+          "name": "全盟参与集结",
+          "metric": "rally",
+          "target": 5,
+          "rewards": null
+        },
+        {
+          "id": "hunt",
+          "name": "同盟狩猎",
+          "metric": "hunt",
+          "target": 3,
+          "rewards": null
+        },
+        {
+          "id": "boss",
+          "name": "挑战世界BOSS",
+          "metric": "boss",
+          "target": 10,
+          "rewards": null
+        }
+      ],
+      "weekly": [
+        {
+          "id": "donate",
+          "name": "全盟累计捐献",
+          "metric": "donate",
+          "target": 200,
+          "rewards": null
+        },
+        {
+          "id": "build",
+          "name": "完成同盟建设",
+          "metric": "build",
+          "target": 3,
+          "rewards": null
+        },
+        {
+          "id": "town",
+          "name": "全盟城池建设捐献",
+          "metric": "townDonate",
+          "target": 50,
+          "rewards": null
+        },
+        {
+          "id": "rally",
+          "name": "全盟累计参与集结",
+          "metric": "rally",
+          "target": 30,
+          "rewards": null
+        },
+        {
+          "id": "hunt",
+          "name": "同盟狩猎",
+          "metric": "hunt",
+          "target": 20,
+          "rewards": null
+        },
+        {
+          "id": "boss",
+          "name": "挑战世界BOSS",
+          "metric": "boss",
+          "target": 60,
+          "rewards": null
+        }
+      ],
+      "season": [
+        {
+          "id": "capture",
+          "name": "占领据点",
+          "metric": "capture",
+          "target": 10,
+          "rewards": null
+        },
+        {
+          "id": "defend",
+          "name": "成功防守据点",
+          "metric": "defend",
+          "target": 10,
+          "rewards": null
+        },
+        {
+          "id": "kill",
+          "name": "击败敌盟士兵",
+          "metric": "kill",
+          "target": 100000,
+          "rewards": null
+        },
+        {
+          "id": "build",
+          "name": "完成同盟建设",
+          "metric": "build",
+          "target": 10,
+          "rewards": null
+        },
+        {
+          "id": "help",
+          "name": "成员互助",
+          "metric": "help",
+          "target": 500,
+          "rewards": null
+        }
+      ]
+    }
+  },
+  "rally": {
+    "min": 2,
+    "needFull": false,
+    "troops": null
+  },
+  "aid": {
+    "dailyLimit": null
+  },
+  "boss": {
+    "start": 20,
+    "hours": 8,
+    "times": 2,
+    "bouts": 5,
+    "stamina": 0,
+    "keepDays": 30,
+    "clearFor": "participants",
+    "clearZero": true,
+    "rankOnExpire": true,
+    "titles": [
+      {
+        "scope": "all",
+        "spot": "center",
+        "rank": 1,
+        "id": "title_boss_center",
+        "frameId": "frame_boss_center"
+      },
+      {
+        "scope": "all",
+        "spot": "corner",
+        "rank": 1,
+        "id": "title_boss_corner",
+        "frameId": "frame_boss_corner"
+      },
+      {
+        "scope": "guild",
+        "spot": "center",
+        "rank": 1,
+        "id": "title_boss_guild_center",
+        "frameId": "frame_boss_guild"
+      },
+      {
+        "scope": "guild",
+        "spot": "corner",
+        "rank": 1,
+        "id": "title_boss_guild_corner",
+        "frameId": "frame_boss_guild"
+      }
+    ],
+    "list": [
+      {
+        "spot": "center",
+        "name": "麒麟",
+        "at": [
+          0.5,
+          0.5
+        ],
+        "level": 60,
+        "hp": 200000,
+        "foe": {
+          "heroIds": [
+            "h37",
+            "h14",
+            "h28"
+          ],
+          "arms": [
+            "shield",
+            "horse",
+            "crossbow"
+          ],
+          "formation": "square",
+          "level": 55,
+          "rank": 7,
+          "troops": [
+            5000,
+            5000,
+            5000
+          ]
+        },
+        "rank": [
+          {
+            "top": 1,
+            "rewards": {
+              "tokens": 8,
+              "writ8": 1,
+              "elixir": 80
+            }
+          },
+          {
+            "top": 3,
+            "rewards": {
+              "tokens": 5,
+              "writ1": 3,
+              "elixir": 50
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "tokens": 3,
+              "writ1": 2,
+              "elixir": 30
+            }
+          },
+          {
+            "top": 50,
+            "rewards": {
+              "tokens": 1,
+              "writ1": 1,
+              "elixir": 15
+            }
+          },
+          {
+            "top": null,
+            "rewards": {
+              "speedups": 4,
+              "elixir": 8,
+              "xp": 800
+            }
+          }
+        ],
+        "extra": [
+          {
+            "top": 3,
+            "rewards": {
+              "manual": 20,
+              "steel": 3
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "manual": 8
+            }
+          }
+        ],
+        "clear": {
+          "tokens": 1,
+          "speedups": 6,
+          "xp": 1500,
+          "chest_coin": 1
+        },
+        "contribution": 60
+      },
+      {
+        "spot": "nw",
+        "name": "白虎",
+        "at": [
+          0.17,
+          0.17
+        ],
+        "level": 45,
+        "hp": 40000,
+        "foe": {
+          "heroIds": [
+            "h27",
+            "h4",
+            "h25"
+          ],
+          "arms": [
+            "shield",
+            "horse",
+            "crossbow"
+          ],
+          "formation": "square",
+          "level": 45,
+          "rank": 6,
+          "troops": [
+            3500,
+            3500,
+            3500
+          ]
+        },
+        "rank": [
+          {
+            "top": 1,
+            "rewards": {
+              "tokens": 3,
+              "writ1": 2,
+              "elixir": 30
+            }
+          },
+          {
+            "top": 3,
+            "rewards": {
+              "tokens": 2,
+              "writ1": 1,
+              "elixir": 20
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "tokens": 1,
+              "speedups": 6,
+              "elixir": 12
+            }
+          },
+          {
+            "top": null,
+            "rewards": {
+              "speedups": 3,
+              "elixir": 6,
+              "xp": 600
+            }
+          }
+        ],
+        "extra": [
+          {
+            "top": 3,
+            "rewards": {
+              "manual": 10,
+              "chest_iron": 1
+            }
+          }
+        ],
+        "clear": {
+          "speedups": 4,
+          "xp": 800,
+          "chest_food": 1
+        },
+        "contribution": 30
+      },
+      {
+        "spot": "ne",
+        "name": "朱雀",
+        "at": [
+          0.83,
+          0.17
+        ],
+        "level": 45,
+        "hp": 40000,
+        "foe": {
+          "heroIds": [
+            "h2",
+            "h6",
+            "h8"
+          ],
+          "arms": [
+            "shield",
+            "horse",
+            "crossbow"
+          ],
+          "formation": "square",
+          "level": 45,
+          "rank": 6,
+          "troops": [
+            3500,
+            3500,
+            3500
+          ]
+        },
+        "rank": [
+          {
+            "top": 1,
+            "rewards": {
+              "tokens": 3,
+              "writ1": 2,
+              "elixir": 30
+            }
+          },
+          {
+            "top": 3,
+            "rewards": {
+              "tokens": 2,
+              "writ1": 1,
+              "elixir": 20
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "tokens": 1,
+              "speedups": 6,
+              "elixir": 12
+            }
+          },
+          {
+            "top": null,
+            "rewards": {
+              "speedups": 3,
+              "elixir": 6,
+              "xp": 600
+            }
+          }
+        ],
+        "extra": [
+          {
+            "top": 3,
+            "rewards": {
+              "manual": 10,
+              "chest_iron": 1
+            }
+          }
+        ],
+        "clear": {
+          "speedups": 4,
+          "xp": 800,
+          "chest_food": 1
+        },
+        "contribution": 30
+      },
+      {
+        "spot": "sw",
+        "name": "青龙",
+        "at": [
+          0.17,
+          0.83
+        ],
+        "level": 45,
+        "hp": 40000,
+        "foe": {
+          "heroIds": [
+            "h32",
+            "h30",
+            "h28"
+          ],
+          "arms": [
+            "shield",
+            "horse",
+            "crossbow"
+          ],
+          "formation": "square",
+          "level": 45,
+          "rank": 6,
+          "troops": [
+            3500,
+            3500,
+            3500
+          ]
+        },
+        "rank": [
+          {
+            "top": 1,
+            "rewards": {
+              "tokens": 3,
+              "writ1": 2,
+              "elixir": 30
+            }
+          },
+          {
+            "top": 3,
+            "rewards": {
+              "tokens": 2,
+              "writ1": 1,
+              "elixir": 20
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "tokens": 1,
+              "speedups": 6,
+              "elixir": 12
+            }
+          },
+          {
+            "top": null,
+            "rewards": {
+              "speedups": 3,
+              "elixir": 6,
+              "xp": 600
+            }
+          }
+        ],
+        "extra": [
+          {
+            "top": 3,
+            "rewards": {
+              "manual": 10,
+              "chest_iron": 1
+            }
+          }
+        ],
+        "clear": {
+          "speedups": 4,
+          "xp": 800,
+          "chest_food": 1
+        },
+        "contribution": 30
+      },
+      {
+        "spot": "se",
+        "name": "玄武",
+        "at": [
+          0.83,
+          0.83
+        ],
+        "level": 45,
+        "hp": 40000,
+        "foe": {
+          "heroIds": [
+            "h37",
+            "h12",
+            "h7"
+          ],
+          "arms": [
+            "shield",
+            "horse",
+            "crossbow"
+          ],
+          "formation": "square",
+          "level": 45,
+          "rank": 6,
+          "troops": [
+            3500,
+            3500,
+            3500
+          ]
+        },
+        "rank": [
+          {
+            "top": 1,
+            "rewards": {
+              "tokens": 3,
+              "writ1": 2,
+              "elixir": 30
+            }
+          },
+          {
+            "top": 3,
+            "rewards": {
+              "tokens": 2,
+              "writ1": 1,
+              "elixir": 20
+            }
+          },
+          {
+            "top": 10,
+            "rewards": {
+              "tokens": 1,
+              "speedups": 6,
+              "elixir": 12
+            }
+          },
+          {
+            "top": null,
+            "rewards": {
+              "speedups": 3,
+              "elixir": 6,
+              "xp": 600
+            }
+          }
+        ],
+        "extra": [
+          {
+            "top": 3,
+            "rewards": {
+              "manual": 10,
+              "chest_iron": 1
+            }
+          }
+        ],
+        "clear": {
+          "speedups": 4,
+          "xp": 800,
+          "chest_food": 1
+        },
+        "contribution": 30
+      }
+    ]
+  },
+  "hunt": {
+    "hours": 3,
+    "onFail": null,
+    "kinds": [
+      {
+        "camp": "barracks",
+        "name": "步阵",
+        "arms": [
+          "shield",
+          "spear",
+          "shield"
+        ],
+        "heroIds": [
+          "h10",
+          "h22",
+          "h36"
+        ]
+      },
+      {
+        "camp": "stable",
+        "name": "骑阵",
+        "arms": [
+          "horse",
+          "horsebow",
+          "horse"
+        ],
+        "heroIds": [
+          "h24",
+          "h59",
+          "h68"
+        ]
+      },
+      {
+        "camp": "range",
+        "name": "弓阵",
+        "arms": [
+          "bow",
+          "crossbow",
+          "bow"
+        ],
+        "heroIds": [
+          "h13",
+          "h21",
+          "h61"
+        ]
+      }
+    ],
+    "tiers": [
+      {
+        "id": "normal",
+        "name": "叛军",
+        "region": "birth",
+        "count": 6,
+        "level": 30,
+        "waves": [
+          {
+            "level": 30,
+            "rank": 3,
+            "troops": 1300
+          },
+          {
+            "level": 32,
+            "rank": 3,
+            "troops": 1300
+          }
+        ],
+        "rewards": {
+          "speedups": 2,
+          "xp": 400,
+          "chest_food": 1
+        },
+        "leader": {
+          "speedups": 2,
+          "elixir": 4
+        },
+        "contribution": {
+          "base": 10,
+          "leader": 10
+        }
+      },
+      {
+        "id": "elite",
+        "name": "精英叛军",
+        "region": "middle",
+        "count": 4,
+        "level": 46,
+        "waves": [
+          {
+            "level": 45,
+            "rank": 6,
+            "troops": 2200
+          },
+          {
+            "level": 46,
+            "rank": 6,
+            "troops": 2200
+          },
+          {
+            "level": 48,
+            "rank": 6,
+            "troops": 2200
+          }
+        ],
+        "rewards": {
+          "speedups": 4,
+          "elixir": 8,
+          "chest_iron": 1
+        },
+        "leader": {
+          "writ1": 1,
+          "manual": 4
+        },
+        "contribution": {
+          "base": 20,
+          "leader": 20
+        }
+      },
+      {
+        "id": "chief",
+        "name": "叛军首领",
+        "region": "heart",
+        "count": 3,
+        "level": 60,
+        "waves": [
+          {
+            "level": 58,
+            "rank": 8,
+            "troops": 3000
+          },
+          {
+            "level": 59,
+            "rank": 8,
+            "troops": 3000
+          },
+          {
+            "level": 60,
+            "rank": 8,
+            "troops": 3000
+          },
+          {
+            "level": 60,
+            "rank": 9,
+            "troops": 3000
+          }
+        ],
+        "rewards": {
+          "writ1": 1,
+          "elixir": 15,
+          "manual": 6,
+          "chest_coin": 1
+        },
+        "leader": {
+          "tokens": 1,
+          "writ1": 1
+        },
+        "contribution": {
+          "base": 40,
+          "leader": 40
+        }
+      }
+    ]
+  },
+  "territory": {
+    "connect": true,
+    "reach": {
+      "hq": 7,
+      "flag": 4,
+      "fort": 3
+    },
+    "city": [
+      0,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "gate": 3
+  },
+  "outposts": [
+    {
+      "id": "gate",
+      "name": "关隘",
+      "open": true
+    },
+    {
+      "id": "beacon",
+      "name": "瞭望塔",
+      "open": true
+    },
+    {
+      "id": "depot",
+      "name": "资源据点",
+      "open": true
+    },
+    {
+      "id": "fort",
+      "name": "军事要塞",
+      "open": true
+    },
+    {
+      "id": "bridge",
+      "name": "战略桥梁",
+      "open": false
+    },
+    {
+      "id": "special",
+      "name": "特殊建筑",
+      "open": false
+    }
+  ],
+  "diplomacy": false,
+  "season": {
+    "days": 30,
+    "scores": [
+      {
+        "id": "first",
+        "name": "首次占领",
+        "note": "首次占领城池或关隘",
+        "weight": 1
+      },
+      {
+        "id": "hold",
+        "name": "持续占领",
+        "note": "占领越久，累计越多",
+        "weight": 1
+      },
+      {
+        "id": "defend",
+        "name": "防守积分",
+        "note": "击退来犯的敌盟",
+        "weight": 1
+      },
+      {
+        "id": "war",
+        "name": "战争表现",
+        "note": "击败敌军、攻占据点与盟战获胜",
+        "weight": 1
+      },
+      {
+        "id": "territory",
+        "name": "领土积分",
+        "note": "控制更多领土",
+        "weight": 1
+      },
+      {
+        "id": "build",
+        "name": "建设积分",
+        "note": "建设和升级城池设施",
+        "weight": 1
+      },
+      {
+        "id": "mission",
+        "name": "任务积分",
+        "note": "完成作战任务",
+        "weight": 1
+      }
+    ],
+    "points": {
+      "first": 20,
+      "victory": 120,
+      "kill": null,
+      "siege": null,
+      "gate": null,
+      "raze": null,
+      "rally": null,
+      "defend": null,
+      "territoryHour": null,
+      "cityLevel": null,
+      "facility": null,
+      "mission": null
+    },
+    "fair": {
+      "minLoss": null,
+      "flipHours": null
+    },
+    "personal": [
+      {
+        "rank": 1,
+        "id": "title_season_top3",
+        "frameId": "frame_season_top3",
+        "rewards": {}
+      }
+    ],
+    "titles": [
+      {
+        "rank": 1,
+        "id": "title_season_champion",
+        "frameId": "frame_season_champion"
+      },
+      {
+        "rank": 3,
+        "id": "title_season_top3",
+        "frameId": "frame_season_top3"
+      }
+    ]
+  },
+  "shop": {
+    "refresh": {
+      "weekday": 1,
+      "hour": 0
+    },
+    "categories": [
+      {
+        "id": "goods",
+        "name": "资源"
+      },
+      {
+        "id": "haste",
+        "name": "加速"
+      },
+      {
+        "id": "hero",
+        "name": "武将"
+      },
+      {
+        "id": "item",
+        "name": "道具"
+      },
+      {
+        "id": "rare",
+        "name": "稀有"
+      },
+      {
+        "id": "look",
+        "name": "外观"
+      },
+      {
+        "id": "season",
+        "name": "赛季"
+      }
+    ],
+    "pool": [
+      {
+        "id": "food",
+        "cat": "goods",
+        "price": 60,
+        "gives": {
+          "food": 5000
+        }
+      },
+      {
+        "id": "wood",
+        "cat": "goods",
+        "price": 60,
+        "gives": {
+          "wood": 5000
+        }
+      },
+      {
+        "id": "stone",
+        "cat": "goods",
+        "price": 60,
+        "gives": {
+          "stone": 5000
+        }
+      },
+      {
+        "id": "iron",
+        "cat": "goods",
+        "price": 60,
+        "gives": {
+          "iron": 5000
+        }
+      },
+      {
+        "id": "coin",
+        "cat": "goods",
+        "price": 60,
+        "gives": {
+          "coin": 1000
+        }
+      },
+      {
+        "id": "quick",
+        "cat": "haste",
+        "price": 25,
+        "gives": {
+          "speedups": 6
+        }
+      },
+      {
+        "id": "hour",
+        "cat": "haste",
+        "price": 45,
+        "gives": {
+          "writ1": 1
+        }
+      },
+      {
+        "id": "eight",
+        "cat": "haste",
+        "price": 240,
+        "gives": {
+          "writ8": 1
+        }
+      },
+      {
+        "id": "shards",
+        "cat": "hero",
+        "price": 60,
+        "gives": {
+          "shards": 10
+        }
+      },
+      {
+        "id": "manual",
+        "cat": "hero",
+        "price": 40,
+        "gives": {
+          "manual": 10
+        }
+      },
+      {
+        "id": "elixir",
+        "cat": "hero",
+        "price": 30,
+        "gives": {
+          "elixir": 10
+        }
+      },
+      {
+        "id": "truce8",
+        "cat": "item",
+        "price": 150,
+        "gives": {
+          "truce8": 1
+        }
+      },
+      {
+        "id": "wild",
+        "cat": "item",
+        "price": 100,
+        "gives": {
+          "move_wild": 1
+        }
+      },
+      {
+        "id": "ally",
+        "cat": "item",
+        "price": 175,
+        "gives": {
+          "move_ally": 1
+        }
+      },
+      {
+        "id": "march",
+        "cat": "item",
+        "price": 30,
+        "gives": {
+          "haste": 1
+        }
+      },
+      {
+        "id": "recall",
+        "cat": "item",
+        "price": 45,
+        "gives": {
+          "recall": 1
+        }
+      },
+      {
+        "id": "yield",
+        "cat": "item",
+        "price": 40,
+        "gives": {
+          "yield": 1
+        }
+      },
+      {
+        "id": "mortar",
+        "cat": "item",
+        "price": 35,
+        "gives": {
+          "mortar": 1
+        }
+      },
+      {
+        "id": "veil",
+        "cat": "item",
+        "price": 45,
+        "gives": {
+          "veil": 1
+        }
+      },
+      {
+        "id": "tokens",
+        "cat": "rare",
+        "price": 75,
+        "gives": {
+          "tokens": 1
+        }
+      },
+      {
+        "id": "truce24",
+        "cat": "rare",
+        "price": 375,
+        "gives": {
+          "truce24": 1
+        }
+      },
+      {
+        "id": "any",
+        "cat": "rare",
+        "price": 400,
+        "gives": {
+          "move_any": 1
+        }
+      },
+      {
+        "id": "book163",
+        "cat": "rare",
+        "price": 500,
+        "tactic": "skill163"
+      },
+      {
+        "id": "book164",
+        "cat": "rare",
+        "price": 900,
+        "tactic": "skill164"
+      },
+      {
+        "id": "book206",
+        "cat": "rare",
+        "price": 900,
+        "tactic": "skill206"
+      },
+      {
+        "id": "book207",
+        "cat": "rare",
+        "price": 900,
+        "tactic": "skill207"
+      }
+    ],
+    "show": {
+      "goods": null,
+      "haste": null,
+      "hero": null,
+      "item": null,
+      "rare": 4,
+      "look": null,
+      "season": null
+    }
+  },
+  "cosmetics": {
+    "titles": [
+      {
+        "id": "title_boss_center",
+        "name": "麒麟首功",
+        "desc": "本轮中心世界BOSS全服伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "title_boss_center"
+      },
+      {
+        "id": "title_boss_corner",
+        "name": "四方先登",
+        "desc": "本轮四角世界BOSS全服伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "title_boss_corner"
+      },
+      {
+        "id": "title_boss_guild_center",
+        "name": "同盟破阵",
+        "desc": "本轮中心世界BOSS同盟伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "title_boss_guild_center"
+      },
+      {
+        "id": "title_boss_guild_corner",
+        "name": "同盟先锋",
+        "desc": "本轮四角世界BOSS同盟伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "title_boss_guild_corner"
+      },
+      {
+        "id": "title_season_champion",
+        "name": "赛季魁首",
+        "desc": "同盟赛季积分榜第一。",
+        "category": "赛季",
+        "days": 0,
+        "art": "title_season_champion"
+      },
+      {
+        "id": "title_season_top3",
+        "name": "逐鹿名列",
+        "desc": "同盟赛季积分榜第2至3名或全服个人贡献第1名。",
+        "category": "赛季",
+        "days": 0,
+        "art": "title_season_top3"
+      }
+    ],
+    "frames": [
+      {
+        "id": "frame_boss_center",
+        "name": "麒麟鎏金",
+        "desc": "中心世界BOSS全服伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "frame_boss_center"
+      },
+      {
+        "id": "frame_boss_corner",
+        "name": "四方赤羽",
+        "desc": "四角世界BOSS全服伤害榜第一。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "frame_boss_corner"
+      },
+      {
+        "id": "frame_boss_guild",
+        "name": "同盟青铜",
+        "desc": "同盟世界BOSS榜首头像框。",
+        "category": "BOSS",
+        "days": 30,
+        "art": "frame_boss_guild"
+      },
+      {
+        "id": "frame_season_champion",
+        "name": "王旗",
+        "desc": "同盟赛季积分榜第一头像框。",
+        "category": "赛季",
+        "days": 0,
+        "art": "frame_season_champion"
+      },
+      {
+        "id": "frame_season_top3",
+        "name": "旌旗",
+        "desc": "同盟赛季积分榜第2至3名或全服个人贡献第1名。",
+        "category": "赛季",
+        "days": 0,
+        "art": "frame_season_top3"
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@
     "metric": "gathers",
     "per": 3,
     "least": 20,
-    "day": 4,
+    "day": 2,
     "opens": 0,
     "intro": "全区完成采集次数目标即可领奖。",
     "rewards": {
@@ -19,7 +19,7 @@
     "metric": "camps",
     "per": 2,
     "least": 30,
-    "day": 7,
+    "day": 4,
     "opens": 2,
     "intro": "道路不靖，商旅不行。先把强人赶出山林。",
     "rewards": {
@@ -33,7 +33,7 @@
     "metric": "cities",
     "per": 0.08,
     "least": 4,
-    "day": 14,
+    "day": 7,
     "opens": 0,
     "intro": "城头换了旗，城里的人还要过日子。",
     "rewards": {
@@ -47,7 +47,7 @@
     "metric": "gates",
     "per": 0,
     "least": 8,
-    "day": 20,
+    "day": 10,
     "opens": 3,
     "intro": "占领关隘可提升同盟成员的行军速度。",
     "rewards": {
@@ -61,7 +61,7 @@
     "metric": "kills",
     "per": 1500,
     "least": 60000,
-    "day": 27,
+    "day": 14,
     "opens": 0,
     "intro": "这一年，家家都有人没能回来。",
     "rewards": {
@@ -76,7 +76,7 @@
     "metric": "gathersHigh",
     "per": 2,
     "least": 20,
-    "day": 33,
+    "day": 17,
     "opens": 4,
     "intro": "全区完成指定次数的高级资源采集即可领奖。",
     "rewards": {
@@ -90,7 +90,7 @@
     "metric": "great",
     "per": 0,
     "least": 3,
-    "day": 44,
+    "day": 22,
     "opens": 5,
     "intro": "王畿四辅，是最后一道门槛。",
     "rewards": {
@@ -104,7 +104,7 @@
     "metric": "throne",
     "per": 0,
     "least": 1,
-    "day": 56,
+    "day": 28,
     "opens": 0,
     "intro": "鼎有多重，要亲手去量。",
     "rewards": {

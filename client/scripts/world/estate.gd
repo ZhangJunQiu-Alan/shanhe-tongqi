@@ -23,8 +23,9 @@ func raise(here: Dictionary) -> void:
 			if limit == 0:
 				v.add_child(UI.label("主城 %d 级后开放" % int(next[0]), 27, Color("d2705c")))
 			v.add_child(UI.button("建造", func():
+				var modal := UI.top_modal()
 				if await G.req("hold.raise", here.merged({"kind": k.id})) != null:
-					UI.close_all()
+					UI.close_if(modal, true)
 					UI.toast("工队已出发"), true, n < limit and UI.affordable(k.cost))), 0.8)
 
 func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> Array:
@@ -53,11 +54,13 @@ func hold(b: Node, x: Dictionary, here: Dictionary, rel: String) -> Array:
 			v.add_child(UI.amounts(cost, true))
 			var need := int(x.level) * 3 + 7
 			v.add_child(UI.button("扩建" if G.keep() >= need else "扩建（主城 %d 级）" % need, func():
+				var modal := UI.top_modal()
 				if await G.req("hold.upgrade", here) != null:
-					UI.close_all(), true, not raising and G.keep() >= need and UI.affordable(cost)))
+					UI.close_if(modal, true), true, not raising and G.keep() >= need and UI.affordable(cost)))
 		return [["abandon", "拆除", func():
+			var modal := UI.top_modal()
 			if await G.req("hold.remove", here) != null:
-				UI.close_all()]]
+				UI.close_if(modal, true)]]
 	return []
 
 ## 攻打城寨：独自出征，或召集盟友。
@@ -65,7 +68,7 @@ func _assault(b: Node, here: Dictionary, title_: String) -> Array:
 	if G.keep() < 8:
 		b.add_child(UI.label("主城 8 级后可攻打他人城寨。", 28, Color("d2705c"), true))
 	var out := [["occupy", "攻城", func(): world._march(here, "siege"), true, G.keep() >= 8]]
-	if world._officer():
+	if G.player.allianceId != null:
 		out.append(["order", "发起集结", func(): world._engine(here, title_), false, G.keep() >= 8])
 	return out
 
@@ -82,12 +85,16 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 		v.add_child(UI.bar(float(d.hp), float(d.max), 14))
 	v.add_child(UI.label("城防每小时自动恢复 %d%%。归零即失守：损失10%%库存，臣服24小时。" % int(G.cfg.war.home.regen), 27, UI.DIM, true))
 	var lord = d.vassal
+	if lord != null and float(lord.until) <= G.now():
+		lord = null
 	if lord != null:
 		v.add_child(UI.label("臣服于 %s" % Lang.say(lord.name), 30, Color("d2705c")))
 		v.add_child(UI.countdown(float(lord.until) - G.ms(G.cfg.war.home.vassalHours * 3600), lord.until, "解除剩余 "))
 	elif float(d.calm) > G.now():
 		v.add_child(UI.countdown(float(d.calm) - G.ms(G.cfg.war.home.calmHours * 3600), d.calm, "保护期剩余 "))
 	var ward = d.get("shield")
+	if ward != null and float(ward.until) <= G.now():
+		ward = null
 	var calm := float(ward.from) if ward != null else float(d.protectedUntil)
 	if calm > G.now():
 		v.add_child(UI.countdown(calm - G.ms(G.cfg.map.protectionHours * 3600), calm, "新手保护剩余 "))
@@ -117,9 +124,9 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 			cost[k] = int(G.cfg.war.home.ransom) * G.keep()
 		v.add_child(UI.amounts(cost, true))
 		v.add_child(UI.button("资源赎回", func():
-			if await G.req("vassal.ransom") != null:
-				UI.close_all()
-				world._tile_panel()
+			var modal := UI.top_modal()
+			if await G.req("vassal.ransom") != null and is_instance_valid(modal) and UI.top_modal() == modal:
+				_reopen(here)
 				UI.toast("已脱离臣服"), true, UI.affordable(cost)))
 	var c: Dictionary = G.cfg.war.brace
 	b.add_child(UI.label("坚守：召回所有部队，%d 分钟后开始坚守 %d 小时，期间无法出兵，也不会被攻入。" % [int(c.prepMinutes), int(c.hours)], 27, UI.DIM, true))
@@ -129,16 +136,21 @@ func home(b: Node, here: Dictionary, rel: String, d: Dictionary) -> Array:
 		out.append(["truce8", "免战", func(): bag.open("ward")])
 	if float(d.hp) < float(d.max) and bag.has("mortar") > 0:
 		v.add_child(UI.button("修复城防（夯土灰浆剩余 %d）" % bag.has("mortar"), func():
-			if await bag.use("mortar", {}, "城防已修复") != null:
-				UI.close_all()
-				world._tile_panel()))
+			var modal := UI.top_modal()
+			if await bag.use("mortar", {}, "城防已修复") != null and is_instance_valid(modal) and UI.top_modal() == modal:
+				_reopen(here)))
 	if ["move_wild", "move_ally", "move_any"].any(func(k): return bag.has(k) > 0):
 		out.append(["move_wild", "迁城", func(): bag.open("move")])
 	return out + [["garrison", "开启坚守", func():
-		if await G.req("city.brace") != null:
-			UI.close_all()
-			world._tile_panel()
+		var modal := UI.top_modal()
+		if await G.req("city.brace") != null and is_instance_valid(modal) and UI.top_modal() == modal:
+			_reopen(here)
 			UI.toast("已开启坚守，即将生效"), false, brace == null or float(brace.until) + G.ms(c.restHours * 3600) <= G.now()], ["abandon", "弃城流浪", _wander]]
+
+func _reopen(here: Dictionary) -> void:
+	UI.close_all()
+	world.selected = Vector2i(here.q, here.r)
+	world._tile_panel()
 
 func _mate(id: String) -> bool:
 	return main.panels.guild.info.get("alliance", {}).get("roles", {}).has(id)

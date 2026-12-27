@@ -60,7 +60,7 @@ export function tactic(id:string,name:string,english:string,kind:'force'|'mind'|
   if(en[zh]===undefined)t(zh,text)
   return {id,name,kind,power,targets,fx,cond,mode,every:+(every??0),exclusive:more.exclusive,grade:more.grade??'绝',source:more.source??'',growth:7,maxLevel:10,description:zh}
 }
-// 可传授的战法。末两列：发动方式、来源。来源 start 开局即得；s战役关卡；l名战；t百战台层数；shop 同盟军需；arena 演武场
+// 可传授的战法。末两列：发动方式、来源。来源 start 开局即得；s战役关卡；l名战；t百战台层数；shop 同盟商店；arena 演武场
 export const general=`暮鼓分营|Dusk Drums|force|140|1||良||start
 横槊望川|Lance Across the Plain|force|90|2|guard:t:-10:2|良||start
 霜刃回锋|Frostblade Return|force|130|1|leech:s:20|良||start

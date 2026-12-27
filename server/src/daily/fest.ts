@@ -42,7 +42,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
    p.daily.drillStage=(p.daily.drillStage??0)+1
    f.drill[x.id]=Math.max(f.drill[x.id]??0,tier)
    for(const [k,n] of Object.entries(x.gives) as [string,number][])rewards[k]=Math.max(1,Math.round(n*p.buildings.keep*F.drill.times[i]))
-   earn(p,w,rewards)
+   earn(p,w,rewards,true)
   }
   return {player:p,report,rewards}
  }
@@ -56,7 +56,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
   if(won){
    f.trial=rung;record(p,'trial');merge(rewards,F.trial.reward[rung-1])
    if(F.trial.gift.includes(rung))hero=recruit(p,x.hero)
-   earn(p,w,rewards)
+   earn(p,w,rewards,true)
   }
   return {player:p,report,rewards,hero}
  }
@@ -75,7 +75,7 @@ export function fest(c:Context,p:Player,type:string,d:Data){
    relics=x.drop;f.relics+=relics
    if(first){f.tale=i+1;record(p,'tale');merge(rewards,F.tale.first)}
    merge(rewards,{xp:80+p.buildings.keep*25})
-   earn(p,w,rewards)
+   earn(p,w,rewards,true)
   }
   return {player:p,report,rewards,relics,first}
  }
@@ -84,6 +84,6 @@ export function fest(c:Context,p:Player,type:string,d:Data){
  check((f.bought[x.id]??0)<x.limit,'本期限购已满')
  check(f.relics>=x.cost,'信物不足')
  f.relics-=x.cost;f.bought[x.id]=(f.bought[x.id]??0)+1
- merge(rewards,x.gives as Amounts);earn(p,w,rewards)
+ merge(rewards,x.gives as Amounts);earn(p,w,rewards,true)
  return {player:p,rewards,hero:x.hero?recruit(p,tale.hero):undefined}
 }

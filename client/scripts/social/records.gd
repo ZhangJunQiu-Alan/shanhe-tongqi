@@ -4,16 +4,7 @@ var main
 
 ## 天下大事：结盟、宣战、破城，全区可见。
 func chronicle() -> void:
-	var d = await G.req("chronicle.list")
-	if d == null:
-		return
-	UI.page("天下大事", "p_trend", func(b):
-		if d.rows.is_empty():
-			UI.empty(b, "res://art/map/b_beacon.png", "暂无军情")
-		for x in d.rows:
-			var v := UI.card(b)
-			v.add_child(UI.label(x.text, 31, UI.TEXT, true))
-			v.add_child(UI.label(_when(x.at), 25, UI.DIM)), 0.16)
+	await main.panels.guild.pages.chronicle.open()
 
 func reports() -> void:
 	UI.page("战报", "council", func(b):
@@ -25,12 +16,20 @@ func reports() -> void:
 			var seal := UI.icon("quality", 96)
 			seal.get_child(0).text = {"win": "胜", "loss": "败", "draw": "平"}[won]
 			seal.modulate = {"win": Color("d8a04a"), "loss": Color("8b5148"), "draw": Color("8d8778")}[won]
+			var sim: bool = x.get("sim", false) # 世界BOSS的模拟出战：只有模拟伤亡，真实兵力不动
+			if sim:
+				seal.get_child(0).text = "模拟"
+				seal.get_child(0).add_theme_font_size_override("font_size", 28)
+				seal.modulate = Color("6f93b8")
 			r.add_child(seal)
 			if x.get("foe") != null:
 				r.add_child(UI.face(x.foe, Vector2(100, 112)))
 			var v := UI.col(r, 4)
 			v.add_child(UI.label(x.title, 34, UI.TEXT if won != "loss" else Color("d9a297")))
-			if x.has("lost"):
+			if sim:
+				v.add_child(UI.label("模拟伤亡 %s   伤害 %s" % [UI.num(x.get("lost", 0)), UI.num(x.get("killed", 0))], 28, UI.BRONZE))
+				v.add_child(UI.label("真实兵力损失：0", 28, UI.GREEN.lightened(0.25)))
+			elif x.has("lost"):
 				v.add_child(UI.label("折损 %s   杀敌 %s" % [UI.num(x.lost), UI.num(x.killed)], 28, UI.BRONZE))
 			if x.has("arms"):
 				v.add_child(UI.label("敌军 %s" % Corps.roll(x.arms[1]), 25, UI.DIM, true))
@@ -38,8 +37,9 @@ func reports() -> void:
 			var two := UI.col(r, 8)
 			two.size_flags_horizontal = Control.SIZE_SHRINK_END
 			two.add_child(UI.button("观战", func():
+				var modal := UI.view_id()
 				var d = await G.req("report.get", {"reportId": x.id})
-				if d != null and d.get("report") != null:
+				if UI.view_id() == modal and d != null and d.get("report") != null:
 					UI.close_all()
 					main.panels.play(d.report)))
 			two.add_child(UI.button("分享", func(): main.panels.letters.share({"kind": "report", "id": x.id}))), 0.16)
@@ -53,8 +53,9 @@ func ranks() -> void:
 	await _ranks("power")
 
 func _ranks(kind: String) -> void:
+	var parent := UI.view_id()
 	var d = await G.req("rank.list", {"kind": kind})
-	if d == null:
+	if d == null or UI.view_id() != parent:
 		return
 	UI.page("榜单", "p_rank", func(b):
 		var h := UI.grid(b, 3, 10)

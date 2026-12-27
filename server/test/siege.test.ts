@@ -75,7 +75,7 @@ test('坚守、迁城与流浪',t=>{
  const old=a.state().home!
  assert.throws(()=>a.call('march.start',{teamId:'1',action:'scout',...free(old)}),/坚守/)
  advance(cfg.war.brace.hours*HOUR);assert.throws(()=>a.call('city.brace'),/坚守冷却中，暂不可再次开启/)
- const pt=free(old);a.call('map.move',pt);assert.deepEqual(a.state().home,pt);assert.equal(a.realm().homes[key(old)],undefined)
+ const pt=free(old,1,8,true);a.call('map.move',pt);assert.deepEqual(a.state().home,pt);assert.equal(a.realm().homes[key(old)],undefined)
  assert.throws(()=>a.call('map.wander'),/开荒/)
  change(w=>{w.phase=1;w.start=now()-8*DAY})
  a.call('map.wander')

@@ -138,6 +138,7 @@ test('每种资源至少有五名单项特长武将，其中至少三名为良�
 })
 
 test('五种驻守加成用于服务器队列、城防和锻造，并对旧存档和赛季生效',t=>{
+ cfg.season.wipe=true;t.after(()=>{cfg.season.wipe=false}) // V1.2 起换季默认不清档，此为清档路径
  const e=setup(t,true),a=e.join('season')
  strong(e,a)
  const p=a.state(),w=a.realm()

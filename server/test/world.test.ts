@@ -16,13 +16,16 @@ function allies(t:Parameters<typeof setup>[0]){
 const city=cfg.map.cities[0]
 const target={q:city.q,r:city.r,teamId:'1'}
 test('alliance role hierarchy, help once, contributions, transfer and removal',t=>{
- const {a,b}=allies(t)
+ const {a,b,id,advance}=allies(t)
  assert.throws(()=>b.call('alliance.kick',{playerId:a.id}))
  assert.throws(()=>a.call('alliance.leave'))
  assert.throws(()=>b.call('alliance.mark',{q:0,r:0,text:'前哨'}))
  b.call('alliance.donate');a.call('alliance.donate')
- assert.throws(()=>b.call('alliance.tech',{techId:'guard'}))
- assert.equal(a.call('alliance.tech',{techId:'guard'}).alliance.techs.guard,1)
+ assert.throws(()=>b.call('alliance.fund',{techId:'guard'}))
+ assert.throws(()=>a.call('alliance.fund',{techId:'guard'}),/物资不足/)
+ b.call('alliance.donate',{kind:'stone'});a.call('alliance.donate',{kind:'stone'})
+ assert.ok(a.call('alliance.fund',{techId:'guard'}).alliance.research.guard)
+ advance(1800*1000);assert.equal(a.realm().alliances[id].techs.guard,1)
  a.call('city.upgrade',{building:'farm'})
  const job=a.state().queues[0]
  b.call('alliance.help',{queueId:job.id,playerId:a.id})
@@ -32,9 +35,8 @@ test('alliance role hierarchy, help once, contributions, transfer and removal',t
  b.call('alliance.kick',{playerId:a.id})
  assert.equal(a.state().allianceId,null)
 })
-test('rally requires permission and multiple members, conquers a city, persists return',t=>{
+test('rally requires multiple members, conquers a city, persists return',t=>{
  const {a,b,id,advance,now}=allies(t)
- assert.throws(()=>b.call('rally.create',target))
  assert.throws(()=>a.call('march.start',{...target,action:'siege'}))
  const king=cfg.map.cities.find(c=>c.tier===3)!
  assert.throws(()=>a.call('rally.create',{q:king.q,r:king.r,teamId:'1'}))
@@ -55,6 +57,7 @@ test('rally requires permission and multiple members, conquers a city, persists 
  assert.equal(values(a.realm().marches).length,0)
 })
 test('phase gates and season reset, keep list, newcomers still join',t=>{
+ cfg.season.wipe=true;t.after(()=>{cfg.season.wipe=false}) // V1.2 起换季默认不清档，此为清档路径
  const {join,a,b,advance,id,db}=allies(t)
  const p=a.state()
  p.heroes.h10.stars=4;p.heroes.h10.cultivation=22
@@ -65,12 +68,13 @@ test('phase gates and season reset, keep list, newcomers still join',t=>{
  db.put('player:'+p.id,p)
  const w=a.realm()
  w.alliances[id].cities=[city.id];w.cities[city.id].allianceId=id
- db.put('realm:'+w.id,w,w.start+7*DAY)
- for(const [days,phase] of [[7,'争州'],[23,'逐鹿'],[25,'结算']] as const){
+ db.put('realm:'+w.id,w,w.start+3*DAY)
+ // V1.2：赛季 30 天，阶段日程折半
+ for(const [days,phase] of [[3,'争州'],[12,'逐鹿'],[12,'结算']] as const){
   advance(days*DAY)
   assert.equal(a.call('season.info').season.phase,phase)
  }
- advance(5*DAY)
+ advance(3*DAY)
  const next=a.state()
  assert.equal(next.season,2)
  assert.equal(next.heroes.h10.level,1)
@@ -81,7 +85,9 @@ test('phase gates and season reset, keep list, newcomers still join',t=>{
  assert.equal(next.troops.bow1,1250)
  assert.equal(next.resources.wood,3100)
  assert.equal(next.home,null)
- assert.equal(next.mail.find(m=>m.title==='第1赛季结算')?.rewards.tokens,67)
+ assert.equal(next.mail.find(m=>m.title==='第1赛季结算')?.rewards.tokens,4)
+ // 同盟赛季与大区同时结算，城池归属复原
+ assert.equal(next.mail.some(m=>m.title.startsWith('同盟赛季')),true)
  assert.equal(a.realm().cities[city.id].allianceId,null)
  assert.equal(b.state().allianceId,id)
  assert.equal(a.call('season.info').season.starCap,3)
@@ -107,7 +113,7 @@ test('图上行军与交锋：带直线起终点，同一次行军只发一条 c
  const a=join('a'),b=join('b'),c=join('c')
  for(const p of [a,b,c])p.high()
  const home=a.state().home!,far=[point(0),point(cfg.map.tiles.length-1)].find(n=>distance(n,home)>60)!
- b.call('map.view',{...home,radius:5});c.call('map.view',{q:far.q,r:far.r,radius:5})
+ b.call('map.view',{...home,radius:8});c.call('map.view',{q:far.q,r:far.r,radius:5})
  const pos=a.call('map.search',{kind:'mob',level:1})
  const m=a.call('march.start',{teamId:'1',action:'raid',...pos}).march
  assert.deepEqual(m.path,[[home.q,home.r],[pos.q,pos.r]]);assert.equal(m.size,3450);assert.equal(m.troops.length,3)

@@ -1,8 +1,9 @@
 import type {Storage} from './storage.ts'
 import {cfg,check,integer,object,resources,str,type Data} from './config.ts'
-import {ATLAS,newRealm,newPlayer,raze,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
+import {ATLAS,SEASON_SCHEMA,helpJobs,dayOf,ms,newRealm,newPlayer,raze,refit,refitRealm,seasonInfo,uid,type Player,type Realm} from './model.ts'
 import {Context,nextWake,type Push} from './context.ts'
-import {city,earn} from '../city/economy.ts'
+import {syncUpkeep} from '../alliance/upkeep.ts'
+import {city,earn,settle} from '../city/economy.ts'
 import {claim} from '../daily/claim.ts'
 import {fest} from '../daily/fest.ts'
 import {heroes} from '../heroes/heroes.ts'
@@ -12,7 +13,10 @@ import {block,social} from '../social/social.ts'
 import {world,arrivals} from '../world/world.ts'
 import {item,rename} from '../shop/items.ts'
 import {fromUsername,nameKey,placeholder,roleName} from '../account/names.ts'
-import {strategy} from '../alliance/war.ts'
+import {strategy,tally} from '../alliance/war.ts'
+import {town} from '../alliance/town.ts'
+import {league} from '../alliance/league.ts'
+import {farm} from '../alliance/farm.ts'
 import {trends} from '../alliance/trend.ts'
 import {lab} from '../battle/lab.ts'
 import {power} from '../heroes/power.ts'
@@ -23,7 +27,10 @@ import {mark,visit} from './stats.ts'
 import {bind,byToken,credentialsError,erase,hash,load,password,random,refitAccount,removeAccount,reserved,rotate,save,seal,username,usernameKey,verify,type Account} from '../account/account.ts'
 import {mailAction,publicPlayer,supplies} from '../social/mail.ts'
 import {betaSkin,mall} from '../shop/mall.ts'
-import {succession} from '../alliance/succession.ts'
+import {succeed} from '../alliance/succession.ts'
+import {boss} from '../world/boss.ts'
+import {hunt} from '../world/hunt.ts'
+import {appearance,cosmetic,cosmeticTick,schedule} from '../alliance/cosmetics.ts'
 
 export type Session={id:string,realmId:string,accountId:string,tokenHash:string}
 const shapes:Record<string,string>={
@@ -35,19 +42,22 @@ const shapes:Record<string,string>={
  'team.save':'teamId heroIds formation troops arms','campaign.fight':'stageId teamId','campaign.sweep':'stageId count','legend.fight':'legendId teamId','tower.fight':'teamId','arena.info':'','arena.fight':'rank rivalId teamId','arena.claim':'',
  'tech.research':'techId','quest.claim':'questId id','daily.claim':'dailyId id','daily.chest':'chestId id',
  'sign.claim':'signId id','achv.claim':'achievementId achvId id','event.claim':'eventId id','week.claim':'id','pass.claim':'','shop.buy':'wareId',
- 'mall.info':'','mall.daily':'','mall.buy':'packId','mall.recharge':'tierId','skin.wear':'skinId',
- 'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.search':'kind level','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay arrive','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId',
+ 'mall.info':'','mall.daily':'','mall.buy':'packId','mall.recharge':'tierId','skin.wear':'skinId','cosmetic.info':'','cosmetic.wear':'id','cosmetic.remove':'id',
+ 'item.use':'itemId count q r marchId heroId teamId name','item.plan':'itemId q r','map.enter':'','map.view':'q r radius','map.search':'kind level','map.powers':'','map.home':'q r','map.move':'q r','map.wander':'','march.start':'teamId q r action stay arrive goods','march.recall':'marchId','march.plan':'q r teamId','troop.muster':'teamIds cityId',
  'hold.raise':'kind q r name','hold.upgrade':'q r','hold.remove':'q r','city.brace':'','vassal.ransom':'','trend.list':'','trend.claim':'id','valor.claim':'','lab.run':'a b ground','lab.meta':'','power.detail':'','power.fest':'','power.team':'teamId heroIds formation arms',
  'friend.add':'playerId','friend.remove':'playerId','friend.list':'','player.find':'name','player.card':'playerId','report.shared':'id','scout.shared':'id','route.draw':'points text color','route.erase':'routeId',
- 'alliance.create':'name open','alliance.door':'open','alliance.search':'query','alliance.apply':'allianceId','alliance.approve':'playerId',
+ 'alliance.create':'name mode tag badge intro','alliance.profile':'name tag badge intro','alliance.upgrade':'','alliance.grant':'playerId goods','alliance.entrust':'playerId on','alliance.log':'book page','alliance.study':'techId kind','alliance.fund':'techId','alliance.advise':'techId on','alliance.tasks':'','alliance.claim':'scope period id','alliance.shop':'','alliance.buy':'week id count','alliance.purse':'page','farm.raise':'q r cityId','farm.upgrade':'q r','farm.remove':'q r','town.restore':'cityId','town.info':'cityId','town.plan':'cityId target','town.cancel':'cityId','town.donate':'cityId kind','town.fund':'cityId','league.info':'','league.past':'n','alliance.recruit':'mode power keep','alliance.post':'text pin staff','alliance.unpost':'id','alliance.pin':'id on','alliance.read':'ids','alliance.notices':'','alliance.mail':'title text','link.open':'kind id','alliance.search':'query by mode vacant fit page','alliance.apply':'allianceId note','alliance.approve':'playerId',
  'alliance.reject':'playerId','alliance.invite':'playerId','alliance.accept':'allianceId','alliance.leave':'','alliance.kick':'playerId','alliance.setRole':'playerId role',
- 'alliance.donate':'','alliance.tech':'techId','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.notice':'text','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text strike','order.heed':'orderId','order.cancel':'orderId',
+ 'alliance.donate':'kind','alliance.help':'playerId queueId','alliance.info':'','alliance.mark':'q r text','war.info':'','war.declare':'allianceId','group.save':'groupId name leader members','group.remove':'groupId','order.issue':'type q r group text strike members','order.heed':'orderId','order.cancel':'orderId',
  'pact.offer':'allianceId','pact.accept':'pactId','pact.refuse':'pactId','pact.break':'pactId','build.raise':'kind q r','build.repair':'q r','build.remove':'q r','chronicle.list':'',
- 'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
+ 'rally.create':'q r teamId engine wait','rally.join':'rallyId teamId','rally.disband':'rallyId','rally.leave':'rallyId','boss.info':'','boss.detail':'bossId','boss.attack':'bossId teamId','hunt.info':'','chat.send':'channel text to link','chat.history':'channel to','chat.report':'channel messageId reason to','player.block':'playerId','player.unblock':'playerId',
  'mail.list':'kind before','mail.read':'mailId id','mail.claim':'mailId id','mail.claimAll':'','mail.deleteRead':'','report.list':'','report.get':'reportId id','rank.list':'kind','season.info':'',
  'dev.grant':'resources items','dev.skipChapter':'chapter','dev.troops':'tier count'
 }
 function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
+ // 同盟产出随时长累积，凡动用仓库之前先入账
+ const a=p.allianceId?c.w.alliances[p.allianceId]:undefined
+ if(a&&/^(alliance|town|farm|war|build|rally)\./.test(type))tally(c.w,a,c.now)
  switch(type.split('.')[0]){
  case 'player':
   {
@@ -58,6 +68,7 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'item':return item(c,p,type,d)
  case 'mail':return mailAction(c,p,type,d)
  case 'mall':case 'skin':return mall(c,p,type,d)
+ case 'cosmetic':return cosmetic(c,p,type,d)
  case 'state':return {player:p}
  case 'hold':case 'vassal':return world(c,p,type,d)
  case 'trend':return trends(c,p,type,d)
@@ -75,7 +86,12 @@ function route(c:Context,p:Player,type:string,d:Data,dev:boolean){
  case 'war':case 'group':case 'order':case 'pact':case 'build':case 'route':return strategy(c,p,type,d)
  case 'quest':case 'daily':case 'sign':case 'achv':case 'event':case 'week':case 'pass':case 'shop':case 'valor':case 'online':return claim(p,c.w,type,d)
  case 'alliance':return alliance(c,p,type,d)
+ case 'town':return town(c,p,type,d)
+ case 'farm':return farm(c,p,type,d)
+ case 'league':return league(c,p,type,d)
  case 'map':case 'march':case 'rally':return world(c,p,type,d)
+ case 'boss':return boss(c,p,type,d)
+ case 'hunt':return hunt(c,p,type,d)
  case 'season':return {season:seasonInfo(c.w,c.now)}
  case 'dev':{
   check(dev,'测试接口未开启','FORBIDDEN')
@@ -107,6 +123,24 @@ function inputOf(type:string,d:unknown):Data{
  check(Object.keys(d).every(k=>k.length&&shapes[type].split(' ').includes(k)))
  return typeof d.teamId==='number'?{...d,teamId:String(integer(d.teamId,1,6))}:d
 }
+// 操作号：花费次数或物资的请求可带 op，同一角色同号只办一次，再来只回原结果（角色、同盟取当下，战报按号取回）。记最近 100 个：op:<角色> 为号表，op:<角色>:<号> 为结果
+const OPS=new Set(['boss.attack','alliance.buy','alliance.donate','alliance.study','alliance.fund','town.donate','town.fund'])
+type Done={type:string,data:Data,player:boolean,alliance:boolean,report?:string}
+function once<T>(c:Context,p:Player,type:string,op:string|undefined,run:()=>T):T{
+ if(op===undefined||!OPS.has(type))return run()
+ const k=`op:${p.id}:${op}`,old=c.db.get<Done>(k),a=p.allianceId?c.w.alliances[p.allianceId]:undefined
+ if(old){
+  check(old.type===type,'操作号已用于别的操作')
+  return {...old.data,...old.player?{player:p}:{},...old.alliance?{alliance:a??null}:{},...old.report?{report:c.db.get('report:'+p.id+':'+old.report)??null}:{}} as T
+ }
+ const data=run() as Data,{player,alliance,...rest}=data,report=(rest.report as {id?:string}|undefined)?.id
+ if(report)delete rest.report
+ c.db.put(k,{type,data:rest,player:player!==undefined,alliance:alliance!==undefined,...report?{report}:{}})
+ const list=[op,...(c.db.get<string[]>('op:'+p.id)??[])]
+ for(const x of list.splice(100))c.db.remove(`op:${p.id}:${x}`)
+ c.db.put('op:'+p.id,list)
+ return data as T
+}
 const madeSession=(a:Account,realmId=a.last):Session=>({accountId:a.id,tokenHash:a.tokenHash!,realmId,id:a.roles[realmId]??''})
 type Result={session:Session,data:unknown}
 type Limit={until:number,used:number}
@@ -125,6 +159,20 @@ export class Game {
   check(Number.isFinite(scale)&&scale>=.001&&scale<=100000,'时间倍率超出范围')
   this.db=db;this.scale=scale;this.dev=dev;this.guests=guests;this.prologue=prologue;this.now=now;this.send=send;this.online=online
   const t=now()
+  // 维护规则先行对齐，停服期间不追收
+  this.db.transaction(()=>{
+   for(const k of this.db.keys('realm:')){
+    const old=this.db.get<Realm>(k)!,migrate=!old.cosmeticDue,stale=migrate||old.atlas!==ATLAS||old.seasonSchema!==SEASON_SCHEMA||!old.boss||!old.hunt,w=refitRealm(old,t) // 赛季换制须当即落盘，免得结算日界随每次读档后移
+    if(migrate)for(const [id,r] of Object.entries(w.roster)){
+     const p=this.db.get<Player>('player:'+id)
+     if(!p)continue
+     refit(p,w)
+     Object.assign(r,appearance(p,t),{help:helpJobs(p),hero:Object.keys(p.power?.heroes??{})[0]})
+     schedule(w,p)
+    }
+    if(syncUpkeep(w,t)||stale)this.db.put(k,w,nextWake(w))
+   }
+  })
   if(this.db.keys('realm:').some(k=>this.db.get<Realm>(k)!.scale!==scale)){
    this.tick(t) // 先按旧倍率把到期的事了结，再换倍率
    this.db.transaction(()=>{
@@ -132,23 +180,25 @@ export class Game {
      const w=refitRealm(this.db.get<Realm>(k)!,t)
      if(w.scale===scale)continue
      const players=Object.keys(w.roster).map(id=>this.db.get<Player>('player:'+id)).filter(p=>!!p)
+     for(const p of players)settle(refit(p,w),w,t) // 先按旧倍率结到此刻，旧队列才不致把日序带回前一日
      repace(w,players,scale,t)
-     for(const p of players)this.db.put('player:'+p.id,p)
+     for(const p of players){w.roster[p.id].help=helpJobs(p);this.db.put('player:'+p.id,p)}
      this.db.put(k,w,nextWake(w))
     }
    })
   }
-  this.db.transaction(()=>{
-   for(const k of this.db.keys('realm:')){
-    const w=this.db.get<Realm>(k)!
-    if(w.atlas!==ATLAS)this.db.put(k,refitRealm(w,t),nextWake(w))
-   }
-  })
  }
  private deliver(e:Push,realmId:string){
   if(e.near){
    const to=new Set(e.to)
    for(const [id,v] of this.watchers(realmId))if(!to.has(id)&&e.near.some(pt=>distance(pt,v)<=v.radius))to.add(id)
+   if(e.mates){
+    const data=e.data as {node?:{playerId?:string}|null},kin=[...to].filter(id=>e.mates!.includes(id))
+    if(kin.length&&data.node?.playerId){
+     for(const id of kin)to.delete(id)
+     this.send({push:e.push,data:{...data,node:{...data.node,ally:true}},to:kin})
+    }
+   }
    e={push:e.push,data:e.data,to:[...to]}
   }
   if(e.to.length)this.send(e)
@@ -170,7 +220,26 @@ export class Game {
   return r
  }
  // 掉线后不再为其计算视野
- forget(s:Session){this.watchers(s.realmId).delete(s.id)}
+ forget(s:Session){this.watchers(s.realmId).delete(s.id);this.alive(s,this.now(),true)}
+ private beats=new Map<string,number>()
+ // 在线时刻按现实时间记于 seen:<角色>：恢复会话、心跳、断线与未成的请求都算，心跳每分钟至多落盘一次。副盟主一上线即可继任，不随其后请求成败
+ private alive(s:{realmId:string,id:string},t:number,force=false){
+  if(!s.id||!force&&t-(this.beats.get(s.id)??-Infinity)<60000)return
+  this.beats.set(s.id,t)
+  const events=this.db.transaction(()=>{
+   const w=this.db.get<Realm>('realm:'+s.realmId),r=w?.roster[s.id]
+   if(!w||!r)return []
+   this.db.put('seen:'+s.id,t)
+   if(w.alliances[r.allianceId??'']?.roles[s.id]!=='deputy')return []
+   const c=new Context(this.db,refitRealm(w,t),t,this.online)
+   return succeed(c,c.player(s.id))?c.flush():[]
+  })
+  for(const e of events)this.deliver(e,s.realmId)
+ }
+ private attend<T>(s:Session|null,t:number,run:()=>T):T{
+  try{return run()}
+  catch(e){if(s?.id)try{this.alive(s,t,true)}catch{};throw e}
+ }
  tick(t=this.now()){
   if(t>=this.nextLoginSweep){
    this.nextLoginSweep=t+60000
@@ -183,9 +252,9 @@ export class Game {
     const c=new Context(this.db,w,t)
     while(nextWake(w)<=t){
      c.now=nextWake(w)
+     cosmeticTick(c)
      phase(c)
      arrivals(c,t)
-     succession(c)
     }
     return c.flush()
    })
@@ -214,13 +283,15 @@ export class Game {
    const id=this.db.get<string>(usernameKey(name)),a=id&&load(this.db,id)
    const digest=a?a.password:undefined
    const valid=await verify(value,digest)
-   return this.db.transaction(()=>{
+   const signed=this.db.transaction(()=>{
     const current=id&&load(this.db,id)
     check(valid&&current&&current.password===digest,credentialsError,'AUTH')
     for(const {slot} of limits)slot.used--
     check(connected(),'连接已断开','NET')
     return this.signed(current,rotate(this.db,current))
    })
+   this.alive(signed.session,this.now(),true)
+   return signed
   }
   if(type==='account.password'){
    const a=this.account(session)
@@ -273,10 +344,11 @@ export class Game {
   }
   return worlds
  }
- request(session:Session|null,type:string,d:unknown={}):Result{
+ request(session:Session|null,type:string,d:unknown={},op?:string):Result{
   const input=inputOf(type,d),t=this.now()
+  if(op!==undefined)str(op,64)
   this.tick(t)
-  const result=this.db.transaction<Result&{pushes?:Push[],events?:{realmId:string,pushes:Push[]}[]}>(()=>{
+  const result=this.attend(session,t,()=>this.db.transaction<Result&{pushes?:Push[],events?:{realmId:string,pushes:Push[]}[]}>(()=>{
    if(type==='auth.guest'){
     const device='device:'+hash(str(input.deviceId,128)),old=refitAccount(this.db,device)
     const secret=input.secret===undefined?random():str(input.secret,128,16)
@@ -293,9 +365,9 @@ export class Game {
     const s=madeSession(a),w=this.db.get<Realm>('realm:'+s.realmId)
     if(!s.id||!w||!this.guests&&!a.username)return this.signed(a)
     const c=new Context(this.db,refitRealm(w,t),t),p=c.player(s.id)
-    betaSkin(c,p);this.christen(c,p,a)
-    c.flush()
-    return {session:s,data:{...this.signed(a).data as Data,player:publicPlayer(p,t),season:seasonInfo(w,t)}}
+    supplies(c,p,false);betaSkin(c,p);this.christen(c,p,a)
+    const pushes=c.flush()
+    return {session:s,pushes,data:{...this.signed(a).data as Data,player:publicPlayer(p,t),season:seasonInfo(w,t)}}
    }
    const a=this.account(session)
    if(type==='net.ping')return {session:session!,data:{now:t}}
@@ -354,18 +426,20 @@ export class Game {
    if(type==='realm.enter'){betaSkin(c,p);this.christen(c,p,a)}
    if(type==='player.rename'||type==='item.use'&&input.itemId==='rename')reserved(this.db,a,String(input.name??''))
    // 在线时长按现实计，不随区服倍率；两次来信相隔不过一分钟，便算一直在线
-   const gap=t-p.seen
-   if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+gap/1000
+   // 跨日者只计当日这一截
+   const gap=t-p.seen,today=t-w.start-ms(w,(dayOf(w,t)-1)*86400)
+   if(gap>0&&gap<=60000)p.daily.online=(p.daily.online??0)+Math.min(gap,today)/1000
    visit(this.db,p,t,!!fresh)
    p.seen=t
    if(w.roster[p.id])w.roster[p.id].seen=t
-   succession(c)
+   succeed(c,p)
    const done=mark(p,cfg.quests)
-   const data=type==='realm.enter'?{player:p,season:seasonInfo(w,t)}:route(c,p,type,input,this.dev)
+   const data=type==='realm.enter'?{player:p,season:seasonInfo(w,t)}:once(c,p,type,op,()=>route(c,p,type,input,this.dev))
    done(this.db,t)
    const pushes=c.flush()
    return {session:session!,data:data&&'player' in data?{...data,player:publicPlayer(p,t)}:data,pushes}
-  })
+  }))
+  if(/^(net\.ping|auth\.(resume|guest))$/.test(type))this.alive(result.session,t,type!=='net.ping')
   // 回应里已带本人最新数据，不再重复推送
   const own=result.data!==null&&typeof result.data==='object'&&'player' in result.data
   if(type==='map.view'){
@@ -373,7 +447,7 @@ export class Game {
    this.watchers(result.session.realmId).set(result.session.id,{q:v.q,r:v.r,radius:v.radius})
   }
   // 只是查看，不必回推自己的近况，免得界面因此反复重画
-  const mute=own||/^(map\.(view|home|powers)|(march|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.(find|card)|[a-z]+\.(info|list|search|history)$)/.test(type)
+  const mute=own||/^(map\.(view|home|powers)|(march|item)\.plan|lab\.|power\.|report\.|friend\.list|player\.(find|card)|[a-z]+\.(info|list|search|history|log|tasks)$)/.test(type)
   for(const group of result.events??[])for(const e of group.pushes)this.deliver(e,group.realmId)
   for(const e of result.pushes??[])if(!(mute&&e.push==='player.update'&&e.to[0]===result.session.id))this.deliver(e,result.session.realmId)
   return {session:result.session,data:result.data}

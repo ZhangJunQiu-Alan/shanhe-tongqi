@@ -51,7 +51,7 @@ func open(id: String) -> void:
 	UI.modal("加速", func(b):
 		var j := G.find(G.player.queues, id)
 		if j.is_empty():
-			UI.close_modal.call_deferred()
+			UI.close_if.call_deferred(UI.top_modal())
 			return
 		b.add_child(UI.label(title_of(j), 36, UI.BRONZE))
 		b.add_child(UI.countdown(j.start, j.end, "剩余 "))
@@ -84,18 +84,28 @@ func open(id: String) -> void:
 		UI.share(b, [UI.button("一键选择", func():
 			s.merge(plan(left(j)), true)
 			UI.refresh_modal(true)), UI.button("使用", func():
+			var modal := UI.top_modal()
+			if modal.has_meta("speeding"):
+				return
+			modal.set_meta("speeding", true)
 			var items := {}
 			for w in writs:
 				if s[w.id]:
 					items[w.id] = int(s[w.id])
-			s.clear()
-			if await G.req("queue.speed", {"queueId": id, "items": items}) != null:
-				Sfx.play("build")
-				var now := G.find(G.player.queues, id)
-				if not now.is_empty() and due(now):
-					await G.req("queue.finish", {"queueId": id})
-				if G.find(G.player.queues, id).is_empty():
-					UI.close_modal(), true, sum > 0)])
+			var result = await G.req("queue.speed", {"queueId": id, "items": items})
+			if is_instance_valid(modal):
+				modal.remove_meta("speeding")
+			if result == null:
+				return
+			for w in writs:
+				s[w.id] = 0
+			Sfx.play("build")
+			var now := G.find(G.player.queues, id)
+			if not now.is_empty() and due(now):
+				if await G.req("queue.finish", {"queueId": id}) == null:
+					return
+			if is_instance_valid(modal) and UI.top_modal() == modal and G.find(G.player.queues, id).is_empty():
+				UI.close_modal(), true, sum > 0)])
 		b.add_child(UI.label("加速令可通过在线奖励、每日活跃、战役、外传及限时活动获取，赛季末清零。", 26, UI.DIM, true)), 0.72)
 
 ## 由大到小配齐，留给免费完工的五分钟不算在内；大令不够时以小令补足。
@@ -126,7 +136,7 @@ func gift_left() -> float:
 	if x.is_empty():
 		return 0
 	var seen := float(G.player.get("seen", G.now()))
-	return maxf(G.ms(float(x.minutes) * 60 - float(G.player.daily.get("online", 0))) - (G.now() - seen), 0)
+	return maxf((float(x.minutes) * 60 - float(G.player.daily.get("online", 0))) * 1000.0 - (G.now() - seen), 0)
 
 func gifts() -> void:
 	UI.modal("在线奖励", func(b):

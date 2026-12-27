@@ -1,6 +1,8 @@
 extends Node
 
-const CHANNELS := {"world": "本区", "alliance": "同盟", "private": "私信"}
+const CHANNELS := {"world": "本区", "alliance": "同盟", "war": "战争", "private": "私信"}
+const LINKS := {"player": "玩家", "city": "城池", "build": "工事", "rally": "集结", "boss": "世界BOSS", "hunt": "同盟狩猎"}
+const GONE := {"player": "该玩家已不存在", "city": "该城池已不存在", "build": "该工事已被拆除", "rally": "该集结已出发、解散或结束", "boss": "该世界BOSS已被击败或已离开", "hunt": "该狩猎目标已被击杀或已换批"}
 
 var main
 var card := preload("res://scripts/social/card.gd").new()
@@ -32,11 +34,26 @@ func _ready() -> void:
 	add_child(card)
 	G.pushed.connect(_push)
 	G.player_changed.connect(_badges)
+	G.alliance_changed.connect(_membership)
 	G.connection_changed.connect(func(connected):
 		if connected:
 			_seed_ticker()
 			if _showing():
 				_load())
+
+func _membership() -> void:
+	_counts.erase("alliance")
+	_counts.erase("war")
+	if _latest.get("channel") in ["alliance", "war"]:
+		_latest = {}
+		_draw_ticker(false)
+	_badges()
+	if _showing() and channel in ["alliance", "war"]:
+		while UI.top_modal() != _layer:
+			UI.close_modal()
+		_load()
+	if G.online:
+		_seed_ticker()
 
 func ticker() -> Control:
 	if is_instance_valid(_ticker):
@@ -52,11 +69,14 @@ func ticker() -> Control:
 func _seed_ticker() -> void:
 	if not is_instance_valid(_ticker) or not G.online or not G.player.has("id"):
 		return
+	var alliance = G.player.allianceId
 	var channels := ["world"]
 	if G.player.allianceId != null:
 		channels.append("alliance")
 	for c in channels:
 		var d = await G.req("chat.history", {"channel": c}, true)
+		if alliance != G.player.get("allianceId"):
+			return
 		if d != null and not d.messages.is_empty():
 			_preview(d.messages.back(), false)
 
@@ -92,13 +112,13 @@ func _draw_ticker(animate: bool) -> void:
 				await open(c, {"id": other, "name": "" if x.playerId == G.player.id else x.name})
 				return
 		await open(c)
-	_tag = UI.button(CHANNELS[c], reveal, c == "alliance")
+	_tag = UI.button(CHANNELS[c], reveal, c in ["alliance", "war"])
 	for state in ["normal", "hover", "pressed"]:
-		_tag.add_theme_stylebox_override(state, UI.skin("tab_on" if c == "alliance" else "tab", 8))
+		_tag.add_theme_stylebox_override(state, UI.skin("tab_on" if c in ["alliance", "war"] else "tab", 8))
 	_tag.custom_minimum_size = Vector2(104, 68)
 	_tag.add_theme_font_size_override("font_size", 28)
 	_strip.add_child(_tag)
-	if visible_message:
+	if visible_message and not x.get("system", false):
 		var name_button := _flat(x.name, func(): card.open_message(x), 68)
 		name_button.custom_minimum_size.x = minf(236, UI.body_font.get_string_size(x.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 24)
 		name_button.add_theme_color_override("font_color", UI.BRONZE)
@@ -123,7 +143,7 @@ func unread() -> int:
 	return n
 
 func _all_unread() -> int:
-	return unread() + int(_counts.get("world", 0)) + int(_counts.get("alliance", 0))
+	return unread() + int(_counts.get("world", 0)) + int(_counts.get("alliance", 0)) + int(_counts.get("war", 0))
 
 func _badges() -> void:
 	if is_instance_valid(_tag):
@@ -190,7 +210,7 @@ func _load() -> void:
 		_rail.add_child(tab)
 		_tabs[key] = tab
 	var listing: bool = channel == "private" and peer.is_empty()
-	var locked: bool = channel == "alliance" and G.player.allianceId == null
+	var locked: bool = channel in ["alliance", "war"] and G.player.allianceId == null
 	if channel == "private":
 		if listing:
 			var search_row := UI.row(_body, 8)
@@ -268,14 +288,15 @@ func _send() -> void:
 	var attached := _attach
 	if not attached.is_empty():
 		args.link = attached
-	args.text = text if text != "" else Lang.say("请看此处" if attached.kind == "pos" else "请看此战")
+	args.text = text if text != "" else default_text(attached)
+	var alliance = G.player.allianceId
 	var d = await G.req("chat.send", args)
-	if d == null:
+	if d == null or args.channel in ["alliance", "war"] and alliance != G.player.get("allianceId"):
 		return
 	if args.has("to"):
 		d.message.to = args.to
 	_push("chat.message", d.message)
-	if _showing() and is_instance_valid(field) and field == _field:
+	if _showing() and is_instance_valid(field) and field == _field and field.text.strip_edges() == text and attached == _attach:
 		field.clear()
 		field.placeholder_text = Lang.say("说点什么")
 		_attach = {}
@@ -325,7 +346,7 @@ func _people(rows: Array, search := false) -> void:
 		_rows.move_child(h, i)
 
 func _push(kind: String, data) -> void:
-	if kind != "chat.message" or not G.player.has("id") or data.playerId in G.player.get("blocked", []):
+	if kind != "chat.message" or not G.player.has("id") or (data.channel in ["alliance", "war"] and G.player.allianceId == null) or (data.playerId != "" and data.playerId in G.player.get("blocked", [])):
 		return
 	var x: Dictionary = data
 	card.remember(x)
@@ -376,6 +397,9 @@ func _append(x: Dictionary, animate := false) -> void:
 	if status != null:
 		_rows.remove_child(status)
 		status.queue_free()
+	if x.get("system", false):
+		_system(x, animate)
+		return
 	card.remember(x)
 	var mine: bool = x.playerId == G.player.id
 	var h := UI.row(_rows, 10)
@@ -388,15 +412,7 @@ func _append(x: Dictionary, animate := false) -> void:
 	var avatar := UI.button("", inspect)
 	avatar.custom_minimum_size = Vector2(96, 96)
 	avatar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var hero = x.get("hero")
-	if hero != null:
-		var face := UI.image(UI.portrait(hero, Vector2(88, 88), 0.5))
-		UI.cover(face)
-		avatar.add_child(face)
-	else:
-		avatar.icon = UI.nav_art("heroes")
-		avatar.add_theme_constant_override("icon_max_width", 54)
-		avatar.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	avatar.add_child(UI.avatar(x, 96))
 	if mine:
 		UI.spacer(h)
 	else:
@@ -409,8 +425,9 @@ func _append(x: Dictionary, animate := false) -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.alignment = BoxContainer.ALIGNMENT_END if mine else BoxContainer.ALIGNMENT_BEGIN
 	var clan = x.get("alliance")
+	line.add_child(UI.title_plate(x, 185))
 	var who := _flat("[%s] %s" % [clan, x.name] if clan != null and str(clan) != "" else x.name, inspect, 40)
-	who.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	who.custom_minimum_size.x = minf(222, UI.body_font.get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 12)
 	who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	who.add_theme_font_size_override("font_size", 28)
 	who.add_theme_color_override("font_color", Color("e6c98a") if mine else Color("9cc4d8") if G.player.allianceId == null or x.playerId not in main.panels.members else Color("a9cf8d"))
@@ -443,6 +460,36 @@ func _append(x: Dictionary, animate := false) -> void:
 	if animate:
 		h.create_tween().tween_property(h, "modulate:a", 1.0, 0.14).from(0.45)
 
+## 系统消息：居中一条，不带头像与名字。
+func _system(x: Dictionary, animate: bool) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.skin("slip", 14))
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows.add_child(p)
+	_shown[x.id] = p
+	if _shown.size() > 100:
+		var oldest: String = _shown.keys()[0]
+		_shown[oldest].queue_free()
+		_shown.erase(oldest)
+	var v := UI.col(p, 4)
+	var h := UI.row(v, 10)
+	h.add_child(UI.title("战况" if x.channel == "war" else "系统", 26, Color("6e1a12")))
+	h.add_child(UI.label(main.panels._when(x.at), 22, Color("3d2d1e")))
+	var said := UI.label(x.text, 30, Color("1c130c"), true)
+	said.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(said)
+	if x.get("link") != null:
+		_link(v, x.link)
+	if animate:
+		p.create_tween().tween_property(p, "modulate:a", 1.0, 0.14).from(0.45)
+
+func default_text(link: Dictionary) -> String:
+	if link.kind == "pos":
+		return Lang.say("请看此处")
+	if LINKS.has(link.kind):
+		return "分享%s" % LINKS[link.kind]
+	return Lang.say("请看此战")
+
 func _hold(target: Control, action: Callable) -> void:
 	var point := {"start": Vector2.ZERO, "stamp": 0}
 	target.gui_input.connect(func(e):
@@ -464,17 +511,73 @@ func _link(parent: Node, link: Dictionary) -> void:
 				main.visit(link)
 			else:
 				UI.toast("尚未出城，不能前往")))
+	elif LINKS.has(link.kind):
+		var b := UI.button("", func(): await look(link))
+		b.custom_minimum_size = Vector2(420, 96)
+		var h := UI.row(b, 10)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 16
+		h.offset_right = -16
+		h.add_child(UI.art("res://art/nav/%s.png" % {"player": "heroes", "city": "city", "build": "build", "rally": "drill", "boss": "sweep", "hunt": "raise"}[link.kind], 64))
+		var c := UI.col(h, 0)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		var name_ := UI.label(str(link.get("name", "")), 28, UI.TEXT)
+		name_.clip_text = true
+		name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		c.add_child(name_)
+		c.add_child(UI.label("%s · 点击查看现状" % LINKS[link.kind], 22, UI.DIM))
+		parent.add_child(b)
 	elif link.kind == "scout":
 		parent.add_child(UI.button("查看侦察报告", func():
+			var serial := _serial
 			var d = await G.req("scout.shared", {"id": link.id})
-			if d != null:
+			if d != null and serial == _serial and UI.top_modal() == _layer:
 				main.panels.mailbox.report(d.report)))
 	else:
 		parent.add_child(UI.button("查看战报", func():
+			var serial := _serial
 			var d = await G.req("report.shared", {"id": link.id})
-			if d != null:
+			if d != null and serial == _serial and UI.top_modal() == _layer:
 				UI.close_all()
 				main.panels.play(d.report)))
+
+## 分享对象：向服务器取现状；已消失的写明原因，不错指别的对象。
+func look(link: Dictionary) -> void:
+	var serial := _serial
+	var d = await G.req("link.open", {"kind": link.kind, "id": link.id})
+	if d == null or serial != _serial or not _showing():
+		return
+	UI.modal(LINKS[link.kind], func(b): _state(b, link, d), 0.42)
+
+func _state(b: Node, link: Dictionary, d: Dictionary) -> void:
+	var h := UI.row(b, 16)
+	h.add_child(UI.art("res://art/nav/%s.png" % {"player": "heroes", "city": "city", "build": "build", "rally": "drill", "boss": "sweep", "hunt": "raise"}[link.kind], 110))
+	var c := UI.col(h, 6)
+	var name_ := UI.title(str(d.get("name", link.get("name", ""))), 40, Color("f3dfae"))
+	name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	c.add_child(name_)
+	if d.gone:
+		c.add_child(UI.label(GONE[link.kind], 30, Color("e0705a"), true))
+		return
+	if d.get("holder") != null or link.kind in ["player", "city", "build"]:
+		c.add_child(UI.label(("所属同盟  %s" if link.kind != "player" else "同盟  %s") % (d.holder if d.get("holder") != null else "无"), 28, UI.DIM))
+	if d.get("q") != null:
+		c.add_child(UI.label("坐标  %s" % G.xy(d.q, d.r), 28, UI.DIM))
+	var acts := []
+	if link.kind == "player":
+		acts.append(UI.button("查看名片", func(): await card.open(link.id)))
+	elif link.kind == "city" and G.player.allianceId != null:
+		acts.append(UI.button("城池详情", func(): await main.panels.guild.town(link.id)))
+	if d.get("q") != null:
+		acts.append(UI.button("前往", func():
+			if G.map_open():
+				main.visit({"q": d.q, "r": d.r})
+			else:
+				UI.toast("尚未出城，不能前往"), true))
+	UI.share(b, acts)
 
 func _scroll_end() -> void:
 	var rows := _rows
@@ -490,27 +593,31 @@ func blocked_changed() -> void:
 		await _load()
 
 func share(link: Dictionary) -> void:
+	var parent := UI.view_id()
 	var d = await G.req("friend.list")
-	if d == null:
+	if d == null or UI.view_id() != parent:
 		return
 	UI.modal("分享至", func(b):
 		var e := UI.field("备注", 60, 84)
 		b.add_child(e)
 		var to := [["world", "本区", ""]]
 		if G.player.allianceId != null:
+			to.push_front(["war", "战争频道", ""])
 			to.push_front(["alliance", "同盟", ""])
 		for x in d.rows:
 			to.append(["private", x.name, x.id])
 		for x in to:
 			b.add_child(UI.button(x[1], func():
 				var said := e.text.strip_edges()
-				var args := {"channel": x[0], "link": link, "text": said if said != "" else Lang.say("请看此处" if link.kind == "pos" else "请看此战")}
+				var args := {"channel": x[0], "link": link, "text": said if said != "" else default_text(link)}
 				if x[2] != "":
 					args.to = x[2]
+				var modal := UI.top_modal()
+				var alliance = G.player.allianceId
 				var got = await G.req("chat.send", args)
-				if got != null:
+				if got != null and (x[0] not in ["alliance", "war"] or alliance == G.player.get("allianceId")):
 					if args.has("to"):
 						got.message.to = args.to
 					_push("chat.message", got.message)
-					UI.close_modal()
+					UI.close_if(modal)
 					UI.toast("已发送"), x[0] == "alliance")), 0.6)

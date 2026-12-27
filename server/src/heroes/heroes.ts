@@ -129,7 +129,7 @@ export function heroes(p:Player,w:Realm,type:string,d:Data,now:number){
    pay(p,{elixir:cfg.rules.cultivationElixir+hero.cultivation});hero.cultivation++;record(p,'cultivate');break
   case 'hero.equip':wear(p,hero,d);break
   case 'hero.talent':talent(p,hero,d);break
-  case 'hero.retalent':hero.talents={};break
+  case 'hero.retalent':hero.peak=Math.max(hero.peak??0,sum(values(hero.talents)));hero.talents={};break
   case 'tactic.learn':{
    need(p,4)
    const slot=integer(d.slot,0,1),s=byId(cfg.tactics,d.tacticId)

@@ -724,7 +724,7 @@ func _result() -> void:
 	if mine == 1 and r != "draw":
 		r = "loss" if r == "win" else "win"
 	Sfx.ambience("")
-	Sfx.play("win" if r == "win" else "lose", 0)
+	Sfx.play("win" if r == "win" or report.get("sim", false) else "lose", 0)
 	if r == "win":
 		Sfx.play("cheer", 0.02, -3.0)
 	_tools.visible = false
@@ -750,10 +750,11 @@ func _result() -> void:
 	v.anchor_top = 0.5
 	v.anchor_bottom = 0.5
 	v.grow_vertical = GROW_DIRECTION_BOTH
-	var emblem := UI.picture("res://art/orn/%s.png" % ("banner_win" if r == "win" else "banner_loss"), Vector2(0, 260))
+	var emblem := UI.picture("res://art/orn/%s.png" % ("banner_win" if r == "win" or report.get("sim", false) else "banner_loss"), Vector2(0, 260))
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	v.add_child(emblem)
-	var t := UI.title({"win": "大捷", "loss": "败退", "draw": "胜负未分"}[r], 120, Color("f0cf8c") if r == "win" else UI.DIM)
+	var sim: bool = report.get("sim", false) # 世界BOSS的模拟出战：伤亡只在推演里，真实兵力不动
+	var t := UI.title("讨伐结束" if sim else {"win": "大捷", "loss": "败退", "draw": "胜负未分"}[r], 120, Color("f0cf8c") if r == "win" or sim else UI.DIM)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.outline(t, 16)
 	v.add_child(t)
@@ -770,8 +771,8 @@ func _result() -> void:
 		sums[s] = [full, lost]
 	for s in [mine, 1 - mine]:
 		var h := UI.row(v, 14)
-		var tag := UI.label("我军" if s == mine else "敌军", 32, UI.BRONZE if s == mine else Color("c98a7c"))
-		tag.custom_minimum_size.x = 84
+		var tag := UI.label(("模拟" if sim else "") + ("我军" if s == mine else "敌军"), 32, UI.BRONZE if s == mine else Color("c98a7c"))
+		tag.custom_minimum_size.x = 148 if sim else 84
 		h.add_child(tag)
 		var left := UI.bar(sums[s][0], sums[s][0], 34)
 		left.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -803,14 +804,14 @@ func _result() -> void:
 		hit.add_theme_stylebox_override("fill", UI.fill("gold"))
 		c.add_child(hit)
 		hit.create_tween().tween_property(hit, "value", u.dealt, 0.7).set_delay(0.6).set_ease(Tween.EASE_OUT)
-		for x in [["杀敌", u.dealt, Color("ecc27c")], ["战损", u.lost, Color("d59a88")], ["治疗", u.healed, Color("aec48a")]]:
+		for x in [["伤害" if sim else "杀敌", u.dealt, Color("ecc27c")], ["模拟战损" if sim else "战损", u.lost, Color("d59a88")], ["治疗", u.healed, Color("aec48a")]]:
 			var h := UI.row(c, 8)
 			h.add_child(UI.label(x[0], 28, Color(x[2], 0.8)))
 			var n := UI.label(UI.num(x[1]), 30, x[2])
 			n.size_flags_horizontal = SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			h.add_child(n)
-	if r == "win":
+	if r == "win" and not sim:
 		var star: Array = ([best] + ours).filter(func(u): return Voice.LINES.has(u.hero))
 		if star.size():
 			get_tree().create_timer(1.3).timeout.connect(func(): if is_inside_tree(): Voice.say(star[0].hero, "win"))
@@ -821,12 +822,18 @@ func _result() -> void:
 		if x.id.begins_with(str(mine)):
 			dead += int(x.dead)
 			hurt += int(x.wounded)
-	v.add_child(UI.mid(UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇将自动补员" % [dead, hurt], 28, UI.DIM)))
+	if sim:
+		var c := UI.card(v, UI.GREEN)
+		c.add_child(UI.mid(UI.label("造成伤害 %s    模拟伤亡 %s" % [UI.num(sums[1 - mine][1]), UI.num(sums[mine][1])], 32, Color("f3dfae"))))
+		c.add_child(UI.mid(UI.label("真实兵力损失：0", 36, UI.GREEN.lightened(0.3))))
+		c.add_child(UI.mid(UI.label("世界BOSS为模拟出战，部队不扣兵、不产生伤兵", 27, UI.DIM)))
+	else:
+		v.add_child(UI.mid(UI.label("演武切磋，不计伤亡" if drill else "阵亡 %d，伤兵 %d，伤兵可在医馆治疗" % [dead, hurt] if G.keep() >= int(G.get_cfg("buildings", "clinic").unlock) else "阵亡 %d，伤兵 %d，乡勇将自动补员" % [dead, hurt], 28, UI.DIM)))
 	if rewards.size():
 		var p := UI.card(v, UI.BRONZE)
 		p.add_child(UI.label("缴获", 32, UI.BRONZE))
 		p.add_child(UI.amounts(rewards))
-	if r != "win":
+	if r != "win" and not sim:
 		v.add_child(UI.label("可尝试：提升武将等级、调整兵种克制（盾克弓，弓克枪，枪克骑，骑克盾）、征补兵员。", 28, UI.DIM, true))
 	var on := UI.row(v)
 	for x in more:

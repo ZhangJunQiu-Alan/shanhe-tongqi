@@ -4,10 +4,9 @@ import {cfg,DAY,values} from '../src/core/config.ts'
 import {disc,key,point} from '../src/core/hex.ts'
 import {hunger} from '../src/alliance/war.ts'
 import {refit,refitRealm,type Player} from '../src/core/model.ts'
-import {catalog} from '../scripts/catalog.ts'
 import {rivals,setup,strong,team} from './support.ts'
 
-const HOUR=3600000,en=catalog.lang.en as Record<string,string>
+const HOUR=3600000
 test('装备：词条、强化、洗练、四件换穿与熔炼',t=>{
  const env=setup(t,true),a=env.join('a');a.high();strong(env,a)
  const item=a.call('equip.forge',{recipeId:'gear49'}).item
@@ -31,7 +30,7 @@ test('天赋与战法研习：点数受等级约束，未悟得的战法不能�
  for(let i=0;i<5;i++)a.call('hero.talent',{heroId:'h10',talentId:cfg.talents[0].id})
  assert.throws(()=>a.call('hero.talent',{heroId:'h10',talentId:cfg.talents[0].id}))
  a.call('hero.retalent',{heroId:'h10'});assert.deepEqual(a.state().heroes.h10.talents,{})
- const locked=cfg.tactics.find(x=>x.source==='shop')!
+ const locked=cfg.tactics.find(x=>x.source==='arena')! // 同盟商店的战法书改由 alliance.buy 换取，见 shop.test
  assert.throws(()=>a.call('tactic.learn',{heroId:'h10',slot:0,tacticId:locked.id}))
  a.call('shop.buy',{wareId:'book'+locked.id})
  assert.throws(()=>a.call('shop.buy',{wareId:'book'+locked.id}))
@@ -81,25 +80,19 @@ test('周任务、岁功册与限购在换周换日后刷新',t=>{
  env.advance(DAY);a.call('shop.buy',{wareId:'market1'})
  env.advance(7*DAY);assert.deepEqual(a.state().weekClaimed,[])
 })
-test('外交：宣战、友盟互斥，战争按战绩分胜负，盟约须提前解除',t=>{
- const {a,b,c,ids,advance,change}=rivals(t)
+test('外交停用；宣战后按战绩分胜负',t=>{
+ const {a,b,ids,advance,change}=rivals(t)
  assert.throws(()=>a.call('war.declare',{allianceId:ids[1]}))
  b.call('march.start',{teamId:'1',action:'scout',...a.state().home!})
  advance(7*DAY)
- a.call('pact.offer',{allianceId:ids[1]})
- const pact=a.realm().pacts[0]
- assert.throws(()=>a.call('pact.accept',{pactId:pact.id}))
- c.call('pact.accept',{pactId:pact.id})
- assert.throws(()=>a.call('war.declare',{allianceId:ids[1]}))
- const m=a.call('march.start',{teamId:'1',action:'garrison',...c.state().home!}).march
- advance(m.end-m.start)
- assert.equal(a.realm().marches[m.id].status,'stationed')
- a.call('pact.break',{pactId:pact.id});advance(cfg.war.breakHours*HOUR)
- assert.equal(a.realm().pacts.length,0)
+ // 友盟停用：不可申请，旧盟约也不再生效
+ assert.throws(()=>a.call('pact.offer',{allianceId:ids[1]}),/暂不开放/)
+ change(w=>{w.pacts.push({id:'x',a:ids[0],b:ids[1],state:'active',by:a.id,at:0,end:0})})
+ assert.deepEqual(a.call('war.info').pacts,[])
  a.call('war.declare',{allianceId:ids[1]})
  advance(cfg.war.warPrepHours*HOUR+1)
  const war=a.realm().wars[0]
- change(w=>{w.wars[0].score[ids[0]]=9})
+ change(w=>{w.wars[0].score[ids[0]]=9;w.wars[0].lost=50})
  advance(war.end-war.start)
  assert.equal(a.realm().wars.length,0)
  assert.ok(a.realm().alliances[ids[0]].points>a.realm().alliances[ids[1]].points)
@@ -133,7 +126,7 @@ test('工事：要塞出兵、粮道、拒马迟滞、拔寨',t=>{
  advance(raid.end-raid.start)
  assert.equal(a.realm().builds[key(front)],undefined);assert.equal(c.state().stats.raze,1)
 })
-test('军令与分组：组长号令本组，按令行事记盟勋',t=>{
+test('军令与分组：组长号令本组，按令行事记同盟贡献',t=>{
  const {a,b,ids,advance}=rivals(t)
  a.call('group.save',{name:'先锋',leader:b.id,members:[b.id]})
  const g=a.realm().alliances[ids[0]].groups[0],home=a.state().home!
@@ -141,9 +134,9 @@ test('军令与分组：组长号令本组，按令行事记盟勋',t=>{
  b.call('order.issue',{type:'scout',...home,group:g.id,text:'先探虚实'})
  const o=a.realm().alliances[ids[0]].orders[0]
  assert.throws(()=>a.call('order.heed',{orderId:o.id}))
- const had=b.state().items.honor,m=b.call('march.start',{teamId:'1',action:'scout',...home}).march
+ const had=a.realm().alliances[ids[0]].ledger[b.id]?.balance??0,m=b.call('march.start',{teamId:'1',action:'scout',...home}).march
  advance(m.end-m.start)
- assert.equal(b.state().items.honor,had+cfg.war.orderHonor)
+ assert.equal(a.realm().alliances[ids[0]].ledger[b.id].balance,had+cfg.alliance.contribution.mission)
  assert.ok(a.realm().alliances[ids[0]].orders[0].done.includes(b.id))
 })
 test('城池：器械加成、守城驻军、贡赋与州郡积分随时间累积',t=>{
@@ -164,7 +157,7 @@ test('城池：器械加成、守城驻军、贡赋与州郡积分随时间累�
  advance(10*HOUR)
  const after=a.call('alliance.info').alliance
  assert.ok(after.points>=points+9.9*cfg.war.pointsHour[city.tier]);assert.ok(after.funds>funds-900)
- const m=b.call('state.get').player;assert.equal(m.stats.capture,1)
+ const m=b.call('state.get').player;assert.equal(m.stats.capture??0,0)
 })
 test('旧存档补齐新字段',t=>{
  const env=setup(t,true),a=env.join('a');a.high()
@@ -177,23 +170,10 @@ test('旧存档补齐新字段',t=>{
  assert.ok(x.library.includes('skill40'));assert.equal(x.eventClaimed,3);assert.equal(x.heroes.h10.equipment.length,4)
  assert.equal(x.items.steel,0);assert.deepEqual(x.equipment[0].affixes,[]);assert.deepEqual(w.wars,[])
 })
-test('配置中的中文都有英文译文，英文里不残留汉字',()=>{
- const missing=new Set<string>(),skip=new Set(['quality','grade'])
- const walk=(v:unknown,k='')=>{
-  if(typeof v==='string'){if(/\p{Script=Han}/u.test(v)&&!skip.has(k)&&!en[v])missing.add(v)}
-  else if(v&&typeof v==='object')for(const [k,x] of Object.entries(v))walk(x,k)
- }
- const {lang:_,...rest}=cfg;walk(rest)
- assert.deepEqual([...missing],[])
- assert.deepEqual(Object.values(en).filter(x=>/\p{Script=Han}/u.test(x)),[])
-})
-
-test('界面与消息的英文齐备',async()=>{
- const {extract}=await import('../scripts/extract.ts')
+// 新文案只做中文；旧有译文仍须与原文占位一致
+test('译文与原文的占位一致',async()=>{
  const {catalog}=await import('../scripts/catalog.ts')
  const en=catalog.lang.en as Record<string,string>
- assert.deepEqual(extract().filter(s=>!en[s]),[])
- // 译文与原文的占位须一致
  const holes=(s:string)=>[...new Set(s.match(/\{\d\}/g))].sort().join()
  assert.deepEqual(Object.keys(en).filter(k=>holes(k)!==holes(en[k])),[])
 })

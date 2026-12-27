@@ -4230,7 +4230,8 @@
         },
         "seconds": 4,
         "effect": {
-          "members": 17
+          "helps": 10,
+          "aid": 5000
         },
         "needs": []
       },
@@ -4244,7 +4245,8 @@
         },
         "seconds": 6,
         "effect": {
-          "members": 19
+          "helps": 11,
+          "aid": 10000
         },
         "needs": []
       },
@@ -4258,7 +4260,8 @@
         },
         "seconds": 20,
         "effect": {
-          "members": 21
+          "helps": 11,
+          "aid": 15000
         },
         "needs": []
       },
@@ -4272,7 +4275,8 @@
         },
         "seconds": 62,
         "effect": {
-          "members": 23
+          "helps": 12,
+          "aid": 20000
         },
         "needs": []
       },
@@ -4286,7 +4290,8 @@
         },
         "seconds": 154,
         "effect": {
-          "members": 25
+          "helps": 12,
+          "aid": 25000
         },
         "needs": []
       },
@@ -4300,7 +4305,8 @@
         },
         "seconds": 384,
         "effect": {
-          "members": 27
+          "helps": 13,
+          "aid": 30000
         },
         "needs": []
       },
@@ -4314,7 +4320,8 @@
         },
         "seconds": 922,
         "effect": {
-          "members": 29
+          "helps": 13,
+          "aid": 35000
         },
         "needs": []
       },
@@ -4328,7 +4335,8 @@
         },
         "seconds": 1844,
         "effect": {
-          "members": 31
+          "helps": 14,
+          "aid": 40000
         },
         "needs": []
       },
@@ -4342,7 +4350,8 @@
         },
         "seconds": 3687,
         "effect": {
-          "members": 33
+          "helps": 14,
+          "aid": 45000
         },
         "needs": []
       },
@@ -4356,7 +4365,8 @@
         },
         "seconds": 6452,
         "effect": {
-          "members": 35
+          "helps": 15,
+          "aid": 50000
         },
         "needs": []
       },
@@ -4370,7 +4380,8 @@
         },
         "seconds": 10138,
         "effect": {
-          "members": 37
+          "helps": 15,
+          "aid": 55000
         },
         "needs": []
       },
@@ -4384,7 +4395,8 @@
         },
         "seconds": 14746,
         "effect": {
-          "members": 39
+          "helps": 16,
+          "aid": 60000
         },
         "needs": []
       },
@@ -4398,7 +4410,8 @@
         },
         "seconds": 20276,
         "effect": {
-          "members": 41
+          "helps": 16,
+          "aid": 65000
         },
         "needs": []
       },
@@ -4412,7 +4425,8 @@
         },
         "seconds": 27648,
         "effect": {
-          "members": 43
+          "helps": 17,
+          "aid": 70000
         },
         "needs": []
       },
@@ -4426,7 +4440,8 @@
         },
         "seconds": 38708,
         "effect": {
-          "members": 45
+          "helps": 17,
+          "aid": 75000
         },
         "needs": []
       },
@@ -4440,7 +4455,8 @@
         },
         "seconds": 51610,
         "effect": {
-          "members": 47
+          "helps": 18,
+          "aid": 80000
         },
         "needs": []
       },
@@ -4454,7 +4470,8 @@
         },
         "seconds": 66356,
         "effect": {
-          "members": 49
+          "helps": 18,
+          "aid": 85000
         },
         "needs": []
       },
@@ -4468,7 +4485,8 @@
         },
         "seconds": 82944,
         "effect": {
-          "members": 51
+          "helps": 19,
+          "aid": 90000
         },
         "needs": []
       },
@@ -4482,7 +4500,8 @@
         },
         "seconds": 101376,
         "effect": {
-          "members": 53
+          "helps": 19,
+          "aid": 95000
         },
         "needs": []
       },
@@ -4496,7 +4515,8 @@
         },
         "seconds": 121652,
         "effect": {
-          "members": 55
+          "helps": 20,
+          "aid": 100000
         },
         "needs": []
       }

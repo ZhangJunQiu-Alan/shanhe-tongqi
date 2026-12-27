@@ -12,3 +12,5 @@ art/try/
 client/.godot/
 *.log
 __pycache__/
+art/guild_src/
+.claude/

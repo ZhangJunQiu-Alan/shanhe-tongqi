@@ -1,15 +1,20 @@
+import {unschedule} from '../alliance/cosmetics.ts'
 // 登录凭据只存散列。
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import type {Storage} from '../core/storage.ts'
-import {check,values} from '../core/config.ts'
+import {cfg,check,values} from '../core/config.ts'
+import {release} from '../world/estate.ts'
 import type {Context} from '../core/context.ts'
 import type {Player} from '../core/model.ts'
 import {key} from '../core/hex.ts'
 import {nameKey,wellNamed} from './names.ts'
 import {leave} from '../alliance/alliance.ts'
+import {dropPurse} from '../alliance/ledger.ts'
+import {handover} from '../alliance/succession.ts'
 import {wipeLetters} from '../social/social.ts'
 import {showNode,stopGathering} from '../world/nodes.ts'
-import {returnHome} from '../world/march.ts'
+import {remove,returnHome} from '../world/march.ts'
+import {cancelRally} from '../world/rally.ts'
 
 export type Account={id:string,username?:string,password?:string,device?:string,secretHash?:string,tokenHash?:string,roles:Record<string,string>,last:string}
 type Device={id:string,realmId:string,secretHash:string,tokenHash:string}
@@ -86,20 +91,24 @@ export function erase(c:Context,p:Player){
  const w=c.w
  const marches=values(w.marches).filter(m=>m.playerId===p.id)
  check(marches.every(m=>m.status!=='waiting'),'请先召回全部队伍')
+ // 已出发的集结：发起者注销则全军折返，参与者注销只撤自己一路
+ for(const r of values(w.rallies)){
+  if(r.leader===p.id){cancelRally(c,r);continue}
+  // 只动注销者在其中的集结；狩猎一人也成行
+  if(!r.marchIds.some(id=>w.marches[id]?.playerId===p.id))continue
+  r.marchIds=r.marchIds.filter(id=>w.marches[id]?.playerId!==p.id)
+  if(r.marchIds.length<(r.kind==='hunt'?1:cfg.alliance.rally.min)&&r.depart<=c.now)cancelRally(c,r)
+ }
  for(const m of marches){
-  if(m.status==='working')stopGathering(c,m)
-  delete w.marches[m.id]
-  if(m.status==='working')showNode(c,m.to,p.id)
-  c.local('march.update',{...m,status:'done',end:c.now},[m.from,m.to])
+  const working=m.status==='working'
+  if(working)stopGathering(c,m)
+  remove(c,m)
+  if(working)showNode(c,m.to,p.id)
  }
  const a=p.allianceId?w.alliances[p.allianceId]:null
  if(a){
   const rest=Object.keys(a.roles).filter(id=>id!==p.id)
-  if(a.roles[p.id]==='leader'&&rest.length){
-   const rank=['deputy','officer','member']
-   a.roles[rest.sort((x,y)=>rank.indexOf(a.roles[x])-rank.indexOf(a.roles[y])||w.roster[y].merit-w.roster[x].merit)[0]]='leader'
-   a.roles[p.id]='member'
-  }
+  if(a.roles[p.id]==='leader'&&rest.length)handover(c,a,p)
   leave(c,a,p.id)
  }
  for(const pt of [...values(w.holds).filter(h=>h.playerId===p.id),...(p.home?[p.home]:[])]){
@@ -109,9 +118,18 @@ export function erase(c:Context,p:Player){
   c.local('map.update',{q:pt.q,r:pt.r,home:null,hold:null},[pt])
  }
  wipeLetters(c,p)
- for(const x of values(w.alliances))x.applications=x.applications.filter(id=>id!==p.id)
+ for(const id of Object.keys(w.roster))if(id!==p.id&&c.exists(id)){
+  const x=c.player(id)
+  x.friends=x.friends.filter(y=>y!==p.id);if(x.blocked)x.blocked=x.blocked.filter(y=>y!==p.id)
+  // 宗主已去，其盟也不在了，便解除臣服
+  if(x.vassal?.by===p.id&&!w.alliances[x.vassal.allianceId??''])release(c,x)
+ }
+ for(const x of values(w.alliances)){x.applications=x.applications.filter(id=>id!==p.id);delete x.asked[p.id];delete x.ledger[p.id]}
  w.arena=w.arena.filter(id=>id!==p.id)
  for(const list of values(w.chat))for(let i=list.length-1;i>=0;i--)if(list[i].playerId===p.id)list.splice(i,1)
- for(const k of ['player:'+p.id,...c.db.keys('report:'+p.id+':')])c.db.remove(k)
+ for(const k of ['player:'+p.id,'seen:'+p.id,'op:'+p.id,...c.db.keys('op:'+p.id+':'),...c.db.keys('report:'+p.id+':')])c.db.remove(k)
+ dropPurse(c,p.id)
+ unschedule(w,p.id)
+ if(w.boss.awarded)delete w.boss.awarded[p.id]
  c.players.delete(p.id);delete w.roster[p.id]
 }

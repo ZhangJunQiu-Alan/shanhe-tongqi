@@ -47,7 +47,7 @@ func _body(b: Node) -> void:
 		_goods(b)
 		return
 	if list.is_empty():
-		UI.empty(b, UI.item_art("chest_food"), "暂无道具。可通过签到、活跃、周常、清剿与同盟军需获取")
+		UI.empty(b, UI.item_art("chest_food"), "暂无道具。可通过签到、活跃、周常、清剿与同盟商店获取")
 		return
 	if not list.any(func(x): return x.id == pick):
 		pick = list[0].id
@@ -293,8 +293,9 @@ func preview(id: String, at := {}) -> void:
 	if G.player.home == null:
 		UI.toast("请先迁入出生州")
 		return
+	var parent := UI.view_id()
 	var d = await G.req("item.plan", at.merged({"itemId": id}))
-	if d == null:
+	if d == null or UI.view_id() != parent:
 		return
 	var to = d.get("to")
 	var bar = d.stuck if d.stuck != null else d.why

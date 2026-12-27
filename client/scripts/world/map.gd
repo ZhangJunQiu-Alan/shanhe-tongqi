@@ -2,7 +2,7 @@ class_name WorldMap extends GameScreen
 ## 大地图底层：镜头、取数、绘制、行军列表。点选、按钮与各处详情在 world.gd。
 
 const S := 74.0
-const ACTS := {"gather": "采集", "garrison": "驻守", "siege": "攻城", "scout": "侦察", "raid": "攻击", "raze": "拆除", "relieve": "解围", "rally": "集结"}
+const ACTS := {"gather": "采集", "garrison": "驻守", "siege": "攻城", "scout": "侦察", "raid": "攻击", "raze": "拆除", "relieve": "解围", "rally": "集结", "aid": "援助", "hunt": "狩猎"}
 var cam := Vector2.ZERO
 var zoom := 1.25
 var arriving := false
@@ -14,6 +14,8 @@ var friends := {}
 var builds := {}
 var camps := {}
 var holds := {}
+var bosses := {} ## 世界BOSS：本轮存活与已击杀者
+var hunts := {} ## 同盟狩猎野怪
 var wide: int = int(G.cfg.map.width)
 var estate
 var _plans := {}
@@ -24,6 +26,14 @@ var canvas: Control
 ## 地貌画在这一层，四周多画一圈；拖动时只平移，移出那一圈才重画。
 var land: Control
 var soil: Control ## 地皮与画件，垫在城寨名牌之下
+var _territory: Control
+var _owners := {}
+var _borders := {}
+var _clans := {}
+var _plots := {}
+var _land_center := Vector2i(-999, 0)
+var _land_radius := 0
+var _radius := 14
 const SPARE := 150.0
 var _drawn := Vector3(0, 0, 1) ## 上次重画时的镜头与缩放
 var _seen := [] ## 上一帧的镜头、缩放与画幅
@@ -70,6 +80,10 @@ func setup() -> void:
 	soil.material = UI.shader("soil")
 	soil.draw.connect(_paint_soil)
 	land.add_child(soil)
+	_territory = Control.new()
+	UI.cover(_territory)
+	_territory.draw.connect(_paint_territory)
+	soil.add_child(_territory)
 	add_child(ground)
 	move_child(ground, 0)
 	# 部队单独一层：只有它每帧重画，地貌仅在移动视角时重画
@@ -89,12 +103,30 @@ func setup() -> void:
 	add_child(aura)
 	_frame_ui()
 	G.pushed.connect(_on_push)
+	G.alliance_changed.connect(_reset_view)
+	G.connection_changed.connect(func(on):
+		if on:
+			_reset_view())
 	var t := Timer.new()
 	t.wait_time = 12
 	t.autostart = true
 	add_child(t)
 	t.timeout.connect(func(): _last_center.x = -999)
 	_enter()
+
+func _reset_view() -> void:
+	_last_center.x = -999
+	_drop_menu()
+	_plans = {}
+	friends.clear()
+	for h in holds.values():
+		h.friend = false
+	for n in nodes.values():
+		n.erase("ally")
+	for x in builds.values():
+		x.foe = x.allianceId != G.player.allianceId
+	land.queue_redraw()
+	_territory.queue_redraw()
 
 func _enter() -> void:
 	main.panels.trend.load_()
@@ -145,9 +177,14 @@ func _process(_d: float) -> void:
 	if canvas == null or G.player.is_empty() or G.player.home == null:
 		return
 	var c := at(cam)
-	if _hexdist(c, _last_center) >= 4:
+	var radius := 18 if size.y / (3.0 * S * zoom) > 10 else 14
+	if _hexdist(c, _last_center) >= 4 or radius > _radius:
 		_last_center = c
+		_radius = radius
 		_load(c)
+	if _farm_redraw > 0 and G.now() >= _farm_redraw:
+		_farm_redraw = 0
+		land.queue_redraw()
 	_shift(_d)
 	if c != _here and not tile(c).is_empty():
 		_here = c
@@ -156,6 +193,7 @@ func _process(_d: float) -> void:
 
 var _here := Vector2i(-999, 0)
 var _hurt := false
+var _farm_redraw := 0.0
 
 ## 镜头动了：地表随参数走，地貌层整体平移缩放；露出边缘或缩放走样时才重画。
 func _shift(d: float) -> void:
@@ -184,15 +222,30 @@ func _hexdist(a: Vector2i, b: Vector2i) -> int:
 	var d := a - b
 	return maxi(maxi(absi(d.x), absi(d.y)), absi(d.x + d.y))
 
-func _load(c: Vector2i) -> void:
+func _view(c: Vector2i) -> Dictionary:
 	var r := clampi(c.y, 0, wide - 1)
 	var column := clampi(c.x + floori(c.y / 2.0), 0, wide - 1)
-	var d = await G.req("map.view", {"q": column - floori(r / 2.0), "r": r, "radius": 14}, true)
-	if d == null or not is_inside_tree():
+	return {"q": column - floori(r / 2.0), "r": r, "radius": _radius}
+
+func view_at(h: Vector2i) -> Dictionary:
+	var view := _view(_last_center)
+	if _hexdist(h, Vector2i(view.q, view.r)) <= _radius:
+		return view
+	# 远处的集结目标不在视野内，单查后下一帧重订当前视野。
+	_last_center.x = -999
+	return {"q": h.x, "r": h.y, "radius": 0}
+
+func _load(c: Vector2i) -> void:
+	var view := _view(c)
+	var center := Vector2i(view.q, view.r)
+	var radius := _radius
+	var d = await G.req("map.view", view, true)
+	if d == null or not is_inside_tree() or c != _last_center or radius != _radius:
 		return
-	for list in [builds, camps, holds, nodes, homes]:
+	_set_territory(d.get("land", {}), d.get("clans", {}), center)
+	for list in [builds, camps, holds, nodes, homes, names, seats, friends, bosses, hunts]:
 		for k in list.keys():
-			if _hexdist(k, c) <= 14 and not over.at_war(k):
+			if _hexdist(k, center) <= radius and not over.at_war(k):
 				list.erase(k)
 	for x in d.get("nodes", []):
 		nodes[Vector2i(int(x.q), int(x.r))] = x
@@ -210,6 +263,10 @@ func _load(c: Vector2i) -> void:
 		camps[Vector2i(int(x.q), int(x.r))] = x
 	for x in d.get("holds", []):
 		holds[Vector2i(int(x.q), int(x.r))] = x
+	for x in d.get("bosses", []):
+		bosses[Vector2i(int(x.q), int(x.r))] = x
+	for x in d.get("hunts", []):
+		hunts[Vector2i(int(x.q), int(x.r))] = x
 	for x in d.cities:
 		if not over.at_war(Vector2i(int(x.q), int(x.r))):
 			cities[Vector2i(int(x.q), int(x.r))] = x
@@ -226,8 +283,21 @@ func _on_push(kind: String, data) -> void:
 	elif kind == "map.update":
 		# 此地正在交锋，便等分出胜负再易主
 		over.after(Vector2i(int(data.q), int(data.r)), _change.bind(data))
-	elif kind in ["camps", "nodes", "sites"]:
+	elif kind in ["camps", "nodes", "sites", "land", "alliance.update"]:
 		_last_center.x = -999
+	elif kind in ["boss.cycle", "hunt.batch"]:
+		(bosses if kind == "boss.cycle" else hunts).clear()
+		if _menu_open() and not _something(selected):
+			_drop_menu()
+		_last_center.x = -999
+		land.queue_redraw()
+	elif kind == "boss.update":
+		for k in bosses:
+			if bosses[k].id == data.id:
+				bosses[k].merge(data, true)
+				if selected == k and _menu_open():
+					_menu(k)
+		land.queue_redraw()
 	elif kind == "march.update":
 		aura.march(marches.get(data.id, {}), data)
 		marches[data.id] = data
@@ -242,15 +312,21 @@ func _change(data: Dictionary) -> void:
 		homes[k] = data.home
 		if data.home == null:
 			seats.erase(k)
+			names.erase(k)
+			friends.erase(k)
 			_last_center.x = -999
 		else:
+			if seats.get(k, {}).get("home") != data.home:
+				seats.erase(k)
+				friends.erase(k)
+				_last_center.x = -999
 			seats[k] = seats.get(k, {}).merged(data, true)
-	for x in ["keep", "skin", "power", "alliance", "shield"]:
+	for x in ["keep", "skin", "power", "alliance", "shield", "title", "frame"]:
 		if data.has(x) and seats.has(k):
 			seats[k][x] = data[x]
 	if data.has("ownerName"):
 		names[k] = data.ownerName
-	for kind_ in [["build", builds], ["camp", camps], ["hold", holds], ["node", nodes]]:
+	for kind_ in [["build", builds], ["camp", camps], ["hold", holds], ["node", nodes], ["hunt", hunts]]:
 		if data.has(kind_[0]):
 			kind_[1].erase(k)
 			if data[kind_[0]] != null:
@@ -260,7 +336,15 @@ func _change(data: Dictionary) -> void:
 	if data.get("hold") != null:
 		holds[k]["friend"] = relation(data.hold.playerId) != "enemy"
 	if data.has("cityId") and cities.has(k):
+		var idle: bool = cities[k].get("idle", false)
 		cities[k].merge(data, true)
+		if selected == k and _menu_open() and idle != cities[k].get("idle", false):
+			_menu(k)
+	if data.has("hunt") and selected == k and _menu_open():
+		if data.hunt == null:
+			_drop_menu() # 野怪已被击败
+		else:
+			_menu(k)
 	land.queue_redraw()
 
 func refresh() -> void:
@@ -275,7 +359,7 @@ func _march_list() -> void:
 		if m.status == "outbound" and m.action in ["siege", "raze", "gather"] and relation(m.playerId) == "enemy" and _under(m):
 			var there: Dictionary = m.to
 			var r := _line("red", func(): _center(there))
-			var clock := UI.countdown(m.start, m.end, "敌军来袭 ")
+			var clock := UI.countdown(m.start, m.end, "敌军来袭 ", _march_due)
 			clock.get_child(0).add_theme_color_override("font_color", Color("ffe9c8"))
 			r.add_child(clock)
 	var v = G.player.get("vassal")
@@ -289,12 +373,12 @@ func _march_list() -> void:
 		var r := _line("tab", _chase.bind(m.id))
 		match m.status:
 			"stationed": r.add_child(UI.label("%s队 驻守中" % m.teamId, 26))
-			"working": r.add_child(UI.countdown(m.start, m.end, "%s队 %s中 " % [m.teamId, ACTS.get(m.action, "")]))
+			"working": r.add_child(UI.countdown(m.start, m.end, "%s队 %s中 " % [m.teamId, ACTS.get(m.action, "")], _march_due))
 			_:
 				if m.get("hush", false):
-					r.add_child(UI.countdown(m.start - G.ms(3600), m.start, "%s队 待出发 " % m.teamId))
+					r.add_child(UI.countdown(m.start - G.ms(3600), m.start, "%s队 待出发 " % m.teamId, _march_due))
 				else:
-					r.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "待命" if m.status == "waiting" else ACTS.get(m.action, "")]))
+					r.add_child(UI.countdown(m.start, m.end, "%s队 %s " % [m.teamId, "返程" if m.status == "returning" else "待命" if m.status == "waiting" else ACTS.get(m.action, "")], _march_due))
 		UI.spacer(r)
 		for x in [["haste", "加速"], ["recall", "回城"]]:
 			# 回营之令只列在返程上，免得与「召回」并排误点
@@ -311,6 +395,10 @@ func _march_list() -> void:
 		UI.outline(l, 5)
 		march_box.add_child(l)
 		march_box.move_child(l, 0)
+
+func _march_due() -> void:
+	_last_center.x = -999
+	G.sync()
 
 ## 冲着我方来的：主城、城寨、工事，或正在采集的队伍。
 func _under(m: Dictionary) -> bool:
@@ -457,6 +545,8 @@ func _lift() -> void:
 var _tags := []
 
 func _paint() -> void:
+	if _drawn != Vector3(cam.x, cam.y, zoom):
+		_territory.queue_redraw()
 	_drawn = Vector3(cam.x, cam.y, zoom)
 	RenderingServer.canvas_item_set_transform(land.get_canvas_item(), Transform2D.IDENTITY)
 	_hurt = cities.values().any(func(c): return c.get("hp") != null and float(c.hp) < float(_city(c.get("cityId", c.get("id", ""))).get("hp", 0)))
@@ -466,6 +556,7 @@ func _paint() -> void:
 	var r1 := ceili((cam.y + half.y) / (S * 1.5)) + 2
 	var c0 := floori((cam.x - half.x) / (S * sqrt(3.0))) - 1
 	var c1 := ceili((cam.x + half.x) / (S * sqrt(3.0))) + 1
+	_farm_redraw = 0
 	_tags.clear()
 	_shown.clear()
 	if selected.x != -999 and not _something(selected):
@@ -485,6 +576,10 @@ func _paint() -> void:
 					skins[h] = true
 			elif town != null:
 				_town(h, o, _city(town))
+			elif bosses.has(h):
+				_boss(h, o)
+			elif hunts.has(h):
+				_prey(h, o)
 			elif nodes.has(h):
 				_node(h, o)
 			elif camps.has(h):
@@ -515,7 +610,16 @@ func _seat(h: Vector2i, o: Vector2) -> bool:
 	var live := skin != "" and _pic("home_" + skin) != null
 	if not live:
 		_sprite(home_art(keep), o + Vector2(0, 12) * zoom, _girth(keep, mine))
+	var frame_id := str(G.player.get("frame", "")) if mine else str(t.get("frame", ""))
+	if frame_id != "" and (mine or not t.get("frameUntil", 0) or G.now() < t.frameUntil):
+		var frame := UI.cosmetic_art(frame_id)
+		if frame != null:
+			var fw := _girth(keep, mine) * 0.88 * zoom
+			land.draw_texture_rect(frame, Rect2(o + Vector2(-fw / 2, -fw * 0.72), Vector2(fw, fw)), false)
 	var who: String = G.player.name if mine else str(names[h]) if names.get(h) != null else "主城"
+	var title := str(G.player.get("title", "")) if mine else str(t.get("title", ""))
+	if title != "" and (mine or not t.get("titleUntil", 0) or G.now() < t.titleUntil):
+		who += " · " + UI.cosmetic(title).get("name", "")
 	var clan = t.get("alliance")
 	_tags.append([o + Vector2(0, 62) * zoom, "[%s] %s" % [clan, who] if clan != null and str(clan) != "" else who, tone, str(keep), h])
 	return live
@@ -550,6 +654,40 @@ func _mob(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = camps[h]
 	_sprite(mob_art(x.kind), o + Vector2(0, 12) * zoom, S * 1.36)
 	_tags.append([o + Vector2(0, 46) * zoom, "", Color("a5482c"), str(int(x.level)), h])
+
+## 世界BOSS：脚下金圈，比寻常物件大一号，中心那只最大；已击杀的压暗留在原处。
+const BOSS := Color("e3b45a")
+const PREY := {"normal": Color("8f9a62"), "elite": Color("5f86b5"), "chief": Color("b4553c")}
+func boss_width(h: Vector2i) -> float:
+	return S * (3.4 if bosses[h].spot == "center" else 2.7)
+
+func _boss(h: Vector2i, o: Vector2) -> void:
+	var x: Dictionary = bosses[h]
+	var dead: bool = x.status != "alive"
+	var big: bool = x.spot == "center"
+	var r := S * (2.0 if big else 1.62) * zoom # 比画件底座宽，金圈才露得出来
+	land.draw_set_transform(o + Vector2(0, 22) * zoom, 0, Vector2(1, 0.5))
+	land.draw_circle(Vector2.ZERO, r, Color(BOSS, 0.08 if dead else 0.28))
+	land.draw_arc(Vector2.ZERO, r, 0, TAU, 56, Color(BOSS, 0.35 if dead else 0.9), 5 * zoom, true)
+	land.draw_set_transform(Vector2.ZERO)
+	_sprite("boss_" + str(x.spot), o + Vector2(0, 16) * zoom, boss_width(h), Color(0.46, 0.44, 0.42) if dead else Color.WHITE)
+	var y := 74 if big else 62
+	_tags.append([o + Vector2(0, y) * zoom, "世界BOSS·%s%s" % [x.name, "（已击杀）" if x.status == "killed" else ""], BOSS, str(int(x.level)), h])
+	if not dead:
+		_gauge(o + Vector2(0, y + 54) * zoom, float(x.hp) / maxf(float(x.max), 1), Color("d0563c"))
+
+## 同盟狩猎野怪：按档着色，首领最大，仍小于世界BOSS。
+func _prey(h: Vector2i, o: Vector2) -> void:
+	var x: Dictionary = hunts[h]
+	var tone: Color = PREY.get(x.tier, PREY.normal)
+	var k: float = {"normal": 1.0, "elite": 1.12, "chief": 1.28}.get(x.tier, 1.0) # 比寻常野怪大，首领仍小于世界BOSS
+	land.draw_set_transform(o + Vector2(0, 16) * zoom, 0, Vector2(1, 0.5))
+	land.draw_circle(Vector2.ZERO, S * 1.1 * k * zoom, Color(tone, 0.3))
+	land.draw_arc(Vector2.ZERO, S * 1.1 * k * zoom, 0, TAU, 40, Color(tone.lightened(0.2), 0.85), 4 * zoom, true)
+	land.draw_set_transform(Vector2.ZERO)
+	_sprite("hunt_" + str(x.tier), o + Vector2(0, 14) * zoom, S * 1.6 * k)
+	_tags.append([o + Vector2(0, 50 + 6 * k) * zoom, str(x.name), tone, str(int(x.level)), h])
+	_gauge(o + Vector2(0, 104 + 6 * k) * zoom, float(x.hp) / maxf(float(x.max), 1), tone)
 
 func mob_art(kind: String) -> String:
 	return "m_" + kind if _pic("m_" + kind) != null else "c_" + kind if _pic("c_" + kind) != null else "m_camp"
@@ -608,6 +746,102 @@ const EDGE := [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1)
 func _paint_soil() -> void:
 	Terrain.paint(soil, cam, zoom, size, size / 2 / zoom + Vector2.ONE * SPARE, _taken)
 
+static func badge_color(clan: Dictionary) -> Color:
+	var colors: Array = G.cfg.get("alliance", {}).get("badge", {}).get("colors", [])
+	var i := int(clan.get("badge", {}).get("color", -1))
+	return Color(colors[i]) if i >= 0 and i < colors.size() else Color("9a9288")
+
+## 第 i、i+1 个顶点之间正对 EDGE[i]。
+const DX := S * 0.866025403784
+const CORNERS := [Vector2(DX, S / 2), Vector2(0, S), Vector2(-DX, S / 2), Vector2(-DX, -S / 2), Vector2(0, -S), Vector2(DX, -S / 2)]
+
+func _set_territory(plots: Dictionary, clans: Dictionary, center: Vector2i) -> void:
+	if clans != _clans:
+		_clans = clans
+		_territory.queue_redraw()
+	if plots == _plots and center == _land_center and _land_radius == _radius:
+		return
+	_land_center = center
+	_land_radius = _radius
+	_plots = plots
+	_owners.clear()
+	_borders.clear()
+	for id in plots:
+		for index in plots[id]:
+			var r := int(index) / wide
+			_owners[Vector2i(int(index) % wide - floori(r / 2.0), r)] = id
+	for h: Vector2i in _owners:
+		var ends := PackedVector2Array()
+		var o := pos(h.x, h.y)
+		var rim := _hexdist(h, center) == _land_radius
+		for i in 6:
+			var near: Vector2i = h + EDGE[i]
+			# 视野裁掉的邻格归属未知，不把取数范围画成国界。
+			if rim and _hexdist(near, center) > _land_radius and not tile(near).is_empty():
+				continue
+			if _owners.get(near) != _owners[h]:
+				ends.append(o + CORNERS[i])
+				ends.append(o + CORNERS[(i + 1) % 6])
+		if not ends.is_empty():
+			_borders[h] = ends
+	_territory.queue_redraw()
+
+func _ours(id) -> bool:
+	return id != null and id == G.player.allianceId
+
+func _connected(h: Vector2i) -> bool:
+	var rule: Dictionary = G.cfg.get("alliance", {}).get("territory", {})
+	if not rule.get("connect", true):
+		return true
+	# 旗帜展开后的领土与已有领土相邻即可。
+	var reach := int(rule.get("reach", {}).get("flag", 0)) + 1
+	for q in range(-reach, reach + 1):
+		for r in range(maxi(-reach, -reach - q), mini(reach, reach - q) + 1):
+			if _ours(_owners.get(h + Vector2i(q, r))):
+				return true
+	return false
+
+## 沿用地貌层的拖动余量。填色合成一批，边线按盟合画。
+func _paint_territory() -> void:
+	if _owners.is_empty():
+		return
+	var half := size / 2 / zoom + Vector2.ONE * SPARE
+	var lo := cam - half
+	var hi := cam + half
+	var pts := PackedVector2Array()
+	var tints := PackedColorArray()
+	var indices := PackedInt32Array()
+	var lines := {}
+	var fills := {}
+	for r in range(maxi(0, floori((lo.y - S) / (1.5 * S))), mini(wide, ceili((hi.y + S) / (1.5 * S)) + 1)):
+		var q0 := ceili((lo.x - DX) / (2 * DX) - r / 2.0)
+		var q1 := floori((hi.x + DX) / (2 * DX) - r / 2.0)
+		for q in range(q0, q1 + 1):
+			var h := Vector2i(q, r)
+			var id = _owners.get(h)
+			if id == null:
+				continue
+			if not fills.has(id):
+				fills[id] = Color(badge_color(_clans.get(id, {})), 0.32 if _ours(id) else 0.19)
+				lines[id] = PackedVector2Array()
+			var o := pos(q, r)
+			var base := pts.size()
+			for p in CORNERS:
+				pts.append(o + p)
+				tints.append(fills[id])
+			for i in [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]:
+				indices.append(base + i)
+			if _borders.has(h):
+				lines[id].append_array(_borders[h])
+	if pts.is_empty():
+		return
+	_territory.draw_set_transform(size / 2 - cam * zoom, 0, Vector2.ONE * zoom)
+	RenderingServer.canvas_item_add_triangle_array(_territory.get_canvas_item(), indices, pts, tints)
+	for id in lines:
+		if not lines[id].is_empty():
+			var mine := _ours(id)
+			_territory.draw_multiline(lines[id], Color(fills[id], 1.0 if mine else 0.84), 5.0 if mine else 3.0, true)
+
 func _rel(h: Vector2i) -> String:
 	if homes.get(h) == null:
 		return ""
@@ -615,12 +849,19 @@ func _rel(h: Vector2i) -> String:
 		return "ally"
 	return relation(homes.get(h))
 
+func _work_art(kind: String) -> String:
+	match kind:
+		"farm": return _any("b_farm", "food")
+		"hq": return _any("b_hq", "b_keep")
+		"flag": return _any("b_flag", _any("b_banner", "flag"))
+	return "b_" + kind
+
 ## 同盟工事：营造中搭架，烽燧遇敌点火。
 func _works(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = builds[h]
 	var tone: Color = REL["enemy"] if x.get("foe", true) else REL["ally"]
 	var raising: bool = float(x.end) > G.now()
-	var art: String = "b_" + x.kind
+	var art := _work_art(x.kind)
 	if x.kind == "beacon" and not raising:
 		for m in marches.values():
 			if m.status == "outbound" and relation(m.playerId) == "enemy" and _hexdist(h, Vector2i(int(m.to.q), int(m.to.r))) <= 9:
@@ -628,9 +869,19 @@ func _works(h: Vector2i, o: Vector2) -> void:
 	land.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
 	land.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
 	land.draw_set_transform(Vector2.ZERO)
-	_sprite("scaffold" if raising else art, o + Vector2(0, 8) * zoom, S * (1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
-	var full := float(G.find(G.cfg.war.structures, x.kind).hp)
-	_tags.append([o + Vector2(0, 58) * zoom, G.find(G.cfg.war.structures, x.kind).name, tone, "", h])
+	_sprite("scaffold" if raising and x.kind != "farm" else art, o + Vector2(0, 8) * zoom, S * (1.7 if x.kind == "hq" else 1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
+	var kind := G.find(G.cfg.war.structures, x.kind)
+	_tags.append([o + Vector2(0, 58) * zoom, kind.name, tone, "", h])
+	if x.kind == "farm":
+		if raising:
+			var tick := minf(x.end, G.now() + maxf(500, (x.end - x.start) / 100.0))
+			_farm_redraw = minf(_farm_redraw, tick) if _farm_redraw else tick
+			var part := clampf((G.now() - x.start) / maxf(x.end - x.start, 1), 0.02, 1)
+			var center := o + Vector2(0, 8) * zoom
+			land.draw_arc(center, 46 * zoom, 0, TAU, 48, UI.INK, 9 * zoom, true)
+			land.draw_arc(center, 46 * zoom, -PI / 2, TAU * part - PI / 2, 48, Color("ffcf6a"), 5 * zoom, true)
+		return
+	var full := float(kind.hp)
 	if x.hp < full:
 		_gauge(o + Vector2(0, 64) * zoom, x.hp / full, tone)
 
@@ -675,11 +926,11 @@ func focus_report(h: Vector2i, orders: bool) -> void:
 ## 此格有主城、工事、营寨、资源点或野怪，草木让位。
 func _taken(c: Vector2i) -> bool:
 	var h := Vector2i(c.x - floori(c.y / 2.0), c.y)
-	if homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h) or nodes.has(h):
+	if homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h) or nodes.has(h) or bosses.has(h) or hunts.has(h):
 		return true
-	# 主城比一格大，四邻的草木也让开
+	# 主城与世界BOSS比一格大，四邻的草木也让开
 	for d in EDGE:
-		if homes.get(h + d) != null:
+		if homes.get(h + d) != null or bosses.has(h + d):
 			return true
 	return false
 
@@ -688,7 +939,7 @@ func roomy(h: Vector2i) -> bool:
 	for x in homes:
 		if homes[x] != null and homes[x] != G.player.id and _hexdist(x, h) <= 2:
 			return false
-	for x in holds.keys() + builds.keys():
+	for x in holds.keys() + builds.keys() + bosses.keys() + hunts.keys():
 		if _hexdist(x, h) <= 1:
 			return false
 	for c in G.cfg.map.cities:
@@ -698,7 +949,7 @@ func roomy(h: Vector2i) -> bool:
 
 ## 此格上有没有可选中的东西。
 func _something(h: Vector2i) -> bool:
-	return tile(h).get("cityId") != null or homes.get(h) != null or nodes.has(h) or camps.has(h) or builds.has(h) or holds.has(h)
+	return tile(h).get("cityId") != null or homes.get(h) != null or nodes.has(h) or camps.has(h) or builds.has(h) or holds.has(h) or bosses.has(h) or hunts.has(h)
 
 func _any(id: String, spare: String) -> String:
 	return id if _pic(id) != null else spare

@@ -12,8 +12,9 @@ func open(team := "") -> void:
 		return
 	s.a = team if team != "" else s.a if G.player.teams.has(s.a) else G.player.teams.keys()[0]
 	s.out = null
+	var parent := UI.view_id()
 	var m = await G.req("lab.meta")
-	if m == null:
+	if m == null or UI.view_id() != parent:
 		return
 	s.meta = m
 	UI.page("沙盘推演", "council", _build, 0.13)
@@ -73,8 +74,10 @@ func _run(b: Node) -> void:
 	for r in land.rules:
 		where.add_child(UI.label(r.text, 28, UI.BRONZE))
 	b.add_child(UI.button("推演", func():
-		var d = await G.req("lab.run", {"a": {"teamId": s.a}, "b": {"heroIds": s.ids, "formation": s.f, "level": int(s.level)}, "ground": s.ground})
-		if d != null:
+		var modal := UI.view_id()
+		var args := _args()
+		var d = await G.req("lab.run", args)
+		if d != null and UI.view_id() == modal and args == _args():
 			s.out = d
 			UI.refresh_modal(true), true, s.ids.size() == 3))
 	if s.out != null:
@@ -154,3 +157,6 @@ func _squads(b: Node) -> void:
 			s.out = null
 			s.tab = "run"
 			UI.refresh_modal(true)))
+
+func _args() -> Dictionary:
+	return {"a": {"teamId": s.a}, "b": {"heroIds": s.ids.duplicate(), "formation": s.f, "level": int(s.level)}, "ground": s.ground}

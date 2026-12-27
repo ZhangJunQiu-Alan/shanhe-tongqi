@@ -443,11 +443,13 @@ func _writs(ms: float) -> Dictionary:
 	return out if ms - G.ms(got) <= G.ms(G.cfg.rules.freeSeconds) else {"short": 1}
 
 func _rush(type: String, args: Dictionary) -> void:
+	var origin := camp
 	if await G.req(type, args) == null:
 		return
-	amount = -1
-	var j := job(camp)
-	if j.is_empty():
+	if camp == origin:
+		amount = -1
+	var j := job(origin)
+	if j.is_empty() or j.target != args.unit:
 		return
 	var w := _writs(main.panels.haste.left(j))
 	if w == {"short": 1}:
@@ -455,7 +457,8 @@ func _rush(type: String, args: Dictionary) -> void:
 	if not w.is_empty() and await G.req("queue.speed", {"queueId": j.id, "items": w}) == null:
 		return
 	if not G.find(G.player.queues, j.id).is_empty():
-		await G.req("queue.finish", {"queueId": j.id})
+		if await G.req("queue.finish", {"queueId": j.id}) == null:
+			return
 	Sfx.play("level")
 	UI.toast("%s +%d" % [unit_name(args.unit), int(args.count)])
 

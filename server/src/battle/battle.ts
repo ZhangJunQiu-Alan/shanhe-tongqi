@@ -26,9 +26,9 @@ export function army(team:Army,w?:Realm,p?:Player,wall=0,extra:Amounts={}){
    for(const x of cfg.talents)for(const n of x.nodes.slice(0,h.talents[x.id]??0))add(mods,n.stat,n.value)
   }
   // 演武推演不动真兵，按已解锁的最高级满编；守军用所配之级
-  // 零级表示单论其人，不计所带兵种
-  const bare=team.rank===0,troop=p||team.arms?armOf(team,i):garrisoned(id),mix=team.mix?.[i]??{[team.rank||(p?best(p,troop):1)]:Math.max(1,team.troops[i])}
-  const arm=bare?{atk:1,def:1,hp:1,rank:1}:blend(troop,mix),lift=bare?1:1+affinity(id,troop,h?.stars)/100,rank=arm.rank
+  // 零级表示单论其人，不计所带兵种。兵阶另抄一份，战报里的初始阵容不随战损改动
+  const bare=team.rank===0,troop=p||team.arms?armOf(team,i):garrisoned(id),mix=team.mix?.[i]?{...team.mix[i]}:{[team.rank||(p?best(p,troop):1)]:Math.max(1,team.troops[i])}
+  const arm=bare?{atk:1,def:1,hp:1,rank:1}:blend(troop,mix),lift=bare?1:1+affinity(id,troop,h&&limits?Math.min(h.stars,limits.starCap):h?.stars)/100,rank=arm.rank
   if(!bare)for(const [k,v] of Object.entries(traits(troop,rank,wall>0)))add(mods,k,v)
   const stat=(k:Stat)=>Math.round((k==='speed'?1:k==='guard'?arm.def:arm.atk*lift)*(hero[k]+growth+(flat[k]??0))*
    (100+(formation?.stat===k?formation.bonus:0)+sum(bonds.filter(b=>b.stat===k).map(b=>b.bonus))+(w&&p?bonus(p,w,k):0)+(k==='guard'?wall:0)+(mods[k]??0))/100)
@@ -70,7 +70,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
  const units=sides.flatMap((side,s)=>side.map((u,i)=>{
   const skills=u.skills.map(x=>({...x,def:byId(cfg.tactics,x.id)}))
-  return {...u,id:s+'-'+i,side:s,max:u.troops,morale:clampMorale((i===0?30:0)+(u.mods.morale??0)),casts:0,hits:0,swings:0,shield:0,spent:false,status:[] as Status[],
+  return {...u,id:s+'-'+i,side:s,max:u.troops,morale:clampMorale((i===0?30:0)+(u.mods.morale??0)),casts:0,hits:0,answered:0,swings:0,shield:0,spent:false,status:[] as Status[],
    skills,active:skills.filter(x=>x.def.mode==='active')}
  }))
  type Unit=typeof units[number]
@@ -170,6 +170,8 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
  function perform(actor:Unit,x:{level:number,def:Tactic},type:Kind,prefer?:Unit){
   const skill=x.def,combo=type==='tactic'?Math.min(2,chain[actor.side]++):0
   const scale=((x.level-1)*skill.growth+100)/100*(1+combo*cfg.rules.chainBonus/100)
+  // 敌方以战法打断合势
+  if(type==='tactic')chain[1-actor.side]=0
   touch(actor)
   let dealt=0,targets:Unit[]=[]
   if(skill.kind==='heal'){
@@ -200,9 +202,15 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
   log(actor,type);actor.swings++
   return target
  }
+ // 每次出手前记下各人受击数，好辨认这一下是否打中
+ const poise=()=>{for(const u of units)u.answered=u.hits}
  function answer(actor:Unit,targets:Unit[]){
-  for(const u of targets)for(const x of u.skills){
+  for(const u of targets){
+   // 闪开的这一下不算受击
+   if(u.hits===u.answered)continue
+   for(const x of u.skills){
    if(x.def.mode==='riposte'&&u.troops&&actor.troops&&u.hits>0&&u.hits%x.def.every===0&&!has(u,'stun'))perform(u,x,'riposte',actor)
+   }
   }
  }
  // 每次出手之后：折损过半者背水一搏，击溃敌队者乘胜追击
@@ -221,7 +229,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
    const [p,q]=stat(a[0],'speed')>=stat(b[0],'speed')?[a,b]:[b,a]
    return p.flatMap((u,i)=>[u,q[i]]).concat(q.slice(p.length)).filter(Boolean)
   }
-  if(!round)for(const u of order())for(const x of u.skills)if(x.def.mode==='open')perform(u,x,'open')
+  if(!round)for(const u of order())for(const x of u.skills)if(x.def.mode==='open'&&u.troops>0&&alive(1-u.side).length)perform(u,x,'open')
   if(round)for(const u of order())for(const x of u.skills)if(x.def.mode==='tide'&&(round+1)%x.def.every===0&&u.troops>0&&alive(1-u.side).length&&!has(u,'stun'))perform(u,x,'tide')
   for(const actor of order()){
    if(!actor.troops)continue
@@ -239,7 +247,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
    if(has(actor,'stun')){log(actor,'stunned');expire();continue}
    if(actor.morale>=100&&!has(actor,'silence')&&actor.active.length){
     const x=actor.active[actor.casts++%actor.active.length]
-    actor.morale=0
+    actor.morale=0;poise()
     const hit=perform(actor,x,'tactic')
     if(x.def.kind!=='heal')answer(actor,hit)
    }else if(has(actor,'disarm')){
@@ -250,6 +258,7 @@ export function battle(sides:[Side,Side],seed=randomInt(2**32)){
    }else{
     const swings=has(actor,'combo')?2:1
     for(let i=0;i<swings&&actor.troops&&alive(1-actor.side).length;i++){
+     poise()
      const target=swing(actor,i?'combo':'normal')
      for(const x of actor.skills)if(x.def.mode==='follow'&&actor.swings%x.def.every===0&&actor.troops&&alive(1-actor.side).length)perform(actor,x,'follow',target??undefined)
      if(target)answer(actor,[target])

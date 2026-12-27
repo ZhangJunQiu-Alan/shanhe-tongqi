@@ -13,6 +13,7 @@ import { items } from './items.ts'
 import { logistics } from './logistics.ts'
 import {gacha,pools as recruitPools} from './pools.ts'
 import {mall,skins} from './mall.ts'
+import {alliance,typeOf} from './alliance.ts'
 import {pickHeroes} from '../src/heroes/lineup.ts'
 import './phrases.ts'
 
@@ -30,7 +31,7 @@ const effect=(id:string,n:number)=>{
     keep:{unitCap:280+100*n},store:{capacity:6000+2400*n*n},
     barracks:{batch:40*n},stable:{batch:40*n},range:{batch:40*n},workshop:{batch:40*n},levy:{batch:100*n,haste:3*n,reserveCap:6000+n*2000},drill:{teams:1+Math.floor(n/4),command:12+n},
     hall:{drawXp:5*n},academy:{researchBonus:3*n},forge:{forgeBonus:2*n},
-    clinic:{healRate:4+n,beds:2000+1500*n},wall:{defense:3*n},embassy:{members:15+2*n}
+    clinic:{healRate:4+n,beds:2000+1500*n},wall:{defense:3*n},embassy:{helps:10+Math.floor(n/2),aid:5000*n}
   } as Record<string,object>)[id])
   return output
 }
@@ -298,8 +299,9 @@ const daily={
   chests:range(5,i=>({id:'chest'+i,points:20*i,rewards:[{speedups:3,elixir:4,chest_food:1},{tokens:1,speedups:3},{speedups:5,elixir:8,vigor:1},{tokens:1,writ1:1,haste:1},{tokens:2,writ1:1,elixir:12,stamina:1}][i-1] as Record<string,number>})),
   sign:range(7,i=>({id:'day'+i,rewards:[{tokens:1,speedups:4},{shards:15,elixir:10,chest_stone:1},{tokens:2,writ1:1,yield:1},{manual:12,ore:8,drill:1},{writ1:2,elixir:15,mortar:1},{shards:30,steel:3,recall:1},{tokens:5,writ8:1,truce8:1}][i-1] as Record<string,number>}))
 }
-const season={days:60,phases:[1,8,31,56].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
-  starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,allianceTechs:names('仓廪有余=Full Granaries|连营互保=Linked Camps|合刃齐攻=Blades Together|轻车熟路=Well-Known Roads|百工攻城=Siegecraft').map((name,i)=>({id:words('harvest guard force march siege')[i],name,bonus:4,maxLevel:10})),cityBonus:3,
+// 赛季 30 天（已定），与同盟赛季同一来源；阶段日程由 60 天制折半（试行）。wipe 为换季时是否清空主城、兵力等（待定，false 不清）
+const season={days:alliance.season.days,wipe:false as boolean,phases:[1,4,16,28].map((day,i)=>({day,name:names('开荒=Settlement|争州=War for the Provinces|逐鹿=Chase for the Throne|结算=Reckoning')[i]})),
+  starBase:2,cultivationBase:10,meritPerToken:100,tokensPerCity:3,cityBonus:3,
   places:[[1,60],[2,45],[3,35],[10,20],[1000,8]].map(([rank,tokens])=>({rank,tokens}))}
 const regions=names('霁原=Clearsky|苍陂=Greenbank|云岫=Cloudpeak|临川=Riverside|星野=Starfield|鹤浦=Cranewater|青崖=Bluecliff|镜泽=Mirrormere|南陵=Southmound').map((name,i)=>({id:i+1,name,kind:birth.includes(i+1)?'birth':i===4?'heart':'middle'}))
 const perks=words('food:8 wood:8 force:3 guard:3 stone:8 iron:8 mind:3 speed:3 march:8 train:15 siege:15 clinic:15 build:8 gather:15 coin:8 capacity:10 harvest:5')
@@ -317,12 +319,12 @@ const sites=range(9,id=>{
 }).flat().concat({x:N/2,y:N/2,tier:5})
 const cities=sites.map(({x,y,tier},i)=>{
   const [stat,value]=perks[i%perks.length].split(':'),waves=garrison(tier,i)
-  return {id:'c'+(i+1),kind:'city',name:cityNames[i],...point(y*N+x),tier,enemy:waves[0],waves,hp:wallOf[tier],perk:{stat,value:Math.round(+value*(tier>3?1.5:1))}}
+  return {id:'c'+(i+1),kind:'city',type:typeOf(tier,stat),name:cityNames[i],...point(y*N+x),tier,enemy:waves[0],waves,hp:wallOf[tier],perk:{stat,value:Math.round(+value*(tier>3?1.5:1))}}
 })
 const terrain=words('plain forest mountain river pass')
 for(const [i,g] of gates.entries()){
   const tier=gateTiers[i],waves=garrison(tier,i+7),id='g'+(i+1)
-  cities.push({id,kind:'gate',name:gateNames[i],...point(g),tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'',value:0}})
+  cities.push({id,kind:'gate',type:'',name:gateNames[i],...point(g),tier,enemy:waves[0],waves,hp:Math.round(wallOf[tier]*.7),perk:{stat:'',value:0}})
 }
 const tiles=chart(731563,cities)
 // 同级守军强度沿用旧配置。
@@ -339,9 +341,9 @@ const floors=range(tower.floors,i=>({floor:i,enemy:{...enemy(8+Math.round(i*1.35
 const legendList=legends.map((x,i)=>({...x,stamina:8,unlock:Math.min(20,6+Math.floor(i/2)),enemy:{...enemy(x.level,i,x.heroIds,i===11?1.005:1),rank:guardRank(Math.min(20,6+Math.floor(i/2))),formation:x.formation},
   rewards:{xp:900+i*90,shards:6,coin:300+i*40} as Record<string,number>,first:{tokens:2,writ1:1,shards:20,steel:3,manual:8} as Record<string,number>}))
 export const catalog={buildings,heroes,tactics,bonds,formations,troops,camps,equipment,techs,campaign,story:{cast,chapters:story},legends:legendList,quests,questChapters,daily,achievements,events,fest,weekly,pass,trends,
-  gacha,pools:recruitPools,map,season,war,items,grounds,logistics,mall,skins,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='shop'||x.source==='arena').map(x=>({id:'book'+x.id,shop:x.source==='shop'?'guild':'arena',gives:{} as Record<string,number>,tactic:x.id,
-    cost:(x.source==='shop'?{honor:x.grade==='绝'?1800:1000}:{laurel:1500}) as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels:{...labels,coupon:'点券'} as Record<string,string>,
-  rules:{starters,affinity,engineers:engineers.map(named),training:{batch:200,tierHeal:.25,elite:7},gate:{map:2,quest:2,alliance:4},ruin:{stock:{food:300,wood:300,stone:600,iron:400,coin:800},harvest:600},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,allianceResearch:600,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,healFood:1,levelCap:60,starCap:5,cultivationCap:100,donation:300,helpSeconds:60,helpLimit:10,
+  gacha,pools:recruitPools,map,season,war,alliance,items,grounds,logistics,mall,skins,tower:{...tower,floors},arena,shops:{list:shops,wares:[...wares,...tactics.filter(x=>x.source==='arena').map(x=>({id:'book'+x.id,shop:'arena',gives:{} as Record<string,number>,tactic:x.id,
+    cost:{laurel:1500} as Record<string,number>,limit:1,period:'week'}))]},talents,gear:{slots,sets,affixes,rules:gearRules},labels:{...labels,coupon:'点券'} as Record<string,string>,
+  rules:{starters,affinity,engineers:engineers.map(named),training:{batch:200,tierHeal:.25,elite:7},gate:{map:2,quest:2,alliance:4},ruin:{stock:{food:300,wood:300,stone:600,iron:400,coin:800},harvest:600},militiaFloor:240,levelXp:65,starShards:30,cultivationElixir:3,learnManual:5,upgradeManual:3,upgradeCoin:75,allianceCost:500,donationLimit:10,staminaCap:120,staminaSeconds:300,queues:2,heat:[1.3,.26],writs:[{id:'speedups',seconds:300},{id:'writ1',seconds:3600},{id:'writ8',seconds:28800}],freeSeconds:300,helpShare:.01,healFood:1,levelCap:60,starCap:5,cultivationCap:100,helpSeconds:60,
     station:{buildings:[{id:'farm',resource:'food',stat:'train'},{id:'forest',resource:'wood',stat:'build'},{id:'quarry',resource:'stone',stat:'wall'},{id:'mine',resource:'iron',stat:'forge'},{id:'houses',resource:'coin',stat:'clinic'}],camps:camps.map(c=>c.id),camp:{match:8,batch:.5},
       output:{base:5,max:40,qualityStep:3,levelsPerPoint:4,starStep:2},city:{base:2,max:10},
       civic:{names:{food:'务农',wood:'伐木',stone:'采石',iron:'采矿',coin:'理财',all:'治政'},single:[15,18,20,23,25],all:[8,9,10,12,13],starStep:1},

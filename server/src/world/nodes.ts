@@ -15,9 +15,11 @@ const kinds=cfg.war.camps.map(c=>c.id)
 const marks=['food','wood','stone','iron','coin','mob']
 const siteKeys=cfg.map.tiles.map((_,i)=>key(point(i)))
 const hourAfter=(now:number)=>(Math.floor(now/HOUR)+1)*HOUR
+// 世界BOSS与狩猎野怪所在之格，占地与城寨同论
+export const beast=(w:Realm,k:string)=>!!w.hunt?.list[k]||!w.boss?.over&&!!w.boss?.list.some(b=>key(b)===k)
 export function emptySite(w:Realm,pt:Point){
  const i=index(pt),k=key(pt)
- return i>=0&&!cfg.map.tiles[i].cityId&&!w.homes[k]&&!w.builds[k]&&!w.holds[k]&&!w.nodes[k]&&!w.camps[k]
+ return i>=0&&!cfg.map.tiles[i].cityId&&!w.homes[k]&&!w.builds[k]&&!w.holds[k]&&!w.nodes[k]&&!w.camps[k]&&!beast(w,k)
 }
 // 江面与山岭上不生资源与野怪
 const dry=(i:number)=>!['river','mountain'].includes(cfg.map.tiles[i].terrain)
@@ -33,10 +35,12 @@ const cityLand=new Set(cfg.map.cities.flatMap(c=>disc(c,cityReach(c.tier))))
 const cityYard=new Set(cfg.map.cities.flatMap(c=>disc(c,cityReach(c.tier)+1)))
 const around=(pt:Point,n:number,hit:(k:string)=>unknown)=>disc(pt,n).some(i=>hit(siteKeys[i]))
 // 点位：四邻不得有城寨或别的点位
-const roomy=(w:Realm,i:number)=>dry(i)&&!cityLand.has(i)&&emptySite(w,point(i))&&!around(point(i),1,k=>w.homes[k]||w.holds[k]||w.builds[k]||w.nodes[k]||w.camps[k])
+const roomy=(w:Realm,i:number)=>dry(i)&&!cityLand.has(i)&&emptySite(w,point(i))&&!around(point(i),1,k=>w.homes[k]||w.holds[k]||w.builds[k]||w.nodes[k]||w.camps[k]||beast(w,k))
+// BOSS与野怪的落点：四邻无城寨、无同类、无人采集，点位与野怪营地可以让开
+export const den=(w:Realm,i:number)=>{const pt=point(i),k=siteKeys[i];return dry(i)&&!cityLand.has(i)&&!cfg.map.tiles[i].cityId&&!w.homes[k]&&!w.builds[k]&&!w.holds[k]&&!around(pt,1,k=>w.homes[k]||w.holds[k]||w.builds[k]||beast(w,k)||w.nodes[k]&&gathering(w,unkey(k)))}
 // 主城与城寨落在何处不妥；四邻无人的点位可以让开
 export function crowded(w:Realm,pt:Point,home:boolean,self=''){
- if((home?cityYard:cityLand).has(index(pt))||around(pt,1,k=>w.homes[k]&&w.homes[k]!==self||w.holds[k]||w.builds[k])||home&&around(pt,2,k=>w.homes[k]&&w.homes[k]!==self))return '离其他城寨太近，请换一处空地'
+ if((home?cityYard:cityLand).has(index(pt))||around(pt,1,k=>w.homes[k]&&w.homes[k]!==self||w.holds[k]||w.builds[k]||beast(w,k))||home&&around(pt,2,k=>w.homes[k]&&w.homes[k]!==self))return '离其他城寨太近，请换一处空地'
  if(around(pt,1,k=>w.nodes[k]&&gathering(w,unkey(k))))return '附近有队伍正在采集，请换一处空地'
  return null
 }
@@ -112,7 +116,7 @@ export function refreshSites(c:Context,through=c.now){
   const home=unkey(k)
   if(cfg.map.tiles[index(home)].level===1)seedStarter(w,home)
  }
- const taken=new Set([...cityLand,...[w.homes,w.holds,w.builds,w.nodes,w.camps].flatMap(x=>Object.keys(x)).flatMap(k=>disc(unkey(k),1))])
+ const taken=new Set([...cityLand,...[...[w.homes,w.holds,w.builds,w.nodes,w.camps,w.hunt?.list??{}].flatMap(x=>Object.keys(x)),...w.boss?.over?[]:w.boss?.list.map(key)??[]].flatMap(k=>disc(unkey(k),1))])
  for(const block of blocks){
   const pool=block.filter(i=>dry(i)&&!taken.has(i))
   const target=(n:number)=>Math.round(n*block.length/(width*height))
@@ -142,7 +146,9 @@ export function nodeView(w:Realm,pt:Point,now:number,p?:Player,m=gathering(w,pt)
  return {...pt,...node,...m?{left:node.left-gathered(m,now),playerId:m.playerId,name:w.roster[m.playerId]?.name??'',end:m.end,...p?{ally:allied(w,p,m.playerId)}:{}}:{}}
 }
 export function showNode(c:Context,pt:Point,id:string){
- c.local('map.update',{...pt,node:nodeView(c.w,pt,c.now)},[pt],[id])
+ // 采集者是敌是友因人而异，由发送时按各人所属分别标明
+ const a=c.w.roster[id]?.allianceId
+ c.local('map.update',{...pt,node:nodeView(c.w,pt,c.now)},[pt],[id],a?Object.keys(c.w.alliances[a]?.roles??{}):[])
 }
 export function gatherBlock(c:Context,p:Player,m?:March){
  if(!m)return
@@ -203,7 +209,7 @@ export function raidWin(c:Context,p:Player,m:March){
   const x=n*site.level*(1+lootOf(p.teams[m.teamId])/100),whole=Math.floor(x)+Number(randomInt(1000)<x%1*1000)
   if(whole)loot[id]=whole
  }
- earn(p,w,loot)
+ earn(p,w,loot,true)
  if(site.level>p.mobLevel){
   p.mobLevel=site.level
   c.mail(p,'野怪首胜奖励','首次击败该等级野怪，点击领取奖励。',Object.fromEntries(Object.entries(S.firstWin).map(([id,n])=>[id,id==='tokens'?n:n*site.level])))

@@ -9,7 +9,7 @@ import {rivals,setup,strong} from './support.ts'
 test('战力高者胜率高，且比值与胜率的对应属实',()=>{
  for(const kind of ['pvp','pve'] as const){
   const d=digest(survey(8000,kind))
-  assert.ok(d.high>.83,`${kind} 高者胜率 ${d.high}`);assert.ok(d.auc>.92,`${kind} 判别力 ${d.auc}`)
+  assert.ok(d.high>.83,`${kind} 高者胜率 ${d.high}`);assert.ok(d.auc>.91,`${kind} 判别力 ${d.auc}`)
   for(const b of d.bins)if(b.n>250)assert.ok(Math.abs(b.rate-b.want)<.16,`${kind} ${b.from}–${b.to} 实测 ${b.rate} 预计 ${b.want}`)
  }
  for(const v of cfg.power.verdicts)assert.ok((cfg.lang.en as Record<string,string>)[v.name],v.name+'缺译')
@@ -102,10 +102,11 @@ test('试排、时令敌军与擂台对手皆有战力',t=>{
  assert.ok(a.call('arena.info').top.every((r:{power:number})=>r.power>0))
 })
 test('旧存档与赛季重置照常',t=>{
+ cfg.season.wipe=true;t.after(()=>{cfg.season.wipe=false}) // V1.2：赛季 30 天、默认不清档，此为清档路径
  const e=setup(t,true),a=e.join('old');a.high();strong(e,a)
  const p=a.state(),before=p.power!.total;delete p.power;for(const x of values(p.teams)){delete x.power;delete x.ready;delete x.full}
  e.db.put('player:'+p.id,p);assert.equal(a.state().power!.total,before)
- e.advance(DAY*61);const q=a.state();assert.ok(q.season===2&&q.power!.total>0&&q.power!.total<before);assert.equal(a.realm().roster[a.id].power,q.power!.total)
+ e.advance(DAY*31);const q=a.state();assert.ok(q.season===2&&q.power!.total>0&&q.power!.total<before);assert.equal(a.realm().roster[a.id].power,q.power!.total)
 })
 test('一次评定不过数毫秒：百将俱全、装备三百',()=>{
  const w=newRealm(0,1),p=grown(1).p

@@ -101,8 +101,9 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=
     let msg:unknown
     try{msg=JSON.parse(bytes.toString())}catch{throw new Failure('消息格式有误')}
     object(msg)
-    check(Object.keys(msg).every(k=>['id','type','data'].includes(k)))
+    check(Object.keys(msg).every(k=>['id','type','data','op'].includes(k)))
     id=Number.isSafeInteger(msg.id)?msg.id:str(msg.id,64)
+    const op=msg.op===undefined?undefined:str(msg.op,64) // 操作号：断线重发时不变，见 game.ts 的 once
     check(allowed,'请求过于频繁','RATE')
     const type=str(msg.type)
     check(!checking,'请求过于频繁','RATE')
@@ -113,7 +114,7 @@ export async function listen({port=8787,host='0.0.0.0',scale=1,dev=false,guests=
      checking=true
      try{result=await game.requestAccount(old,type,msg.data===undefined?{}:msg.data,source,()=>ws.readyState===WebSocket.OPEN)}
      finally{checking=false}
-    }else result=game.request(old,type,msg.data)
+    }else result=game.request(old,type,msg.data,op)
     const s=result.session
     if(type.startsWith('auth.')||type==='account.password'||type==='account.bind'){
      for(const [other,prior] of sockets)if(other!==ws&&prior?.accountId===s.accountId){

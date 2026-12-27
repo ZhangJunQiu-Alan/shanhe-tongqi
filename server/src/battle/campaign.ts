@@ -35,7 +35,7 @@ export function campaign(c:Context,p:Player,type:string,d:Data){
   const merge=(x:Amounts,by=1)=>{for(const [k,n] of Object.entries(x))rewards[k]=(rewards[k]??0)+n*by}
   merge(stage.rewards,times)
   if(first)merge(stage.first)
-  earn(p,c.w,rewards)
+  earn(p,c.w,rewards,true)
  }
  return {player:p,report,rewards,stars,tactic}
 }
@@ -70,7 +70,7 @@ export function legend(c:Context,p:Player,d:Data){
   p.legends[x.id]=Math.max(p.legends[x.id]??0,stars)
   for(const list of first?[x.rewards,x.first]:[x.rewards])for(const [k,n] of Object.entries(list))rewards[k]=(rewards[k]??0)+n
   if(first){record(p,'legend');tactic=enlighten(p,'l'+(i+1))}
-  earn(p,c.w,rewards)
+  earn(p,c.w,rewards,true)
  }
  return {player:p,report,rewards,stars,tactic}
 }
@@ -90,7 +90,7 @@ export function tower(c:Context,p:Player,d:Data){
  p.stamina-=cfg.tower.stamina;record(p,'fight')
  let rewards:Amounts={},tactic=null
  if(b.result==='win'){
-  p.tower++;record(p,'tower');rewards=floor.rewards;earn(p,c.w,rewards);tactic=enlighten(p,'t'+floor.floor)
+  p.tower++;record(p,'tower');rewards=floor.rewards;earn(p,c.w,rewards,true);tactic=enlighten(p,'t'+floor.floor)
  }
  return {player:p,report,rewards,tactic}
 }
@@ -126,7 +126,7 @@ export function arena(c:Context,p:Player,type:string,d:Data){
  if(type==='arena.claim'){
   check(!p.daily.laurel,'今日擂勋已领取')
   const rewards={laurel:reward()}
-  p.daily.laurel=1;earn(p,w,rewards)
+  p.daily.laurel=1;earn(p,w,rewards,true)
   return {player:p,rewards}
  }
  const rank=integer(d.rank,1,1e6)-1,id=list[rank]
@@ -141,6 +141,6 @@ export function arena(c:Context,p:Player,type:string,d:Data){
  const won=b.result==='win',rewards:Amounts={laurel:won?20:8}
  if(foeP)c.report(foeP,'擂台切磋',b,1)
  if(won){list[rank]=p.id;list[at]=id;if(foeP)c.mail(foeP,'擂台排名变动',`${p.name}在擂台上击败了你，你的名次变为第${at+1}位。`)}
- earn(p,w,rewards)
+ earn(p,w,rewards,true)
  return {player:p,report,rewards,rank:list.indexOf(p.id)+1}
 }

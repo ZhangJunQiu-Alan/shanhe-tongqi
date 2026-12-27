@@ -109,15 +109,17 @@ static func hint(parent: Node, team: Dictionary, mine: int, foe: int, rank: int)
 	b.add_theme_constant_override("icon_max_width", 48)
 	parent.add_child(b)
 
-## 地块上现有的守军；view 为该格的 map.view。有主之地与主城不知其内，返回空。
+## 地块上现有的守军；view 为包含该格的 map.view。有主之地与主城不知其内，返回空。
 static func guard(view: Dictionary, field: Dictionary) -> Dictionary:
 	var q := int(field.at.q)
 	var r := int(field.at.r)
 	for c in view.get("cities", []):
+		if int(c.q) != q or int(c.r) != r:
+			continue
 		var waves: Array = G.find(G.cfg.map.cities, c.id).get("waves", [])
 		return waves[int(c.broken)] if c.get("allianceId") == null and int(c.broken) < waves.size() else {}
 	for c in view.get("camps", []):
-		if field.action == "raid":
+		if field.action == "raid" and int(c.q) == q and int(c.r) == r:
 			return c.get("enemy", G.cfg.map.guards[clampi(int(c.level), 1, 8) - 1].enemy)
 	return {}
 
@@ -134,7 +136,9 @@ func badge() -> Button:
 	h.alignment = BoxContainer.ALIGNMENT_END
 	_badge.add_child(h)
 	_num = h.get_child(1)
-	G.player_changed.connect(_look)
+	_num.text = UI.num(_shown)
+	if not G.player_changed.is_connected(_look):
+		G.player_changed.connect(_look)
 	_look()
 	return _badge
 

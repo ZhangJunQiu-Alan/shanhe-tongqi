@@ -8,7 +8,7 @@ export const troopOf=(id:unknown)=>{const t=troops.get(String(id));check(t,'未�
 export const campOf=(troop:string)=>byId(cfg.camps,troopOf(troop).camp)
 export const key=(troop:string,tier:number)=>troop+tier
 export function parse(id:unknown){
- const m=/^([a-z]+)(\d+)$/.exec(String(id)),tier=Number(m?.[2])
+ const m=/^([a-z]+)([1-9]\d*)$/.exec(typeof id==='string'?id:''),tier=Number(m?.[2])
  check(m&&troops.has(m[1])&&tier>=1&&tier<=TIERS,'未找到指定项目')
  return {troop:m[1],tier}
 }

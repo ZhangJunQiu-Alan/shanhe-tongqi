@@ -18,7 +18,7 @@ func _drill() -> Dictionary:
 	return _cfg().drill.list[(int(G.player.day) - 1) % _cfg().drill.list.size()]
 
 func _left(days: int) -> String:
-	return "剩余 %d 天" % (days - (int(G.season.day) - 1) % days)
+	return "剩余 %d 天" % (days - (int(G.player.day) - 1) % days)
 
 func strength(share: float) -> int:
 	return clampi(roundi(G.keep() * 3.2 * share), 3, int(G.cfg.rules.levelCap))

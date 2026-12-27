@@ -123,6 +123,9 @@ test('同盟可助训练与晋升',t=>{
  const q=b.call('alliance.info').requests.find((x:{playerId:string})=>x.playerId===a.id)
  assert.deepEqual([q.kind,q.target],['corps','horse3'])
  const end=a.state().queues[0].end;b.call('alliance.help',{playerId:a.id,queueId:q.queueId});assert.ok(a.state().queues[0].end<end)
+ assert.equal(b.call('alliance.info').requests[0].end,a.state().queues[0].end)
+ a.call('city.cancel',{queueId:q.queueId})
+ assert.equal(b.call('alliance.info').requests.length,0)
 })
 test('高级兵能以少胜多，仍怕数量悬殊；各兵种同级相当',()=>{
  const ids=['h10','h21','h11'],side=(rank:number,n=1500,arms?:string[])=>army({heroIds:ids,formation:'square',troops:[n,n,n],level:30,rank,...(arms?{arms}:{})})

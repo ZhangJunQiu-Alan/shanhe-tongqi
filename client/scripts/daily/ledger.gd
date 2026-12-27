@@ -2,10 +2,11 @@ extends Node
 ## 今日总览、日常、周常、活动、岁功册、成就与商店。
 var main
 var tab := "now"
-var shop := "guild"
+var shop := "arena"
+var _claiming := false
 
 func open(which := "") -> void:
-	if which in ["guild", "arena", "market"]:
+	if which in ["arena", "market"]:
 		shop = which
 		tab = "shop"
 	elif which != "":
@@ -144,6 +145,9 @@ func _now_page(b: Node) -> void:
 
 ## 把当下能领的一次领尽；领取日课会添活跃与岁功，故次第在后。
 func _sweep() -> void:
+	if _claiming:
+		return
+	_claiming = true
 	var p := G.player
 	var sum := {}
 	var take := func(type: String, args: Dictionary) -> bool:
@@ -178,6 +182,7 @@ func _sweep() -> void:
 	for a in G.cfg.achievements:
 		if _ripe(a, "achievements", "lifetime"):
 			await take.call("achv.claim", {"achievementId": a.id})
+	_claiming = false
 	UI.reward_toast(sum)
 
 func any_ready() -> bool:
@@ -289,7 +294,7 @@ func _event(b: Node) -> void:
 	var ev := _now()
 	var days := int(ev.days)
 	b.add_child(UI.title(ev.name, 56, Color("f3dfae")))
-	b.add_child(UI.label("为期 %d 日，还剩 %d 日" % [days, days - (int(G.season.day) - 1) % days], 28, UI.DIM))
+	b.add_child(UI.label("为期 %d 日，还剩 %d 日" % [days, days - (int(G.player.day) - 1) % days], 28, UI.DIM))
 	for i in ev.tiers.size():
 		var t: Dictionary = ev.tiers[i]
 		var art: String = TASK_ART.get(ev.metric, "")
@@ -316,6 +321,9 @@ func _pass(b: Node) -> void:
 	v.add_child(UI.label("%d / %d" % [int(s.points) % step, step], 28, UI.BRONZE))
 	v.add_child(UI.bar(int(s.points) % step, step, 18))
 	h.add_child(UI.button("全部领取", func():
+		if _claiming:
+			return
+		_claiming = true
 		var sum := {}
 		for i in range(int(s.claimed), level):
 			var d = await G.req("pass.claim")
@@ -323,6 +331,7 @@ func _pass(b: Node) -> void:
 				break
 			for k in d.rewards:
 				sum[k] = sum.get(k, 0) + d.rewards[k]
+		_claiming = false
 		UI.reward_toast(sum), true, level > int(s.claimed)))
 	var g := UI.grid(b, 5, 8)
 	for x in c.levels:
@@ -352,7 +361,7 @@ func _shop(b: Node) -> void:
 	UI.tabs(b, G.cfg.shops.list.map(func(x): return [x.id, x.name]), shop, func(k): shop = k)
 	var money: String = G.find(G.cfg.shops.list, shop).currency
 	b.add_child(UI.amounts({money: maxi(G.have(money), 0)}) if G.have(money) else UI.label("尚无%s" % UI.nm(money), 28, UI.DIM))
-	b.add_child(UI.label({"guild": "捐献、领命、集结与征战可得盟勋。", "arena": "擂台切磋与每日名次可得擂勋。", "market": "行商每日一来，货少先到先得。"}[shop], 26, UI.DIM, true))
+	b.add_child(UI.label({"arena": "擂台切磋与每日名次可得擂勋。", "market": "行商每日一来，货少先到先得。"}.get(shop, ""), 26, UI.DIM, true))
 	for x in G.cfg.shops.wares:
 		if x.shop != shop:
 			continue

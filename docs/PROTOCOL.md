@@ -43,6 +43,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | mall.buy | packId | player, rewards, left（购买后本期剩余次数）；限购返回 LIMIT，点券不足返回 COST |
 | mall.recharge | tierId | 内测一律返回 FORBIDDEN，无支付或发货 |
 | skin.wear | skinId（空串为寻常） | player；配置中存在但未拥有的外观返回 FORBIDDEN |
+| cosmetic.info / cosmetic.wear / cosmetic.remove | - / id / id | 查看返回 `items[]{kind,id,name,desc,category,days,art,owned,until,worn}`，kind 为 title 或 frame。佩戴、卸下返回 player。三者均含 `title,frame,titleUntil,frameUntil` |
 | recruit.draw | count(1/10), free?, pool?（缺省 normal） | pool, results[]（heroId, quality, duplicate, stars, shards, featured）, player |
 | team.save | teamId, heroIds[3], formation, arms?[3]（兵种，每队至多一种战车；省略则沿用或带本职）, troops?[3]（省略则自动补满，高级优先） | player |
 | campaign.fight / campaign.sweep | stageId, teamId / stageId | report?, rewards, player |
@@ -65,20 +66,20 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 | lab.run / lab.meta | a, b, ground?（缺省 plain） / - | 胜率、战损、战报 / 武将与阵容统计 |
 | power.detail / power.fest | - / - | power{total,parts}, advice[3]{kind,id,hero?,slot?,gain,ok}（kind：level/star/cultivate/talent/skill/enhance/wear/build/tech/train/corps） / drill[3], trial, tale[4] 时令敌军战力 |
 | power.team | teamId, heroIds[3], formation, arms?[3] | power（按保存时补员）, full（满编）；试排用 |
-| player.card | playerId | {id,name,keep,power,merit,alliance:{id,name,role} 或 null,skin,online,seen,home:{q,r} 或 null,heroes[]:{id,level,stars},friend,blocked,sameAlliance,canInvite} |
+| player.card | playerId | {id,name,keep,power,merit,alliance:{id,name,role} 或 null,skin,title?,frame?,titleUntil?,frameUntil?,online,seen,home:{q,r} 或 null,heroes[]:{id,level,stars},friend,blocked,sameAlliance,canInvite} |
 | friend.add/remove/list、player.find | playerId / name | … |
 | route.draw / route.erase | points[], text, color / routeId | alliance |
 | report.shared | id | report（分享后留存 7 天） |
-| alliance.create/search/apply/approve/reject/leave/kick/setRole/donate/tech/help/info/mark | … | alliance |
+| alliance.* / boss.* / hunt.* / link.open / rally.leave / town.* / farm.* / league.* / order.issue / rally.disband | 见 `docs/ALLIANCE.md` 第 4 节 | alliance 等 |
 | alliance.invite / alliance.accept | playerId / allianceId | {invite:{allianceId,until}} / {alliance,player} |
 | rally.create / rally.join | q, r, teamId, engine(none/ram/ladder/catapult), wait(120/600/1800/3600) / rallyId, teamId | rally |
-| war.info / war.notice / war.declare | - / text / allianceId | … |
+| war.info / war.declare | - / allianceId | … |
 | group.save / group.remove | groupId?, name, leader, members[] / groupId | … |
-| order.issue / order.heed / order.cancel | type, q, r, group, text, strike?（约定时刻） / orderId | … |
-| pact.offer / pact.accept / pact.refuse / pact.break | allianceId / pactId | … |
+| order.issue / order.heed / order.cancel | type, q, r, group, text, strike?（约定时刻）, members[]?（指派名单） / orderId | … |
+| pact.offer / pact.accept / pact.refuse / pact.break | allianceId / pactId （眼下停用，一律拒绝） | … |
 | build.raise / build.repair / build.remove | kind(fort/depot/beacon/barricade/works), q, r / q, r | … |
 | chronicle.list | - | rows |
-| chat.send / chat.history | channel(world/alliance/private), text, to?, link?（坐标、战报或侦察报告） / channel, to? | {message,player?} / {messages,player?} |
+| chat.send / chat.history | channel(world/alliance/war/private), text, to?, link?（坐标、战报、侦察报告、玩家、城关、工事、集结、BOSS、狩猎） / channel, to? | {message,player?} / {messages,player?}；历史消息按当前佩戴补全外显 |
 | mail.list | kind?(all/war/scout/system，默认 all), before?（上页 next） | mails[] 摘要、next（游标，无则 null）、reset（游标失效时返回首页）、unread、reserve 转存附件 |
 | mail.read / mail.claim | mailId（兼容 id） | mail（点开即已读）、player；领取时另带 rewards 本次实领、left 是否仍有余量 |
 | mail.claimAll / mail.deleteRead | - | player；一键领取另带 rewards 本次实领、left 是否仍有余量，含转存附件；删除保留待领邮件 |
@@ -110,11 +111,13 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 
 `/config` 的 `heroes[].civic` 可省略，有特长时为 `food/wood/stone/iron/coin/all`，按武将形态配置。`rules.station.civic` 含特长名称 `names`、按良至神排列的 `single` 和 `all` 基础加成及每星加成 `starStep`。服务器由配置和武将现有星级生成候选分数，旧档无需保存特长字段。
 
+**称号与头像框** 角色快照 `titles,frames` 各为 ID 到到期毫秒的映射，缺键表示未拥有，有键且值为 0 才是永久。`cosmetic.info` 须按 owned 判断。未获得或已到期不能佩戴、卸下。区服按到期队列唤醒，角色请求也检查，清理后向本人推送 `cosmetic.update {title,frame,titleUntil,frameUntil}`。名片、聊天与地图主城只带生效的项目，空项省略。`alliance.info.members` 与 `boss.detail.all/guild` 带 `hero?,title,frame,titleUntil,frameUntil`，空 ID 为空串，未佩戴和永久项的截止值均为 0。榜单结算与试行档位见 [同盟协议](ALLIANCE.md)。
+
 **玩家名片**：`player.card` 仅查同区玩家。战力由服务器结算，武将按单将战力降序列至多 3 名。空外观为 `''`。在线状态来自当前角色的 WebSocket 连接，`seen` 为最近一次写入的活跃时间（毫秒）。`friend` 与 `blocked` 是查询方对该玩家的状态。`alliance.info` 中每个集结的 `participants` 是参与者的玩家 ID 去重数组。
 
 **入盟邀请**：成功发送时向受邀人推送 `mail.new`，邮件标题为「入盟邀请」。`mail.read` 的 `mail.invite` 为 `{allianceId,until}`。用 `alliance.accept` 接受，服务器复核期限、双方成员状态、同盟解锁等级、屏蔽与容量。期限为三个现实日，每位发送人每个北京时间自然日最多成功发送 30 次。
 
-**聊天消息**：`{id,channel,playerId,name,text,at,link?,keep?,alliance?,role?,hero?}`。新增消息带发言时的主城等级、同盟名、职位 ID、最强武将 ID。未入盟或没有武将时相应字段为 null，旧消息可缺少四个字段。私信的 `chat.message` 推送带 `to`（收件人 ID），私信请求也须带 `to`（会话对方 ID）。读私信历史会清除该会话的未读数，变化时响应带 `player`。聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
+**聊天消息**：`{id,channel,playerId,name,text,at,link?,keep?,alliance?,role?,hero?,title?,frame?,titleUntil?,frameUntil?}`。新增消息带发言时的主城等级、同盟名、职位 ID、最强武将 ID。未入盟或没有武将时相应字段为 null，旧消息可缺少四个字段。私信的 `chat.message` 推送带 `to`（收件人 ID），私信请求也须带 `to`（会话对方 ID）。读私信历史会清除该会话的未读数，变化时响应带 `player`。聊天命中词表以＊代替，名称、盟名、标记命中则拒绝。march.update、map.update 只发给当事人和 map.view 视野内的玩家；回应已带 player 时不再推送 player.update。管理员工具：`node scripts/gm.ts`。
 
 `GET /alerts?since=毫秒`，请求头 `Authorization: Bearer 登录令牌`，返回 `{now, alerts:[{at, zh, en}]}`，供手机离线查问战事。
 
@@ -125,7 +128,7 @@ WebSocket，JSON。端口 8787，路径 /ws。时间均为服务器毫秒时间�
 **世界**：`map.view.tiles` 每项含 `q,r`，主城格另含 `home`（角色 ID）、`ownerName`、`keep`、`skin`（默认空串）、`shield`（保护截止时刻，0 为无）、`alliance`（同盟名或 null）、`power`、`friend`。工事和城寨详细数据分别在 `builds` 与 `holds`。城关带 `region`、`hp`、`broken`、`allianceId` 与 `holder`。
 - `nodes:[{q,r,kind,level,left,total,playerId?,name?,ally?,end?}]`，采集时带队主、友方关系与结束时刻，`left` 按当前采集进度更新。`camps:[{q,r,kind,level,mob:true}]`，种类见 `war.camps`。角色 `mobLevel` 为本季已击败的最高等级，0 表示尚未首胜。
 - `march.status` 为 `outbound`、`returning`、`waiting`、`stationed` 或 `working`。采集时 `load` 为当前这次预计负重，返程时为实际负重，到主城才入库。召回可带部分物资。行军在途以 `path:[[q,r],[q,r]]` 给出直线起终点，半途召回从折返处起。行军带出发兵力 `size` 和三将兵种 `troops`。
-- 推送有 player.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle。每个现实整点，`camps:{next}` 通知已刷新资源点和野怪并给下次刷新时刻，地图用原视野重拉 `map.view`。单点变化以 `map.update:{q,r,node?,camp?,build?,hold?}` 推送，对应字段为 null 表示移除。节点推送的 `ally` 通过 `map.view` 取得。迁城先推旧址（`home:null`），再推新址。主城保护变化带 `shield`。
+- 推送有 player.update、cosmetic.update、march.update、map.update、chat.message、mail.new、report.new、alliance.update、season.update、beacon（敌军近烽燧）、order、chronicle、land（领土有变，重拉 map.view）、league（同盟赛季更替）。每个现实整点，`camps:{next}` 通知已刷新资源点和野怪并给下次刷新时刻，地图用原视野重拉 `map.view`。单点变化以 `map.update:{q,r,node?,camp?,build?,hold?}` 推送，对应字段为 null 表示移除。节点推送的 `ally` 通过 `map.view` 取得。迁城先推旧址（`home:null`），再推新址。主城保护变化带 `shield`。
 - `clash`：图上交锋，`{q,r,kind,marchId,playerId,win,fell,bouts,troops,foe,foeRank?}`。kind 为 node/city/home/hold/camp。发给当事人与看得见该格的人。一次行军一条，先于同时的 map.update、march.update 送达。win 为攻方得胜，fell 为城寨或工事失守，bouts 为交战合数，foe 为守方兵种。无人守御时 bouts 为 0、foe 为空。foeRank 为首战守方等级最高的一部，无人守御时省略。
 兵种等级：数据见 shared/camps.json、shared/troops.json。`player.troops`、`player.wounded` 为 {unit:人数}，unit 为兵种加 1–10 级；`player.teams` 含 arms[3]（兵种）、mix[3]{等级:人数}、troops[3]（合计）；`player.away` 为在外的队伍；`player.city.camps{营:{batch,haste,elite,thrift}}` 为单次上限与速度、高级兵提速、减费百分比，`candidates{营:{武将:{speed,batch}}}` 为委任加成。战报 sides[s][i] 带 troop、rank、mix；战报摘要 arms[我军, 敌军] 形如 "horse3,bow1,shield10"（旧战报末尾或带 a/b）；march 带 rank（全队最高的一部）与 troops（兵种）；守军 enemy.rank 为其等级。同盟 requests 带 kind(build/train/corps) 与 target。
 

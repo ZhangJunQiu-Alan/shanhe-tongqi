@@ -49,6 +49,36 @@
       "range": 10,
       "limit": 3,
       "note": "附近的攻城战，攻城值提高四成。"
+    },
+    {
+      "id": "hq",
+      "name": "总部",
+      "cost": 3000,
+      "seconds": 1800,
+      "hp": 9000,
+      "range": 14,
+      "limit": 1,
+      "note": "同盟领土的起点，旗帜由此向外扩展。"
+    },
+    {
+      "id": "flag",
+      "name": "旗帜",
+      "cost": 1200,
+      "seconds": 600,
+      "hp": 1800,
+      "range": 6,
+      "limit": 0,
+      "note": "须与已有领土相接，建成后扩大领土。"
+    },
+    {
+      "id": "farm",
+      "name": "同盟农田",
+      "cost": 0,
+      "seconds": 0,
+      "hp": 1,
+      "range": 0,
+      "limit": 0,
+      "note": "建在同盟城池周边，产粮存入同盟仓库。"
     }
   ],
   "engines": [
@@ -125,6 +155,30 @@
       "name": "侦察",
       "actions": [
         "scout"
+      ]
+    },
+    {
+      "id": "station",
+      "name": "城池驻军",
+      "actions": [
+        "garrison"
+      ]
+    },
+    {
+      "id": "support",
+      "name": "援军支援",
+      "actions": [
+        "garrison",
+        "relieve",
+        "aid"
+      ]
+    },
+    {
+      "id": "outpost",
+      "name": "据点争夺",
+      "actions": [
+        "siege",
+        "raze"
       ]
     }
   ],

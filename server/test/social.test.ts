@@ -86,13 +86,13 @@ test('注销：让出盟主与土地，角色与战报一并抹去',t=>{
  assert.notEqual(env.join('a').id,a.id)
  b.call('rank.list',{kind:'player'});b.call('alliance.info')
 })
-test('门户洞开之盟来者即入，关门后须批复',t=>{
+test('自由加入之盟来者即入，改为申请后须批复',t=>{
  const {join}=setup(t,true),[a,b,c]=['a','b','c'].map(join)
  for(const p of [a,b,c])p.high()
- const id=a.call('alliance.create',{name:'长风盟',open:true}).alliance.id
+ const id=a.call('alliance.create',{name:'长风盟',mode:'open'}).alliance.id
  b.call('alliance.apply',{allianceId:id});assert.equal(b.state().allianceId,id)
- assert.throws(()=>b.call('alliance.door',{open:false}))
- a.call('alliance.door',{open:false});c.call('alliance.apply',{allianceId:id});assert.equal(c.state().allianceId,null)
+ assert.throws(()=>b.call('alliance.recruit',{mode:'review'}))
+ a.call('alliance.recruit',{mode:'review'});c.call('alliance.apply',{allianceId:id});assert.equal(c.state().allianceId,null)
  a.call('alliance.approve',{playerId:c.id});assert.equal(c.state().allianceId,id)
 })
 
@@ -139,10 +139,10 @@ test('direct history clears unread while honoring a subsequent block',t=>{
 test('alliance invitations use mail, permissions, blocking and live capacity',t=>{
  const env=setup(t,true),[a,officer,member,target]=['a','officer','member','target'].map(env.join)
  for(const p of [a,officer,member,target])p.call('dev.skipChapter',{chapter:8})
- const allianceId=a.call('alliance.create',{name:'长风盟',open:true}).alliance.id
+ const allianceId=a.call('alliance.create',{name:'长风盟',mode:'open'}).alliance.id
  const to={playerId:target.id}
  for(const p of [officer,member])p.call('alliance.apply',{allianceId})
- a.call('alliance.setRole',{playerId:officer.id,role:'officer'})
+ a.call('alliance.setRole',{playerId:officer.id,role:'deputy'}) // V1.2：邀请归副盟主以上
  assert.throws(()=>member.call('alliance.invite',to),/无权/)
  target.call('player.block',{playerId:officer.id})
  assert.equal(officer.call('player.card',to).canInvite,false)

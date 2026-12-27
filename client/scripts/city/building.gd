@@ -4,8 +4,8 @@ var main
 const CITY := preload("res://scripts/city/city.gd")
 
 var _posting := false
-const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "训练盾兵与枪兵。", "stable": "训练近战骑与骑射手。", "range": "训练弓兵与弩兵。", "workshop": "打造运粮车、攻城车与投石车。", "levy": "增加四营的单次训练数量与速度，扩充兵员上限。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "研究农工与军事科技。", "forge": "锻造兵器甲胄。", "clinic": "容纳并治疗伤兵。", "wall": "加固城防，抵御来犯。", "embassy": "联络诸城，共结同盟。"}
-const EFFECTS := {"unitCap": "单将带兵", "capacity": "仓储上限", "batch": "单次训练数量", "haste": "训练速度%", "beds": "伤兵容量", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造减耗%", "healRate": "每秒治疗", "defense": "城防%", "members": "同盟人数"}
+const BLURB := {"keep": "号令所出。主城等级决定其他建筑与武将的上限。", "farm": "生产粮食，点击气泡收取。", "forest": "生产木材，点击气泡收取。", "quarry": "生产石料，点击气泡收取。", "mine": "生产铁矿，点击气泡收取。", "store": "存放已收取的物资。", "houses": "生产铜钱，点击气泡收取。", "barracks": "训练盾兵与枪兵。", "stable": "训练近战骑与骑射手。", "range": "训练弓兵与弩兵。", "workshop": "打造运粮车、攻城车与投石车。", "levy": "增加四营的单次训练数量与速度，扩充兵员上限。", "drill": "扩充编队与统御。", "hall": "访求四方贤才。", "academy": "研究农工与军事科技。", "forge": "锻造兵器甲胄。", "clinic": "容纳并治疗伤兵。", "wall": "加固城防，抵御来犯。", "embassy": "增加每条队列可受助次数，提高单次援助上限。"}
+const EFFECTS := {"unitCap": "单将带兵", "capacity": "仓储上限", "batch": "单次训练数量", "haste": "训练速度%", "beds": "伤兵容量", "reserveCap": "兵员上限", "teams": "编队数", "command": "单队统御", "drawXp": "每次招募附赠阅历", "researchBonus": "研究提速%", "forgeBonus": "锻造减耗%", "healRate": "每秒治疗", "defense": "城防%", "helps": "每条队列可受助次数", "aid": "单次援助上限"}
 const STATION_BONUS := {"train": "全城训练速度 +%d%%", "build": "全城建造速度 +%d%%", "wall": "城防上限 +%d%%", "forge": "锻造费用 -%d%%", "clinic": "全城疗伤速度 +%d%%"}
 ## 建筑小景：取自城池画的对应位置，与城内所见一致。
 func _view(id: String) -> TextureRect:
@@ -95,8 +95,9 @@ func building(id: String) -> void:
 					why = "物资不足"
 				b.add_child(UI.label(why, 28, Color("d2705c")))
 				b.add_child(UI.button("升至 %d 级" % (lv + 1), func():
+					var modal := UI.top_modal()
 					if await G.req("city.upgrade", {"building": id}) != null:
-						UI.close_all(), true, why == ""))
+						UI.close_if(modal, true), true, why == ""))
 		if open.has(id):
 			b.add_child(UI.button("进入%s" % c.name, func():
 				UI.close_all()
@@ -118,8 +119,9 @@ func _wreck(id: String, c: Dictionary) -> void:
 		b.add_child(UI.label(gain, 32, UI.TEXT, true))
 		b.add_child(UI.label("军民合力抢修，不消耗物资。", 28, UI.DIM, true))
 		b.add_child(UI.button("修复", func():
+			var modal := UI.top_modal()
 			if await G.req("city.repair", {"building": id}) != null:
-				UI.close_all(), true)), 0.6)
+				UI.close_if(modal, true), true)), 0.6)
 
 ## 仓库存量：各项占上限几成，其中多少受保护。
 func _stock(b: Node) -> void:

@@ -84,5 +84,7 @@ export function talent(p:Player,hero:Hero,d:Data){
  const path=byId(cfg.talents,d.talentId),used=sum(values(hero.talents))
  check((hero.talents[path.id]??0)<path.nodes.length,'天赋已满级')
  check(used<Math.floor(hero.level/cfg.rules.talentEvery),'天赋点不足')
- hero.talents[path.id]=(hero.talents[path.id]??0)+1;record(p,'talent')
+ hero.talents[path.id]=(hero.talents[path.id]??0)+1
+ // 只计该将历来最高点数的增量，重置再点不重复计
+ if(used+1>(hero.peak??0)){hero.peak=used+1;record(p,'talent')}
 }

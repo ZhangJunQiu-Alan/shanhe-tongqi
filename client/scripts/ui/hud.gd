@@ -22,6 +22,7 @@ var quest_box: PanelContainer
 var chat_box: Control
 var _shown := {}
 var _portrait: TextureRect
+var _portrait_frame: TextureRect
 var _face := ""
 
 func setup() -> void:
@@ -93,9 +94,16 @@ func _top() -> void:
 	add_child(frame)
 	_portrait = UI.picture("", Vector2.ZERO)
 	_portrait.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 9)
+	_portrait.offset_top = 28
+	_portrait.offset_bottom = -13
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_portrait.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.add_child(_portrait)
+	_portrait_frame = UI.picture("", Vector2.ZERO)
+	_portrait_frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 0)
+	_portrait_frame.mouse_filter = MOUSE_FILTER_IGNORE
+	_portrait_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(_portrait_frame)
 	var seal := PanelContainer.new()
 	seal.add_theme_stylebox_override("panel", UI.skin("red", 4))
 	seal.position = Vector2(112, top_safe + 126)
@@ -318,6 +326,8 @@ func refresh() -> void:
 	if not best.is_empty() and best[0] != _face:
 		_face = best[0]
 		_portrait.texture = UI.portrait(_face, Vector2(130, 142), 0.62)
+	var frame_id := str(p.get("frame", ""))
+	_portrait_frame.texture = UI.cosmetic_art(frame_id)
 	stock()
 	nav.home.modulate.a = 1.0 if main.current != "city" or G.map_open() else 0.5
 	nav.alliance.modulate.a = 1.0 if G.keep() >= int(G.cfg.rules.gate.alliance) else 0.5

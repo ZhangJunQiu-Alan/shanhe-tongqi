@@ -1,7 +1,9 @@
 extends Control
-## 舆图画面：由地图数据生成一张小图，叠加势力、城池、路线、军令与视野位置。可缩放拖动，官员可落笔画路线。
+## 舆图画面：由地图数据生成一张小图，叠加势力、城池、路线、作战任务与视野位置。
 var world
 var powers := {}
+var bosses := []
+var hunts := []
 var s := {}
 static var _paper: ImageTexture
 static var _centers := {}
@@ -11,7 +13,7 @@ var _pinch := 0.0
 var _touches := {}
 const RAMP := ["6f8a4a", "7f9450", "959d56", "ad9f58", "bd9250", "c17e48", "bb6540", "ad4b38"]
 const INK := [Color("d2452f"), Color("e6b25a"), Color("7fa66b"), Color("6fa3b5"), Color("c58bb0")]
-const CLANS := [Color("a13a2e"), Color("41708a"), Color("8a5a9c"), Color("b5652c"), Color("4d8a7c"), Color("9c4766"), Color("6a6fb0"), Color("8c8c3e")]
+var _colors := {}
 
 func _ready() -> void:
 	size_flags_horizontal = SIZE_EXPAND_FILL
@@ -19,6 +21,19 @@ func _ready() -> void:
 	clip_contents = true
 	resized.connect(func(): custom_minimum_size.y = size.x * 0.866; queue_redraw())
 	var n: int = world.wide
+	for a in powers.get("alliances", []):
+		_colors[a.id] = WorldMap.badge_color(a)
+	if s.mode == "power" and not s.has("territory"):
+		var ink := Image.create(n * 2 + 1, n, false, Image.FORMAT_RGBA8)
+		var plots: Dictionary = powers.get("land", {})
+		for id in plots:
+			var tone := Color(clan(id), 0.8)
+			for index in plots[id]:
+				var y := int(index) / n
+				var x := (int(index) % n) * 2 + (y & 1)
+				ink.set_pixel(x, y, tone)
+				ink.set_pixel(x + 1, y, tone)
+		s.territory = ImageTexture.create_from_image(ink)
 	if _paper == null:
 		# 奇数行错开半格，故横向取两倍精度
 		var im := Image.create(n * 2 + 1, n, false, Image.FORMAT_RGB8)
@@ -44,20 +59,13 @@ func _ready() -> void:
 		im.resize(n * 10, roundi(n * 8.7), Image.INTERPOLATE_CUBIC)
 		_paper = ImageTexture.create_from_image(im)
 
-## 我盟金、友盟绿、散人灰，其余各取一色。
 func clan(id: String) -> Color:
-	if id == "":
-		return Color("9a9288")
-	if id == G.player.allianceId:
-		return Color("e6b25a")
-	for i in powers.alliances.size():
-		if powers.alliances[i].id == id:
-			return Color("7fa66b") if powers.alliances[i].friend else CLANS[i % CLANS.size()]
-	return CLANS[0]
+	return _colors.get(id, Color("9a9288"))
 
 func legend(b: Node) -> void:
-	var rows: Array = powers.alliances.duplicate()
-	rows.sort_custom(func(x, y): return powers.cities.values().count(x.id) > powers.cities.values().count(y.id))
+	var rows: Array = powers.get("alliances", []).duplicate()
+	var towns: Array = powers.get("cities", {}).values()
+	rows.sort_custom(func(x, y): return towns.count(x.id) > towns.count(y.id))
 	if rows.is_empty():
 		b.add_child(UI.label("当前暂无同盟。", 30, UI.DIM))
 	for x in rows:
@@ -67,10 +75,10 @@ func legend(b: Node) -> void:
 		dot.custom_minimum_size = Vector2(40, 40)
 		dot.size_flags_vertical = SIZE_SHRINK_CENTER
 		r.add_child(dot)
-		r.add_child(UI.label(x.name, 32))
+		var tag: String = x.get("tag", "")
+		r.add_child(UI.label("[%s] %s" % [tag, x.name] if tag != "" else x.name, 32))
 		UI.spacer(r)
-		var towns: int = powers.cities.values().count(x.id)
-		r.add_child(UI.label("城关 %d" % towns, 28, UI.DIM))
+		r.add_child(UI.label("城关 %d" % towns.count(x.id), 28, UI.DIM))
 
 func _full() -> Vector2:
 	return size * float(s.zoom)
@@ -108,12 +116,14 @@ func _line(points: Array, color: Color) -> void:
 func _draw() -> void:
 	var box := Rect2(-s.off, _full())
 	draw_texture_rect(_paper, box, false, Color(0.62, 0.6, 0.58) if s.mode == "power" else Color.WHITE)
+	if s.mode == "power":
+		draw_texture_rect(s.territory, box, false)
 	for g in G.cfg.map.regions:
 		var m: Array = _centers.get(int(g.id), [Vector2.ZERO, 1])
 		_word(m[0] / m[1] * _full() - s.off - Vector2(0, (28 if Lang.en else 46) if g.kind == "heart" else 0), Lang.say(g.name), 36 if Lang.en else 46, Color(0.94, 0.89, 0.75, 0.9))
 	for c in G.cfg.map.cities:
 		var o := _at(c.q, c.r)
-		var own = powers.cities.get(c.id)
+		var own = powers.get("cities", {}).get(c.id)
 		var tone := Color("d8c49a") if own == null else clan(own)
 		var k := 5.0 + 2.6 * int(c.tier) * minf(s.zoom, 1.6)
 		if c.kind == "gate":
@@ -138,6 +148,29 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -36), o + Vector2(28, -27), o + Vector2(0, -16)]), Color("d2452f"))
 	if s.draw != null:
 		_line(s.draw, INK[int(s.color)])
+	if s.get("hunt", false):
+		for x in hunts:
+			var o := _at(x.q, x.r)
+			draw_circle(o, 9, Color("1b120c"))
+			draw_circle(o, 6.5, WorldMap.PREY.get(x.tier, Color.WHITE))
+	for x in bosses:
+		if x.status == "expired":
+			continue
+		var o := _at(x.q, x.r)
+		var k := 32.0 if x.spot == "center" else 25.0
+		var dead: bool = x.status == "killed"
+		draw_circle(o, k + 4, Color("1b120c"))
+		draw_arc(o, k + 2, 0, TAU, 40, WorldMap.BOSS if not dead else Color("6d665e"), 4, true)
+		var t: Texture2D = world._pic("boss_" + str(x.spot))
+		if t != null:
+			var hh := k * 2.2
+			draw_texture_rect(t, Rect2(o - Vector2(hh * t.get_width() / t.get_height() / 2, hh * 0.62), Vector2(hh * t.get_width() / t.get_height(), hh)), false, Color(0.5, 0.48, 0.46) if dead else Color.WHITE)
+		# 角上的BOSS与州名挨得近，名字垫一块深底
+		var text: String = Lang.say(x.name) + ("·已击杀" if dead else "")
+		var tw := UI.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+		var at := o + Vector2(0, k + 34)
+		draw_rect(Rect2(at - Vector2(tw / 2 + 10, 26), Vector2(tw + 20, 36)), Color(0.07, 0.05, 0.03, 0.82))
+		_word(at, text, 25, WorldMap.BOSS.lightened(0.2) if not dead else Color("a49c92"))
 	if G.player.home != null:
 		var o := _at(G.player.home.q, G.player.home.r)
 		draw_circle(o, 15, Color("1b120c"))
@@ -205,13 +238,17 @@ func tools(b: Node) -> void:
 	var r := UI.row(b, 8)
 	for x in [["缩小", func(): _magnify(1 / 1.6, size / 2)], ["放大", func(): _magnify(1.6, size / 2)]]:
 		r.add_child(UI.button(x[0], x[1]))
+	r.add_child(UI.button("狩猎 %d" % hunts.size(), func():
+		s.hunt = not s.get("hunt", false)
+		world._show_hunt = s.hunt
+		UI.refresh_modal(true), s.get("hunt", false)))
 	UI.spacer(r)
 	var g = world.main.panels.guild
 	if G.player.allianceId == null:
 		return
-	var routes: Array = g.info.alliance.routes.filter(func(x): return float(x.until) > G.now())
+	var routes: Array = g.info.get("alliance", {}).get("routes", []).filter(func(x): return float(x.until) > G.now())
 	if s.draw == null:
-		if g.rank() <= 2:
+		if "route" in g.info.get("can", []):
 			r.add_child(UI.button("绘制路线", func():
 				s.draw = []
 				UI.refresh_modal(true), true))

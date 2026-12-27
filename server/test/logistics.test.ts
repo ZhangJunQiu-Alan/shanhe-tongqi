@@ -83,35 +83,39 @@ test('邮箱上限：优先删已读，满箱时附件转存并可整领',t=>{
  assert.equal(a.state().mailReserve.tokens,undefined)
 })
 
-test('盟主继任：20 倍速仍等现实 24 小时，先看职位再看功勋',t=>{
- const e=setup(t,true,20),a=e.join('lead'),b=e.join('officer'),c=e.join('deputy-low'),d=e.join('deputy-high'),idle=e.join('deputy-idle')
- for(const p of [a,b,c,d,idle])p.call('dev.skipChapter',{chapter:8})
- const id=a.call('alliance.create',{name:'继任测试',open:true}).alliance.id
- for(const [p,role] of [[b,'officer'],[c,'deputy'],[d,'deputy'],[idle,'deputy']] as const){
+// V1.2：不再由定时器按职位、功勋指派，期满后最先上线的副盟主继任
+test('盟主继任：20 倍速与常速一样等现实 72 小时，期满后最先上线的副盟主继任，不看功勋',t=>{
+ const e=setup(t,true,20),a=e.join('lead'),b=e.join('officer'),c=e.join('deputy'),idle=e.join('elite')
+ for(const p of [a,b,c,idle])p.call('dev.skipChapter',{chapter:8})
+ const id=a.call('alliance.create',{name:'继任测试',mode:'open'}).alliance.id
+ for(const [p,role] of [[b,'officer'],[c,'deputy'],[idle,'elite']] as const){
   p.call('alliance.apply',{allianceId:id});a.call('alliance.setRole',{playerId:p.id,role})
  }
  e.advance(1000)
- for(const [p,merit] of [[b,900],[c,30],[d,40]] as const){edit(e,p,s=>s.merit=merit);p.call('state.get')}
- e.advance(DAY-1001)
+ edit(e,b,s=>s.merit=900)
+ e.advance(DAY-1001);c.call('state.get')
  assert.equal(a.realm().alliances[id].roles[a.id],'leader')
- e.advance(1)
+ e.advance(2*DAY);c.call('state.get')
+ assert.equal(a.realm().alliances[id].roles[a.id],'leader')
+ e.advance(1);b.call('state.get');idle.call('state.get');assert.equal(a.realm().alliances[id].roles[a.id],'leader')
+ c.call('state.get')
  const roles=a.realm().alliances[id].roles
- assert.equal(roles[d.id],'leader');assert.equal(roles[a.id],'deputy')
- for(const p of [a,b,c,d,idle])assert.equal(p.state().mail.filter(m=>m.title==='盟主继任').length,1)
+ assert.equal(roles[c.id],'leader');assert.equal(roles[a.id],'deputy')
+ for(const p of [a,b,c,idle])assert.equal(p.state().mail.filter(m=>m.title==='盟主继任').length,1)
 })
 
-test('盟主继任：常速满 72 小时，无合适人选保持原职，旧档补 seen',t=>{
- const e=setup(t,true),a=e.join('leader-72'),b=e.join('member-72')
- for(const p of [a,b])p.call('dev.skipChapter',{chapter:8})
- const id=a.call('alliance.create',{name:'原盟',open:true}).alliance.id
- b.call('alliance.apply',{allianceId:id})
+test('盟主继任：常速满 72 小时，普通成员不继任，旧档补 seen',t=>{
+ const e=setup(t,true),a=e.join('leader-72'),b=e.join('deputy-72'),c=e.join('member-72')
+ for(const p of [a,b,c])p.call('dev.skipChapter',{chapter:8})
+ const id=a.call('alliance.create',{name:'原盟',mode:'open'}).alliance.id
+ for(const p of [b,c])p.call('alliance.apply',{allianceId:id})
+ a.call('alliance.setRole',{playerId:b.id,role:'deputy'})
  const w=a.realm()
  for(const p of [a,b]){delete w.roster[p.id].seen;edit(e,p,s=>Reflect.deleteProperty(s,'seen'))}
  e.db.put('realm:'+w.id,w)
- e.advance(24*HOUR);assert.equal(a.realm().alliances[id].roles[a.id],'leader')
- e.advance(47*HOUR);b.call('state.get')
- e.advance(HOUR-1);assert.equal(a.realm().alliances[id].roles[a.id],'leader')
- e.advance(1);assert.equal(a.realm().alliances[id].roles[b.id],'leader')
+ e.advance(72*HOUR-1);b.call('state.get');assert.equal(a.realm().alliances[id].roles[a.id],'leader')
+ e.advance(1);c.call('state.get');assert.equal(a.realm().alliances[id].roles[a.id],'leader')
+ b.call('state.get');assert.equal(a.realm().alliances[id].roles[b.id],'leader')
 })
 
 test('侦察五档逐级显露，主城守军含城内空闲队伍，遮烟后仍实名急报',t=>{

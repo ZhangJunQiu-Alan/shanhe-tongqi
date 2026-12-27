@@ -1,5 +1,5 @@
 class_name Host extends Control
-## 大地图上的兵马：行军、扎营、野战、攻城、驻守与军令。
+## 大地图上的兵马：行军、扎营、野战、攻城、驻守与作战任务。
 ## 全部画件同出一图（art/build_host.py），按远近排好装进一个 MultiMesh，一次绘制画完；字另画在上。
 ## 兵马每秒重排约三十次，镜头平移只改变换；图上没有动静便歇着。
 
@@ -14,7 +14,7 @@ const GLOW := 2
 const WAVE := 4
 ## 战车在图上所用之件：行、战、高
 const ENGINES := {"cart": ["cart", "cart", 58.0], "ram": ["ram", "ram", 68.0], "catapult": ["cat0", "cat1", 74.0]}
-const MARKS := {"scout": "斥", "siege": "攻", "garrison": "守", "gather": "采", "raid": "剿", "raze": "拔", "relieve": "援"}
+const MARKS := {"scout": "斥", "siege": "攻", "garrison": "守", "gather": "采", "raid": "剿", "raze": "拔", "relieve": "援", "aid": "运", "hunt": "猎"}
 const LAST := {"land": 6.5, "camp": 5.5, "hold": 11.0, "home": 13.0, "city": 14.5} ## 各类交锋演多久（秒）
 var world
 var fights := []
@@ -102,7 +102,7 @@ func _paint() -> void:
 	draw_set_transform(size / 2 - world.cam * world.zoom, 0, Vector2.ONE * world.zoom)
 	draw_multimesh(_mesh, _sheet)
 
-## 旗号与军令牌：画在兵马之上，字号随缩放取整，免得发虚。
+## 旗号与任务牌：画在兵马之上，字号随缩放取整，免得发虚。
 func _write() -> void:
 	var z: float = world.zoom
 	var fs := int(23 * z)
@@ -382,7 +382,7 @@ func _march(m: Dictionary, r: Dictionary, room: float) -> void:
 	var gear := []
 	if m.action in ["siege", "raze"] and m.status == "outbound":
 		gear = ["ram", "cat0"]
-	elif m.status == "returning" and m.action in ["gather", "raid"]:
+	elif m.status == "returning" and m.action in ["gather", "raid"] or m.status == "outbound" and m.action == "aid":
 		gear = ["cart"]
 	var n := maxi(3, int(_heads(float(m.get("size", 2400))) * room))
 	var files := 2 if n < 9 else 3
@@ -842,14 +842,14 @@ func _siege(f: Dictionary, age: float) -> void:
 		elif not f.win:
 			_put("wreck", o + Vector2(-46, r.z + 34), 54, Color(f.tone, clampf((age - 0.84) * 8, 0, 1) * fade))
 
-# ── 军令 ──
+# ── 作战任务 ──
 
-## 军令落在图上：插旗为号，盟友一眼可见。
+## 插旗标出任务地点。
 func _orders() -> void:
 	var g: Dictionary = world.main.panels.guild.info
 	if g.is_empty() or G.player.allianceId == null:
 		return
-	for x in g.alliance.orders:
+	for x in g.get("alliance", {}).get("orders", []):
 		if float(x.until) < G.now():
 			continue
 		var o: Vector2 = world.pos(x.q, x.r)

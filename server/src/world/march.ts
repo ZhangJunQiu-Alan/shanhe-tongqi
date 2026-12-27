@@ -2,7 +2,7 @@
 import {allied,beacons,hunger,snares} from '../alliance/war.ts'
 import {army} from '../battle/battle.ts'
 import {armOf,banner,lead,speedOf} from '../city/corps.ts'
-import {bonus,need} from '../city/economy.ts'
+import {bonus,capacity,need} from '../city/economy.ts'
 import {type Data,cfg,check,own,str,sum,values} from '../core/config.ts'
 import type {Context} from '../core/context.ts'
 import {N,type Point,disc,distance,index,key,point} from '../core/hex.ts'
@@ -12,6 +12,7 @@ import {braced,built,guarded,loyal,refusal,rookie} from './estate.ts'
 import {crowded,emptySite,gathering,nodeView,seedStarter,showNode,starterRoom,stopGathering} from './nodes.ts'
 import {randomInt} from 'node:crypto'
 import {arrival} from './combat.ts'
+import {warn} from './rally.ts'
 
 export const tile=(pt:Point)=>cfg.map.tiles[index(pt)]
 const SIZE=N*N
@@ -34,7 +35,7 @@ export function flare(c:Context,m:March,foe:ReturnType<typeof army>=[]){
  const w=c.w,k=key(m.to),id=m.id+m.end
  let x=c.clashes.get(id)
  if(!x){
-  x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'?'camp':'node',
+  x={q:m.to.q,r:m.to.r,kind:tile(m.to).cityId?'city':w.homes[k]?'home':w.holds[k]||m.action==='raze'?'hold':m.action==='raid'||m.action==='hunt'?'camp':'node',
    marchId:m.id,playerId:m.playerId,win:false,fell:false,bouts:0,troops:m.troops??[],foe:foe.map(u=>u.troop)}
   if(foe.length){x.foeRank=lead(foe).rank}
   c.clashes.set(id,x);c.local('clash',x,[m.to],[m.playerId])
@@ -64,7 +65,7 @@ export function spawn(c:Context,p:Player){
  }
  return null
 }
-export const publicMarch=({cargo,siteLost,...m}:March)=>m
+export const publicMarch=({cargo,siteLost,goods,mateId,...m}:March)=>m
 export function notify(c:Context,m:March){
  c.local('march.update',publicMarch(m),[m.from,m.to],[m.playerId])
 }
@@ -75,8 +76,15 @@ export function remove(c:Context,m:March){
 // 可驻扎补员之处：主城、自家分城营寨、本盟要塞与城池
 export function isBase(w:Realm,p:Player,pt:Point){
  const k=key(pt),b=w.builds[k],h=w.holds[k]
- return !!p.home&&key(p.home)===k||built(h)&&h.playerId===p.id||!!p.allianceId&&(!!b&&b.kind==='fort'&&!b.end&&b.allianceId===p.allianceId||w.cities[tile(pt).cityId??'']?.allianceId===p.allianceId)
+ return !!p.home&&key(p.home)===k||built(h)&&h.playerId===p.id||!!p.allianceId&&(!!b&&b.kind==='fort'&&!b.end&&b.allianceId===p.allianceId||ours(w,p,pt)?.idle===false)
 }
+// 驻军容量按总兵力计，未定则不限
+export function roomFor(w:Realm,m:Pick<March,'id'|'size'>,pt:Point){
+ const cap=cfg.alliance.garrison.capacity
+ return !cap||!tile(pt).cityId||(m.size??0)+sum(values(w.marches).filter(x=>x.id!==m.id&&x.status==='stationed'&&key(x.to)===key(pt)).map(x=>x.size??0))<=cap
+}
+// 本盟所据的城关；欠缴维护的城不得驻守
+export const ours=(w:Realm,p:Player,pt:Point)=>{const x=w.cities[tile(pt).cityId??''];return p.allianceId&&x?.allianceId===p.allianceId?x:undefined}
 export const atHome=(p:Player,pt:Point)=>!!p.home&&key(p.home)===key(pt)
 export const guards=(m:March)=>m.status==='stationed'
 const shed=(m:March)=>{for(const k of ['rallyId','hush','stay','siteLost','hurry'] as const)delete m[k]}
@@ -85,7 +93,7 @@ export function returnHome(c:Context,m:March){
  const collecting=m.action==='gather'&&m.status==='working'
  if(collecting)stopGathering(c,m)
  // 采集回主城入库。营地失守时也回主城。
- const to=m.action!=='gather'&&m.base&&isBase(c.w,p,m.base)?m.base:p.home!
+ const to=m.action!=='gather'&&!m.goods&&m.base&&isBase(c.w,p,m.base)?m.base:p.home!
  if(!atHome(p,to))m.base=to;else delete m.base
  const team=p.teams[m.teamId]
  const travel=ms(c.w,pace(c.w,p,from,to,team))
@@ -117,17 +125,32 @@ export function canPost(w:Realm,p:Player,pt:Point){
 }
 export function conclude(c:Context,m:March){
  const p=c.player(m.playerId)
- if(m.action!=='gather'&&m.stay&&canPost(c.w,p,m.to)&&sum(p.teams[m.teamId].troops)>0&&!hunger(c.w,p,m.to))settle(c,m)
+ // 物资未卸者不得留驻
+ if(m.action!=='gather'&&!m.goods&&m.stay&&roomFor(c.w,m,m.to)&&canPost(c.w,p,m.to)&&sum(p.teams[m.teamId].troops)>0&&!hunger(c.w,p,m.to))settle(c,m)
  else returnHome(c,m)
+}
+// 援助物资落库，装不下的走邮件；对方收下或原物带回都由此
+export function unload(c:Context,p:Player,m:March,title='援助物资返还'){
+ if(!m.goods)return
+ const room=capacity(p,c.w),rest:Record<string,number>={}
+ for(const [k,n] of Object.entries(m.goods)){
+  const x=Math.min(n,Math.max(0,Math.floor(room-p.resources[k])))
+  p.resources[k]+=x;if(n>x)rest[k]=n-x
+ }
+ if(Object.keys(rest).length)c.mail(p,title,'仓库已满，剩余物资可在邮件领取。',rest)
+ delete m.goods;delete m.mateId
 }
 // 尚未动身便作罢：在外者留在原地，在家者解散
 export function standDown(c:Context,m:March){
  const p=c.player(m.playerId)
- if(atHome(p,m.from)){remove(c,m);return}
- m.to=m.from;settle(c,m)
+ if(atHome(p,m.from)){unload(c,p,m);remove(c,m);return}
+ m.to=m.from
+ // 原驻地若已易主，便回主城
+ if(canPost(c.w,p,m.from))settle(c,m)
+ else{m.status='stationed';delete m.base;returnHome(c,m)}
 }
 export const HOSTILE=['siege','raze']
-export const TIRING=['siege','raid','raze','relieve']
+export const TIRING=['siege','raid','raze','relieve','hunt']
 export const toll=(p:Player,now:number)=>rookie(p,now)?cfg.rules.vigor.rookie:cfg.rules.vigor.cost
 // 队伍可从主城出发，也可由野外驻地接着走
 function muster(c:Context,p:Player,id:unknown){
@@ -155,10 +178,17 @@ export function makeMarch(c:Context,p:Player,d:Data,pt:Point,action:string,arriv
  return m
 }
 // 出发之时才为外人所见
+// 出发地已失守，或主城正在坚守，便不得成行
+export const grounded=(c:Context,m:March)=>{
+ const p=c.player(m.playerId)
+ return !atHome(p,m.from)&&!canPost(c.w,p,m.from)||braced(p,c.now)&&!(m.action==='garrison'&&atHome(p,m.to))
+}
 export function setOff(c:Context,m:March){
+ if(grounded(c,m)){standDown(c,m);c.mail(c.player(m.playerId),'未能出征','出发地已失守或主城正在坚守，队伍已撤回。');return}
  delete m.hush;notify(c,m);beacons(c,m)
  if(!HOSTILE.includes(m.action))return
  const w=c.w,k=key(m.to),id=w.homes[k]??w.holds[k]?.playerId,who=w.roster[m.playerId].name
+ warn(c,m.to,who)
  if(id&&id!==m.playerId)c.alert(c.player(id),'{0}的队伍正向你的{1}进发',who,w.homes[k]?'主城':'城寨')
 }
 // 与人为敌的目的地。

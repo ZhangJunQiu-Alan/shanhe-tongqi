@@ -20,7 +20,6 @@ writ1|加速令·一时=Speed Writ (1h)
 writ8|加速令·八时=Speed Writ (8h)
 steel|玄铁=Meteoric Iron
 whet|砥石=Whetstone
-honor|盟勋=Alliance Honour
 laurel|擂勋=Arena Laurel
 force|武力=Might
 mind|谋略=Wit
@@ -54,6 +53,8 @@ capacity|仓储上限=Storage cap
 leader|盟主=Leader
 deputy|副盟主=Deputy
 officer|官员=Officer
+champion|战神=Champion
+elite|精英成员=Elite
 member|成员=Member`.split('\n').map(l=>{const [k,v]=l.split('|');return [k,pair(v)]}))
 
 // 限时活动：三日一轮，三档目标
@@ -69,7 +70,7 @@ export const events=`鼓角连营=Drums Over the Camps|fight|4 10 20
 旧史重温=Old Battles Again|legend|1 3 5`.split('\n').map((l,i)=>{
   const [name,metric,goals]=l.split('|')
   return {id:'event'+(i+1),name:pair(name),metric,days:3,tiers:goals.split(' ').map((n,k)=>({target:+n,rewards:[
-    {speedups:6,manual:10,chest_wood:1},{tokens:2,writ1:2,shards:15,haste:1},{tokens:4,writ8:1,shards:30,honor:60,vigor:1}][k] as Amounts}))}
+    {speedups:6,manual:10,chest_wood:1},{tokens:2,writ1:2,shards:15,haste:1},{tokens:4,writ8:1,shards:30,vigor:1}][k] as Amounts}))}
 })
 export const weekly=`登城巡视七次=Collect goods 7 times|collect|7|yield:1
 出战二十五次=Fight 25 battles|fight|25|vigor:2
@@ -133,26 +134,8 @@ const goods=(shop:string,text:string)=>text.split('\n').map((l,i)=>{
   const amounts=(s:string)=>Object.fromEntries(s.split(' ').map(x=>{const [k,n]=x.split(':');return [k,+n]})) as Amounts
   return {id:shop+(i+1),shop,gives:amounts(gives),tactic:'',cost:amounts(cost),limit:+limit,period}
 })
-export const shops=[{id:'guild',name:pair('同盟军需=Alliance Stores'),currency:'honor'},{id:'arena',name:pair('擂台兑换=Arena Exchange'),currency:'laurel'},{id:'market',name:pair('行商=Travelling Merchant'),currency:'coin'}]
+export const shops=[{id:'arena',name:pair('擂台兑换=Arena Exchange'),currency:'laurel'},{id:'market',name:pair('行商=Travelling Merchant'),currency:'coin'}]
 export const wares=[
-  ...goods('guild',`shards:10|honor:120|5|week
-tokens:1|honor:150|5|week
-manual:10|honor:80|5|week
-steel:3|honor:180|4|week
-whet:3|honor:120|5|week
-elixir:10|honor:60|7|week
-writ1:1|honor:90|7|week
-writ8:1|honor:480|2|week
-truce8:1|honor:300|1|week
-truce24:1|honor:750|1|week
-move_wild:1|honor:200|1|week
-move_ally:1|honor:350|1|week
-move_any:1|honor:800|1|week
-haste:1|honor:60|5|week
-recall:1|honor:90|3|week
-yield:1|honor:80|3|week
-mortar:1|honor:70|4|week
-veil:1|honor:90|2|week`),
   ...goods('arena',`shards:10|laurel:80|6|week
 tokens:1|laurel:100|6|week
 steel:3|laurel:120|5|week
@@ -178,7 +161,10 @@ export const structures=`fort|要塞=Fortress|9000|1800|3600|12|4|盟友可由�
 depot|粮台=Supply Depot|5000|1200|2000|14|6|把粮道向前延伸。粮台一失，前方诸军战力大减。=Carries the supply line forward. Lose it and every army beyond it weakens.
 beacon|烽燧=Beacon|2500|600|1200|9|8|敌军逼近时点火示警，全盟皆知。=Lights when hostile armies draw near. The whole alliance is warned.
 barricade|拒马=Barricade|1500|300|1500|2|12|敌军经过时步履维艰，行军大为迟缓。=Hostile armies passing close by are slowed to a crawl.
-works|器械营=Siege Works|7000|1500|2400|10|3|附近的攻城战，攻城值提高四成。=Raises siege power by 40% in battles nearby.`.split('\n').map(l=>{
+works|器械营=Siege Works|7000|1500|2400|10|3|附近的攻城战，攻城值提高四成。=Raises siege power by 40% in battles nearby.
+hq|总部=Headquarters|3000|1800|9000|14|1|同盟领土的起点，旗帜由此向外扩展。=The seat of the alliance. Territory grows from here.
+flag|旗帜=Banner|1200|600|1800|6|0|须与已有领土相接，建成后扩大领土。=Extends territory. Must touch land you already hold.
+farm|同盟农田=Alliance Farm|0|0|1|0|0|建在同盟城池周边，产粮存入同盟仓库。=Feeds the alliance store.`.split('\n').map(l=>{
   const [id,name,cost,seconds,hp,radius,limit,note]=l.split('|')
   return {id,name:pair(name),cost:+cost,seconds:+seconds,hp:+hp,range:+radius,limit:+limit,note:pair(note)}
 })
@@ -193,7 +179,10 @@ export const orders=`attack|进攻=Attack|siege raze
 defend|驻防=Defend|garrison relieve
 gather|会合=Assemble|garrison gather
 clear|清剿=Clear Out|raid
-scout|侦察=Scout|scout`.split('\n').map(l=>{const [id,name,actions]=l.split('|');return {id,name:pair(name),actions:actions.split(' ')}})
+scout|侦察=Scout|scout
+station|城池驻军=City Garrison|garrison
+support|援军支援=Reinforce|garrison relieve aid
+outpost|据点争夺=Outposts|siege raze`.split('\n').map(l=>{const [id,name,actions]=l.split('|');return {id,name:pair(name),actions:actions.split(' ')}})
 export const camps=`bandit|山贼=Bandits|food:200 xp:160 steel:.25 ore:1 tokens:.12
 caravan|商队劫匪=Caravan Raiders|coin:220 tokens:.18 whet:.2
 ruins|废墟守卫=Ruin Guards|stone:180 manual:.8 shards:.9 elixir:1 tokens:.12
@@ -222,7 +211,8 @@ export const trends=`资源采集=Resource Gathering|gathers|3|20|4|0|全区完�
 四辅归心=The Four Pillars|great|0|3|44|5|王畿四辅，是最后一道门槛。=The four cities of the heartland are the last threshold.|tokens:6 shards:40
 问鼎天衡=The Question at Tianheng|throne|0|1|56|0|鼎有多重，要亲手去量。=How heavy is the cauldron? You must weigh it with your own hands.|tokens:10 shards:60 steel:10`.split('\n').map((l,i)=>{
   const [name,metric,per,least,day,opens,intro,gift]=l.split('|')
-  return {id:'w'+(i+1),name:pair(name),metric,per:+per,least:+least,day:+day,opens:+opens,intro:pair(intro),
+  // 期限由 60 天制折半（试行）
+  return {id:'w'+(i+1),name:pair(name),metric,per:+per,least:+least,day:Math.ceil(+day/2),opens:+opens,intro:pair(intro),
     rewards:Object.fromEntries(gift.split(' ').map(x=>{const [k,v]=x.split(':');return [k,+v]})) as Amounts}
 })
 // 地利只作用于战斗开局。side 0 攻 1 守。

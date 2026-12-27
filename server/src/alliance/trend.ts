@@ -33,7 +33,7 @@ export function trends(c:Context,p:Player,type:string,d:Data){
  if(type==='trend.claim'){
   const x=byId(cfg.trends,str(d.id))
   check(w.trend.done[x.id]?.ok&&!p.trends.includes(x.id),'尚未达成或已领取')
-  p.trends.push(x.id);earn(p,w,x.rewards)
+  p.trends.push(x.id);earn(p,w,x.rewards,true)
   return {player:p,rewards:x.rewards}
  }
  return {index:w.trend.i,tier:openTier(w),rows:cfg.trends.map((x,i)=>({id:x.id,goal:goalOf(w,x),value:i<=w.trend.i?Math.floor(measure(w,x.metric)):0,end:w.start+ms(w,x.day*86400),done:w.trend.done[x.id]??null,claimed:p.trends.includes(x.id)}))}

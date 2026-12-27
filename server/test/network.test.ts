@@ -53,9 +53,9 @@ async function client(port:number){
   if(msg.push)inbox.push(msg)
   else{handlers.get(msg.id)?.(msg);handlers.delete(msg.id)}
  })
- function request(type:string,data:Data={}):Promise<any>{
+ function request(type:string,data:Data={},op?:string):Promise<any>{
   const id=++serial
-  return new Promise(resolve=>{handlers.set(id,resolve);ws.send(JSON.stringify({id,type,data}))})
+  return new Promise(resolve=>{handlers.set(id,resolve);ws.send(JSON.stringify({id,type,data,...op===undefined?{}:{op}}))})
  }
  return {ws,inbox,request}
 }
@@ -125,4 +125,20 @@ test('新设备登录会向旧连接推送 kicked 并关闭连接',{timeout:8000
  assert.equal((await c.request('auth.resume',{token:changed.data.token})).data.player.id,role.id)
  await dropped
  assert.ok(b.inbox.some(m=>m.push==='kicked'))
+})
+
+test('请求外层可带操作号，原样交给游戏；过长的报错',{timeout:8000},async t=>{
+ const app=await listen({host:'127.0.0.1',port:0,guests:true,db:sqlite(':memory:')})
+ t.after(()=>app.close())
+ const seen:unknown[]=[],raw=app.game.request.bind(app.game)
+ app.game.request=(s,type,d,op)=>{seen.push(op);return raw(s,type,d,op)}
+ const a=await client(app.port)
+ await a.request('auth.guest',{deviceId:'op'})
+ const realmId=(await a.request('realm.list')).data.selected
+ await a.request('realm.enter',{realmId,name:'Op'})
+ assert.equal((await a.request('state.get',{},'tap-9')).ok,true)
+ assert.equal(seen.at(-1),'tap-9')
+ assert.equal((await a.request('state.get',{},'x'.repeat(65))).ok,false)
+ assert.equal((await a.request('state.get')).ok,true);assert.equal(seen.at(-1),undefined)
+ a.ws.close()
 })

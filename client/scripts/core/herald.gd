@@ -55,6 +55,11 @@ func _process(delta: float) -> void:
 		if _due <= 0.0:
 			refresh()
 
+func reset() -> void:
+	_marches.clear()
+	_due = 0.0
+	stop()
+
 func stop() -> void:
 	if _java != null:
 		_java.disarm(_activity())
