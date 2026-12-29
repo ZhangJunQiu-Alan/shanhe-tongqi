@@ -57,14 +57,12 @@ func _build_profile(b: Node, m: Dictionary, state: Dictionary) -> void:
 	var profile := GuildLook.secondary("名片", func(): await main.panels.letters.card.open(m.id))
 	var visit := GuildLook.secondary("查看主城", _visit.bind(view, m.id, state),
 		_map_open() and not state.loading and (state.home != null or not state.checked))
-	for button in [chat, profile, visit]:
-		button.custom_minimum_size = Vector2(220, 88)
-	UI.share(b, [chat, profile, visit], 12)
+	var actions := [chat, profile, visit]
 	if _can_manage(m, "role") or _can_manage(m, "entrust") or _can_manage(m, "kick"):
-		var more := GuildLook.secondary("管理", _management.bind(m.id))
-		more.custom_minimum_size = Vector2(220, 88)
-		more.size_flags_horizontal = Control.SIZE_SHRINK_END
-		b.add_child(more)
+		actions.append(GuildLook.secondary("管理", _management.bind(m.id)))
+	for button in actions:
+		button.custom_minimum_size.y = 96
+	UI.share(GuildLook.dock(b), actions, 12)
 
 func _stat(parent: Node, label: String, key: String, value: int) -> void:
 	var cell := _field(parent, label, "")

@@ -136,13 +136,14 @@ func _detail(b: Node, x: Dictionary) -> void:
 	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	v.add_child(text)
 	if x.get("pos") != null:
-		v.add_child(GuildLook.secondary("前往地图", func():
+		var go := GuildLook.button("前往地图", func():
 			if G.map_open():
 				guild.visit(x.pos)
 			else:
-				UI.toast("尚未出城，不能前往")))
+				UI.toast("尚未出城，不能前往"), "btn_red", Vector2(0, 96), 38)
+		GuildLook.dock(b).add_child(go)
 	if guild.can("notice"):
-		var manage := UI.row(v, 8)
+		var manage := UI.row(GuildLook.dock(b), 12)
 		if x.kind == "notice":
 			var room := pin_room()
 			var pin := GuildLook.secondary("取消置顶" if x.pin else "置顶" if room else "置顶已满", func():

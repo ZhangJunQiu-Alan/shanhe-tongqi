@@ -19,6 +19,18 @@ func _ready() -> void:
 	G.player_changed.connect(refresh)
 	refresh()
 
+## 页底固定的操作区，在底栏之上；用者先清再添，空着时自行收起。
+var _foot: VBoxContainer
+func foot() -> VBoxContainer:
+	if _foot == null:
+		var frame := PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", UI.skin("slab_hot", 20))
+		frame.hide()
+		body.add_child(frame)
+		_foot = UI.col(frame, 10)
+		_foot.child_order_changed.connect(func(): frame.visible = _foot.get_child_count() > 0)
+	return _foot
+
 func setup() -> void:
 	pass
 

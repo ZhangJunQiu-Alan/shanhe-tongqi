@@ -35,6 +35,7 @@ func open(book := "stock") -> void:
 			elif key != state.book:
 				state.book = key
 				state.page = 0
+				state.pages = 1
 			_redraw_top(b))
 		for tab in tabs.get_children():
 			tab.custom_minimum_size.y = 88
@@ -49,6 +50,8 @@ func _load(b: Control, state: Dictionary, events: bool) -> void:
 	var key := "%s/%d" % [state.book, state.page]
 	var data: Dictionary = state.cache.get(key, {})
 	if data.is_empty():
+		# 翻页读取时翻页条留在原处
+		_page_nav(b, state)
 		if state.failed.has(key):
 			var retry := GuildLook.secondary("读取失败，重试", func():
 				state.failed.erase(key)
@@ -71,7 +74,8 @@ func _load(b: Control, state: Dictionary, events: bool) -> void:
 	else:
 		for x in data.rows:
 			_entry(b, x, state.book)
-	_page_nav(b, state, data)
+	state.pages = int(data.pages)
+	_page_nav(b, state)
 
 func _read_page(modal: Control, state: Dictionary, key: String) -> void:
 	state.pending[key] = true
@@ -84,19 +88,10 @@ func _read_page(modal: Control, state: Dictionary, key: String) -> void:
 	if is_instance_valid(modal) and UI.top_modal() == modal and key == "%s/%d" % [state.book, state.page]:
 		UI.refresh_modal(true)
 
-func _page_nav(b: Node, state: Dictionary, d: Dictionary) -> void:
-	if int(d.pages) <= 1:
-		return
-	var nav := UI.row(b, 12)
-	for step in [-1, 1]:
-		var next_page: int = int(d.page) + step
-		var button := GuildLook.secondary("上一页" if step < 0 else "下一页", func():
-			state.page = next_page
-			_redraw_top(b), next_page >= 0 and next_page < int(d.pages))
-		button.custom_minimum_size = Vector2(180, 88)
-		nav.add_child(button)
-		if step < 0:
-			nav.add_child(UI.wide(UI.mid(GuildLook.caption("%d / %d" % [int(d.page) + 1, int(d.pages)], 28, GuildLook.MUTED))))
+func _page_nav(b: Node, state: Dictionary) -> void:
+	GuildLook.pager(b, state.page, state.get("pages", 1), func(n):
+		state.page = n
+		_redraw_top(b))
 
 func timeline(parent: Node, rows: Array, describe: Callable) -> void:
 	var day := ""

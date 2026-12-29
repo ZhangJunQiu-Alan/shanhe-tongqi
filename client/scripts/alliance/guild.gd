@@ -199,6 +199,9 @@ func act(type: String, args := {}) -> bool:
 	_writing = false
 	return result != null
 
+func watched() -> bool:
+	return _window in UI._modals
+
 # 同一操作可能同时推送作战任务、同盟与玩家变化。
 func changed() -> void:
 	if _pending:
@@ -212,7 +215,7 @@ func changed() -> void:
 		return
 	if _writing or _loading:
 		changed()
-	elif _window in UI._modals or pages.town.window in UI._modals or main.current == "world" or not info.is_empty():
+	elif _window in UI._modals or pages.town.window in UI._modals or main.current in ["world", "city"] or not info.is_empty():
 		await refresh()
 
 func refresh() -> void:

@@ -147,6 +147,9 @@
 | alliance.recruit | mode?, power?, keep? | 招募设置（`door` 权限） |
 | alliance.apply | allianceId, note? | 留言至多 40 字 |
 | alliance.approve/reject/invite/accept/leave/kick/setRole/help/mark | 同旧 | 审批与邀请须副盟主以上；任命只归盟主 |
+| alliance.ask | queueId | 为自己的建造、研究、晋升求助，盟友才看得到；每条队列一次。返回 `player`。旧档没有 `asked` 的队列视作已求助 |
+| alliance.helpAll | - | 一键帮完所有能帮的，`{player,count,requests[]}`；没有可帮的 count 为 0 |
+| 推送 alliance.pleas | - | 求助或受助时只推此人的几条 `{playerId,by,requests[]}` 给全盟 |
 | alliance.notices | - | `{notices[]{id,kind(notice/war),scope(all/staff),text,pin,by,at,pos?,read,seen,total}}` |
 | alliance.post / unpost / pin | text, pin?, staff? / id / id, on | 置顶至多 `pinMax` 条 |
 | alliance.read | ids[] | `{pinned,unread}` |
@@ -222,7 +225,7 @@
 | 简介、创建时间、招募方式、编辑资料、退出同盟 | 首页旗帜或设置 → 同盟资料（`about.gd`）；编辑复用 `profile.gd`，末位成员退出时沿用原解散规则 |
 | 升级 | 发展页顶部 |
 | 招募设置、申请、邀请 | 成员 → 招募管理（`recruit.gd`）；资料页也可查看招募方式 |
-| 互助 | 首页六宫格 → 同盟互助（`help.gd`） |
+| 互助 | 首页六宫格 → 同盟互助（`help.gd`）；城内施工建筑的「求助」气泡、鸿胪寺的「帮助」气泡（`city/city.gd`） |
 | 同盟／战争聊天、私聊、地图分享 | 沿用全局聊天、玩家名片、分享与邮件入口；榜单及更多的天下大事转到同一页面 |
 
 无窗口巡览使用 `res://dev/guild_smoke.tscn`。业务回包仅在测试场景中模拟。

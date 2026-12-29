@@ -62,9 +62,11 @@ func _rally_card(parent: Node, r: Dictionary) -> void:
 		progress.add_child(GuildLook.caption("集结已抵达", 27, GuildLook.MUTED))
 	var action := rally_button(r, waiting)
 	action.custom_minimum_size.y = 88
-	UI.share(v, [_secondary("参与者", func(): _names(participants, [])),
-		_secondary("地图", guild.visit.bind(site if not site.is_empty() else r.target)),
-		_secondary("分享", func(): await main.panels.letters.share({"kind": "rally", "id": r.id})), action], 8)
+	var line := UI.row(v, 8)
+	line.add_child(GuildLook.glyph("g_pin", "前往地图", guild.visit.bind(site if not site.is_empty() else r.target)))
+	line.add_child(GuildLook.glyph("g_share", "分享", func(): await main.panels.letters.share({"kind": "rally", "id": r.id})))
+	for k in [_secondary("参与者", func(): _names(participants, [])), action]:
+		line.add_child(UI.wide(k))
 
 func rally_button(r: Dictionary, waiting: bool) -> Button:
 	var people: Array = r.get("participants", [r.leader])
@@ -161,8 +163,8 @@ func _groups(b: Node) -> void:
 	var h := UI.row(b, 10)
 	h.add_child(GuildLook.caption("%d / %d 组" % [a.groups.size(), int(G.cfg.war.groups)], 32, GuildLook.BRONZE))
 	if guild.can("group"):
-		UI.spacer(h)
-		h.add_child(_secondary("新建分组", func(): _group({}), a.groups.size() < G.cfg.war.groups))
+		var full: bool = a.groups.size() >= G.cfg.war.groups
+		GuildLook.dock(b).add_child(_secondary("分组已满" if full else "新建分组", func(): _group({}), not full))
 	if a.groups.is_empty():
 		b.add_child(GuildLook.note("暂无分组"))
 	for g in a.groups:
@@ -182,7 +184,9 @@ func _group(g: Dictionary) -> void:
 	GuildLook.popup("编辑分组", func(b):
 		var h := UI.row(b)
 		guild.pages.profile.field(h, s, "name", "输入组名", 8)
-		h.add_child(_secondary("保存", _save_group.bind(s), guild.can("group")))
+		var save := GuildLook.button("保存分组", _save_group.bind(s), "btn_red", Vector2(0, 96), 38)
+		save.disabled = not guild.can("group")
+		GuildLook.dock(b).add_child(save)
 		for m in guild.info.members:
 			var on: bool = m.id in s.members
 			var row := UI.row(GuildLook.card(b, 24, 12, "row_on" if on else "card"), 10)

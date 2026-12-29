@@ -148,7 +148,7 @@ func _build_invite_body(b: Node, s: Dictionary) -> void:
 	var results := UI.col(b, 12)
 	results.name = "InviteResults"
 	var modal := UI.modal_of(b)
-	var find := GuildLook.secondary("搜索", _find.bind(modal, s))
+	var find := GuildLook.glyph("search", "搜索", _find.bind(modal, s))
 	find.name = "FindPlayer"
 	find.custom_minimum_size = Vector2(170, 88)
 	row.add_child(find)

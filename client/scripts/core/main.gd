@@ -164,7 +164,7 @@ func _start_login() -> void:
 			continue
 		if a.begins_with("--drive=") and ResourceLoader.exists("res://dev/drive.gd"):
 			var act := "drive"
-			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site", "opening", "lines", "league", "raid", "seek", "look", "flow"]:
+			for x in ["fight", "follow", "stage", "contest", "rally", "cut", "account", "draw", "war", "fest", "sig", "city", "day", "audit", "play", "academy", "watch", "perf", "fill", "pinch", "host", "crest", "power", "corps", "aura", "bag", "novel", "hall", "land", "chat", "still", "site", "opening", "lines", "league", "raid", "seek", "look", "flow", "pleas", "clip"]:
 				if "--" + x in OS.get_cmdline_user_args():
 					act = x
 			var d = load("res://dev/%s.gd" % act).new()
@@ -431,6 +431,10 @@ func _on_push(kind: String, data) -> void:
 		panels.guild.changed()
 		if data is Dictionary and data.get("rally") != null and data.rally.leader != G.player.id and data.rally.marchIds.size() == 1:
 			UI.toast("盟中发起集结，请到同盟界面加入")
+	elif kind == "alliance.pleas":
+		panels.guild.pages.help.receive(data)
+		if panels.guild.watched(): # 同盟界面开着，任务进度与列表一并更新
+			panels.guild.changed()
 	elif kind == "beacon":
 		Sfx.buzz(60)
 		UI.toast("烽燧示警：%s的军队正逼近 %s" % [Lang.say(data.name) if data.alliance == null else "%s·%s" % [data.alliance, data.name], G.xy(data.march.to.q, data.march.to.r)])

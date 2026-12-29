@@ -20,9 +20,9 @@ func open() -> void:
 		s.epoch += 1
 		s.next = null
 		UI.tabs(b, TABS, s.kind, func(k): s.kind = k)
-		UI.share(b, [
-			UI.button("一键领取", func(): await _change(b, "mail.claimAll"), true),
-			UI.button("删除已读", func(): await _change(b, "mail.deleteRead"))
+		UI.share(UI.dock(b), [
+			UI.button("删除已读", func(): await _change(b, "mail.deleteRead")),
+			UI.button("一键领取", func(): await _change(b, "mail.claimAll"), true)
 		])
 		var rows := UI.col(b, 6)
 		_load(s, rows, true)
@@ -102,13 +102,13 @@ func _read(rows: Node, id: String) -> void:
 		b.add_child(UI.label(m.text, 34, UI.TEXT, true))
 		if m.has("invite"):
 			var available: bool = G.player.allianceId == null and G.now() < float(m.invite.until)
-			b.add_child(UI.button("接受邀请", func():
+			UI.dock(b).add_child(UI.button("接受邀请", func():
 				if await G.req("alliance.accept", {"allianceId": m.invite.allianceId}) != null:
 					UI.close_all()
 					UI.toast("已加入同盟"), true, available))
 		if not m.rewards.is_empty() and not m.claimed:
 			b.add_child(UI.amounts(m.rewards))
-			b.add_child(UI.button("领取附件", func():
+			UI.dock(b).add_child(UI.button("领取附件", func():
 				var page := UI.top_modal()
 				var got = await G.req("mail.claim", {"mailId": m.id})
 				if got != null and UI.top_modal() == page:
@@ -160,10 +160,10 @@ func _report_body(b: Node, r: Dictionary, id: String) -> void:
 	var acts := [UI.button("前往", func(): await main.visit(r, false), false, G.map_open()),
 		UI.button("出征", func(): await main.visit(r), true, G.map_open())]
 	if id != "":
-		acts.append(UI.button("分享给同盟", func():
+		acts.push_front(UI.button("分享给同盟", func():
 			if await G.req("chat.send", {"channel": "alliance", "text": "查看侦察报告", "link": {"kind": "scout", "id": id}}) != null:
 				UI.toast("已发送"), false, G.player.allianceId != null))
-	UI.share(b, acts, 8)
+	UI.share(UI.dock(b), acts, 8)
 	if r.has("blocked"):
 		b.add_child(UI.label("目标开启了遮烟幕，本次没有获得情报。" if r.blocked == "veil" else "目标开启了免战牌，本次没有获得情报。", 32, UI.DIM, true))
 		return

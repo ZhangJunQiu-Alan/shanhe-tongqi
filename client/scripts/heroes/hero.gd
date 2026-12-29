@@ -73,9 +73,9 @@ func hero(id: String) -> void:
 	meta.offset_left = 56
 	meta.offset_top = -59
 	page.add_child(meta)
-	var close := UI.button("关闭", UI.close_modal)
+	var close := UI.glyph("g_close", "关闭", UI.close_modal)
 	close.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	close.offset_left = -216
+	close.offset_left = -128
 	close.offset_right = -40
 	close.offset_top = 34 + main.safe_top()
 	page.add_child(close)
@@ -215,13 +215,12 @@ func _talents(id: String, pick: bool) -> void:
 				if not s.busy:
 					s.selected = t.id
 					UI.refresh_modal(true), chosen, lv < t.nodes.size() and left > 0 and not s.busy))
-		var actions := UI.row(b)
+		var actions := UI.row(UI.dock(b))
 		if s.pick:
-			actions.add_child(UI.button("稍后再选", UI.close_modal, false, not s.busy))
+			actions.add_child(UI.wide(UI.button("稍后再选", UI.close_modal, false, not s.busy)))
 		elif not h.talents.is_empty():
-			actions.add_child(UI.button("重置", func(): _reset_talents(id, s), false, not s.busy))
-		UI.spacer(actions)
-		actions.add_child(UI.button("确认", func():
+			actions.add_child(UI.wide(UI.button("重置", func(): _reset_talents(id, s), false, not s.busy)))
+		actions.add_child(UI.wide(UI.button("确认", func():
 			if s.busy:
 				return
 			s.busy = true
@@ -235,7 +234,7 @@ func _talents(id: String, pick: bool) -> void:
 				if s.pick and _points(result.player.heroes[id]) == 0:
 					UI.close_modal()
 					return
-			UI.refresh_modal(true), true, left > 0 and s.selected != "" and not s.busy)), 0.8)
+			UI.refresh_modal(true), true, left > 0 and s.selected != "" and not s.busy))), 0.8)
 	s.page = page
 
 func _reset_talents(id: String, s: Dictionary) -> void:

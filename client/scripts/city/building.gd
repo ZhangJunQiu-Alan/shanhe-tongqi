@@ -58,6 +58,7 @@ func building(id: String) -> void:
 		var open := {"hall": func(): main.go("recruit"), "levy": main.panels.barracks.bind("", "queue"), "academy": func(): main.panels.academy.open(), "forge": main.panels.forge, "clinic": main.panels.barracks.bind("", "heal"), "embassy": main.panels.alliance, "drill": func():
 			await main.go("heroes")
 			main.screen.show_teams()}
+		var acts := []
 		for x in G.cfg.camps:
 			open[x.id] = main.panels.barracks.bind(x.id)
 		if lv >= c.levels.size():
@@ -79,7 +80,12 @@ func building(id: String) -> void:
 						job = j
 			if not job.is_empty():
 				main.panels.haste.line(b, job, "扩建中  ")
-				b.add_child(UI.button("取消", func(): await G.req("city.cancel", {"queueId": job.id})))
+				acts.append(UI.button("取消扩建", func(): await G.req("city.cancel", {"queueId": job.id})))
+				var help: RefCounted = main.panels.guild.pages.help
+				if help.askable(job):
+					acts.append(UI.button("请求帮助", func(): await help.ask(job), true))
+				elif G.player.allianceId != null and job.get("asked", true):
+					b.add_child(UI.label("已向盟友求助，获帮助 %d / %d 次" % [job.helpers.size(), int(G.effect("embassy").helps)], 28, UI.BRONZE))
 			else:
 				b.add_child(UI.label("所需物资", 28, UI.BRONZE))
 				b.add_child(UI.amounts(n.cost, true))
@@ -93,15 +99,18 @@ func building(id: String) -> void:
 					why = "建造队列已满"
 				elif not UI.affordable(n.cost):
 					why = "物资不足"
-				b.add_child(UI.label(why, 28, Color("d2705c")))
-				b.add_child(UI.button("升至 %d 级" % (lv + 1), func():
+				if why != "":
+					UI.dock(b).add_child(UI.mid(UI.label(why, 28, Color("d2705c"))))
+				acts.append(UI.button("升至 %d 级" % (lv + 1), func():
 					var modal := UI.top_modal()
 					if await G.req("city.upgrade", {"building": id}) != null:
 						UI.close_if(modal, true), true, why == ""))
 		if open.has(id):
-			b.add_child(UI.button("进入%s" % c.name, func():
+			acts.push_front(UI.button("进入%s" % c.name, func():
 				UI.close_all()
-				open[id].call())), 0.6)
+				open[id].call()))
+		if acts.size():
+			UI.share(UI.dock(b), acts), 0.7)
 
 ## 战后残损的建筑：只有一件事可做，便是修复。
 func _wreck(id: String, c: Dictionary) -> void:
@@ -118,7 +127,7 @@ func _wreck(id: String, c: Dictionary) -> void:
 			gain = "修复后每小时生产%s %s" % [Lang.say(UI.nm(station.resource)), UI.num(c.levels[int(G.player.buildings[id]) - 1].effect[station.resource])]
 		b.add_child(UI.label(gain, 32, UI.TEXT, true))
 		b.add_child(UI.label("军民合力抢修，不消耗物资。", 28, UI.DIM, true))
-		b.add_child(UI.button("修复", func():
+		UI.dock(b).add_child(UI.button("修复", func():
 			var modal := UI.top_modal()
 			if await G.req("city.repair", {"building": id}) != null:
 				UI.close_if(modal, true), true)), 0.6)
@@ -214,7 +223,7 @@ func post(id: String) -> void:
 		ids.sort_custom(func(a, z): return scores[a].speed > scores[z].speed if scores[a].speed != scores[z].speed else a < z)
 		b.add_child(UI.label("擅长本营兵种的武将加成更高。进行中的训练不受换将影响，已编入队伍的武将不可委任。", 28, UI.DIM, true))
 		var best: String = ids[0] if not ids.is_empty() else ""
-		UI.share(b, [UI.button("一键委任", func(): await _post_station(id, best), true, best != "" and best != now), UI.button("撤下", func(): await _post_station(id, null), false, now != "")])
+		UI.share(UI.dock(b), [UI.button("撤下", func(): await _post_station(id, null), false, now != ""), UI.button("一键委任", func(): await _post_station(id, best), true, best != "" and best != now)])
 		if ids.is_empty():
 			b.add_child(UI.label("没有可委任的武将", 30, UI.DIM))
 		for h in ids:
@@ -240,11 +249,11 @@ func _station_page(station: Dictionary) -> void:
 			if scores[a].civic != scores[z].civic:
 				return scores[a].civic > scores[z].civic
 			return a < z)
-		var actions := UI.row(b, 12)
+		var actions := UI.row(UI.dock(b), 12)
 		var best: String = ids[0] if not ids.is_empty() else ""
-		actions.add_child(UI.wide(UI.button("一键驻守", func(): await _post_station(id, best), true, best != "" and best != current)))
 		if current != "":
 			actions.add_child(UI.wide(UI.button("撤下", func(): await _post_station(id, null))))
+		actions.add_child(UI.wide(UI.button("一键驻守", func(): await _post_station(id, best), true, best != "" and best != current)))
 		if ids.is_empty():
 			b.add_child(UI.label("没有可驻守的武将", 30, UI.DIM))
 		for h in ids:

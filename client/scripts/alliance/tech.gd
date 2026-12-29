@@ -161,12 +161,12 @@ func _detail(b: Node, t: Dictionary) -> void:
 	head.add_child(GuildLook.status(STATE[st][0], STATE[st][2]))
 	copy.add_child(GuildLook.caption("等级 %d / %d" % [n, int(t.maxLevel)], 29, GuildLook.IVORY))
 	copy.add_child(GuildLook.caption("%s +%d%%%s" % [stat(t.stat), n * int(t.bonus), "" if st == "done" else "  →  +%d%%" % ((n + 1) * int(t.bonus))], 30, GuildLook.GREEN))
+	var foot := GuildLook.dock(b)
+	var manage := []
 	if guild.can("advise"):
-		var tip := GuildLook.secondary("取消推荐" if t.id in a.advice else "设为推荐", func():
-			await guild.act("alliance.advise", {"techId": t.id, "on": not t.id in a.advice}))
-		tip.custom_minimum_size = Vector2(200, 88)
-		tip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(tip)
+		manage.append(GuildLook.secondary("取消推荐" if t.id in a.advice else "设为推荐", func():
+			await guild.act("alliance.advise", {"techId": t.id, "on": not t.id in a.advice})))
+		manage[0].custom_minimum_size.y = 96
 	# 前置都满足就不必再占一节
 	if not _ready_for(t):
 		GuildLook.section(b, "解锁条件")
@@ -186,14 +186,19 @@ func _detail(b: Node, t: Dictionary) -> void:
 		b.add_child(progress)
 		b.add_child(GuildLook.clock(float(r.end), "剩余 ", guild.changed))
 		b.add_child(GuildLook.caption("研究完成后才可继续捐献下一级", 28, GuildLook.MUTED))
+		if manage.size():
+			UI.share(foot, manage)
 		return
 	if st == "done":
 		GuildLook.section(b, "研究结果")
 		b.add_child(GuildLook.caption("已完成，当前效果已对全盟生效", 30, GuildLook.GREEN))
+		if manage.size():
+			UI.share(foot, manage)
 		return
 
 	GuildLook.section(b, "捐献进度")
 	var study: Dictionary = a.study.get(t.id, {})
+	var gifts := []
 	for k in t.cost:
 		var need := int(t.cost[k]) * (n + 1)
 		var got := int(study.get(k, 0))
@@ -204,14 +209,20 @@ func _detail(b: Node, t: Dictionary) -> void:
 		var bar := GuildLook.progress(got, need, 18, "study.%s.%s" % [t.id, k])
 		details.add_child(bar)
 		var amount := mini(need - got, int(cfg.donate[k].amount))
-		var give := GuildLook.secondary("捐献 %s" % UI.num(amount), func(): await guild.act("alliance.study", {"techId": t.id, "kind": k}), st == "open" and amount > 0 and donations_left() > 0 and G.have(k) >= amount and guild.can("donate"))
-		give.custom_minimum_size.x = 236
-		row.add_child(give)
+		var give := GuildLook.secondary("捐献 %s %s" % [UI.nm(k), UI.num(amount)] if amount > 0 else "%s已筹齐" % UI.nm(k), func(): await guild.act("alliance.study", {"techId": t.id, "kind": k}), st == "open" and amount > 0 and donations_left() > 0 and G.have(k) >= amount and guild.can("donate"))
+		give.custom_minimum_size.y = 96
+		give.add_theme_font_size_override("font_size", 34 if t.cost.size() < 3 else 28)
+		gifts.append(give)
+	foot.add_child(UI.mid(GuildLook.caption("满足解锁条件后可捐献" if st == "locked" else "今日还可捐献 %d 次" % donations_left(), 27, GuildLook.MUTED)))
+	UI.share(foot, gifts, 12)
 	if guild.can("spend"):
 		var remaining := {}
 		for k in t.cost:
 			remaining[k] = maxi(0, int(t.cost[k]) * (n + 1) - int(study.get(k, 0)))
 		var fund := GuildLook.button("仓库补足并开工", func():
-			confirm("仓库补足", "动用同盟仓库补齐「%s」所缺资源并开始研究？" % t.name, func(): await guild.act("alliance.fund", {"techId": t.id})), "btn_red", Vector2(0, 88), 34)
+			confirm("仓库补足", "动用同盟仓库补齐「%s」所缺资源并开始研究？" % t.name, func(): await guild.act("alliance.fund", {"techId": t.id})), "btn_red", Vector2(0, 96), 36)
 		fund.disabled = st != "open" or not stocked(remaining)
-		b.add_child(fund)
+		manage.append(fund)
+	if manage.size():
+		var last := UI.share(foot, manage, 12)
+		last.get_child(-1).size_flags_stretch_ratio = 2.0

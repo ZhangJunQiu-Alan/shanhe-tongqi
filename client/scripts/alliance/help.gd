@@ -9,6 +9,56 @@ func is_helped(q: Dictionary) -> bool:
 func available(q: Dictionary) -> bool:
 	return guild.can("help") and q.playerId != G.player.id and not is_helped(q) and not q.get("full", false) and q.end > G.now()
 
+## 自己这条队列还可以求助：在盟、未求助过、且所余工期不能免费了结。
+func askable(j: Dictionary) -> bool:
+	return G.player.get("allianceId") != null and j.get("asked", true) == false and j.kind in ["build", "research", "corps"] and not guild.main.panels.haste.due(j)
+
+var _asking := {}
+
+func ask(j: Dictionary) -> bool:
+	if _asking.has(j.id):
+		return false
+	_asking[j.id] = true
+	var d = await guild.request("alliance.ask", {"queueId": j.id})
+	_asking.erase(j.id)
+	if d != null:
+		Sfx.play("tap")
+		UI.toast("已向盟友求助")
+	return d != null
+
+func ready_count() -> int:
+	return guild.info.get("requests", []).filter(available).size() if G.player.get("allianceId") != null else 0
+
+## 某位盟友的求助有了变化：只换他的几条。
+func receive(d: Dictionary) -> void:
+	if guild.info.is_empty():
+		return
+	var old: Array = guild.info.get("requests", [])
+	var known := {}
+	for q in old:
+		if is_helped(q):
+			known[q.queueId] = true
+	var rows: Array = old.filter(func(q): return q.playerId != d.playerId)
+	for q in d.requests:
+		q.helped = known.has(q.queueId) or d.by == G.player.id and d.playerId != d.by
+		rows.append(q)
+	guild.info.requests = rows
+
+## 一键帮完，不必开页面。返回帮了几项；断线为 -1。
+func assist() -> int:
+	if _helping:
+		return 0
+	_helping = true
+	var id = G.player.allianceId
+	var d = await guild.request("alliance.helpAll")
+	_helping = false
+	if d == null:
+		return -1
+	if G.player.get("allianceId") == id and not guild.info.is_empty():
+		guild.info.requests = d.requests
+	UI.toast("已帮助盟友 %d 项" % int(d.count) if int(d.count) > 0 else "求助已完成或次数已满")
+	return int(d.count)
+
 func open() -> void:
 	page("同盟互助", build, true)
 
@@ -25,7 +75,10 @@ func build(b: Node) -> void:
 		stats.add_child(GuildLook.number(GuildLook.caption("", 29, GuildLook.MUTED), int(G.player.daily.help), "guild.help.today", "今日已助 "))
 	if not guild.can("help"):
 		b.add_child(GuildLook.note("暂无互助权限"))
-	if requests.is_empty():
+	var idle: Array = G.player.get("queues", []).filter(askable)
+	for j in idle:
+		_mine(b, j)
+	if requests.is_empty() and idle.is_empty():
 		GuildLook.empty(b, "暂无互助请求", "i_help", "建造或研究时可向盟友求助")
 	var modal := UI.modal_of(b)
 	if can_help.size() > 1 or modal.has_meta("foot"):
@@ -39,6 +92,22 @@ func build(b: Node) -> void:
 		for q in requests:
 			if (q.playerId == G.player.id) == mine:
 				_request(b, q, can_help.size() > 1, modal)
+
+## 自己未求助的工程，在此也可求助。
+func _mine(parent: Node, j: Dictionary) -> void:
+	var row := UI.row(GuildLook.card(parent, 24, 18, "card", 8), 16)
+	var details := UI.col(row, 6)
+	details.add_child(line("我的工程", GuildLook.GOLD, 32))
+	details.add_child(line(_request_text(j), GuildLook.IVORY, 30))
+	details.add_child(GuildLook.caption("尚未求助", 27, GuildLook.MUTED))
+	var modal := UI.modal_of(parent)
+	var go := GuildLook.button("求助", func():
+		if await ask(j):
+			await guild.refresh()
+			if is_instance_valid(modal) and UI.top_modal() == modal:
+				UI.refresh_modal(true), "btn_dark", Vector2(176, 88), 32)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(go)
 
 func _request(parent: Node, q: Dictionary, many: bool, modal: Control) -> void:
 	var card := GuildLook.card(parent, 24, 18, "card", 8)
@@ -82,6 +151,13 @@ func _request(parent: Node, q: Dictionary, many: bool, modal: Control) -> void:
 
 func _help(requests: Array, modal: Control) -> void:
 	if _helping:
+		return
+	if requests.size() > 1:
+		if await assist() < 0 and not G.online:
+			UI.toast("网络已断开，请稍后重试")
+		await guild.refresh()
+		if is_instance_valid(modal) and UI.top_modal() == modal:
+			UI.refresh_modal(true)
 		return
 	_helping = true
 	var done := 0

@@ -2,10 +2,77 @@ extends GameScreen
 var tab := "heroes"
 var list: VBoxContainer
 var tabs: HBoxContainer
+var sorts: HBoxContainer
+const SORTS := [["power", "战力"], ["quality", "稀有度"], ["level", "等级"]]
+static var by := "" ## 排序依据；空为尚未读出上回所选
+static var rising := false ## 升序：低者在前
 
 func setup() -> void:
 	tabs = UI.row(body)
+	sorts = UI.row(body, 8)
+	if by == "":
+		var f := G.saved_file()
+		by = str(f.get_value("heroes", "by", "power"))
+		if not SORTS.any(func(x): return x[0] == by):
+			by = "power"
+		rising = bool(f.get_value("heroes", "rising", false))
 	list = UI.scroll(body)
+
+## 初点由高到低，再点同一项则倒过来。
+func _sort(key: String) -> void:
+	rising = not rising if by == key else false
+	by = key
+	var f := G.saved_file()
+	f.set_value("heroes", "by", by)
+	f.set_value("heroes", "rising", rising)
+	f.save(G.SAVE)
+	(list.get_parent() as ScrollContainer).scroll_vertical = 0
+	refresh()
+
+## 所选一项相同时，再依次比稀有度、等级、战力，恒以高者在前。
+func _sorted() -> Array:
+	var ranks: Array = UI.QUALITY.keys()
+	var keys := {}
+	for id in G.player.heroes:
+		keys[id] = {"quality": ranks.find(G.get_cfg("heroes", id).quality), "level": int(G.player.heroes[id].level), "power": int(G.hero_power(id))}
+	var ids: Array = keys.keys()
+	ids.sort_custom(func(a, z):
+		if keys[a][by] != keys[z][by]:
+			return (keys[a][by] < keys[z][by]) == rising
+		for k in ["quality", "level", "power"]:
+			if keys[a][k] != keys[z][k]:
+				return keys[a][k] > keys[z][k]
+		return a < z)
+	return ids
+
+func _sort_bar() -> void:
+	UI.clear(sorts)
+	sorts.visible = tab == "heroes"
+	if not sorts.visible:
+		return
+	sorts.add_child(UI.label("排序", 28, UI.DIM))
+	for x in SORTS:
+		var on: bool = by == x[0]
+		var b := UI.button(x[1], func(): _sort(x[0]))
+		b.custom_minimum_size = Vector2(0, 68)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 28)
+		for k in ["normal", "hover"]:
+			b.add_theme_stylebox_override(k, UI.skin("tab", 8))
+		for k in ["font_color", "font_hover_color"]:
+			b.add_theme_color_override(k, Color("ffe2a0") if on else UI.DIM)
+		b.tooltip_text = "" if not on else "由低到高" if rising else "由高到低"
+		b.add_theme_constant_override("h_separation", 0)
+		# 一对三角：▲ 由低到高，▼ 由高到低；正用着的那枚点亮
+		b.draw.connect(func():
+			var half := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2
+			var c := Vector2(minf(b.size.x / 2 + half + 32, b.size.x - 28), b.size.y / 2)
+			for d in [-1.0, 1.0]:
+				var lit: bool = on and rising == (d < 0)
+				var k := 1.2 if lit else 1.0
+				var o := c + Vector2(0, 5 * d)
+				b.draw_colored_polygon(PackedVector2Array([o + Vector2(-16 * k, 0), o + Vector2(16 * k, 0), o + Vector2(0, 19 * k * d)]), Color("ffd873") if lit else Color("8a745a", 0.75 if on else 0.55)))
+		sorts.add_child(b)
 
 func show_teams() -> void:
 	tab = "teams"
@@ -32,7 +99,7 @@ func _process(_d: float) -> void:
 func refresh() -> void:
 	# 与本页有关的数据没变就不重排；兵力、资源时时在动，多数与武将无关
 	var p: Dictionary = G.player
-	var mark := hash([tab, Lang.en, p.heroes, p.get("power", {}).get("heroes"), p.teams if tab == "teams" else p.teams.values().map(func(t): return t.heroIds), G.quest().get("id", ""), [p.buildings, p.get("caps")] if tab == "teams" else []])
+	var mark := hash([tab, by, rising, Lang.en, p.heroes, p.get("power", {}).get("heroes"), p.teams if tab == "teams" else p.teams.values().map(func(t): return t.heroIds), G.quest().get("id", ""), [p.buildings, p.get("caps")] if tab == "teams" else []])
 	if mark == _mark:
 		return
 	_mark = mark
@@ -44,9 +111,11 @@ func refresh() -> void:
 			refresh(), tab == t[0])
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		tabs.add_child(b)
+	_sort_bar()
 	UI.clear(list)
+	UI.clear(foot())
 	match tab:
-		"heroes": _grid(G.sorted_heroes(), true)
+		"heroes": _grid(_sorted(), true)
 		"codex":
 			var ids: Array = G.index.heroes.keys()
 			list.add_child(UI.label("已结识 %d / %d 位名将。全部武将都可通过招贤获得。" % [G.player.heroes.size(), ids.size()], 28, UI.DIM, true))
@@ -120,7 +189,7 @@ func _teams() -> void:
 	var e := G.effect("drill")
 	var n := int(G.player.get("caps", {}).get("teams", e.teams))
 	list.add_child(UI.label("校场可编 %d 队，单队统御上限 %d，单将带兵上限 %d。" % [n, int(e.command), int(G.effect("keep").unitCap)], 28, UI.DIM, true))
-	list.add_child(UI.button("沙盘推演", func(): main.panels.lab.open()))
+	foot().add_child(UI.button("沙盘推演", func(): main.panels.lab.open()))
 	for i in n:
 		var id := str(i + 1)
 		var v := UI.card(list)

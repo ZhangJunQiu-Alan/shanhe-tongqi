@@ -12,7 +12,7 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 | 四营兵种、训练、晋升、伤兵、委任 | `city/corps.gd` `building.gd` 的 `post`；画像与甲色 `battle/crest.gd` | `city/corps.ts` `economy.ts` | `corps.ts`；平衡校验 `troops.ts` | corps |
 | 武将、天赋、编队、装备、战力 | `heroes/` | `heroes/` | `heroes.ts` `tactics.ts` `gear.ts` `power.ts` | power |
 | 招募与演出 | `recruit/` | `heroes/heroes.ts` | `pools.ts` | recruit |
-| 大地图：绘制 | `world/map.gd` `terrain.gd` `host.gd` `aura.gd` | | `terrain.ts` | |
+| 大地图：绘制 | `world/map.gd` `terrain.gd` `host.gd` `aura.gd`；入画与地影 `shaders/environs.gdshaderinc` `prop` `footing` | | `terrain.ts`；城池图 `art/city3d/build.py`（Blender 底稿）`paint.py`（上画、去底） | |
 | 大地图：点选、菜单、详情 | `world/world.gd` | | | |
 | 资源点、野怪、落点间距 | `world/map.gd` 的 `roomy` | `world/nodes.ts` | `catalog.ts` | nodes |
 | 行军、集结、攻城、侦察 | `world/world.gd` | `world/march.ts` `rally.ts` `combat.ts` `scout.ts` | `logistics.ts` | world, siege, field, logistics |
@@ -39,7 +39,7 @@ Godot 4.7 客户端（`client/`）+ Node 26 / TypeScript 权威服务器（`serv
 - **凡动界面，先读 `docs/UI.md`**（用户定的全局 UI/UX 规范）：一页只突出一件主要的事，低频操作收纳；要有真实反馈与动态；做完须实际运行、截图审查、修好再验，不得只凭编译通过就算完成。设计图是参考，可为更好的设计而改。
 - `shared/`、`client/lang.json` 是生成物：改 `server/scripts/`，再 `cd server && node scripts/catalog.ts`。
 - 只做中文：新增文案不必补英文，也不录英文配音（用户 2026-12-26 定）。旧有英文留着不维护。
-- **版面不许跳动**：选中、加减、刷新都不能让别的控件挪位。随选择而变的详情放 `UI.foot()`；会迟到或时有时无的内容用 `UI.slot()` 占好高度；已选的条目留在原位做记号，不从列表里抽走。
+- **版面不许跳动**：选中、加减、刷新都不能让别的控件挪位。随选择而变的详情放 `UI.foot()`；主要操作固定在页底，用 `UI.dock()`（主界面各屏用 `foot()`）；会迟到或时有时无的内容用 `UI.slot()` 占好高度；已选的条目留在原位做记号，不从列表里抽走。
 - **不按某张图写死坐标**：施工用圆牌进度环表示，地图点选与描边按图块自身透明度计算，换皮肤无需另配。
 - 新增一区或挪动文件时更新上表。
 - 修过的零散缺陷在 `server/test/regress.test.ts` 留有防复发测试，新修的也加在这里。
@@ -56,7 +56,9 @@ godot --headless --path client res://dev/guild_smoke.tscn   # 五导航及二级
 godot --headless --path client res://dev/cosmetics.tscn  # PNG、透明中心、佩戴与留位，应得 COSMETICS OK
 # 单看几页（@ 开头为详情与弹窗，见 look.gd）：--auto --look --pages=home,@town --drive=<输出目录>；普通成员视角给 league.mjs 加 --member
 # 主要操作逐项真点并核对数字：--auto --flow，应得 FLOW OK（每次须重起 league.mjs）
+# 城内互助气泡与武将排序：重起 league.mjs 后跑 --auto --pleas，应得 PLEAS OK
 # BOSS 与狩猎巡览（含佩戴页、名片、聊天、成员、两榜及断线重发联调）：node client/dev/raid.mjs 8832，再跑 --auto --raid，余同上
+# 大地图遮挡与入画巡查：--auto --clip --names=天衡,白马关,54:139:beta（城关名，或 q:r[:外观] 摆一座试城）
 # 版面巡检与截图：先起开发服，再跑（--part=0/1/2 可并行）
 godot --path client -- --auto --drive=<输出目录> --still --part=0 --host=127.0.0.1:8787
 ```

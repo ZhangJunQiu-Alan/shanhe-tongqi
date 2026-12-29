@@ -74,7 +74,7 @@ func legend(x: Dictionary) -> void:
 		main.panels.bag.ration(b, int(x.stamina))
 		var go := UI.button("点将出战（体力 %d）" % int(x.stamina), func(): main.panels.pick_team("点将", func(t): await _legend_fight(x, t), {}, int(x.enemy.power), false, int(x.enemy.rank)), true)
 		go.custom_minimum_size.y = 110
-		b.add_child(go), 0.86)
+		UI.dock(b).add_child(go), 0.86)
 
 func _legend_fight(x: Dictionary, team: String) -> void:
 	var fresh: bool = not G.player.legends.has(x.id)
@@ -94,6 +94,8 @@ func _legend_fight(x: Dictionary, team: String) -> void:
 
 func _tower(b: Node) -> void:
 	UI.clear(b)
+	var foot: Node = main.screen.foot()
+	UI.clear(foot)
 	var at := int(G.player.tower)
 	var floors: Array = G.cfg.tower.floors
 	b.add_child(UI.label("台高百层，一层一将。登台以满编兵力演武，不损一兵一卒，每次耗体力 %d。" % int(G.cfg.tower.stamina), 28, UI.DIM, true))
@@ -122,7 +124,7 @@ func _tower(b: Node) -> void:
 			insight(v, "t%d" % (i + 1))
 			var go := UI.button("登台", func(): main.panels.pick_team("登台", _climb, {}, int(f.enemy.power), true, int(f.enemy.rank)), true)
 			go.custom_minimum_size.y = 104
-			v.add_child(go)
+			foot.add_child(go)
 	var gifts: Array = G.cfg.tactics.filter(func(t): return t.source.begins_with("t") and int(t.source.substr(1)) > at)
 	gifts.sort_custom(func(x, y): return int(x.source.substr(1)) < int(y.source.substr(1)))
 	var g := UI.grid(UI.card(b), 1 if Lang.en else 2)
@@ -147,20 +149,26 @@ func _arena(b: Node) -> void:
 	if not is_instance_valid(b) or main.screen.get("tab") != "arena":
 		return
 	UI.clear(b)
+	var foot: Node = main.screen.foot()
+	UI.clear(foot)
 	if d == null:
 		b.add_child(UI.label("先编成第一队，才能登擂。第一队即为你的守擂之师。", 32, UI.DIM, true))
-		b.add_child(UI.button("前往编队", func(): main.panels.team("1"), true))
+		foot.add_child(UI.button("前往编队", func(): main.panels.team("1"), true))
 		return
 	var head := UI.row(UI.card(b, UI.BRONZE), 20)
 	var hv := UI.col(head, 4)
 	hv.add_child(UI.title("我的名次  第 %d 位" % int(d.rank), 46, Color("f3dfae")))
 	hv.add_child(UI.label("今日还可切磋 %d 次。双方均以满编兵力出阵，不计伤亡。" % int(d.left), 28, UI.DIM, true))
 	hv.add_child(UI.label("每日擂勋 %d（有 %d）" % [int(d.laurel), G.have("laurel")], 28, UI.BRONZE))
-	head.add_child(UI.button("已领" if d.claimed else "领取", func():
-		var x = await G.req("arena.claim")
-		if x != null:
-			UI.reward_toast(x.rewards), true, not d.claimed))
-	b.add_child(UI.button("擂台兑换", func(): main.panels.ledger.open("arena")))
+	var acts := [UI.button("擂台兑换", func(): main.panels.ledger.open("arena"))]
+	if d.claimed:
+		head.add_child(UI.label("今日已领", 28, UI.GREEN))
+	else:
+		acts.append(UI.button("领取今日擂勋", func():
+			var x = await G.req("arena.claim")
+			if x != null:
+				UI.reward_toast(x.rewards), true))
+	UI.share(foot, acts)
 	b.add_child(UI.title("对手", 40))
 	if d.rivals.is_empty():
 		b.add_child(UI.label("榜首在此，静候来者。", 30, UI.DIM))

@@ -26,13 +26,10 @@ func build(b: Node) -> void:
 	line_.add_child(GuildLook.number(GuildLook.caption("", 28, GuildLook.GOLD), int(a.funds), "guild.funds"))
 	if guild.can("upgrade") and not maxed:
 		var ready: bool = int(a.exp) >= int(current.exp) and stocked(current.cost)
-		var side := UI.col(h, 6)
-		side.size_flags_horizontal = Control.SIZE_SHRINK_END
-		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var upgrade := GuildLook.button("升级", _upgrade, "btn_red", Vector2(224, 92), 38)
-		upgrade.disabled = not ready
-		side.add_child(upgrade)
-		side.add_child(UI.mid(GuildLook.caption("经验不足" if int(a.exp) < int(current.exp) else "资源不足" if not ready else "可升级", 26, GuildLook.GREEN if ready else GuildLook.MUTED)))
+		h.add_child(GuildLook.status("可升级" if ready else "经验不足" if int(a.exp) < int(current.exp) else "资源不足", "green" if ready else "gray"))
+		# 够条件才占用页底，平时让位给科技树
+		if ready:
+			GuildLook.dock(b).add_child(GuildLook.button("升级同盟", _upgrade, "btn_red", Vector2(0, 96), 38))
 	var tools := UI.row(b, 14)
 	for x in [["资源仓库", "i_store", "resources"], ["同盟捐献", "i_donate", "donate"], ["贡献流水", "i_purse", "purse"]]:
 		var k := GuildLook.button("", guild.pages[x[2]].open, "card", Vector2(0, 196))

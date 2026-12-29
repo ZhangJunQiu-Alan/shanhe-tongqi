@@ -87,8 +87,39 @@ func _ready() -> void:
 		await _realm()
 	if part in ["", "d"]:
 		await _league()
+	if part in ["", "e"]:
+		await _docks()
 	print("DONE")
 	get_tree().quit()
+
+## 前几段走不到的页底操作区：伤兵、委任、天赋、外观、点券、邮件、侦察报告、名战。
+func _docks() -> void:
+	main.panels.barracks("", "heal")
+	await shot("伤兵")
+	UI.close_all()
+	main.panels.build.post("barracks")
+	await shot("委任")
+	UI.close_all()
+	main.panels.build._station_page(G.cfg.stations[0] if G.cfg.has("stations") else G.cfg.rules.station.buildings[0])
+	await shot("驻守")
+	UI.close_all()
+	main.panels._talents(G.sorted_heroes()[0], false)
+	await shot("天赋")
+	UI.close_all()
+	for t in ["packs", "skins", "cosmetics"]:
+		main.panels.mall.open(t)
+		await shot("商城-" + t)
+		UI.close_all()
+	main.panels.mailbox.open()
+	await wait(1.0)
+	await shot("邮件")
+	UI.close_all()
+	main.panels.mailbox.report({"target": "白榆", "q": 5, "r": 5, "at": G.now(), "owner": null, "tier": 1, "kind": "city", "blocked": "veil"}, "x")
+	await shot("侦察报告", 1.5)
+	UI.close_all()
+	main.panels.expedition.legend(G.cfg.legends[0])
+	await shot("名战")
+	UI.close_all()
 
 func _town() -> void:
 	await shot("城池", 2.0)
@@ -232,15 +263,25 @@ func _road() -> void:
 		await pages(p, 2)
 		UI.close_all()
 
+## 主城近旁的一块空地。
+func _land(w: Node) -> Vector2i:
+	var home := Vector2i(int(G.player.home.q), int(G.player.home.r))
+	for d in range(3, 9):
+		for q in range(-d, d + 1):
+			var h := home + Vector2i(q, d - maxi(q, 0))
+			if w.selectable(h) if w.has_method("selectable") else not (w.nodes.has(h) or w.camps.has(h) or w.homes.has(h) or w.builds.has(h)):
+				return h
+	return home + Vector2i(4, 0)
+
 func _realm() -> void:
 	await main.go("world")
 	await shot("天下", 2.5)
 	var w: Node = main.screen
-	w._find_land()
+	var h := _land(w)
+	w.focus(h)
 	await pages("空地", 2)
-	var h: Vector2i = w.selected
 	UI.close_all()
-	w._march({"q": h.x, "r": h.y}, "occupy")
+	w._march({"q": h.x, "r": h.y}, "garrison")
 	await pages("出征", 2)
 	UI.close_all()
 	await G.req("dev.land", {"q": h.x, "r": h.y})
@@ -251,7 +292,7 @@ func _realm() -> void:
 	if UI.has_modal():
 		UI.close_all()
 	var here := {"q": h.x, "r": h.y}
-	for x in [["屯田", func(): w.estate.work(here, "farm")], ["练兵", func(): w.estate.work(here, "drill")], ["筑寨", func(): w.estate.raise(here, 1)], ["迁城", func(): w.estate.move(here)]]:
+	for x in [["筑寨", func(): w.estate.raise(here)], ["迁城", func(): w.estate.move(here)]]:
 		x[1].call()
 		await pages(x[0], 2)
 		UI.close_all()
@@ -295,10 +336,7 @@ func _league() -> void:
 	UI.close_all()
 	await G.req("alliance.create", {"name": "Riverfort %d" % (randi() % 999) if Lang.en else "长风渡%d" % (randi() % 999)})
 	var w: Node = main.screen
-	w._find_land()
-	await wait(0.5)
-	var h: Vector2i = w.selected
-	UI.close_all()
+	var h := _land(w)
 	await G.req("dev.land", {"q": h.x, "r": h.y})
 	for i in 10:
 		await G.req("alliance.donate", {}, true)

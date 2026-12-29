@@ -260,10 +260,8 @@ func _selected_detail(b: Node, x: Dictionary) -> void:
 	var mine = detail.get("mine")
 	foot.add_child(UI.mid(GuildLook.caption("尚未挑战，模拟战损，不扣真实兵力" if mine == null else "我的伤害 %s   ·   %s   ·   模拟战损，不扣真实兵力" % [UI.num(mine.n), "未上榜" if mine.place == null else "第%d名" % int(mine.place)], 27, GuildLook.MUTED)))
 	var row := UI.row(foot, 14)
-	for y in [["奖励", _rewards], ["地图", func(): guild.visit(x)]]:
-		var k := GuildLook.secondary(y[0], y[1])
-		k.custom_minimum_size = Vector2(190, 104)
-		row.add_child(k)
+	row.add_child(GuildLook.glyph("g_gift", "奖励", _rewards, 104))
+	row.add_child(GuildLook.glyph("g_pin", "前往地图", func(): guild.visit(x), 104))
 	var left := int(info.get("left", 0))
 	var go := GuildLook.button("选择部队攻击" if alive and left > 0 else "次数已用完" if alive else "已不可挑战", func(): await attack(x.id, str(x.name)), "btn_red", Vector2(0, 104), 42)
 	go.disabled = not alive or left <= 0

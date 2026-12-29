@@ -125,7 +125,7 @@ func _now_page(b: Node) -> void:
 	top.add_child(UI.title("已完成 %d / %d" % [n, list.size()], 44, Color("f3dfae")))
 	UI.spacer(top)
 	if list.any(func(x): return x.state == 0):
-		top.add_child(UI.button("一键领取", _sweep, true))
+		UI.dock(b).add_child(UI.button("一键领取", _sweep, true))
 	b.add_child(UI.bar(n, list.size(), 16))
 	for state in [0, 1, 3, 2]:
 		for x in list:
@@ -245,8 +245,13 @@ func _day(b: Node) -> void:
 		g.add_child(c)
 	var gift: Dictionary = G.cfg.daily.sign[today].rewards
 	var line := UI.row(b)
+	line.custom_minimum_size.y = 100 # 今明两日的奖励行数不同，占好高度
 	line.add_child(UI.amounts(gift))
-	line.add_child(UI.button("明日再来" if signed else "签到领取", func(): await _claim("sign.claim", {}), true, not signed))
+	if signed:
+		UI.spacer(line)
+		line.add_child(UI.label("今日已签", 28, UI.GREEN))
+	else:
+		UI.dock(b).add_child(UI.button("签到领取", func(): await _claim("sign.claim", {}), true))
 	if G.keep() < 4:
 		b.add_child(UI.label("主城 4 级后开放", 30, UI.DIM))
 		return
@@ -320,19 +325,20 @@ func _pass(b: Node) -> void:
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_child(UI.label("%d / %d" % [int(s.points) % step, step], 28, UI.BRONZE))
 	v.add_child(UI.bar(int(s.points) % step, step, 18))
-	h.add_child(UI.button("全部领取", func():
-		if _claiming:
-			return
-		_claiming = true
-		var sum := {}
-		for i in range(int(s.claimed), level):
-			var d = await G.req("pass.claim")
-			if d == null:
-				break
-			for k in d.rewards:
-				sum[k] = sum.get(k, 0) + d.rewards[k]
-		_claiming = false
-		UI.reward_toast(sum), true, level > int(s.claimed)))
+	if level > int(s.claimed):
+		UI.dock(b).add_child(UI.button("全部领取", func():
+			if _claiming:
+				return
+			_claiming = true
+			var sum := {}
+			for i in range(int(s.claimed), level):
+				var d = await G.req("pass.claim")
+				if d == null:
+					break
+				for k in d.rewards:
+					sum[k] = sum.get(k, 0) + d.rewards[k]
+			_claiming = false
+			UI.reward_toast(sum), true))
 	var g := UI.grid(b, 5, 8)
 	for x in c.levels:
 		var n := int(x.level)

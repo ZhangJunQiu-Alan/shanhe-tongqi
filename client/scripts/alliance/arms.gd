@@ -11,16 +11,7 @@ func build(b: Node) -> void:
 	guild.pages[section].build(b)
 
 func icon_button(art: String, label: String, action: Callable) -> Button:
-	var button := GuildLook.button("", action, "btn_dark", Vector2(88, 88))
-	button.tooltip_text = label
-	var icon := GuildLook.icon(art, 44, "◇")
-	button.add_child(icon)
-	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	icon.offset_left = -22
-	icon.offset_right = 22
-	icon.offset_top = -22
-	icon.offset_bottom = 22
-	return button
+	return GuildLook.glyph(art, label, action)
 
 func detail_row(parent: Node, label: String, action: Callable, height: int) -> HBoxContainer:
 	var button := GuildLook.button("", action, "panel", Vector2(0, height))

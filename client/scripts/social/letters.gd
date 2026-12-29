@@ -226,11 +226,11 @@ func _load() -> void:
 				if found != null and _showing() and _serial == serial:
 					_searching = true
 					_people(found.rows, true)
-			search_row.add_child(UI.button("搜索", search))
+			search_row.add_child(UI.glyph("search", "搜索", search, true, 70))
 			query.text_submitted.connect(func(_x): search.call())
 		else:
 			var bar := UI.row(_body, 8)
-			bar.add_child(UI.button("返回", func(): await open("private")))
+			bar.add_child(UI.glyph("back", "返回", func(): await open("private")))
 			var name_button := card.name_button(peer.id, peer.get("name", ""))
 			bar.add_child(UI.wide(name_button))
 	_rows = UI.scroll(_body)

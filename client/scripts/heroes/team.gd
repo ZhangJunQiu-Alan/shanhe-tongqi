@@ -55,17 +55,17 @@ func team(id: String) -> void:
 			fb.add_theme_font_size_override("font_size", 27)
 			fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fr.add_child(fb)
-		var a := UI.row(b)
-		a.add_child(UI.button("一键上阵", func():
+		var a := UI.row(UI.dock(b))
+		if G.player.teams.has(id):
+			a.add_child(UI.wide(UI.button("沙盘推演", func(): main.panels.lab.open(id))))
+		a.add_child(UI.wide(UI.button("一键上阵", func():
 			s.ids = _best(id, limit)
 			_settle(s)
-			UI.refresh_modal(true)))
-		a.add_child(UI.button("保存编队", func():
+			UI.refresh_modal(true))))
+		a.add_child(UI.wide(UI.button("保存编队", func():
 			var modal := UI.top_modal()
 			if await G.save_team(id, s.ids, s.f, _arms(s)):
-				UI.close_if(modal), true, s.ids.size() == 3 and used <= limit))
-		if G.player.teams.has(id):
-			b.add_child(UI.button("沙盘推演", func(): main.panels.lab.open(id)))
+				UI.close_if(modal), true, s.ids.size() == 3 and used <= limit)))
 		b.add_child(UI.label("点选武将上阵", 28, UI.DIM))
 		var g := GridContainer.new()
 		g.columns = 3

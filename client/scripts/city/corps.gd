@@ -535,7 +535,7 @@ func _heal(b: Node) -> void:
 		line.add_child(UI.label("治疗队列空闲", 28, UI.DIM))
 	var all := _cure(G.player.wounded)
 	top.add_child(UI.amounts({"food": all.food}, true) if hurt else UI.label("暂无伤兵", 28, UI.DIM))
-	top.add_child(UI.button("全部治疗（%s）" % UI.duration(all.ms) if hurt else "全部治疗", func(): await G.req("troop.heal"), true, hurt > 0 and busy.is_empty() and G.have("food") >= all.food))
+	UI.dock(b).add_child(UI.button("全部治疗（%s）" % UI.duration(all.ms) if hurt else "全部治疗", func(): await G.req("troop.heal"), true, hurt > 0 and busy.is_empty() and G.have("food") >= all.food))
 	var units: Array = G.player.wounded.keys()
 	units.sort_custom(func(x, y): return parse(x)[1] > parse(y)[1])
 	for id in units:

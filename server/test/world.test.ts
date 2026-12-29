@@ -27,7 +27,7 @@ test('alliance role hierarchy, help once, contributions, transfer and removal',t
  assert.ok(a.call('alliance.fund',{techId:'guard'}).alliance.research.guard)
  advance(1800*1000);assert.equal(a.realm().alliances[id].techs.guard,1)
  a.call('city.upgrade',{building:'farm'})
- const job=a.state().queues[0]
+ const job=a.state().queues[0];a.call('alliance.ask',{queueId:job.id})
  b.call('alliance.help',{queueId:job.id,playerId:a.id})
  assert.throws(()=>b.call('alliance.help',{queueId:job.id,playerId:a.id}))
  assert.equal(a.state().buildings.farm,2)

@@ -119,7 +119,7 @@ test('行军随最慢的一支；运粮车载得多',t=>{
  assert.ok(riders<foot&&foot<carts);assert.ok(loadOf(a.state().teams['1'])>load*1.5)
 })
 test('同盟可助训练与晋升',t=>{
- const {a,b}=rivals(t);a.call('troop.promote',{from:'horse1',unit:'horse3',count:900})
+ const {a,b}=rivals(t);a.call('troop.promote',{from:'horse1',unit:'horse3',count:900});a.call('alliance.ask',{queueId:a.state().queues[0].id})
  const q=b.call('alliance.info').requests.find((x:{playerId:string})=>x.playerId===a.id)
  assert.deepEqual([q.kind,q.target],['corps','horse3'])
  const end=a.state().queues[0].end;b.call('alliance.help',{playerId:a.id,queueId:q.queueId});assert.ok(a.state().queues[0].end<end)

@@ -58,4 +58,11 @@ func _show(g: Node, k: String) -> void:
 		"@muster": p.war._muster()
 		"@group": p.war._group({})
 		"@notice": p.notice.post(false)
+		"@read":
+			await g.open("notice")
+			p.notice._open(g.notices[0])
+		"@prey":
+			await p.hunt._load()
+			await p.hunt.detail(p.hunt.data.list[0])
+		"@tech3": await p.tech.open("capacity")
 		_: await g.open(k)

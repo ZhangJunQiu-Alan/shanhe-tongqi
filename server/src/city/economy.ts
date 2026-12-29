@@ -176,7 +176,7 @@ export function city(p:Player,w:Realm,t:number,type:string,d:Data){
   const jobs=p.queues.filter(j=>more.camp?j.camp===more.camp:j.kind===kind)
   check(jobs.length<(kind==='build'?cfg.rules.queues:1)&&!jobs.some(j=>j.target===target),'队列正在使用')
   pay(p,cost)
-  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[],...more})
+  p.queues.push({id:uid(),kind,target,count,cost,start:t,end:t+ms(w,seconds),helpers:[],asked:false,...more})
  }
  switch(type){
  case 'city.collect':{

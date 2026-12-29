@@ -82,7 +82,7 @@ func _build(b: Node) -> void:
 		var card := Look.card(b, 24, 24)
 		card.add_child(Look.caption("天下大势已结束", 38, Look.IVORY, true))
 		card.add_child(Look.caption("已开放%d档城关" % tier, 28, Look.MUTED))
-		_claim_action(card, available)
+		_claim_action(Look.dock(b), available)
 	if not map_data.is_empty() and _world() != null:
 		Look.link(b, "势力分布", "i_trend", _powers)
 	Look.heading(b, "大势进程")
@@ -125,7 +125,7 @@ func _current(b: Node, x: Dictionary, stage: Dictionary, available: Array) -> vo
 	var opens := int(stage.get("opens", 0))
 	terms.add_child(Look.caption("达成开放%d档城关" % opens if opens > tier else "已开放%d档城关" % tier, 28, Look.GOLD))
 	body.add_child(UI.amounts(stage.get("rewards", {})))
-	_claim_action(body, available)
+	_claim_action(Look.dock(b), available)
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_clock) or _page == null or UI.top_modal() != _page or not _clock.is_visible_in_tree() or not get_window().has_focus():

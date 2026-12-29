@@ -98,7 +98,7 @@ test('帮助盟友不得贡献；旧盟勋在盟者并入余额、不在盟者�
  const env=rivals(t),{a,b,ids}=env
  {const p=env.db.get<Player>('player:'+a.id)!;p.buildings.farm=1;env.db.put('player:'+a.id,p)}
  a.call('city.upgrade',{building:'farm'})
- const job=a.state().queues[0]
+ const job=a.state().queues[0];a.call('alliance.ask',{queueId:job.id})
  b.call('alliance.help',{queueId:job.id,playerId:a.id})
  assert.equal(a.realm().alliances[ids[0]].ledger[b.id]?.balance??0,0)
  assert.equal(a.realm().alliances[ids[0]].deeds.help,1)

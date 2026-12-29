@@ -146,9 +146,9 @@ static func password_field(box: Container, hint: String) -> LineEdit:
 	field.secret = true
 	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD # 免得输入法记住密码
 	row.add_child(field)
-	var toggle := UI.button("显示", func():
+	var toggle := UI.glyph("g_eye", "显示密码", func():
 		field.secret = not field.secret
-		row.get_child(1).text = "显示" if field.secret else "隐藏")
+		row.get_child(1).icon = UI.tex("res://art/guild/%s.png" % ("g_eye" if field.secret else "g_eye_off")))
 	row.add_child(toggle)
 	return field
 

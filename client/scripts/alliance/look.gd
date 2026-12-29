@@ -324,6 +324,22 @@ static func redraw(body: Control, builder: Callable, at := -1) -> void:
 	builder.call(body)
 	restore(scroll, offset)
 
+static func dock(b: Node, sep := 12) -> VBoxContainer:
+	return UI.dock(b, sep)
+
+## 翻页条，放在页底。
+static func pager(b: Node, at: int, pages: int, go: Callable) -> void:
+	if pages <= 1:
+		return
+	var nav := UI.row(dock(b), 12)
+	for step in [-1, 1]:
+		var button := glyph("back" if step < 0 else "g_next", "上一页" if step < 0 else "下一页", go.bind(at + step))
+		button.disabled = at + step < 0 or at + step >= pages
+		button.custom_minimum_size.x = 160
+		nav.add_child(button)
+		if step < 0:
+			nav.add_child(UI.wide(UI.mid(caption("%d / %d" % [at + 1, pages], 28, MUTED))))
+
 static func restore(scroll: ScrollContainer, offset: int) -> void:
 	await scroll.get_tree().process_frame
 	if is_instance_valid(scroll) and scroll.is_inside_tree():
@@ -499,6 +515,11 @@ static func status(message: String, tone := "gray") -> PanelContainer:
 static func secondary(message: String, action: Callable, enabled := true) -> Button:
 	var b := button(message, action, "btn_dark", Vector2(0, 76), 34)
 	b.disabled = not enabled
+	return b
+
+static func glyph(art: String, label: String, action: Callable, side := 88) -> Button:
+	var b := UI.glyph(art, label, action, true, side)
+	button_style(b, "btn_dark")
 	return b
 
 static func stepper(parent: Node, value: int, minimum: int, maximum: int, change: Callable) -> HBoxContainer:

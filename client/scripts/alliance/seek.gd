@@ -7,7 +7,7 @@ const FILTERS := {"": "不限", "open": "自由加入", "direct": "达标直接�
 func open() -> void:
 	var s := {"by": "advice", "mode": "", "vacant": false, "fit": false, "page": 1,
 		"serial": 0, "loading": false, "more": false, "total": 0, "buttons": {}, "applied": {}}
-	var screen := Look.page("寻找同盟", func(): _membership(s), "返回")
+	var screen := Look.page("寻找同盟", func(): _membership(s))
 	s.modal = screen.modal
 	s.modal.remove_meta("alliance")
 	var body: VBoxContainer = screen.body

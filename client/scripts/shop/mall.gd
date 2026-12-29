@@ -64,9 +64,11 @@ func _build(b: Node) -> void:
 	top.add_child(_coupon(48))
 	top.add_child(UI.title("%s 点券" % UI.num(G.player.coupon), 34, UI.BRONZE))
 	UI.spacer(top)
-	var claimed: bool = G.player.mallDaily
 	var page := UI.top_modal()
-	top.add_child(UI.button("已领取" if claimed else "领取 %s 点券" % UI.num(G.cfg.mall.daily), func(): await _claim(page), true, not claimed))
+	if G.player.mallDaily:
+		top.add_child(UI.label("今日已领", 28, UI.GREEN))
+	elif _tab == "packs":
+		UI.dock(b).add_child(UI.button("领取今日 %s 点券" % UI.num(G.cfg.mall.daily), func(): await _claim(page), true))
 	UI.tabs(b, [["packs", "礼包"], ["recharge", "充值"], ["skins", "外观"], ["cosmetics", "称号与头像框"]], _tab, func(k): _tab = k)
 	match _tab:
 		"packs":
@@ -90,7 +92,7 @@ func _claim(origin: Control, close := false) -> void:
 
 func _packs(b: Node) -> void:
 	if _stock.is_empty():
-		b.add_child(UI.button("刷新", func(): _load(_page, false)))
+		b.add_child(UI.glyph("refresh", "刷新", func(): _load(_page, false)))
 		return
 	var reset := ""
 	for p in G.cfg.mall.packs:
@@ -226,8 +228,7 @@ func _skins(b: Node) -> void:
 	_views(b, id)
 	if skin.has("from"):
 		b.add_child(UI.label(skin.from, 28, UI.BRONZE))
-	var line := UI.row(b)
-	line.add_child(UI.wide(UI.button("已穿戴" if worn else "换上" if owned else "未拥有", func(): await _wear(id), true, owned and not worn)))
+	UI.dock(b).add_child(UI.wide(UI.button("已穿戴" if worn else "换上" if owned else "未拥有", func(): await _wear(id), true, owned and not worn)))
 
 func _wear(id: String) -> void:
 	var page := UI.top_modal()

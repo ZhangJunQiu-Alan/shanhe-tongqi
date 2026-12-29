@@ -73,7 +73,7 @@ func _run(b: Node) -> void:
 	where.add_child(UI.label("我军为攻方。%s" % land.note, 28, UI.DIM, true))
 	for r in land.rules:
 		where.add_child(UI.label(r.text, 28, UI.BRONZE))
-	b.add_child(UI.button("推演", func():
+	UI.dock(b).add_child(UI.button("推演", func():
 		var modal := UI.view_id()
 		var args := _args()
 		var d = await G.req("lab.run", args)

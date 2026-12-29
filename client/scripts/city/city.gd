@@ -31,6 +31,8 @@ var plates := {}
 var queue_box: VBoxContainer
 var life: CityLife
 var bubbles := {}
+var pleas := {} ## 求助气泡：建筑 → 气泡
+var _assist: CityLife.Bubble ## 鸿胪寺上的帮助气泡
 var collect_all: Button
 var collect_fx: Control
 var _collecting := {}
@@ -389,6 +391,11 @@ func setup() -> void:
 		add_child(badge)
 		move_child(badge, collect_all.get_index())
 		bubbles[b.id] = {"resource": b.resource, "view": bubble, "badge": badge, "hero": "", "phase": randf() * TAU, "pop_until": 0.0}
+	for id in SPOTS:
+		pleas[id] = _plea("求助", func(): _ask(id))
+	_assist = _plea("帮助", _lend)
+	if G.player.get("allianceId") != null:
+		main.panels.guild.changed()
 	var t := Timer.new()
 	t.wait_time = 1.0
 	t.autostart = true
@@ -441,6 +448,84 @@ func _input(e: InputEvent) -> void:
 				collect(id)
 		_swipe_at = at
 		get_viewport().set_input_as_handled()
+
+func _plea(text: String, act: Callable) -> CityLife.Bubble:
+	var v := CityLife.Bubble.new()
+	v.plea(text)
+	v.mouse_filter = MOUSE_FILTER_STOP
+	v.hide()
+	v.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			get_viewport().set_input_as_handled()
+			_drag = false
+			act.call())
+	add_child(v)
+	move_child(v, body.get_parent().get_index()) # 在左上队列条之下，不挡「加速」
+	return v
+
+## 队列在哪座建筑里做。
+static func _site(j: Dictionary) -> String:
+	return j.target if j.kind == "build" else "academy" if j.kind == "research" else j.get("camp", "")
+
+func _ask(id: String) -> void:
+	var help: RefCounted = main.panels.guild.pages.help
+	for j in G.player.queues.filter(func(j): return _site(j) == id and help.askable(j)):
+		await help.ask(j)
+
+func _lend() -> void:
+	if await main.panels.guild.pages.help.assist() > 0 and is_visible_in_tree():
+		Sfx.play("coin")
+		UI.sparks(_assist.global_position + _assist.pivot_offset, Color("ffd98a"), 36)
+
+## 自己可求助的工程、盟友待帮的事，各在建筑上浮起一枚气泡。
+func _float_pleas() -> void:
+	var help: RefCounted = main.panels.guild.pages.help
+	var want := {}
+	if not ruined():
+		for j in G.player.queues:
+			if help.askable(j):
+				want[_site(j)] = true
+	var beat := sin(Time.get_ticks_msec() / 380.0)
+	for id in pleas:
+		_hover(pleas[id], want.has(id), id, _berth(id), beat)
+	var n: int = help.ready_count() if plates.embassy.visible and plates.embassy.get_meta("open", false) else 0
+	_hover(_assist, n > 0, "embassy", _berth("assist"), -beat)
+	if _assist.get_meta("n", 0) != n:
+		_assist.set_meta("n", n)
+		UI.badge(_assist, n)
+
+const BERTHS := [Vector2(0, -122), Vector2(126, -14), Vector2(-126, -14), Vector2(116, -92), Vector2(-116, -92)]
+var _berths := {}
+## 气泡停在建筑四周最空的一处，不盖住邻近的木牌与收取气泡；画幅定后只算一次。
+func _berth(key: String) -> Vector2:
+	if _berths.get("size") != main.bg.size:
+		_berths = {"size": main.bg.size}
+		var taken := []
+		for id in SPOTS:
+			taken.append(SPOTS[id] * main.bg.size)
+			if bubbles.has(id):
+				taken.append(SPOTS[id] * main.bg.size + Vector2(-70.0 if id == "quarry" else -20.0 if id == "mine" else 0.0, -103))
+		for k in ["assist"] + SPOTS.keys():
+			var home: Vector2 = SPOTS["embassy" if k == "assist" else k] * main.bg.size
+			var room := -1.0
+			for off in BERTHS:
+				var gap := 220.0
+				for x in taken:
+					gap = minf(gap, x.distance_to(home + off))
+				if gap > room + 4:
+					room = gap
+					_berths[k] = off
+			if k == "assist":
+				taken.append(home + _berths[k])
+	return _berths[key]
+
+func _hover(v: Control, on: bool, id: String, off: Vector2, beat: float) -> void:
+	if on and not v.visible:
+		v.scale = Vector2.ONE * 0.4
+	v.visible = on
+	if on:
+		v.scale = v.scale.lerp(Vector2.ONE * (0.92 + beat * 0.03), 0.2)
+		v.position = SPOTS[id] * main.bg.size - Vector2(pan, tilt) - global_position + off + Vector2(0, beat * 5) - v.size / 2
 
 func _float_bubbles(delta: float) -> void:
 	if bubbles.is_empty() or not G.player.has("updatedAt"):
@@ -613,6 +698,7 @@ func step(delta: float) -> void:
 		var o: Vector2 = SPOTS[_ring.get_meta("id")] * main.bg.size - Vector2(pan, tilt) - global_position
 		_ring.position = Vector2(clampf(o.x, 206, size.x - 206), o.y)
 	_float_bubbles(delta)
+	_float_pleas()
 
 func _guide() -> String:
 	var q := G.quest()

@@ -54,21 +54,11 @@ func _build(b: Control, state: Dictionary) -> void:
 		_entry(b, entry)
 	if rows.is_empty() and not state.failed:
 		GuildLook.empty(b, "暂无此类记录" if state.filter != "all" else "暂无贡献记录", "i_purse")
-	if pages > 1:
-		_page_nav(b, state, pages)
+	GuildLook.pager(b, state.page, pages, func(n):
+		state.page = n
+		_refresh(b, true))
 	if state.failed:
 		_retry(b, state)
-
-func _page_nav(b: Control, state: Dictionary, pages: int) -> void:
-	var nav := UI.row(b, 12)
-	nav.add_child(UI.wide(GuildLook.caption("第%d / %d页" % [state.page + 1, pages], 28, GuildLook.MUTED)))
-	for step in [-1, 1]:
-		var target: int = state.page + step
-		var button := GuildLook.secondary("上一页" if step < 0 else "下一页", func():
-			state.page = target
-			_refresh(b, true), target >= 0 and target < pages)
-		button.custom_minimum_size = Vector2(160, 88)
-		nav.add_child(button)
 
 func _matches(entry: Dictionary, filter: String) -> bool:
 	var points := int(entry.get("n", 0))

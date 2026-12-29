@@ -80,6 +80,19 @@ func setup() -> void:
 	soil.material = UI.shader("soil")
 	soil.draw.connect(_paint_soil)
 	land.add_child(soil)
+	# 自下而上：脚下黄土与影子 → 山石草木 → 外观主城身后的物件 → 外观主城 → 其余物件 → 墙根草丛；名牌画在 land 自身，压在最上
+	_footing = _layer("footing", _paint_footing)
+	land.move_child(_footing, 0)
+	_rear = _layer("prop", func(): _paint_props(_rear, _behind))
+	_ring_layer = _layer("", func():
+		for x in _rings:
+			_ring_layer.draw_set_transform(x[0], 0, Vector2(1, 0.5))
+			_ring_layer.draw_circle(Vector2.ZERO, x[1], x[2])
+			if x[3].a > 0:
+				_ring_layer.draw_arc(Vector2.ZERO, x[1], 0, TAU, 56, x[3], 5 * zoom, true))
+	land.move_child(_ring_layer, _rear.get_index())
+	_stage = _layer("prop", func(): _paint_props(_stage, _props))
+	_fringe = _layer("soil", _paint_fringe)
 	_territory = Control.new()
 	UI.cover(_territory)
 	_territory.draw.connect(_paint_territory)
@@ -480,15 +493,110 @@ func relation(id) -> String:
 
 const REL := {"mine": Color("c79a4b"), "ally": Color("6f8f62"), "enemy": Color("a13a2e")}
 
-func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE) -> bool:
+func _sprite(id: String, o: Vector2, width: float, tone := Color.WHITE, solid := true) -> bool:
 	var t := _pic(id)
 	if t == null:
 		return false
 	var s := Vector2(width, width * t.get_height() / t.get_width()) * zoom
 	var box := Rect2(o - Vector2(s.x / 2, s.y * 0.72), s)
-	land.draw_texture_rect(t, box, false, tone)
+	# 站在外观主城身后的，落到它下面一层去
+	var back: bool = _coats.any(func(c): return c[0] > _cell.y and c[1].intersects(box))
+	(_behind if back else _props).append([t, box, Color(1.0 if solid else 0.5 if tone == Color.WHITE else 0.0, _base(id).x, 0)])
+	_footings.append([id, box, solid, _cell])
 	_shown.append([_cell, id, box])
 	return true
+
+var _footing: Control
+var _stage: Control
+var _fringe: Control
+var _footings := [] ## [图, 方框, 是否建筑, 格]
+var _props := []
+var _ring_layer: Control
+var _rings := [] ## 脚下光圈：[中心, 半径, 填色, 边色]
+
+func _layer(skin: String, paint: Callable) -> Control:
+	var c := Control.new()
+	UI.cover(c)
+	c.show_behind_parent = true
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if skin != "":
+		c.material = UI.shader(skin)
+		_environs(c.material)
+	c.draw.connect(paint)
+	land.add_child(c)
+	return c
+
+func _environs(m: ShaderMaterial) -> void:
+	for k in ["splat", "relief", "trace", "meadow", "steppe", "rock"]:
+		m.set_shader_parameter(k, ground.material.get_shader_parameter(k))
+
+func _paint_props(on: Control, list: Array) -> void:
+	for x in list:
+		on.draw_texture_rect(x[0], x[1], false, x[2])
+
+func _paint_footing() -> void:
+	for x in _footings:
+		var box: Rect2 = x[1]
+		var b := _base(x[0])
+		var room := Rect2(box.position - box.size * Vector2(0.3, 0.1), box.size * Vector2(1.9, 1.35))
+		_footing.draw_texture_rect(_pic(x[0]), room, false, Color(b.z, 1.0 if x[2] else 0.0, b.y, b.x))
+
+## 墙根的草丛灌木：取当地地貌里现成的细碎画件，沿底座前缘几处点缀，让开正中的城门。
+func _paint_fringe() -> void:
+	for x in _footings:
+		var box: Rect2 = x[1]
+		if not x[2] or box.size.x < S * 2.0 * zoom:
+			continue
+		var h: Vector2i = x[3]
+		var b := _base(x[0])
+		var c := box.position + box.size * Vector2(0.5, b.x)
+		var seed_ := absi(h.x * 73 + h.y * 179)
+		for i in 7:
+			var t: float = [-0.97, -0.78, -0.12, 0.1, 0.42, 0.7, 0.96][i]
+			var k := sin(float(seed_ + i * 37)) * 0.5 + 0.5
+			var foot := c + Vector2(t * box.size.x * 0.5, (1 - absf(t)) * b.y * box.size.x) + Vector2(k - 0.5, k * 0.5) * S * 0.3 * zoom
+			Terrain.tuft(_fringe, int(tile(h).get("region", 1)), seed_ + i * 7, foot, S * (0.34 + 0.26 * k) * zoom)
+
+## 图中底座的样子，按自身轮廓量出，换图无需另配：x 左右两角的高（图高之比），y 底座半深、z 投影者的高（图宽之比）。
+var _bases := {}
+func _base(id: String) -> Vector3:
+	if not _bases.has(id):
+		var im := _pic(id).get_image()
+		if im.is_compressed():
+			im.decompress()
+		var w := im.get_width()
+		var tall := im.get_height()
+		var low := func(from: float, to: float) -> float:
+			var y := 0
+			for i in 6:
+				var px := int(lerpf(from, to, i / 5.0) * (w - 1))
+				for j in range(tall - 1, -1, -1):
+					if im.get_pixel(px, j).a > 0.5:
+						y = maxi(y, j)
+						break
+			return float(y) / tall
+		var side: float = (low.call(0.02, 0.06) + low.call(0.94, 0.98)) / 2
+		var ratio := float(tall) / w
+		var deep := clampf((low.call(0.3, 0.7) - side) * ratio, 0.1, 0.45)
+		_bases[id] = Vector3(side, deep, clampf(ratio - deep * 1.7, 0.05, 0.3))
+	return _bases[id]
+
+## 外观主城单独成件，不与同层物件一起画；此处记下它们的行与方框，好分前后。
+var _rear: Control
+var _behind := []
+var _coats := []
+
+func _skin(h: Vector2i) -> String:
+	if homes.get(h) == null:
+		return ""
+	var skin := str(G.player.get("skin", "")) if homes[h] == G.player.id else str(seats.get(h, {}).get("skin", ""))
+	return skin if skin != "" and _pic("home_" + skin) != null else ""
+
+func _coat(h: Vector2i) -> Rect2:
+	var t := _pic("home_" + _skin(h))
+	var w := _girth(20, homes[h] == G.player.id) * 1.16
+	var s := Vector2(w, w * t.get_height() / t.get_width()) * zoom
+	return Rect2(_screen(pos(h.x, h.y)) + Vector2(0, 14) * zoom - Vector2(s.x / 2, s.y * 0.72), s)
 
 ## 此刻画在屏上的物件，由远及近：[格, 图, 屏上方框]。点选与描边都以它为准，所见即所点。
 var _shown := []
@@ -539,7 +647,7 @@ func _lift() -> void:
 	_halo.size = room.size
 	_halo.material.set_shader_parameter("pad", Vector2(26, 26) / box.size)
 	_halo.material.set_shader_parameter("texel", Vector2.ONE / box.size)
-	land.move_child(_halo, 0)
+	land.move_child(_halo, _rear.get_index())
 
 ## 名牌压在地块、地级与选框之上，最后一并画出。
 var _tags := []
@@ -562,6 +670,11 @@ func _paint() -> void:
 	if selected.x != -999 and not _something(selected):
 		_pick_ring(_screen(pos(selected.x, selected.y)))
 	var skins := {}
+	for x in [_behind, _coats, _props, _footings, _rings]:
+		x.clear()
+	for h in homes:
+		if _skin(h) != "" and not aura.hides(h):
+			_coats.append([h.y, _coat(h)])
 	# 由远及近一行行画，前排压住后排
 	for r in range(maxi(r0, 0), mini(r1, wide - 1) + 1):
 		for c in range(maxi(c0, 0), mini(c1, wide - 1) + 1):
@@ -589,6 +702,12 @@ func _paint() -> void:
 			elif holds.has(h):
 				_hold(h, o)
 	_dress(skins)
+	for x in [_footing, _rear, _stage, _fringe]:
+		x.material.set_shader_parameter("eye", _drawn)
+		x.material.set_shader_parameter("half_view", size / 2)
+		x.queue_redraw()
+	_ring_layer.queue_redraw()
+	_fringe.material.set_shader_parameter("zoom", 1.0)
 	_lift()
 	for x in _tags:
 		if x[4] == selected and _menu_open():
@@ -606,8 +725,7 @@ func _seat(h: Vector2i, o: Vector2) -> bool:
 	var t: Dictionary = seats.get(h, {})
 	var tone: Color = REL[_rel(h)]
 	var keep := G.keep() if mine else int(t.get("keep", 5))
-	var skin: String = str(G.player.get("skin", "")) if mine else str(t.get("skin", ""))
-	var live := skin != "" and _pic("home_" + skin) != null
+	var live := _skin(h) != ""
 	if not live:
 		_sprite(home_art(keep), o + Vector2(0, 12) * zoom, _girth(keep, mine))
 	var frame_id := str(G.player.get("frame", "")) if mine else str(t.get("frame", ""))
@@ -634,11 +752,12 @@ func _town(h: Vector2i, o: Vector2, c: Dictionary) -> void:
 	var st: Dictionary = cities.get(h, {})
 	var ours: bool = st.get("allianceId") != null and st.get("allianceId") == G.player.allianceId
 	var tone: Color = REL["ally"] if ours else REL["enemy"] if st.get("allianceId") != null else Color("d8c49a")
-	var gate: bool = c.kind == "gate"
-	_sprite("pass" if gate else _any("town%d" % clampi(int(c.tier) - 1, 1, 4), "city%d" % mini(int(c.tier), 3)), o, S * (2.9 if gate else 2.8 + 0.42 * int(c.tier)))
-	_tags.append([o + Vector2(0, 70) * zoom, c.name + (" · 我盟" if ours else " · " + st.holder if st.get("holder") != null else ""), tone, str(int(c.tier)), h])
+	_sprite(_town_art(c), o, _span(c))
+	var art := _pic(_town_art(c))
+	var y := maxf(_span(c) * art.get_height() / art.get_width() * 0.28 - 14, 62)
+	_tags.append([o + Vector2(0, y) * zoom, c.name + (" · 我盟" if ours else " · " + st.holder if st.get("holder") != null else ""), tone, str(int(c.tier)), h])
 	if st.get("allianceId") != null or float(st.get("hp", c.hp)) < float(c.hp):
-		_gauge(o + Vector2(0, 112) * zoom, float(st.get("hp", c.hp)) / float(c.hp), tone)
+		_gauge(o + Vector2(0, y + 42) * zoom, float(st.get("hp", c.hp)) / float(c.hp), tone)
 
 const JADE := Color("4f7fa8")
 func _node(h: Vector2i, o: Vector2) -> void:
@@ -652,7 +771,7 @@ func _node(h: Vector2i, o: Vector2) -> void:
 
 func _mob(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = camps[h]
-	_sprite(mob_art(x.kind), o + Vector2(0, 12) * zoom, S * 1.36)
+	_sprite(mob_art(x.kind), o + Vector2(0, 12) * zoom, S * 1.36, Color.WHITE, x.kind in ["camp", "bandit", "ruins"])
 	_tags.append([o + Vector2(0, 46) * zoom, "", Color("a5482c"), str(int(x.level)), h])
 
 ## 世界BOSS：脚下金圈，比寻常物件大一号，中心那只最大；已击杀的压暗留在原处。
@@ -666,11 +785,8 @@ func _boss(h: Vector2i, o: Vector2) -> void:
 	var dead: bool = x.status != "alive"
 	var big: bool = x.spot == "center"
 	var r := S * (2.0 if big else 1.62) * zoom # 比画件底座宽，金圈才露得出来
-	land.draw_set_transform(o + Vector2(0, 22) * zoom, 0, Vector2(1, 0.5))
-	land.draw_circle(Vector2.ZERO, r, Color(BOSS, 0.08 if dead else 0.28))
-	land.draw_arc(Vector2.ZERO, r, 0, TAU, 56, Color(BOSS, 0.35 if dead else 0.9), 5 * zoom, true)
-	land.draw_set_transform(Vector2.ZERO)
-	_sprite("boss_" + str(x.spot), o + Vector2(0, 16) * zoom, boss_width(h), Color(0.46, 0.44, 0.42) if dead else Color.WHITE)
+	_rings.append([o + Vector2(0, 22) * zoom, r, Color(BOSS, 0.08 if dead else 0.28), Color(BOSS, 0.35 if dead else 0.9)])
+	_sprite("boss_" + str(x.spot), o + Vector2(0, 16) * zoom, boss_width(h), Color(0.46, 0.44, 0.42) if dead else Color.WHITE, false)
 	var y := 74 if big else 62
 	_tags.append([o + Vector2(0, y) * zoom, "世界BOSS·%s%s" % [x.name, "（已击杀）" if x.status == "killed" else ""], BOSS, str(int(x.level)), h])
 	if not dead:
@@ -681,11 +797,8 @@ func _prey(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = hunts[h]
 	var tone: Color = PREY.get(x.tier, PREY.normal)
 	var k: float = {"normal": 1.0, "elite": 1.12, "chief": 1.28}.get(x.tier, 1.0) # 比寻常野怪大，首领仍小于世界BOSS
-	land.draw_set_transform(o + Vector2(0, 16) * zoom, 0, Vector2(1, 0.5))
-	land.draw_circle(Vector2.ZERO, S * 1.1 * k * zoom, Color(tone, 0.3))
-	land.draw_arc(Vector2.ZERO, S * 1.1 * k * zoom, 0, TAU, 40, Color(tone.lightened(0.2), 0.85), 4 * zoom, true)
-	land.draw_set_transform(Vector2.ZERO)
-	_sprite("hunt_" + str(x.tier), o + Vector2(0, 14) * zoom, S * 1.6 * k)
+	_rings.append([o + Vector2(0, 16) * zoom, S * 1.1 * k * zoom, Color(tone, 0.3), Color(tone.lightened(0.2), 0.85)])
+	_sprite("hunt_" + str(x.tier), o + Vector2(0, 14) * zoom, S * 1.6 * k, Color.WHITE, false)
 	_tags.append([o + Vector2(0, 50 + 6 * k) * zoom, str(x.name), tone, str(int(x.level)), h])
 	_gauge(o + Vector2(0, 104 + 6 * k) * zoom, float(x.hp) / maxf(float(x.max), 1), tone)
 
@@ -721,30 +834,35 @@ func _dress(skins: Dictionary) -> void:
 			_worn[h].queue_free()
 			_worn.erase(h)
 	for h in skins:
-		var mine: bool = homes[h] == G.player.id
-		var skin: String = str(G.player.get("skin", "")) if mine else str(seats[h].get("skin", ""))
-		var t := _pic("home_" + skin)
+		var skin := _skin(h)
 		var n: TextureRect = _worn.get(h)
 		if n == null:
-			n = UI.image(t)
+			n = UI.image(null)
 			n.show_behind_parent = true
 			n.mouse_filter = MOUSE_FILTER_IGNORE
 			n.material = UI.shader("skin")
+			_environs(n.material)
 			land.add_child(n)
 			_worn[h] = n
-		n.texture = t
+		n.texture = _pic("home_" + skin)
 		n.material.set_shader_parameter("mask", _pic("home_%s_mask" % skin))
-		var w := _girth(20, mine) * 1.16
-		var s := Vector2(w, w * t.get_height() / t.get_width()) * zoom
-		n.size = s
-		n.position = _screen(pos(h.x, h.y)) + Vector2(0, 14) * zoom - Vector2(s.x / 2, s.y * 0.72)
-		_shown.append([h, "home_" + skin, Rect2(n.position, s)])
+		var box := _coat(h)
+		n.size = box.size
+		n.position = box.position
+		land.move_child(n, _stage.get_index() - (1 if n.get_index() < _stage.get_index() else 0))
+		n.material.set_shader_parameter("brow", _base("home_" + skin).x)
+		n.material.set_shader_parameter("spot", pos(h.x, h.y))
+		_footings.append(["home_" + skin, box, true, h])
+		var i := _shown.size()
+		while i > 0 and _shown[i - 1][0].y > h.y:
+			i -= 1
+		_shown.insert(i, [h, "home_" + skin, box])
 
 var _ground := []
 const EDGE := [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)]
 
 func _paint_soil() -> void:
-	Terrain.paint(soil, cam, zoom, size, size / 2 / zoom + Vector2.ONE * SPARE, _taken)
+	Terrain.paint(soil, cam, zoom, size, size / 2 / zoom + Vector2.ONE * SPARE, _taken, _plots_of())
 
 static func badge_color(clan: Dictionary) -> Color:
 	var colors: Array = G.cfg.get("alliance", {}).get("badge", {}).get("colors", [])
@@ -866,9 +984,7 @@ func _works(h: Vector2i, o: Vector2) -> void:
 		for m in marches.values():
 			if m.status == "outbound" and relation(m.playerId) == "enemy" and _hexdist(h, Vector2i(int(m.to.q), int(m.to.r))) <= 9:
 				art = "b_alarm"
-	land.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
-	land.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
-	land.draw_set_transform(Vector2.ZERO)
+	_rings.append([o + Vector2(0, 12) * zoom, S * 0.95 * zoom, Color(tone, 0.34), Color.TRANSPARENT])
 	_sprite("scaffold" if raising and x.kind != "farm" else art, o + Vector2(0, 8) * zoom, S * (1.7 if x.kind == "hq" else 1.5 if x.kind in ["fort", "works"] else 1.25), Color.WHITE)
 	var kind := G.find(G.cfg.war.structures, x.kind)
 	_tags.append([o + Vector2(0, 58) * zoom, kind.name, tone, "", h])
@@ -894,9 +1010,7 @@ func _gauge(o: Vector2, part: float, tone: Color) -> void:
 func _hold(h: Vector2i, o: Vector2) -> void:
 	var x: Dictionary = holds[h]
 	var tone: Color = REL["mine"] if x.playerId == G.player.id else REL["ally"] if x.get("friend", false) else REL["enemy"]
-	land.draw_set_transform(o + Vector2(0, 12) * zoom, 0, Vector2(1, 0.5))
-	land.draw_circle(Vector2.ZERO, S * 0.95 * zoom, Color(tone, 0.34))
-	land.draw_set_transform(Vector2.ZERO)
+	_rings.append([o + Vector2(0, 12) * zoom, S * 0.95 * zoom, Color(tone, 0.34), Color.TRANSPARENT])
 	var branch: bool = x.kind == "branch"
 	_sprite("scaffold" if float(x.end) > G.now() else "b_keep" if branch else "camp", o + Vector2(0, 8) * zoom, S * (1.7 if branch else 1.35))
 	_tags.append([o + Vector2(0, 58) * zoom, x.name, tone, "", h])
@@ -928,11 +1042,48 @@ func _taken(c: Vector2i) -> bool:
 	var h := Vector2i(c.x - floori(c.y / 2.0), c.y)
 	if homes.get(h) != null or builds.has(h) or holds.has(h) or camps.has(h) or nodes.has(h) or bosses.has(h) or hunts.has(h):
 		return true
-	# 主城与世界BOSS比一格大，四邻的草木也让开
-	for d in EDGE:
-		if homes.get(h + d) != null or bosses.has(h + d):
-			return true
 	return false
+
+## 视野内各物件的占地：[中心, 半宽, 半深]，菱形，按图上实际画多大算。山石草木凡是压在上面、
+## 或立在前头挡住它的，一律让开；身后的照旧。
+func _plots_of() -> Array:
+	var half := size / 2 / zoom + Vector2.ONE * (SPARE + S * 5)
+	var out := []
+	var add := func(h: Vector2i, id: String, width: float, low: float) -> void:
+		var o := pos(h.x, h.y)
+		if absf(o.x - cam.x) < half.x and absf(o.y - cam.y) < half.y and _pic(id) != null:
+			var b := _base(id)
+			var tall := width * _pic(id).get_height() / _pic(id).get_width()
+			out.append([o + Vector2(0, low + tall * (b.x - 0.72)), width * 0.5, width * b.y])
+	for c in G.cfg.map.cities:
+		add.call(Vector2i(int(c.q), int(c.r)), _town_art(c), _span(c), 0.0)
+	for h in homes:
+		if homes[h] != null:
+			var mine: bool = homes[h] == G.player.id
+			var keep := G.keep() if mine else int(seats.get(h, {}).get("keep", 5))
+			if _skin(h) != "":
+				add.call(h, "home_" + _skin(h), _girth(20, mine) * 1.16, 14.0)
+			else:
+				add.call(h, home_art(keep), _girth(keep, mine), 12.0)
+	for h in bosses:
+		add.call(h, "boss_" + str(bosses[h].spot), boss_width(h), 16.0)
+	for h in hunts:
+		add.call(h, "hunt_" + str(hunts[h].tier), S * 1.9, 14.0)
+	for h in builds:
+		add.call(h, _work_art(builds[h].kind), S * (1.7 if builds[h].kind == "hq" else 1.5), 8.0)
+	for h in holds:
+		add.call(h, "camp", S * 1.6, 8.0)
+	for h in nodes:
+		add.call(h, nodes[h].kind, S * 1.7, 20.0)
+	for h in camps:
+		add.call(h, mob_art(camps[h].kind), S * 1.36, 12.0)
+	return out
+
+func _town_art(c: Dictionary) -> String:
+	return "pass" if c.kind == "gate" else "town%d" % clampi(int(c.tier), 1, 5)
+
+func _span(c: Dictionary) -> float:
+	return S * (2.9 if c.kind == "gate" else 2.8 + 0.42 * int(c.tier))
 
 ## 此处离别家城寨够不够远；与服务器 nodes.ts 的 crowded 同一规矩。
 func roomy(h: Vector2i) -> bool:

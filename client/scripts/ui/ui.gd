@@ -118,6 +118,20 @@ func button(text: String, action: Callable, primary := false, enabled := true) -
 	_wire(b, text, action)
 	return b
 
+## 图标按钮：只用于一看就懂的去处（关闭、返回、分享、定位、上锁、搜索……），主要操作仍写字。hint 供引导与长按提示。
+func glyph(id: String, hint: String, action: Callable, enabled := true, side := 88) -> Button:
+	var b := button("", action, false, enabled)
+	b.custom_minimum_size = Vector2(side, side)
+	b.tooltip_text = hint
+	b.icon = tex("res://art/guild/%s.png" % id)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override("icon_max_width", int(side * 0.52))
+	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		b.add_theme_color_override(k, Color(1.35, 1.35, 1.35))
+	b.add_theme_color_override("icon_disabled_color", Color(0.6, 0.6, 0.6, 0.7))
+	_mark_guide(b, hint)
+	return b
+
 ## 以下几样是各处控件的通用收拾：文字居中、铺满且不挡点按、描边、贴图、着色器、输入框。
 func center(l: Label) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -252,10 +266,13 @@ func stamp(c: Control, text: String) -> void:
 	fit(l, 74)
 
 ## 引导标记、按压手感与防连点，按钮与图标格共用。
-func _wire(b: Button, text: String, action: Callable) -> void:
+func _mark_guide(b: Button, text: String) -> void:
 	for k in GUIDE:
 		if text.contains(k):
 			b.add_to_group("g_" + GUIDE[k])
+
+func _wire(b: Button, text: String, action: Callable) -> void:
+	_mark_guide(b, text)
 	juice(b)
 	_press_once(b, action)
 
@@ -958,7 +975,7 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	var shut := button("关闭", close_modal)
+	var shut := glyph("g_close", "关闭", close_modal)
 	shut.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(shut)
 	var body := scroll(v)
@@ -977,6 +994,8 @@ func modal(text: String, builder: Callable, height := 0.74) -> Control:
 	var fit := func():
 		if is_instance_valid(p) and is_instance_valid(body) and shade.get_meta("fit", true):
 			var need: float = body.get_combined_minimum_size().y + maxf(250, head.get_combined_minimum_size().y + 164)
+			if shade.has_meta("foot_frame"):
+				need += shade.get_meta("foot_frame").get_combined_minimum_size().y + 22
 			var full := root.size.y * height
 			var h := full if shade.has_meta("tall") else clampf(need, minf(420, full), full)
 			var settled := Time.get_ticks_msec() - born > 250
@@ -1210,6 +1229,21 @@ func foot(body: Node, height: float) -> VBoxContainer:
 	m.get_meta("body").get_parent().get_parent().add_child(frame)
 	var v := scroll(frame)
 	m.set_meta("foot", v)
+	return v
+
+## 弹窗与整页底部的操作区：主要操作一律放这里，单手够得着，内容滚动也不离位；高度随内容，空着时自行收起。
+func dock(b: Node, sep := 12) -> VBoxContainer:
+	var m := modal_of(b)
+	if m.has_meta("foot"):
+		return m.get_meta("foot")
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", skin("slab_hot", 24))
+	frame.hide()
+	var v := col(frame, sep)
+	v.child_order_changed.connect(func(): frame.visible = v.get_child_count() > 0)
+	m.get_meta("body").get_parent().get_parent().add_child(frame)
+	m.set_meta("foot", v)
+	m.set_meta("foot_frame", frame)
 	return v
 
 ## 定高的一格：内容迟到或增减都不推动四邻。

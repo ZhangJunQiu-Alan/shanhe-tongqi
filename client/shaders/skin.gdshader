@@ -1,5 +1,8 @@
 shader_type canvas_item;
 // 活动外观的主城：mask.r 为瀑布与池水，水纹顺势下泻；mask.g 为花树，随风轻摆、花影开合。
+#include "res://shaders/environs.gdshaderinc"
+uniform float brow = 0.6; // 底座左右两角的高度
+uniform vec2 spot; // 此城的世界坐标
 uniform sampler2D mask : filter_linear, repeat_disable, hint_default_black;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -7,6 +10,11 @@ float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+varying vec3 under;
+void vertex() {
+	under = floor_tone(spot);
 }
 
 void fragment() {
@@ -28,5 +36,12 @@ void fragment() {
 	float bloom = 0.5 + 0.5 * sin(TIME * 0.9 - (UV.x + UV.y * 0.6) * 9.0 + noise(UV * 14.0) * 3.0);
 	c.rgb *= 1.0 + m.g * (bloom * 0.34 - 0.06);
 	c.rgb += m.g * bloom * vec3(0.07, 0.015, 0.04);
-	COLOR = vec4(c.rgb, a);
+	float low = 0.0;
+	float tall = TEXTURE_PIXEL_SIZE.x / TEXTURE_PIXEL_SIZE.y;
+	if (UV.y > brow - 0.04) {
+		float d = brink(TEXTURE, UV, tall, 0.06);
+		low = 1.0 - d;
+		a *= smoothstep(0.0, 0.3, d + (grain(spot + UV * 260.0) - 0.42) * 1.1);
+	}
+	COLOR = settle(vec4(c.rgb, a), spot, under, low);
 }

@@ -52,18 +52,9 @@ func build(b: Node) -> void:
 	var start := _offset(key, ids)
 	for id in ids.slice(start, start + PAGE):
 		_card(b, str(id), key)
-	if ids.size() > PAGE:
-		var pager := UI.row(b, 12)
-		pager.alignment = BoxContainer.ALIGNMENT_CENTER
-		var pages := ceili(float(ids.size()) / PAGE)
-		for step in [-PAGE, PAGE]:
-			if step > 0:
-				pager.add_child(UI.mid(GuildLook.caption("%d / %d" % [start / PAGE + 1, pages], 28, GuildLook.BRONZE)))
-			var button := GuildLook.secondary("上一页" if step < 0 else "下一页", func():
-				offsets[key] = start + step
-				UI.refresh_modal(true), start + step >= 0 and start + step < ids.size())
-			button.custom_minimum_size = Vector2(188, 88)
-			pager.add_child(button)
+	GuildLook.pager(b, start / PAGE, ceili(float(ids.size()) / PAGE), func(n):
+		offsets[key] = n * PAGE
+		UI.refresh_modal(true))
 
 func _offset(key: String, ids: Array) -> int:
 	return clampi(int(offsets[key]), 0, maxi(0, (ids.size() - 1) / PAGE * PAGE))

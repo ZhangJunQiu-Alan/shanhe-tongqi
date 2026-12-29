@@ -248,7 +248,7 @@ func _book(city: Dictionary) -> void:
 				else:
 					s.on.append(t.teamId)
 				UI.refresh_modal(true), on))
-		b.add_child(UI.button("确定", func():
+		UI.dock(b).add_child(UI.button("确定", func():
 			var modal := UI.top_modal()
 			var d = await G.req("troop.muster", {"teamIds": s.on, "cityId": city.id})
 			if d != null and UI.top_modal() == modal:
@@ -562,9 +562,9 @@ func hunt_rally(x: Dictionary) -> void:
 		var over: bool = G.now() + G.ms(int(s.wait)) >= float(x.end)
 		late.add_child(UI.label("出发前就会换批，换批时未出发的集结自动解散" if over else "换批时未出发的集结自动解散，行军中的队伍折返", 27, Color("e08a72") if over else UI.DIM, true))
 		var go := UI.button("选择队伍", func(): _rally(here, str(x.name), "none", int(s.wait)), true, _can("rally"))
-		b.add_child(go)
 		if not _can("rally"):
-			b.add_child(UI.label("职位权限不足，无法发起集结", 27, Color("e08a72"))), 0.62)
+			UI.dock(b).add_child(UI.mid(UI.label("职位权限不足，无法发起集结", 27, Color("e08a72"))))
+		UI.dock(b).add_child(go), 0.62)
 
 func _guard(b: Node, e: Dictionary) -> void:
 	var c := UI.card(b)

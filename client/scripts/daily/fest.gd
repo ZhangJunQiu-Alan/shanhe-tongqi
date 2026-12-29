@@ -168,7 +168,7 @@ func _drills(b: Node) -> void:
 	for k in x.gives:
 		gain[k] = maxi(1, roundi(float(x.gives[k]) * G.keep() * float(c.times[tier - 1])))
 	v.add_child(UI.amounts(gain))
-	var a := UI.row(v)
+	var a := UI.row(UI.dock(b))
 	if int(G.player.fest.drill.get(x.id, 0)) >= tier:
 		a.add_child(UI.button("扫荡", func():
 			var d = await G.req("fest.drill", {"tier": tier})
@@ -206,7 +206,7 @@ func _trials(b: Node) -> void:
 		v.add_child(UI.amounts(c.reward[at]))
 		var go := UI.button("挑战", func(): _go("第 %d 阶" % (at + 1), "fest.trial", {}, foe), true)
 		go.custom_minimum_size.y = 108
-		v.add_child(go)
+		UI.dock(b).add_child(go)
 	var g := UI.grid(b, 5, 8)
 	for i in c.reward.size():
 		var r: Dictionary = c.reward[i]

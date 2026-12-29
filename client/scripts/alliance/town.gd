@@ -61,11 +61,11 @@ func build(b: Node) -> void:
 	second.add_child(UI.wide(GuildLook.caption("%s   ·   %d档   ·   %d级" % [cities.kind(site), int(site.tier), int(x.level)], 29, GuildLook.IVORY)))
 	second.add_child(GuildLook.caption("耐久 %s / %s" % [UI.num(x.hp), UI.num(site.hp)], 28, GuildLook.IVORY))
 	hero.add_child(GuildLook.progress(float(x.hp), float(site.hp), 20, "town.detail.hp." + str(site.id)))
-	var actions := UI.row(b, 14)
-	for y in [["前往地图", func(): guild.visit(site)], ["分享", func(): await main.panels.letters.share({"kind": "city", "id": site.id})]]:
-		var k := GuildLook.secondary(y[0], y[1])
-		k.custom_minimum_size.y = 88
-		actions.add_child(UI.wide(k))
+	var actions := UI.row(GuildLook.dock(b), 14)
+	actions.add_child(GuildLook.glyph("g_share", "分享", func(): await main.panels.letters.share({"kind": "city", "id": site.id}), 96))
+	actions.add_child(GuildLook.glyph("g_pin", "前往地图", func(): guild.visit(site), 96))
+	if own and x.project != null and x.project.end <= 0 and guild.can("spend"):
+		actions.add_child(UI.wide(_fund(x.project)))
 
 	if own and site.kind != "gate":
 		_project(b, x)
@@ -121,28 +121,37 @@ func _project(parent: Node, x: Dictionary) -> void:
 		v.add_child(progress)
 		v.add_child(GuildLook.clock(float(p.end), "剩余 ", guild.changed))
 		return
-	v.add_child(GuildLook.caption("%s   筹备物资   今日还可捐献 %d 次" % [name_, int(data.left)], 30, GuildLook.BRONZE, true))
-	var cost := {}
+	var head := UI.row(v, 12)
+	var copy := UI.col(head, 4)
+	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	copy.add_child(GuildLook.caption(name_ + "   筹备物资", 32, GuildLook.GOLD, true))
+	copy.add_child(GuildLook.caption("今日还可捐献 %d 次" % int(data.left), 27, GuildLook.MUTED))
+	if guild.can("plan"):
+		var cancel := GuildLook.secondary("撤销工程", func():
+			confirm("撤销工程", "确定撤销%s？已筹集的物资将转入同盟仓库。" % name_, func(): await guild.act("town.cancel", {"cityId": site.id})))
+		cancel.custom_minimum_size = Vector2(236, 88)
+		head.add_child(cancel)
 	for k in p.need:
 		var h := UI.row(v, 8)
 		h.add_child(GuildLook.icon(k, 64, UI.nm(k)))
 		var amounts := UI.col(h, 4)
 		var have := int(p.have.get(k, 0))
-		cost[k] = int(p.need[k]) - have
-		var amount := mini(cost[k], int(cfg.donate[k].amount))
+		var amount := mini(int(p.need[k]) - have, int(cfg.donate[k].amount))
 		amounts.add_child(GuildLook.caption("%s   %d / %d" % [UI.nm(k), have, int(p.need[k])], 28, GuildLook.TEXT))
 		amounts.add_child(GuildLook.progress(have, p.need[k], 14, "town.need." + site.id + "." + str(k)))
 		var give := GuildLook.button("捐献 %d" % amount if amount else "已筹齐", func(): await guild.act("town.donate", {"cityId": site.id, "kind": k}), "btn_dark", Vector2(236, 88), 30)
 		give.disabled = not (guild.can("donate") and data.left > 0 and amount > 0 and G.have(k) >= amount)
 		h.add_child(give)
-	var actions := []
-	if guild.can("spend"):
-		actions.append(GuildLook.secondary("仓库补足" if stocked(cost) else "仓库不足", func(): await guild.act("town.fund", {"cityId": site.id}), stocked(cost)))
-	if guild.can("plan"):
-		actions.append(GuildLook.secondary("撤销工程", func():
-			confirm("撤销工程", "确定撤销%s？已筹集的物资将转入同盟仓库。" % name_, func(): await guild.act("town.cancel", {"cityId": site.id}))))
-	if actions.size():
-		UI.share(v, actions, 10)
+
+## 筹备中的工程，仓库补齐所缺；动用的是全盟物资，先问一句。
+func _fund(p: Dictionary) -> Button:
+	var cost := {}
+	for k in p.need:
+		cost[k] = int(p.need[k]) - int(p.have.get(k, 0))
+	var fund := GuildLook.button("仓库补足" if stocked(cost) else "仓库不足", func():
+		confirm("仓库补足", "动用同盟仓库补齐「%s」所缺物资并开工？" % guild.pages.cities.target(p.target), func(): await guild.act("town.fund", {"cityId": site.id})), "btn_red", Vector2(0, 96), 36)
+	fund.disabled = not stocked(cost)
+	return fund
 
 func _plan(parent: Node, key: String, price, lv: int) -> void:
 	var locked: bool = key != "level" and lv >= data.town.level

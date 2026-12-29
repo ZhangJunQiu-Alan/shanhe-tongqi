@@ -23,6 +23,22 @@ class Bubble extends Control:
 			UI.center(count)
 			add_child(count)
 
+	## 互助的气泡：图标下写字，常亮。
+	func plea(text: String) -> void:
+		size = Vector2.ONE * SIDE
+		pivot_offset = size / 2
+		full = true
+		var icon := UI.image(UI.tex("res://art/guild/i_help.png"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		icon.size = Vector2(88, 88)
+		icon.position = Vector2(SIDE / 2 - 44, 8)
+		add_child(icon)
+		count = UI.label(text, 30, Color("ffe9b8"))
+		count.size = Vector2(SIDE, 44)
+		count.position.y = 86
+		UI.center(count)
+		UI.outline(count, 7)
+		add_child(count)
+
 	func fill(amount: float, near_full: bool) -> void:
 		var n := floori(amount)
 		if number != n:

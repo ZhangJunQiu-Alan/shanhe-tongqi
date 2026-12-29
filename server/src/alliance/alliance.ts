@@ -9,7 +9,7 @@ import {studySpeed} from './perks.ts'
 import {accelerate,capacity,effect,need,pay,record} from '../city/economy.ts'
 import {DAY,type Data,Failure,byId,cfg,check,integer,object,own,str,sum,values,type Amounts} from '../core/config.ts'
 import type {Context} from '../core/context.ts'
-import {type Alliance,canHelp,type Player,type Realm,type Recruit,ms,newAlliance,uid} from '../core/model.ts'
+import {type Alliance,canHelp,helpJobs,type Job,type Player,type Realm,type Recruit,ms,newAlliance,uid} from '../core/model.ts'
 import {key} from '../core/hex.ts'
 import {showNode} from '../world/nodes.ts'
 import {returnHome} from '../world/march.ts'
@@ -19,6 +19,17 @@ import {clean} from '../core/moderation.ts'
 import {blocked,coordinate} from '../social/social.ts'
 
 const A=cfg.alliance
+const pleas=({w,now}:Context,a:Alliance,me:string)=>Object.keys(a.roles).flatMap(id=>(w.roster[id].help??[]).filter(j=>j.end>now).map(({helpers,cap,...j})=>({playerId:id,...j,helped:!!helpers?.includes(me),full:!!helpers&&helpers.length>=cap})))
+const helpable=(p:Player,target:Player,j:Job)=>canHelp(j)&&j.asked!==false&&!j.helpers.includes(p.id)&&j.helpers.length<effect(target,'embassy').helps
+function lend(c:Context,a:Alliance,p:Player,target:Player,j:Job){
+ j.helpers.push(p.id);record(p,'help');deed(c,a,'help')
+ accelerate(target,c.w,j,c.now,Math.max(cfg.rules.helpSeconds,(j.end-j.start)*c.w.scale/1000*cfg.rules.helpShare))
+}
+// 求助与受助只推此人的几条，免得全盟每次都重取同盟资料；by 为出手或求助之人
+function tellPleas(c:Context,a:Alliance,target:Player,by:string){
+ const help=helpJobs(target);c.w.roster[target.id].help=help
+ c.push('alliance.pleas',{playerId:target.id,by,requests:help.map(({helpers,cap,...j})=>({playerId:target.id,...j,full:helpers.length>=cap}))},Object.keys(a.roles))
+}
 export function guild(w:Realm,p:Player){
  check(p.allianceId,'请先加入同盟')
  return own(w.alliances,p.allianceId)
@@ -246,7 +257,7 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
     return {id,...r,...appearance(c.players.get(id)??r,c.now),role:a.roles[id],online:id===p.id||c.online(w.id,id),...a.ledger[id]??{total:0,season:0,balance:0}}}),
    applicants:a.applications.filter(id=>w.roster[id]).map(id=>({id,name:w.roster[id].name,power:c.might(id),keep:w.roster[id].keep??1,note:a.asked[id]?.note??'',at:a.asked[id]?.at??0,fit:fit(c,a,id)})),
    rallies:values(w.rallies).filter(r=>r.allianceId===a.id).map(r=>rallyView(w,r)),
-   requests:Object.keys(a.roles).flatMap(id=>(w.roster[id].help??[]).filter(j=>j.end>c.now).map(({helpers,cap,...j})=>({playerId:id,...j,helped:!!helpers?.includes(p.id),full:!!helpers&&helpers.length>=cap})))}
+   requests:pleas(c,a,p.id)}
   case 'alliance.approve':case 'alliance.reject':{
    const id=str(d.playerId)
    expire(c,a);check(can(a,p.id,'approve')&&a.applications.includes(id),'无权审批或申请已失效')
@@ -355,8 +366,25 @@ export function alliance(c:Context,p:Player,type:string,d:Data){
    const id=str(d.playerId)
    check(id!==p.id&&Object.hasOwn(a.roles,id),'只能帮助其他盟友')
    const target=c.player(id),j=byId(target.queues,d.queueId)
-   check(canHelp(j)&&!j.helpers.includes(p.id)&&j.helpers.length<effect(target,'embassy').helps,'已帮助或次数已满')
-   j.helpers.push(p.id);record(p,'help');deed(c,a,'help');accelerate(target,w,j,c.now,Math.max(cfg.rules.helpSeconds,(j.end-j.start)*w.scale/1000*cfg.rules.helpShare));break
+   check(helpable(p,target,j),'已帮助或次数已满')
+   lend(c,a,p,target,j);tellPleas(c,a,target,p.id);return {player:p}
+  }
+  case 'alliance.ask':{
+   const j=byId(p.queues,d.queueId)
+   check(canHelp(j)&&j.asked===false,'此项已求助或不可求助')
+   j.asked=true;tellPleas(c,a,p,p.id);return {player:p}
+  }
+  // 一键帮完所有能帮的；没有可帮的不算错，count 为零
+  case 'alliance.helpAll':{
+   let count=0
+   for(const id of Object.keys(a.roles)){
+    if(id===p.id||!w.roster[id].help?.some(j=>!j.helpers?.includes(p.id)&&j.end>c.now))continue
+    const target=c.player(id)
+    let some=false
+    for(const j of [...target.queues])if(helpable(p,target,j)){lend(c,a,p,target,j);count++;some=true}
+    if(some)tellPleas(c,a,target,p.id)
+   }
+   return {player:p,count,requests:pleas(c,a,p.id)}
   }
   case 'alliance.mark':{
    allow(a,p,'mark','无权设置标记')

@@ -42,7 +42,7 @@ func reports() -> void:
 				if UI.view_id() == modal and d != null and d.get("report") != null:
 					UI.close_all()
 					main.panels.play(d.report)))
-			two.add_child(UI.button("分享", func(): main.panels.letters.share({"kind": "report", "id": x.id}))), 0.16)
+			two.add_child(UI.glyph("g_share", "分享", func(): main.panels.letters.share({"kind": "report", "id": x.id}))), 0.16)
 
 func _when(at: float) -> String:
 	var z := int(Time.get_time_zone_from_system().bias) * 60

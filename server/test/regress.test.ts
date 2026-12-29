@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DAY,cfg,values} from '../src/core/config.ts'
 import {disc,distance,key,point} from '../src/core/hex.ts'
-import {Context} from '../src/core/context.ts'
+import {Context,type Push} from '../src/core/context.ts'
 import {Game} from '../src/core/game.ts'
-import {dayOf,helpJobs,refit} from '../src/core/model.ts'
+import {dayOf,helpJobs,refit,type Player} from '../src/core/model.ts'
 import {warNote} from '../src/alliance/notice.ts'
 import {capacity} from '../src/city/economy.ts'
 import {army,battle} from '../src/battle/battle.ts'
@@ -292,10 +292,36 @@ test('外显：空旧档反复迁移、已有外显重建到期队列，注销�
  assert.deepEqual(done.cosmeticDue,[]);assert.ok(!done.roster[p.id]&&!done.boss.awarded?.[p.id])
 })
 test('互助请求标明本人是否已助、次数是否已满，重登后仍知',t=>{
- const {a,b,change}=rivals(t);a.call('troop.promote',{from:'horse1',unit:'horse3',count:900})
+ const {a,b,change}=rivals(t);a.call('troop.promote',{from:'horse1',unit:'horse3',count:900});a.call('alliance.ask',{queueId:a.state().queues[0].id})
  const q=()=>b.call('alliance.info').requests.find((x:{playerId:string})=>x.playerId===a.id)
  assert.deepEqual([q().helped,q().full,'helpers' in q()],[false,false,false])
  b.call('alliance.help',{playerId:a.id,queueId:q().queueId});assert.equal(q().helped,true)
  const p=a.state();p.queues[0].helpers=Array.from({length:99},(_,i)=>'x'+i);change(w=>{w.roster[a.id].help=helpJobs(p)})
  assert.deepEqual([q().helped,q().full],[false,true])
+})
+test('互助须先求助；一键帮助一次帮完，求助与受助只推给同盟',t=>{
+ const {a,b,c,ids,game,change,db}=rivals(t),sent:Push[]=[]
+ game.send=x=>{if(x.push==='alliance.pleas')sent.push(x)}
+ const list=()=>b.call('alliance.info').requests as {playerId:string,queueId:string,helped:boolean}[]
+ const low=db.get<Player>('player:'+a.id)!;low.buildings.farm=low.buildings.forest=5;db.put('player:'+a.id,low)
+ a.call('city.upgrade',{building:'farm'});a.call('troop.promote',{from:'horse1',unit:'horse3',count:900})
+ const [farm,horse]=a.state().queues
+ assert.equal(farm.asked,false);assert.equal(list().length,0)
+ assert.throws(()=>b.call('alliance.help',{playerId:a.id,queueId:farm.id}),/已帮助/)
+ assert.equal(b.call('alliance.helpAll').count,0)
+ a.call('alliance.ask',{queueId:farm.id});assert.throws(()=>a.call('alliance.ask',{queueId:farm.id}),/已求助/)
+ assert.deepEqual(sent.map(x=>x.to.includes(b.id)&&!x.to.includes(c.id)),[true])
+ assert.deepEqual(list().map(x=>x.queueId),[farm.id])
+ a.call('alliance.ask',{queueId:horse.id})
+ const before=a.state().queues.map(j=>j.end),r=b.call('alliance.helpAll')
+ assert.equal(r.count,2);assert.ok(r.requests.every((x:{helped:boolean})=>x.helped));assert.equal(b.state().daily.help,2)
+ assert.equal(a.realm().alliances[ids[0]].deeds.help,2)
+ a.state().queues.forEach((j,i)=>assert.ok(j.end<before[i]))
+ assert.equal(b.call('alliance.helpAll').count,0);assert.equal(a.call('alliance.helpAll').count,0)
+ // 训练不可求助；旧档没有 asked 的队列照旧可帮
+ const thin=a.state();thin.teams={};thin.troops={};db.put('player:'+a.id,thin)
+ a.call('troop.train',{unit:'bow1',count:10});const drill=a.state().queues.find(j=>j.kind==='train')!
+ assert.throws(()=>a.call('alliance.ask',{queueId:drill.id}))
+ const p=a.state(),j=p.queues.find(x=>x.id===horse.id)!;delete j.asked;j.helpers=[];db.put('player:'+a.id,p);change(w=>{w.roster[a.id].help=helpJobs(p)})
+ assert.equal(b.call('alliance.helpAll').count,1)
 })

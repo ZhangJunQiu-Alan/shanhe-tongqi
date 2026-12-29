@@ -41,6 +41,7 @@ func show_tab(id: String) -> void:
 	list.get_parent().visible = id != "stage"
 	main.dim.color.a = 0.12 if id == "stage" else 0.66
 	UI.clear(list)
+	UI.clear(foot())
 	refresh()
 	UI.cascade(list)
 
@@ -163,7 +164,7 @@ func _stage(i: int, open: bool) -> void:
 		b.add_child(UI.amounts(gain))
 		main.panels.expedition.insight(b, "s%d" % (i + 1))
 		main.panels.bag.ration(b, int(s.stamina))
-		var a := UI.row(b)
+		var a := UI.row(UI.dock(b))
 		if stars > 0:
 			a.add_child(UI.button("重温", func():
 				var x: Dictionary = _script(i)

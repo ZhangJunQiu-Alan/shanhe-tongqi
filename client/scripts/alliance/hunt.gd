@@ -116,7 +116,7 @@ func _prey(b: Node, x: Dictionary) -> void:
 	var base := GuildLook.panel("card", 2, 2)
 	b.add_child(base)
 	var art := Control.new()
-	art.custom_minimum_size.y = 560
+	art.custom_minimum_size.y = 470
 	art.clip_contents = true
 	base.add_child(art)
 	var pic := UI.picture("res://art/boss/hunt_%s.jpg" % x.tier, Vector2.ZERO)
@@ -146,10 +146,11 @@ func _prey(b: Node, x: Dictionary) -> void:
 	facts.add_child(GuildLook.caption("惧 %s   ·   克 %s" % [camp(x.weak), camp(x.strong)], 28, GuildLook.GREEN))
 	v.add_child(GuildLook.caption("单波最高战力 %s" % UI.num(x.power), 27, GuildLook.MUTED))
 	var going := _going(x)
-	var row := UI.row(v, 14)
-	var map := GuildLook.secondary("地图", func(): guild.visit(x))
-	map.custom_minimum_size = Vector2(190, 100)
-	row.add_child(map)
+	# 名单往下翻时看不见上面的画，底部写明打的是哪一只
+	var foot := GuildLook.dock(b)
+	foot.add_child(UI.mid(GuildLook.caption("目标   %s %d级   ·   %s" % [x.name, int(x.level), _where(x)], 27, GuildLook.MUTED)))
+	var row := UI.row(foot, 14)
+	row.add_child(GuildLook.glyph("g_pin", "前往地图", func(): guild.visit(x), 100))
 	var go := GuildLook.button("发起集结" if going.is_empty() else "查看集结", func():
 		if going.is_empty():
 			await _start(x)
@@ -239,12 +240,12 @@ func detail(x: Dictionary) -> void:
 		b.add_child(GuildLook.note("会产生真实战损，未击杀时剩余血量保留到本批结束。", 27, GuildLook.AMBER))
 		var r := _going(y)
 		if r.is_empty():
-			b.add_child(GuildLook.button("发起集结", func(): _start(y), "btn_red", Vector2(0, 80), 34))
+			GuildLook.dock(b).add_child(GuildLook.button("发起集结", func(): _start(y), "btn_red", Vector2(0, 100), 40))
 		else:
-			rally_card(b, r)))
+			rally_card(b, r, GuildLook.dock(b))))
 
 ## 一支狩猎集结：发起人、参与人数、兵力、出发或抵达倒计时，以及加入／退出／解散。
-func rally_card(b: Node, r: Dictionary) -> void:
+func rally_card(b: Node, r: Dictionary, foot: Node = null) -> void:
 	var v := GuildLook.card(b, 24, 18)
 	var x: Dictionary = r.get("hunt", {})
 	var tier_name: String = _tier_name(str(x.get("tier", ""))) if not x.is_empty() else ""
@@ -263,10 +264,12 @@ func rally_card(b: Node, r: Dictionary) -> void:
 		GuildLook.sheen(countdown.get_child(1))
 	v.add_child(GuildLook.note("真实战损，到点自动出发" if waiting else "真实战损，行军中", 26, GuildLook.AMBER))
 	var participants := GuildLook.secondary("参与者", func(): guild.pages.war._names(people, []))
-	var move := GuildLook.secondary("前往地图", func(): guild.visit(r.target))
+	var line := UI.row(v if foot == null else foot, 10)
+	line.add_child(GuildLook.glyph("g_pin", "前往地图", func(): guild.visit(r.target), 76))
 	var action: Button = guild.pages.war.rally_button(r, waiting)
 	action.custom_minimum_size.y = 76
 	action.add_theme_font_size_override("font_size", 31)
 	GuildLook.button_style(action, "btn_red" if action.text == "加入集结" else "btn_dark")
-	UI.share(v, [participants, move, action], 10)
+	for k in [participants, action]:
+		line.add_child(UI.wide(k))
 

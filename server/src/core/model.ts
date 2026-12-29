@@ -13,8 +13,9 @@ export type Hero={level:number,stars:number,cultivation:number,skills:string[],e
 export type Gear={id:string,recipeId:string,level:number,affixes:{id:string,value:number}[],locked?:boolean}
 export const newHero=():Hero=>({level:1,stars:0,cultivation:0,skills:[],equipment:[null,null,null,null],talents:{}})
 export const canHelp=(j:Job)=>j.kind==='build'||j.kind==='corps'||j.kind==='research'
-export const helpJobs=(p:Player)=>p.queues.filter(canHelp).map(({id,kind,target,end,helpers})=>({queueId:id,kind,target,end,helpers,cap:byId(cfg.buildings,'embassy').levels[p.buildings.embassy-1].effect.helps}))
-export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',camp?:string,from?:string,fresh?:boolean,units?:Amounts,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[]}
+// 须本人求助，盟友才看得到；旧档的队列没有 asked，视作已求助
+export const helpJobs=(p:Player)=>p.queues.filter(j=>canHelp(j)&&j.asked!==false).map(({id,kind,target,end,helpers})=>({queueId:id,kind,target,end,helpers,cap:byId(cfg.buildings,'embassy').levels[p.buildings.embassy-1].effect.helps}))
+export type Job={id:string,kind:'build'|'train'|'heal'|'research'|'corps',camp?:string,from?:string,fresh?:boolean,units?:Amounts,target:string,count:number,cost:Amounts,start:number,end:number,helpers:string[],asked?:boolean}
 export type MailKind='war'|'scout'|'system'
 export type AllianceInvite={allianceId:string,until:number}
 export type Mail={invite?:AllianceInvite,id:string,title:string,text:string,rewards:Amounts,read:boolean,claimed:boolean,at:number,attached?:boolean,kind?:MailKind,payload?:ScoutReport}
